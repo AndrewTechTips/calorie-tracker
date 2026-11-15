@@ -692,6 +692,8 @@ function formatRelativeSnapshotAge(savedAt) {
   return t("time.daysAgo", { count: Math.round(hours / 24) });
 }
 
+const RETRY_TOAST_MS = 20000;
+
 async function loadAll() {
   // Wait for the reachability ping fired at script load (see api.js's
   // warmBackend()) before firing the real batch below. On a healthy backend
@@ -919,10 +921,15 @@ async function loadAll() {
       // A failure with nothing to fall back on used to be a dead end: an
       // error toast over an empty dashboard, and no way forward but knowing
       // to pull to refresh. The toast now carries the retry itself.
-      showToast(firstFailure.reason?.message || t("toast.someDataFailed"), "error", {
-        label: t("common.retry"),
-        onClick: () => loadAll(),
-      });
+      showToast(
+        firstFailure.reason?.message || t("toast.someDataFailed"),
+        "error",
+        { label: t("common.retry"), onClick: () => loadAll() },
+        // 20 s, not the 6 s undo window: this button is the only way out of
+        // an empty dashboard short of knowing to pull to refresh. Measured
+        // 2026-11-15: at 6 s it could vanish before the network came back.
+        { durationMs: RETRY_TOAST_MS },
+      );
     }
   }
 

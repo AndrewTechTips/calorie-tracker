@@ -322,7 +322,11 @@ function hideToast() {
 // there's actually enough time to tap it. Clicking it (or the toast
 // auto-hiding) both clear any previous action handler first, so a fast second
 // toast can never end up accidentally wired to a stale one.
-export function showToast(message, variant = "default", action = null) {
+// `options.durationMs` overrides how long the toast stays up. The defaults
+// suit confirmations and undo; a failure that offers a way out (a retry)
+// needs longer, or the only button that fixes the screen disappears before
+// the user has read the message.
+export function showToast(message, variant = "default", action = null, options = {}) {
   const toast = el("toast");
   const messageNode = el("toast-message");
   // Same defensiveness as startTimerCountdown's, and for the same reason: a
@@ -386,7 +390,7 @@ export function showToast(message, variant = "default", action = null) {
     hideToast();
   };
 
-  const duration = action ? UNDO_WINDOW_MS : TOAST_PLAIN_MS;
+  const duration = options.durationMs ?? (action ? UNDO_WINDOW_MS : TOAST_PLAIN_MS);
   startTimerCountdown(duration);
   clearTimeout(showToast._t);
   showToast._t = setTimeout(hideToast, duration);

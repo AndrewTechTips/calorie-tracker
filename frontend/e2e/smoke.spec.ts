@@ -125,6 +125,8 @@ for (const lang of ["en", "ro"] as const) {
 }
 
 test("an unreachable server ends in an honest message with a working retry", async ({ page, api }) => {
+  // ~12 s of reachability retries before the failure is shown, by design.
+  test.setTimeout(60_000);
   api.down = true;
   await page.goto("/");
   await expect(page.locator("#app")).toBeVisible();
@@ -134,6 +136,10 @@ test("an unreachable server ends in an honest message with a working retry", asy
   const retry = page.locator("#toast-action");
   await expect(retry).toBeVisible({ timeout: 20_000 });
   await expect(retry).toHaveText(/try again/i);
+
+  // The retry must still be there a while later — it is the only way out.
+  await page.waitForTimeout(8_000);
+  await expect(retry).toBeVisible();
 
   api.down = false;
   const before = api.calls.filter((c) => c === "GET /targets").length;
