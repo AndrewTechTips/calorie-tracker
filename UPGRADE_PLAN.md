@@ -500,24 +500,54 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
 
 ### Phase 1 — Safety net and toolchain (M)
 
-- [ ] **1.1** TypeScript in the existing Vite project: `tsconfig` with `allowJs`, `checkJs` off,
+Status 2026-11-15: everything but 1.7 is committed on the branch. Gate today: backend 1,370
+tests + ruff + pip-audit; frontend 102 unit tests + typecheck + Biome + bundle budget + 12
+browser smoke tests, all green and wired into CI and the deploy.
+
+- [x] **1.1** TypeScript in the existing Vite project: `tsconfig` with `allowJs`, `checkJs` off,
       `strict` on for new files. No file renamed yet.
-- [ ] **1.2** Biome for lint and format on new and touched files only.
+      TypeScript **5.9.3**, not 7.x: openapi-typescript needs the compiler API the native 7.x
+      port does not provide.
+- [x] **1.2** Biome for lint and format on new and touched files only.
+      Lint ran clean enough to cover **all** of `js/` and `tests/` (formatter off). Clearing it
+      found dead state from the Cook Mode redesign and a tutorial line still promising recipe
+      goal filters that no longer exist (fixed), plus two `?.` suggestions that would have
+      changed a value (kept, annotated).
 - [ ] **1.3** Vitest. Port and test the pure modules first: `nutritionMath`, `momentumMath`,
       `cardioMath`, `portionPresets`, `coach` status logic, `celebrations` judgement.
       Done when: each has tests written against today's behaviour before the file is converted.
-- [ ] **1.4** Generate `openapi.json` from the FastAPI app in CI and types from it. Replace the
+      *Done:* nutritionMath, momentumMath, streakFreeze, coach, and cardioMath + the target
+      calculator through a backend-generated parity fixture checked from both sides (a
+      constant changed on one side fails a build). Mutation-checked. *Owed:* portionPresets
+      and celebrations, before either is converted.
+- [x] **1.4** Generate `openapi.json` from the FastAPI app in CI and types from it. Replace the
       hand-written `api` object with the typed client behind the same method names.
       Done when: renaming a field in a Pydantic model fails the frontend type check.
-- [ ] **1.5** Playwright smoke suite at a mobile viewport against a mocked API: sign in, see
+      Verified exactly that, end to end. The typed client (`src/api/client.ts`) reproduces
+      `api.js` and is tested branch by branch; the legacy `api.js` stays in use until each
+      screen moves over in Phase 3, so its methods are not replaced yet.
+- [x] **1.5** Playwright smoke suite at a mobile viewport against a mocked API: sign in, see
       the dashboard, log a manual entry, add water, open each tab, open and close each sheet,
       back button. Service workers blocked in the test browser (your own earlier lesson).
-- [ ] **1.6** CI for the frontend: typecheck, unit tests, build, bundle-size budget, smoke
-      suite, on every pull request.
+      12 tests on the production build; covers the sheets on the main flows, not all 36.
+      Proven to catch the double boot and a disabled back handler.
+- [x] **1.6** CI for the frontend: typecheck, unit tests, build, bundle-size budget, smoke
+      suite, on every pull request. Also runs in the deploy, before the upload.
 - [ ] **1.7** Preview deploys for the branch (Cloudflare Pages or Netlify, free) and add that
       origin to `ALLOWED_ORIGINS`, so the branch can be opened on a real phone.
-- [ ] **1.8** Backend: `ruff check` in CI, Dependabot, `pip-audit`, `npm audit`.
-- [ ] **1.9** The user-scoping test from S4.
+      *Needs you:* an account on one of the two, and a decision on adding a preview origin to
+      production CORS.
+- [x] **1.8** Backend: `ruff check` in CI, Dependabot, `pip-audit`, `npm audit`.
+      Dependabot waits 7 days before proposing any new release.
+- [x] **1.9** The user-scoping test from S4.
+      Static check over every query in routers/ and services/. Found five queries that were
+      safe only because their caller had checked ownership first; all now filter on the user
+      themselves, and the data loads identically before and after.
+
+**UX note found while testing (for Phase 6, not a bug):** in the manual entry form, typing
+protein/carbs/fats recalculates calories by design. Someone copying a label who types the
+calories first and the macros after loses the label's calorie figure without any signal.
+Options: recalculate only while calories is untouched, or show the derived value as a hint.
 
 ### Phase 2 — React foundation (M)
 
