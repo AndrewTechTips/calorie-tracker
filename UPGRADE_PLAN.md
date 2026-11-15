@@ -432,8 +432,10 @@ Phases 4 and 5 are independent of the frontend and can run in parallel from Phas
 Recommended to ship to `main` as small separate changes rather than wait for the branch
 (decision in section 14).
 
-Status 2026-11-15: all nine are implemented on `feature/massive-react-upgrade`, not yet
-committed or deployed. A box is ticked only where its "Done when" was fully verified; the
+Status 2026-11-15: all nine are implemented and committed on `feature/massive-react-upgrade`,
+not deployed. A code review of the branch found five more issues (back on the Pantry,
+multi-step back in real Chrome, reload-time sign-in work, telemetry double-counting, the
+CI test glob), all fixed and re-verified. A box is ticked only where its "Done when" was fully verified; the
 others say what is still owed. Verified in the desktop app's Chromium pane and in real Chrome
 (both against a local backend with background jobs off, real data, read-only), backend suite
 1,362 passed, frontend `npm test` 5 passed, production build clean.
@@ -450,15 +452,16 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       opens, close the top one on `popstate`.
       Done when: on Android, back closes sheet → closes sheet → leaves the tab → exits, and a
       reload with a sheet open does not trap the user.
-      *Done:* new `js/backButton.js` (one history "guard" entry, a MutationObserver on every
-      surface's `hidden`, closes through each surface's own close control so teardown runs).
-      Verified with the real browser Back: single sheet, stacked Settings → Calculator,
-      sheet over a non-home tab, tab → dashboard, the workout diary, closing by UI removes the
-      guard, reload with a sheet open. Also found and fixed four sheets missing from
-      `SHEET_IDS` (no drag-to-dismiss, not closed at sign-out). *Owed:* an Android device.
-      *Known limit:* Chrome skips history entries created without a user gesture, so a sheet
-      opened by code alone (the post-reload scan restore, the recap deep link) gets back
-      support only after the user's next tap.
+      *Done:* new `js/backButton.js`: one history entry per open layer (each surface, plus
+      one for being off the dashboard, the Pantry included), pushed inside the tap that
+      opens it and stored as a depth in `history.state`; a back press only consumes one and
+      closes through the surface's own close control so teardown runs. Verified in real
+      Chrome with the real browser Back: diary → Train → dashboard, Settings → Calculator →
+      Settings → closed, Pantry → dashboard, closing by UI drops the entry, reload with a
+      sheet open, one request per endpoint after all of it. Also fixed four sheets missing
+      from `SHEET_IDS`. *Why per layer:* a first version re-added a single guard entry after
+      each back; that push has no user gesture, so Chrome's history-manipulation
+      intervention skipped the app and the second back closed it. *Owed:* an Android device.
 - [ ] **0.3** Fix the 320 px water card (B3) and raise the tap targets in B6 to 44 px.
       Done when: section 13's overflow script reports nothing at 320, 360, 375 and 412 px in
       both languages.
@@ -489,7 +492,9 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
 - [ ] **0.9** A1 cost telemetry (section 5.4). It has a deadline: 2027-01-01.
       *Done:* `services/ai_cost_service.py` records Gemini token usage per day × feature ×
       stage × model from the one call helper every paid call goes through, flushed in one
-      RPC every 30 min and on shutdown; `tests/test_ai_cost_service.py` (mutation-checked).
+      RPC every 30 min and on shutdown, idempotent per batch id so a lost response cannot
+      double-count; `tests/test_ai_cost_service.py` (mutation-checked). SQL validated on a
+      throwaway Postgres 18: applies twice, resends are ignored, anon/authenticated denied.
       *Owed:* **apply `sql/ai_token_usage_migration.sql` in the Supabase SQL editor**, deploy,
       then read `ai_token_usage_cost` after a few days of real use and do A2.
 
