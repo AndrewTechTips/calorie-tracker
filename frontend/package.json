@@ -6,9 +6,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"tests/**/*.test.mjs\""
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint ."
   },
   "devDependencies": {
-    "vite": "^8.3.6"
+    "@biomejs/biome": "2.6.6",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vite": "^8.3.6",
+    "vitest": "5.1.0"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
   }
 }

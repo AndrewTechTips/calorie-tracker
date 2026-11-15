@@ -1,5 +1,5 @@
-// Translation integrity (Phase 0.8). Runs with Node's built-in test runner —
-// `npm test` — so it adds no dependency.
+// Translation integrity (Phase 0.8). Runs under Vitest with the rest of the
+// frontend unit tests (`npm test`).
 //
 // i18n.js already checks en/ro key parity at runtime, but only as a
 // console.error in a browser nobody is watching, and t() then falls back to
@@ -11,7 +11,7 @@
 //      translated string can never show a literal "{{count}}";
 //   3. every key the app actually asks for (a literal t("…") in the JS, a
 //      data-i18n* attribute in the HTML) exists in both languages.
-import { test, before } from "node:test";
+import { test, beforeAll } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -43,7 +43,7 @@ console.error = (...args) => {
 let i18n;
 const chunks = [];
 
-before(async () => {
+beforeAll(async () => {
   i18n = await import(join(root, "js", "i18n.js"));
   for (const file of readdirSync(chunkDir).filter((f) => f.endsWith(".js")).sort()) {
     const chunk = await import(join(chunkDir, file));
