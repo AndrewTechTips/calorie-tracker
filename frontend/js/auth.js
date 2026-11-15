@@ -705,7 +705,24 @@ export function initAuth({ onSignedIn, onSignedOut }) {
     // new sign-in (first sign-in this session, or a different user after a
     // sign-out) still has session.user.id !== signedInUserId and goes
     // through the normal path below untouched.
-    if (event === "SIGNED_IN" && session?.user?.id && session.user.id === signedInUserId) return;
+    //
+    // INITIAL_SESSION is in the same guard for the boot case: on a reload of
+    // an already-signed-in session supabase-js emits SIGNED_IN (session
+    // recovered from storage) and then INITIAL_SESSION a few milliseconds
+    // later, for the same user. Filtering only the first kind let the second
+    // through, so onSignedIn() ran twice and every boot request — targets,
+    // logs, water, meals, day, pet, trends, weight… — was fetched twice on
+    // every single app open (measured 2026-11-15: 28 GETs where 14 were
+    // needed). Whichever of the two arrives first does the work; the other
+    // is a no-op. A signed-OUT boot is unaffected: its INITIAL_SESSION
+    // carries no session, so it never matches and still shows the auth screen.
+    if (
+      (event === "SIGNED_IN" || event === "INITIAL_SESSION") &&
+      session?.user?.id &&
+      session.user.id === signedInUserId
+    ) {
+      return;
+    }
 
     if (event === "PASSWORD_RECOVERY") {
       appRoot.hidden = true;
