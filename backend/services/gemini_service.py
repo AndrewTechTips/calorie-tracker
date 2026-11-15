@@ -16,7 +16,7 @@ from openai import AsyncOpenAI
 
 from config import get_settings
 from models import MAX_INGREDIENT_NAME_CHARS
-from services import custom_food_service, food_cache_service, nutrition_db_service, quota_service
+from services import ai_cost_service, custom_food_service, food_cache_service, nutrition_db_service, quota_service
 
 # The calorie/macro consistency and magnitude-bound math these pipelines run
 # every ingredient through now lives in its own module (see its docstring for
@@ -3311,6 +3311,23 @@ def _with_thinking_headroom(answer_tokens: int, thinking_level: str | None) -> i
     )
 
 
+def _cost_stage(response_schema) -> str:
+    """Which prompt a billed call answered, for ai_cost_service. Keyed on the
+    response schema because every paid prompt has its own, and the schema
+    object is the one thing _call_model always receives unchanged (system
+    prompts arrive with language markers appended). Photo vs. describe share
+    the extraction schema; the feature label already tells them apart."""
+    labels = {
+        id(EXTRACTION_RESPONSE_SCHEMA): "extraction",
+        id(MACRO_RESPONSE_SCHEMA): "macro_recall",
+        id(MICRO_BACKFILL_SCHEMA): "micro_backfill",
+        id(CHAT_RESPONSE_SCHEMA): "chat",
+        id(MEAL_SUGGESTIONS_SCHEMA): "suggestions",
+        id(_RECAP_SCHEMA): "recap",
+    }
+    return labels.get(id(response_schema), "other")
+
+
 async def _call_model(
     client: genai.Client,
     model_name: str,
@@ -3434,7 +3451,16 @@ async def _call_model(
         # spent 769 of its 800 tokens thinking and never wrote an answer. The
         # budgets are fixed, but this log line is what makes the NEXT
         # occurrence diagnosable in one grep instead of a live repro.
-        if _finish_reason_is_truncation(response):
+        truncated = _finish_reason_is_truncation(response)
+        # Every 2xx is billed, a truncated one included — which is exactly
+        # why it is recorded with a flag rather than skipped.
+        ai_cost_service.record(
+            model=model_name,
+            stage=_cost_stage(response_schema),
+            usage=getattr(response, "usage_metadata", None),
+            truncated=truncated,
+        )
+        if truncated:
             usage = getattr(response, "usage_metadata", None)
             logger.error(
                 "Gemini %s (pool %s) hit MAX_TOKENS — answer truncated and unusable. "
@@ -3704,6 +3730,7 @@ async def _generate_free_text(
     )
 
 
+@ai_cost_service.attributed("scan")
 async def analyze_food_image(
     image_bytes: bytes,
     mime_type: str,
@@ -4022,6 +4049,7 @@ async def _analyze_food_image_fallback(
     return response.choices[0].message.content or ""
 
 
+@ai_cost_service.attributed("scan_describe")
 async def estimate_from_description(
     description: str,
     attached_item_names: list[str] | None = None,
@@ -4158,6 +4186,7 @@ def _scale_per_100g(data: dict, fallback_name: str, weight_g: float) -> dict:
     }
 
 
+@ai_cost_service.attributed("log_correction")
 async def estimate_macros_for_food_name(
     food_name: str,
     weight_g: float,
@@ -4326,6 +4355,7 @@ async def estimate_macros_for_food_name(
     return _scale_per_100g(data, safe_name, weight_g)
 
 
+@ai_cost_service.attributed("weekly_recap")
 async def generate_weekly_recap(insight_lines: list[str], headline_numbers: dict, language: str = "en") -> str:
     """The weekly recap's ONE AI call — writes the 1-2 sentence caption that
     sits above the deterministic Wrapped screen. `insight_lines` are the
@@ -4409,6 +4439,7 @@ def _format_chat_transcript(history: list, message: str) -> str:
     return "\n".join(lines)
 
 
+@ai_cost_service.attributed("coach_chat")
 async def chat_with_coach(message: str, history: list, stats: dict, language: str = "en") -> str:
     """One turn of the capped free-text Coach chat (routers/coach.py's POST
     /coach/chat) — unlike generate_weekly_recap above, `message`/`history`
@@ -4445,6 +4476,7 @@ async def chat_with_coach(message: str, history: list, stats: dict, language: st
     return data["reply"]
 
 
+@ai_cost_service.attributed("suggest_meals")
 async def generate_meal_suggestions(remaining_macros: dict, filters: list[str], language: str = "en") -> list[dict]:
     """Smart Meal Suggester's one AI call — see MEAL_SUGGESTION_PROMPT above.
     Both inputs are trusted (remaining_macros is server-computed, filters is

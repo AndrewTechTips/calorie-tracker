@@ -27,6 +27,13 @@ def _run_lifespan(monkeypatch, enabled):
     monkeypatch.setattr(main, "start_scheduler", lambda: started.append("cleanup") or _Scheduler())
     monkeypatch.setattr(main, "register_notification_job", lambda s: started.append("notifications"))
     monkeypatch.setattr(main, "register_pet_job", lambda s: started.append("pet"))
+    monkeypatch.setattr(main.ai_cost_service, "register_job", lambda s: started.append("ai_cost"))
+
+    async def _flush():
+        started.append("ai_cost_flush")
+        return 0
+
+    monkeypatch.setattr(main.ai_cost_service, "flush", _flush)
 
     async def _cycle():
         async with main.lifespan(main.app):
@@ -37,7 +44,7 @@ def _run_lifespan(monkeypatch, enabled):
 
 
 def test_lifespan_starts_every_job_when_enabled(monkeypatch):
-    assert _run_lifespan(monkeypatch, True) == ["cleanup", "notifications", "pet", "shutdown"]
+    assert _run_lifespan(monkeypatch, True) == ["cleanup", "notifications", "pet", "ai_cost", "shutdown", "ai_cost_flush"]
 
 
 def test_lifespan_starts_nothing_when_disabled(monkeypatch):

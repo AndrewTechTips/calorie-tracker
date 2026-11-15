@@ -14,7 +14,7 @@ from config import get_settings
 from database import get_supabase
 from rate_limit import limiter
 from routers import account, ai_usage, analytics, barcode, coach, day, discover, foods, logs, meals, measurements, notifications, pet, routines, scan, targets, trends, water, weight, workouts
-from services import corpus_embedding
+from services import ai_cost_service, corpus_embedding
 from services.cleanup_service import start_scheduler
 from services.notification_scheduler import register_job as register_notification_job
 from services.pet_scheduler import register_job as register_pet_job
@@ -67,6 +67,7 @@ async def lifespan(app: FastAPI):
         scheduler = start_scheduler()
         register_notification_job(scheduler)
         register_pet_job(scheduler)
+        ai_cost_service.register_job(scheduler)
     else:
         logger.info("Background jobs disabled (BACKGROUND_JOBS_ENABLED=false) — no cleanup, notification or pet sweeps")
 
@@ -83,6 +84,10 @@ async def lifespan(app: FastAPI):
     yield
     if scheduler is not None:
         scheduler.shutdown()
+        # Whatever accumulated since the last periodic flush — a deploy
+        # recreates the container, so without this every deploy would drop up
+        # to one flush interval of measurements.
+        await ai_cost_service.flush()
 
 
 app = FastAPI(
