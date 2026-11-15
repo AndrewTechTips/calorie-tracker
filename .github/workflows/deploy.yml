@@ -28,6 +28,7 @@ on:
     branches: [main]
     paths:
       - "frontend/**"
+      - "backend/tests/data/frontend_parity.json"
       - ".github/workflows/deploy.yml"
   workflow_dispatch: # manual "Run workflow" button, for a re-deploy with no frontend change (e.g. after flipping a Pages setting)
 
@@ -69,17 +70,15 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      # Node's built-in test runner, no extra dependency. Runs before the
-      # build so a broken translation key (see frontend/tests/) stops the
-      # deploy instead of shipping as a raw "namespace.key" on someone's
-      # screen.
-      - name: Test
+      # Type check, lint, unit tests (including the translation-integrity
+      # and frontend/backend parity tests), build, and the first-load bundle
+      # budget — the same gate frontend-ci.yml runs on every pull request. A
+      # failure stops the deploy instead of shipping, e.g., a raw
+      # "namespace.key" on someone's screen. `check` ends with the build, so
+      # dist/ is ready for the upload step below.
+      - name: Check and build
         working-directory: frontend
-        run: npm test
-
-      - name: Build
-        working-directory: frontend
-        run: npm run build
+        run: npm run check
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
