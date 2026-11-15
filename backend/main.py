@@ -167,6 +167,8 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 # methods/headers (not "*") and no credentials — the frontend authenticates
 # with a Bearer token in the Authorization header, never cookies, so there's
 # nothing for allow_credentials to legitimately widen access to. ------------
+CORS_PREFLIGHT_MAX_AGE_SECONDS = 7200
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -178,6 +180,16 @@ app.add_middleware(
     # AI_CHARGED_HEADER likewise: hidden, a capped refund would be reported
     # to the user as "it didn't count against your scans".
     expose_headers=["X-AI-Error", "X-AI-Charged"],
+    # How long a browser may reuse a preflight answer. Every API call carries
+    # an Authorization header, which makes it a non-simple request, so the
+    # browser sends an OPTIONS first — once per distinct URL, and again each
+    # time this lifetime runs out. Starlette's default is 600s; with ~18
+    # endpoints hit at boot that is a second request behind most of them for
+    # anyone reopening the app more than ten minutes later. 7200 is the most
+    # Chrome will honour (Firefox allows 24h, Safari caps at 10 min whatever
+    # is sent), and nothing here changes per request: origins, methods and
+    # headers are fixed at startup.
+    max_age=CORS_PREFLIGHT_MAX_AGE_SECONDS,
 )
 
 # --- Compress JSON responses (list endpoints in particular) ----------------
