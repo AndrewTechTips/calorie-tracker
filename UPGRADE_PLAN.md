@@ -200,6 +200,10 @@ water buttons 38 px tall.
   React migration; it is not worth hand-splitting the HTML before then.
 - **P2.** 67 `will-change` elements and 11 idle animations cost memory and battery on low-end
   phones. Needs measuring on a real device before changing anything.
+  *Update 2026-11-15:* the measurable part is fixed. Ollie's 3D model was decoded at boot for
+  a closed sheet — one 1.6 s main-thread block on every start (headless measurement). It now
+  decodes on the first open of the coach; the bytes are still prefetched at idle. Boot has no
+  long task left. The `will-change` / idle-animation question still needs a real device.
 - **P3.** `CORSMiddleware` has no `max_age`, so the default of 600 s applies and every
   distinct URL is preflighted again after ten minutes. Setting 7200 (Chrome's cap) removes most
   preflights for a returning user.
@@ -501,7 +505,9 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
 
 ### Phase 1 — Safety net and toolchain (M)
 
-Status 2026-11-15: everything but 1.7 is committed on the branch. Gate today: backend 1,370
+Status 2026-11-15: everything but 1.7 is committed on the branch. A stress run of the smoke
+suite (every test 3x in parallel) exposed two real problems, both fixed: the 3D model decode
+above, and a retry toast that disappeared after 6 s. Stable since: 153 of 153 stressed runs. Gate today: backend 1,370
 tests + ruff + pip-audit; frontend 116 unit tests + typecheck + Biome + bundle budget + 17
 browser smoke tests, all green and wired into CI and the deploy.
 
