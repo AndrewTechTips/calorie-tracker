@@ -1880,7 +1880,11 @@ grant execute on function public.add_ai_token_usage(jsonb) to service_role;
 -- $0.075 cached input through 2026-12-31, then $1.50 / $7.50 / $0.15.
 -- Check ai.google.dev/pricing and your Google billing page, and edit here if
 -- they differ. Thinking tokens bill as output.
-create or replace view public.ai_token_usage_cost as
+-- security_invoker: the view runs with the CALLER's rights, not its owner's,
+-- so it can never be a way around the table's RLS (Supabase's linter flags
+-- owner-rights views for exactly that reason). Only service_role reads it.
+create or replace view public.ai_token_usage_cost
+with (security_invoker = true) as
 select
   u.*,
   round((
