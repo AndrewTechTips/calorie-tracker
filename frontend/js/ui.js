@@ -2200,6 +2200,17 @@ const SHEET_IDS = [
   "plan-day-sheet",
   "routines-sheet",
   "cardio-sheet",
+  // Found missing 2026-11-15 by diffing this list against every
+  // .sheet-overlay id in index.html — exactly the failure the comment above
+  // describes. The first three carry a .sheet-handle and had no
+  // drag-to-dismiss; all four were invisible to closeSheet()'s "is anything
+  // still open?" check and to closeAllSheets(), so one left open at sign-out
+  // stayed on screen over the auth form. cook-mode-sheet has no handle, which
+  // initSheetDragToDismiss() already skips.
+  "custom-food-sheet",
+  "day-detail-saved-sheet",
+  "pdf-archive-sheet",
+  "cook-mode-sheet",
 ];
 
 // Scroll lock on #app (the app's own scroll container — see its CSS comment)
