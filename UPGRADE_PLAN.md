@@ -1,0 +1,863 @@
+# Iron Log — Upgrade Plan
+
+Branch: `feature/massive-react-upgrade` · Audit date: 2026-11-15 · Status: **plan only, no app code changed**
+
+This is the master plan for the architecture, UX and branding upgrade. It has three parts:
+what the audit found (sections 2–6), what to build and in which order (sections 7–8), and the
+product proposals (sections 9–12).
+
+**How to use it**
+
+- `- [ ]` is open, `- [x]` is done **and verified**. A box is ticked only after its "Done when"
+  check has passed, including the live browser pass in section 13.
+- Every finding is labelled by how it was established: **measured** (I ran it this session),
+  **read** (taken from the code), **researched** (from the web, link in section 16), or
+  **estimate** (derived, with the assumptions stated). Researched pricing figures came from
+  third-party pages; confirm them on the vendor's own pricing page before budgeting.
+- Phases are ordered by dependency, not by size. Phase 0 is worth shipping even if nothing else
+  in this document ever happens.
+
+---
+
+## 1. Verdict in one page
+
+1. **The app is in better shape than "initial vanilla prototype" suggests.** 1,346 backend tests
+   pass in 4.6 s, the AI pipeline is carefully bounded, offline support exists (IndexedDB
+   snapshot + write queue + service worker), and the UI is polished in both themes. The
+   upgrade should protect that, not restart it.
+2. **Migrate to React + TypeScript, but incrementally and inside the existing Vite build.** A
+   big-bang rewrite of 38,700 lines of JS with zero frontend tests would trade a working app
+   for a risky one. React will not make the app faster for users; it buys a typed
+   API contract, testable components and development speed. The order is: safety net →
+   TypeScript and a generated API client → React islands, new surfaces first → dashboard last.
+3. **The biggest user-facing wins need no framework at all.** The live pass found the whole
+   startup batch is fetched twice on every reload, the Android back button is not handled, a
+   layout break at 320 px, and a dashboard where the food journal starts below the fold. These
+   are Phase 0.
+4. **AI is the only cost that scales, and it doubles on 2027-01-01.** Infrastructure is about
+   €6/month. A typical scan costs roughly $0.009 today and roughly $0.019 from January
+   (estimate). The account-wide spend ceiling was sized before one-shot pricing made each call
+   2–3× more expensive, so its dollar meaning is stale. Re-measure before the price change.
+5. **The 7-day log retention is the main product constraint on retention features.** Streaks cap
+   at 7, a 113-day member's profile shows "2 days logged", and there is no long history to come
+   back to. Storage is not the blocker: a year of full logs is about 2.3 MB per active user
+   (estimate). This is a decision for you (section 14).
+6. **Play Store: ship the PWA as a Trusted Web Activity.** No rewrite, same code, push and
+   camera keep working. It needs a custom domain, back-button handling, and a 14-day closed
+   test with 12 testers, which your existing users can cover.
+7. **Rename.** "Iron Log" collides with at least five store apps, all workout loggers, while this
+   app is nutrition-first. Recommended: **Vatra** (Romanian for hearth), keeping Ollie as the
+   in-app companion. Alternatives and collision checks are in section 12.
+8. **No WebSockets, no Next.js, no React Native, no Tailwind rewrite.** Reasons in section 6.
+
+---
+
+## 2. Audit baseline
+
+### 2.1 What was checked
+
+- [x] Repository survey: every directory, line counts, dependency and CI files (measured)
+- [x] Backend test suite run locally: **1,346 passed, 32 skipped** (the skipped ones are the
+      opt-in live evals), 4.61 s (measured)
+- [x] Production frontend build measured (`npm run build`, Vite 8.3.6) (measured)
+- [x] Read in full or in the relevant part: `api.js`, `sw.js`, `db.js`, `auth.js`, `app.js`
+      boot path, `tutorial.js`, `main.py`, `auth.py`, the extraction prompts and the macro
+      block in `gemini_service.py`, `schema.sql` structure, both CI workflows, the Dockerfile
+- [x] Live pass of the signed-in app against a local backend (background jobs off) and the real
+      database, read-only: 320, 375 and 1280 px widths, light theme, Romanian
+- [x] Web research: migration patterns, offline caching, Play Store rules, Gemini pricing and
+      image tokens, Supabase auth verification, infra pricing, onboarding and retention,
+      component libraries, name collisions
+- [ ] **Not done — Chrome on the production site.** The Claude in Chrome extension was not
+      connected, so the live pass ran in the app's built-in browser pane (Chromium) against
+      localhost. Install/sign in at
+      https://chromewebstore.google.com/detail/fcoeoabgfenejglbffodgkkbkcdhcgfn and re-run
+      section 13 on `andrewtechtips.github.io`.
+- [ ] Not done — dark and AMOLED themes, English UI, real Android device, Lighthouse score,
+      frame-rate measurement. The pane's paint timings are not trustworthy (it reported a first
+      paint at 5.9 s on a page that was visibly ready much earlier), so no FPS or LCP number is
+      claimed in this document.
+- [ ] Not done — any flow that writes data or spends AI quota (scan, describe, log, delete).
+      The pass was deliberately read-only on a real account.
+
+### 2.2 Size of the codebase (measured)
+
+| Area | Size | Notes |
+|---|---|---|
+| Frontend JS | 38,746 lines, 76 modules | `app.js` 7,904 · `progress.js` 2,736 · `ui.js` 2,556 · `i18n.js` 2,362 · `scan.js` 2,198 |
+| Frontend CSS | 18,071 lines, one file | 142 keyframes, 74 `backdrop-filter`, 57 `will-change`, 46 reduced-motion rules |
+| Frontend HTML | `index.html` 4,965 lines | 5 views, 36 bottom sheets plus the full-screen workout views and tutorial overlay, 205 inline SVGs, all in one document |
+| Backend Python | 23,507 lines | `gemini_service.py` 4,502 · `nutrition_db_service.py` 2,059 (off by default) |
+| Backend tests | 13,082 lines, 53 files | No linter, formatter or type checker |
+| Frontend tests | **0** | No type checking, no lint; CI only builds |
+| SQL | 2,411 lines | 20 tables, 20 with RLS enabled, 24 indexes, hand-applied migrations |
+| API | 75 routes in 20 routers | |
+| Git | 317 commits, 2026-07-14 → 2026-11-08 | |
+
+### 2.3 Production bundle (measured)
+
+| File | Raw | Gzip |
+|---|---|---|
+| `index.html` | 342.6 kB | 86.3 kB |
+| `main.css` | 318.5 kB | 54.0 kB |
+| `main.js` | 319.9 kB | 95.9 kB |
+| `i18n.js` | 102.8 kB | 36.3 kB |
+| Lazy chunks (progress, discover, settings, tutorial, pdf fonts, …) | — | ~133 kB total |
+| `ollie_model.glb` | 458 kB | loaded when idle |
+
+The first load is about **273 kB gzipped** of HTML, CSS and JS before the Supabase CDN script.
+The HTML is the surprise: 86 kB of it is markup for 36 sheets that start hidden.
+
+### 2.4 Runtime facts from the live pass (measured, 375×812)
+
+- 3,344 DOM nodes at boot; 36 hidden sheets in the document.
+- 67 elements with `will-change` set, 11 animations running while the dashboard is idle, 6
+  visible `backdrop-filter` surfaces.
+- No long tasks and a clean console on a desktop-class CPU. This says nothing yet about a
+  low-end phone.
+- One reload makes **28 API GETs for 18 distinct endpoints**, plus a CORS preflight for each
+  distinct URL (finding B1 and P3).
+
+---
+
+## 3. Bugs and defects found
+
+Ordered by user impact. All are fixable on the current vanilla code.
+
+### B1 — The whole startup batch runs twice on every reload (measured, root cause confirmed)
+
+On reload of a signed-in session, supabase-js emits `SIGNED_IN` (at ~197 ms) and then
+`INITIAL_SESSION` (at ~204 ms). The guard at `frontend/js/auth.js:708` only skips a repeated
+`SIGNED_IN` for the same user, so `INITIAL_SESSION` passes and `onSignedIn()` runs a second
+time. Confirmed with a temporary log line (since removed) and in the backend access log:
+`/targets`, `/logs`, `/water/today`, `/meals`, `/day`, `/pet/state`, `/routines/weekly-plan`,
+`/notifications/preferences`, `/foods/popular`, `/trends`, `/weight`, `/measurements`,
+`/analytics/insights` and `/workouts/sessions` are each requested twice.
+
+Why it matters: every one of those calls is a Supabase Auth round trip plus at least one
+database query, so each app open costs double against the Supabase log-ingestion budget you
+already had to audit in October. It also plays the sign-in celebration path and
+`syncGoogleProfileIfNeeded` on a plain reload.
+
+Fix: treat any event for the already-delivered user id as a no-op, not only `SIGNED_IN`.
+
+### B2 — Android back button is not handled (read)
+
+There is no `popstate`, `pushState` or `hashchange` anywhere in `frontend/js/`. In an installed
+PWA, and later in the Play Store build, the system back gesture leaves the app instead of
+closing the open sheet. Users read this as "the app closed on me". It must be fixed before a
+store release.
+
+### B3 — Water card overflows at 320 px (measured)
+
+At 320 px wide in Romanian, `#water-manage-btn` ("Personalizat") ends at x = 357 while the card
+ends at x = 302. The button is cut off and partly off-screen. This affects small phones and
+anyone using a larger system font.
+
+### B4 — Stale "server is starting" message (measured + read)
+
+When the API is unreachable for any reason, the app shows "Serverul pornește — prima încărcare
+poate dura până la un minut". That copy and the 50-second `warmBackend()` retry loop in
+`api.js` were written for a scale-to-zero host. On the always-on VPS, an unreachable API is an
+outage or a network problem, and the message tells the user to wait for something that will
+not happen.
+
+### B5 — Tutorial copy describes a UI that no longer exists (read)
+
+`tutorial.savedBody` says "Meals and Products get their own tabs". `app.js` documents that the
+three-tab strip was replaced by additive Pantry filter chips. Several comments in `api.js`
+also describe removed machinery (Render cold starts, `_MISTRAL_LOOKUP_PRIORITY`, the "Task B
+chain").
+
+### B6 — Small tap targets (measured)
+
+Below the 44 px guideline: info buttons 26×26, "Următoarea" on the Discover pick 103×25,
+Sunday check-in dismiss 58×30, Train header buttons 31 px tall, Discover pill tabs 32 px tall,
+water buttons 38 px tall.
+
+---
+
+## 4. Findings by area
+
+### 4.1 Frontend architecture (read)
+
+- `app.js` is 7,904 lines with 149 top-level functions and one mutable exported `state`
+  object. Every mutation calls a global `render()`. It works, but any change needs the whole
+  file in your head.
+- No types. The frontend/backend contract lives in comments. Fields such as `X-AI-Error`,
+  `temp_calorie_override` and the `ScanResult` shape are kept in sync by hand.
+- 82 `innerHTML` writes, backed by 139 `escapeHtml` uses. No unescaped case was found in the
+  parts read, but nothing enforces it.
+- i18n is two hand-synced dictionaries; a missing key falls back to English silently.
+- The strongest parts are already modular and are the easiest to port: `js/workouts/` (20
+  files, ~4,100 lines), the pure math modules (`nutritionMath`, `momentumMath`, `cardioMath`,
+  `portionPresets`) and `db.js`.
+
+### 4.2 Performance (measured + read)
+
+- **P1.** 86 kB gz of HTML and 54 kB gz of CSS are render-blocking and mostly describe screens
+  the user has not opened. Component-level code splitting fixes this as a side effect of the
+  React migration; it is not worth hand-splitting the HTML before then.
+- **P2.** 67 `will-change` elements and 11 idle animations cost memory and battery on low-end
+  phones. Needs measuring on a real device before changing anything.
+- **P3.** `CORSMiddleware` has no `max_age`, so the default of 600 s applies and every
+  distinct URL is preflighted again after ten minutes. Setting 7200 (Chrome's cap) removes most
+  preflights for a returning user.
+- **P4.** `backend/auth.py` verifies every request by calling Supabase Auth over the network
+  (`auth.get_user(token)`). That is one extra round trip on all 75 routes. Supabase's signing
+  keys allow local verification against a cached JWKS (researched). Needs a check that this
+  project has asymmetric keys enabled.
+- **P5.** Boot needs 18 endpoints. A single `GET /bootstrap` returning targets, today's logs,
+  water, day state, pet and weekly plan would turn the critical path into one request.
+
+### 4.3 Backend (read + measured)
+
+- Solid: explicit security headers, body-size limit, per-user rate limits, AI quota with
+  refund caps, an account-wide spend ceiling, tolerant background sweeps, and the test suite.
+- `--workers 1` with in-memory quota, rate limit and scheduler state is correct at this scale.
+  It becomes the scaling limit at roughly the point where one process cannot hold the AI
+  latency fan-out. That is far away; do not add Redis now.
+- No linter or type checker. `ruff check` (lint only, no reformat) is a cheap first step.
+- No persistent logs: deploys recreate the container and Sentry is off (your decision of
+  2026-11-08, not re-argued here). The practical gap is that the **frontend has no error
+  visibility at all**. Section 14 lists a small self-hosted option.
+- The API is served from `https://162.55.170.103.nip.io`. nip.io is a third-party wildcard DNS
+  service. If it has an outage or changes policy, the app is down and the TLS certificate
+  cannot renew. A custom domain removes this and is also needed for the Play Store.
+
+### 4.4 Database (read)
+
+- **D1.** `daily_logs` and `water_logs` are purged at 7 days; `daily_calorie_summary` keeps
+  90 days of totals. Consequences seen live: the streak cannot exceed 7, the profile shows
+  "113 days here · 2 days logged", and the Progress tab tells the user that older logs are
+  cleared "to save storage". Storage estimate: a log row with ingredients and its four index
+  entries is about 1.6 kB, so 4 logs a day for a year is about 2.3 MB per active user. The
+  500 MB free tier holds on the order of 150–200 active-user-years.
+- **D2.** One `schema.sql` plus hand-pasted `ALTER` statements, with no record of what has been
+  applied to production. `db_tolerance.py` exists largely to survive that gap.
+- **D3.** Backups: the Supabase free plan's backup coverage should be verified; assume there is
+  none you can restore from until you have checked. One scheduled `pg_dump` closes it.
+- 20 tables, all with RLS enabled, all user-scoped with cascade deletes. Good.
+
+### 4.5 Security (read)
+
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| S1 | API on a nip.io hostname | Medium (availability) | Custom domain |
+| S2 | CSP `connect-src` allows any `https:` | Low | Pin to API + Supabase once the domain exists |
+| S3 | Signup has no CAPTCHA (`TURNSTILE_SITE_KEY` empty); each new account gets 8 scans + 8 describes a day | Medium (cost abuse) | Enable Turnstile; lower caps for accounts younger than 24 h. The global ceiling is the current backstop |
+| S4 | Service-role client everywhere; isolation depends on a hand-written `.eq("user_id", …)` in every query | Medium (one mistake leaks data) | Add a test that walks `routers/` and fails on a table call with no user filter |
+| S5 | Rate-limit key is the raw bearer token, so a token refresh starts a fresh bucket | Low | Key on the user id once tokens are verified locally |
+| S6 | No dependency scanning in CI | Low | Dependabot + `pip-audit` + `npm audit` |
+
+Nothing found that exposes one user's data to another or leaks a secret. `SUPABASE_ANON_KEY`
+and the VAPID public key in the frontend are public by design.
+
+### 4.6 Tests and CI (measured)
+
+- Backend: strong and fast. Keep the rule that eval floors only ever go up.
+- Frontend: nothing. The two browser rigs that verified the Workouts rebuild were deleted
+  after it shipped. This is the single biggest risk to a migration, so Phase 1 starts by
+  putting a permanent safety net back.
+- A long-lived branch gets no deploys, because both workflows trigger on `main` only. Phase 1
+  adds preview builds so the branch can be tested on a phone.
+
+### 4.7 Copy and tone (read + measured)
+
+- The voice is warm and consistent, and the Romanian reads naturally. Keep it.
+- Tutorial bodies are long. `ringBody`, `momentumBody` and `aiCoachBody` each explain three or
+  four things in one bubble over a dimmed screen.
+- The empty journal says "Încă nimic aici — tot ce înregistrezi azi apare aici" and offers no
+  action. It is the most valuable empty state in the app.
+- Naming drifts between "Saved", "Favorites", "Pantry", "Cămara ta" and "My Foods". Pick one
+  noun per language.
+- Backend error text is English-only by design. Adding a machine-readable `code` next to
+  `detail` would let the frontend localise the common ones without translating the backend.
+
+---
+
+## 5. AI pipeline
+
+### 5.1 What must not break
+
+The pipeline is the product's core and has a long incident history. These are the invariants,
+each already guarded by a test. **No prompt, model, thinking-level or token-budget change
+ships during the frontend migration**; AI work happens only in Phase 5, one variable at a
+time.
+
+- [ ] `except ModelResponseUnusableError` stays ahead of `except InvalidFoodInputError` on the
+      three paid routes (the refund path) — `tests/test_scan_failure_refunds.py`
+- [ ] Deadline chain: Gemini call 41 s → primary 42 s → extraction 43 s → stage total 44 s →
+      client abort 65 s — `tests/test_pipeline_deadlines.py`, `test_ai_503_causes.py`
+- [ ] Thinking headroom and the 2600 / 4200 answer-token ladder — `tests/test_recall_budget.py`
+- [ ] `ProviderCapacityError` never falls through to a fallback provider
+- [ ] Free-tier features never reach the paid key
+- [ ] `invalid_input` stays reachable: the `anyOf` schema and every prompt's SECURITY block
+- [ ] `google-genai` stays below 3.0.0 until the four `httpx` catch sites are ported
+- [ ] Ingredients are clamped before the response model serialises
+- [ ] Refunds stay capped at 5 per feature per user per day
+- [ ] `--workers 1`
+- [ ] Any change in Phase 5 is measured with `RUN_GOLDEN_EVAL=1` before and after, n ≥ 3 runs
+
+### 5.2 Prompt review (read)
+
+`VISION_EXTRACTION_PROMPT` and `MACRO_ESTIMATION_BLOCK` are well built: untrusted-data
+framing, an evidence rule against invented oil, volume-based portion anchors, a visible
+per-100 g → scale → Atwater scratchpad, and named defaults for ambiguous foods. I would not
+rewrite them. Observations:
+
+- The prompts pay for reasoning twice: hidden thinking at `medium`, then the mandatory visible
+  `_scratchpad`. That is the largest cost lever (5.4, A3).
+- Static prompt sizes: vision ~2,900 tokens, text extraction ~3,200, text-only macro ~1,850,
+  coach chat ~1,150 (estimate at 4 characters per token).
+- `SEARCH_NAME` still carries four detailed rules although it no longer queries a database; it
+  now only matches the user's saved foods. It may be trimmable, but only behind the eval.
+
+### 5.3 Cost model (estimate)
+
+Assumptions: `gemini-3.8-flash` at $0.75 input / $3.75 output per million tokens until
+2026-12-31, then $1.50 / $7.50 (researched, matches your own notes). Token counts are the
+ranges you measured on 2026-09-17 and 2026-11-08. A typical call is a 3-item meal with about
+4,000 input and 1,700 output tokens; a heavy call is an 8-item meal with about 4,500 output
+tokens. Thinking tokens bill as output.
+
+| | Until 2026-12-31 | From 2027-01-01 |
+|---|---|---|
+| Typical scan or describe | ~$0.009 | ~$0.019 |
+| Heavy scan | ~$0.020 | ~$0.040 |
+| One active user, 3 AI logs a day, 25 days | ~$0.70 / month | ~$1.40 / month |
+| 100 such users | ~$70 / month | ~$140 / month |
+| 1,000 such users | ~$700 / month | ~$1,400 / month |
+
+Output tokens are roughly two thirds of each call. The image is only about a tenth.
+
+**The spend ceiling is stale.** `gemini_model_rpd = 2000` was set from a measured average of
+about $0.004 per call to mean roughly $240 a month. With one-shot pricing a call costs about
+$0.009, so 2,000 a day now permits about $560 a month, and about $1,130 from January. To keep
+the original $240 intent at January prices the ceiling would be near 420 calls a day. Treat
+these as estimates until A1 produces real figures.
+
+### 5.4 Optimisation experiments
+
+Each is an experiment with a pass rule, not a planned change. Ordered by expected saving.
+
+- [ ] **A1 — Cost telemetry first.** Record prompt, thinking, answer and cached token counts
+      per call into a daily aggregate (one row per day per feature). Without it every figure
+      above stays an estimate, and there is no production log history to mine instead.
+- [ ] **A2 — Reset the ceiling** from A1's real cost and the January prices. Also set a Google
+      Cloud billing budget with alerts; the in-memory counter resets on restart.
+- [ ] **A3 — Thinking level `low` vs `medium` on Stage 1**, keeping the scratchpad. Hypothesis:
+      30–50% fewer output tokens, because the visible scratchpad already does the reasoning.
+      Pass rule on the 20 Romanian descriptions plus the golden eval: median kcal error no more
+      than 1 point worse, no additional "badly wrong" case, no new truncations.
+- [ ] **A4 — Route by complexity.** A description with explicit weights and one or two items
+      ("200g piept de pui") does not need the budget of an 8-item plate.
+- [ ] **A5 — Make the free paths the easy paths.** "Log again", saved meals, barcode and custom
+      foods cost nothing. Track AI calls per logged meal as a product metric; the UX work in
+      section 9 should push it down.
+- [ ] **A6 — `media_resolution`.** Gemini 3 bills 1,120 tokens per image at the default and 560
+      at medium (researched), which matches the flat ~1,100 you measured. Halving it saves about
+      4% of a call. Low priority; test with `scripts/eval_vision_resolution.py` with repeats.
+- [ ] **A7 — Implicit caching.** One source reports a 4,096-token minimum for implicit caching
+      on current models. The static prefix here is about 2,900–3,200 tokens, so there are
+      probably no cache hits today. Log `cached_content_token_count` in A1 to confirm. Do not
+      pad prompts to reach the threshold while traffic is too sparse to hit the cache.
+- [ ] **A8 — Decide the Mistral vision fallback.** Your own measurement is 6 of 6 wrong at a
+      median 3.2× overcount. My recommendation is to remove it for vision and let the timeout
+      return the refunded 503. It is your call (section 14).
+- [ ] **A9 — Check whether the `gemini_composite` pool still receives calls** now that Stage 1
+      prices composites itself. If not, delete the dead configuration.
+
+---
+
+## 6. Technology decisions
+
+| Option | Decision | Why |
+|---|---|---|
+| React 19 + TypeScript | **Adopt, incrementally** | Typed contract, components, tests, and it is what you now know. Costs roughly 55–60 kB gz of runtime, offset by splitting the 86 kB HTML and 54 kB CSS per screen |
+| Big-bang rewrite | **Reject** | 38.7k untested lines encode months of fixes. Rewrites lose them |
+| Vite | **Keep** | Already in place; React and TS are plugins, and `allowJs` lets old and new modules coexist |
+| Generated API client (`openapi-typescript` + `openapi-fetch`) | **Adopt first** | FastAPI already produces the schema. This makes the contract compile-checked before any UI moves |
+| TanStack Query v5 | **Adopt** | Replaces the hand-rolled `state` fetch/refresh code, dedupes requests (B1's whole class), refetches on focus. With the persist plugin and an IndexedDB persister it replaces the dashboard snapshot; paused mutations replace the write queue (researched) |
+| Zustand | **Adopt only if needed** | For sheet stack and other UI-only state. Start with React state |
+| TanStack Router, hash history | **Adopt** | Typed routes, deep links from notifications, and it gives the back button real history (B2). Hash history because GitHub Pages has no SPA fallback |
+| Radix primitives + `vaul` for sheets | **Adopt** | Focus trap, escape, scroll lock and drag-to-dismiss for 36 hand-built sheets |
+| Motion (`LazyMotion` + `m`) | **Adopt, sparingly** | Sheet gestures and layout animation. Keep CSS for everything decorative |
+| Existing CSS tokens → CSS Modules | **Keep and co-locate** | The token system and the authored light theme are an asset |
+| Tailwind | **Reject for now** | Would mean rewriting 18,000 lines of working CSS for no user benefit |
+| Own i18n with typed keys | **Keep** | Two languages. Typed keys turn the silent English fallback into a compile error |
+| Vitest + Testing Library + Playwright | **Adopt** | Unit tests for the math, a small permanent mobile smoke suite |
+| Biome | **Adopt** | One tool for lint and format |
+| Preact | Reject | Smaller, but compat friction and not what you want on a CV |
+| Svelte / Solid | Reject | Good, but a second new stack |
+| Next.js | Reject | An auth-gated app on static hosting has no use for SSR |
+| React Native / Expo | Reject | A second rewrite. A TWA reaches the Play Store with this code |
+| Capacitor | Later, only if needed | Only if you want Health Connect or native camera control |
+| WebSockets / Supabase Realtime | **Reject** | Every row belongs to one user. Refetch-on-focus plus a `BroadcastChannel` covers two tabs or two devices without a persistent connection |
+| Local-first sync engine (RxDB, PowerSync, Electric) | Reject | Right tool for collaborative data; oversized here |
+| Redis | Later | Only when a second worker is needed |
+
+---
+
+## 7. Target architecture
+
+```
+frontend/
+  src/
+    api/            generated types + typed client + query hooks      (single source of contract)
+    features/       dashboard/ scan/ pantry/ train/ progress/ discover/ coach/ settings/ onboarding/
+    components/     Sheet, Button, Ring, MacroBar, Chip, Toast …      (design-system primitives)
+    lib/            nutritionMath, momentumMath, cardioMath, i18n, db (pure, unit-tested)
+    styles/         tokens.css (today's :root blocks) + per-component modules
+    legacy/         today's js/ modules, deleted one by one as screens move
+  public/           sw.js, manifest, icons, assets (unchanged rules)
+backend/            unchanged structure; adds /bootstrap, local JWT verification, ruff
+supabase/migrations numbered SQL files replacing ad-hoc ALTERs
+```
+
+**The bridge.** React and the legacy modules share one `QueryClient`. A small adapter writes
+query results into the legacy `state` object and calls the legacy `render()`, so an unmigrated
+screen keeps working while its neighbours move. When the last legacy consumer of a slice is
+gone, the adapter for that slice is deleted.
+
+---
+
+## 8. Implementation plan
+
+Sizes are relative: S is under a day, M is a few days, L is a week or more of focused work.
+Phases 4 and 5 are independent of the frontend and can run in parallel from Phase 1 onward.
+
+### Phase 0 — Stabilise (S each, no framework)
+
+Recommended to ship to `main` as small separate changes rather than wait for the branch
+(decision in section 14).
+
+Status 2026-11-15: all nine are implemented on `feature/massive-react-upgrade`, not yet
+committed or deployed. A box is ticked only where its "Done when" was fully verified; the
+others say what is still owed. Verified in the desktop app's Chromium pane and in real Chrome
+(both against a local backend with background jobs off, real data, read-only), backend suite
+1,362 passed, frontend `npm test` 5 passed, production build clean.
+
+- [ ] **0.1** Fix the double boot (B1).
+      Done when: one reload produces exactly one request per endpoint in the network panel,
+      sign-in, sign-out, switching accounts, password recovery and returning from the
+      background all still behave, and an open sheet survives an app switch.
+      *Done:* `auth.js` treats `INITIAL_SESSION` for the already-delivered user like a repeat
+      `SIGNED_IN`. Reload: 19 requests, none duplicated (was 28 with 14 doubled), in both
+      browsers. *Owed:* sign-out → sign-in, switching accounts, password recovery and
+      returning from the background — they need a real sign-in, which only you can do.
+- [ ] **0.2** Back-button handling (B2): push a history entry when a sheet or full-screen view
+      opens, close the top one on `popstate`.
+      Done when: on Android, back closes sheet → closes sheet → leaves the tab → exits, and a
+      reload with a sheet open does not trap the user.
+      *Done:* new `js/backButton.js` (one history "guard" entry, a MutationObserver on every
+      surface's `hidden`, closes through each surface's own close control so teardown runs).
+      Verified with the real browser Back: single sheet, stacked Settings → Calculator,
+      sheet over a non-home tab, tab → dashboard, the workout diary, closing by UI removes the
+      guard, reload with a sheet open. Also found and fixed four sheets missing from
+      `SHEET_IDS` (no drag-to-dismiss, not closed at sign-out). *Owed:* an Android device.
+      *Known limit:* Chrome skips history entries created without a user gesture, so a sheet
+      opened by code alone (the post-reload scan restore, the recap deep link) gets back
+      support only after the user's next tap.
+- [ ] **0.3** Fix the 320 px water card (B3) and raise the tap targets in B6 to 44 px.
+      Done when: section 13's overflow script reports nothing at 320, 360, 375 and 412 px in
+      both languages.
+      *Done:* water buttons wrap instead of overflowing (both 44 px tall); card info, Discover
+      "Next", Sunday dismiss and section action buttons get a 44 px hit area via `::after`
+      without changing their look; verified by probing taps at the edge of each. No overflow
+      at 320 and 375 (Romanian) or 390 (English). *Owed:* 360 and 412 px. Discover pill tabs
+      stay at 32 px on purpose (see the CSS comment).
+- [ ] **0.4** Replace the "server is starting" copy and the 50 s loop with an honest offline or
+      unreachable state and a retry button (B4).
+      *Done:* "Still connecting to the server…", a 12 s reachability wait instead of 50 s, and
+      the load-failure toast now carries a Try again action. *Owed:* exercising it live with
+      the backend stopped.
+- [ ] **0.5** `CORSMiddleware(max_age=7200)` (P3).
+      Done when: a second visit inside two hours shows no preflights.
+      *Done:* with `tests/test_cors_preflight.py` (also pins that the allowed headers and
+      origins did not widen). *Owed:* the live check after deploy.
+- [x] **0.6** Correct the stale tutorial copy and the stale comments in `api.js` (B5).
+- [x] **0.7** Add a primary action to the empty journal ("Scan my first meal" / "Describe it").
+      "Scan your meal" + "or describe it in words", hidden on an ended day; checked in light
+      and dark, English and Romanian, and that each opens the scan sheet in its mode.
+- [x] **0.8** A unit test that fails when the en and ro dictionaries differ in key set.
+      `frontend/tests/i18n.test.mjs` (Node's built-in runner, `npm test`, runs in the deploy
+      workflow before the build). Goes further than key parity: placeholders match, and every
+      key the JS and HTML ask for exists. It found a live bug on its first run: opening the
+      Meal Suggester replaced the whole `nutrients` namespace, so the scan review showed
+      `nutrients.facts` raw afterwards. Fixed in `registerDictionary()` (merge, not replace).
+- [ ] **0.9** A1 cost telemetry (section 5.4). It has a deadline: 2027-01-01.
+      *Done:* `services/ai_cost_service.py` records Gemini token usage per day × feature ×
+      stage × model from the one call helper every paid call goes through, flushed in one
+      RPC every 30 min and on shutdown; `tests/test_ai_cost_service.py` (mutation-checked).
+      *Owed:* **apply `sql/ai_token_usage_migration.sql` in the Supabase SQL editor**, deploy,
+      then read `ai_token_usage_cost` after a few days of real use and do A2.
+
+### Phase 1 — Safety net and toolchain (M)
+
+- [ ] **1.1** TypeScript in the existing Vite project: `tsconfig` with `allowJs`, `checkJs` off,
+      `strict` on for new files. No file renamed yet.
+- [ ] **1.2** Biome for lint and format on new and touched files only.
+- [ ] **1.3** Vitest. Port and test the pure modules first: `nutritionMath`, `momentumMath`,
+      `cardioMath`, `portionPresets`, `coach` status logic, `celebrations` judgement.
+      Done when: each has tests written against today's behaviour before the file is converted.
+- [ ] **1.4** Generate `openapi.json` from the FastAPI app in CI and types from it. Replace the
+      hand-written `api` object with the typed client behind the same method names.
+      Done when: renaming a field in a Pydantic model fails the frontend type check.
+- [ ] **1.5** Playwright smoke suite at a mobile viewport against a mocked API: sign in, see
+      the dashboard, log a manual entry, add water, open each tab, open and close each sheet,
+      back button. Service workers blocked in the test browser (your own earlier lesson).
+- [ ] **1.6** CI for the frontend: typecheck, unit tests, build, bundle-size budget, smoke
+      suite, on every pull request.
+- [ ] **1.7** Preview deploys for the branch (Cloudflare Pages or Netlify, free) and add that
+      origin to `ALLOWED_ORIGINS`, so the branch can be opened on a real phone.
+- [ ] **1.8** Backend: `ruff check` in CI, Dependabot, `pip-audit`, `npm audit`.
+- [ ] **1.9** The user-scoping test from S4.
+
+### Phase 2 — React foundation (M)
+
+- [ ] **2.1** React 19 root mounted next to the legacy app. `QueryClient` with the persist
+      plugin on IndexedDB. The bridge adapter from section 7.
+- [ ] **2.2** Design-system primitives rebuilt once on the existing tokens: Sheet, Button,
+      Chip, Card, Ring, MacroBar, Toast, SegmentedControl. Light, dark and AMOLED checked by
+      computed-style diff against the current build.
+- [ ] **2.3** Router with hash history. Notification deep links (`?view=`) keep working.
+- [ ] **2.4** Typed `t()` with the lazy dictionary chunks preserved.
+- [ ] **2.5** `GET /bootstrap` on the backend and one `useBootstrap` query replacing the
+      six-request batch (P5).
+      Done when: cold open shows one data request on the critical path and the offline
+      cold-start still renders the last snapshot.
+- [ ] **2.6** First island: **the new onboarding** (section 10). It is new code with nothing to
+      port, and it is the biggest retention lever.
+
+### Phase 3 — Screen migration (L, one screen per step)
+
+Order is lowest risk first. For every screen: write the parity checklist from the live app,
+port, run the smoke suite and section 13, then delete the legacy module in the same change.
+
+- [ ] **3.1** Settings, legal, account danger zone, notifications preferences
+- [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular)
+- [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge
+- [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics
+- [ ] **3.5** Pantry: saved meals, products, custom foods
+- [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
+- [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
+      drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with
+      tests first.
+- [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
+      offline queue (now paused mutations), pull to refresh, swipe between tabs
+- [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
+      `checkJs` and full `strict` on.
+      Done when: `index.html` is under 10 kB and the first-load transfer is below today's
+      273 kB gz.
+
+### Phase 4 — Backend and data (M, parallel)
+
+- [ ] **4.1** Custom domain for the API and the frontend. Update CORS, the CSP `connect-src`
+      (S2), `config.js`, Supabase redirect URLs, and the VAPID subject.
+- [ ] **4.2** Local JWT verification against Supabase's JWKS with a cached key set; keep the
+      remote check on account deletion and reset. Key rate limits on user id (S5).
+      Done when: authenticated requests no longer appear in Supabase Auth logs and a signed-out
+      token is rejected within its lifetime.
+- [ ] **4.3** Numbered migrations (Supabase CLI or plain numbered files plus a
+      `schema_migrations` table). Record what production actually has.
+- [ ] **4.4** Scheduled `pg_dump` to storage you control; do one test restore.
+- [ ] **4.5** Retention change, if approved: raise the window, make the dashboard request only
+      the days it shows, uncap the streak, update both cleanup paths and the Progress copy.
+- [ ] **4.6** Enable Turnstile on signup and lower AI caps for accounts under 24 hours old (S3).
+- [ ] **4.7** Uptime check on `/health` and a persistent log volume so a deploy does not erase
+      the evidence.
+- [ ] **4.8** Error `code` field alongside `detail` for the common 4xx responses.
+
+### Phase 5 — AI cost and reliability (M, parallel, one variable at a time)
+
+- [ ] A2 ceiling reset · [ ] A3 thinking A/B · [ ] A4 complexity routing · [ ] A6 media
+      resolution · [ ] A7 caching check · [ ] A8 vision fallback decision · [ ] A9 composite pool
+
+### Phase 6 — UX and retention (M–L, after the relevant screen is in React)
+
+- [ ] Dashboard layout (section 9) · [ ] "Log again" · [ ] Ollie on the dashboard ·
+      [ ] comeback flow · [ ] learned-time reminders · [ ] end-of-day ritual · [ ] labelled nav
+
+### Phase 7 — Play Store (M)
+
+- [ ] **7.1** Play Console account ($25 once). Health apps declaration, data safety form,
+      content rating. Privacy policy, data deletion page and in-app account deletion already
+      exist.
+- [ ] **7.2** Manifest: `id`, screenshots, split `any` and `maskable` icons, a monochrome
+      layer for Android themed icons, shortcuts ("Scan", "Add water").
+- [ ] **7.3** Build the TWA with Bubblewrap or PWABuilder. `/.well-known/assetlinks.json` on
+      the custom domain (needs 4.1).
+- [ ] **7.4** Verify inside the TWA: Google sign-in, camera and barcode, push, back button,
+      offline start, safe-area insets.
+- [ ] **7.5** Closed test: 12 testers opted in for 14 consecutive days (researched), then apply
+      for production.
+- [ ] iOS stays an installable PWA for now.
+
+### Phase 8 — Rebrand (S–M)
+
+- [ ] Final name check: Play Store, App Store, EUIPO/TMview, domain
+- [ ] Logo, adaptive icon set, splash, notification badge
+- [ ] Rename in manifest, titles, legal pages, push copy, storage keys left as they are
+      (renaming `ironlog_*` keys would sign everyone out of their local state)
+- [ ] A short landing page for the domain root; today the URL opens straight on a login form
+
+---
+
+## 9. UI and layout
+
+Measured on 375×812, light theme.
+
+| # | Observation | Proposal |
+|---|---|---|
+| L1 | The ring and macro bars take 466 px, 57% of the screen. The journal, the thing users act on most, starts at about 850 px and is never visible on open | Compact hero: ring about 200 px beside a 2×2 macro grid. Collapse it into a slim sticky bar on scroll. Target: first two journal rows visible on open |
+| L2 | The water card sits between the status banner and the journal | Turn it into one compact row with the +250 ml action, below the journal's first rows or inside the hero |
+| L3 | Empty journal has no action | Primary "Scan my first meal", secondary "Describe it" (Phase 0.7) |
+| L4 | Repeat meals take the same path as new ones | A "Log again" row under the hero: favourites and recents ordered by time of day, one tap to log, undo toast. Also the cheapest AI saving available |
+| L5 | Bottom nav shows four icons and a FAB with no visible labels | Add labels. Icon-only navigation is the least discoverable pattern for new users |
+| L6 | Pantry is reachable only through the + sheet | Keep four tabs, and surface Pantry through L4 and a "See all" link |
+| L7 | The header carries three round buttons: Ollie, fasting timer, settings | Fasting is a niche feature in the most valuable spot. Show it in the header only while a fast is running; otherwise move it into the + sheet |
+| L8 | Ollie lives behind a button, so his reactions to a log are mostly unseen | A small 2D Ollie in the dashboard hero that reacts when food or water is logged; the 3D scene stays in the coach sheet |
+| L9 | Targets and the calculator are inside the Settings accordion | Tapping the ring opens "Goals and targets" as its own screen |
+| L10 | Settings is one long sheet with 21 inputs and 33 buttons | Split into Profile, Goals, Notifications, App, Data when it moves to React |
+| L11 | For a lapsed user the Progress hero shows "0", a sleeping Ollie and empty space | A welcome-back state with one action (section 11) |
+| L12 | At 1280 px the app is a 620 px phone column; only three `min-width` rules exist | Two columns from 1024 px (summary left, journal right). Low priority |
+| L13 | At 320 px the greeting wraps and the date truncates | Shorten the date format below 360 px |
+
+---
+
+## 10. Onboarding redesign
+
+**Today (read).** A 17-step coach-mark tour auto-plays over an empty dashboard. One step is
+interactive (water). It visits Settings, theme and PDF export before the user has logged
+anything, and it reaches the target calculator at step 14.
+
+**Principle.** Research is consistent that in-context, do-it-yourself onboarding beats upfront
+tours, and that finishing onboarding in the first session is the strongest predictor of
+staying (researched, directional). So the new flow has the user set a goal and log one real
+meal, and teaches everything else at the moment it is first needed.
+
+**Flow — "First five minutes"**
+
+1. **Hello.** One screen, Ollie, one sentence, language already matched to the device.
+2. **Goal.** Cut, maintain or build. One tap.
+3. **About you.** Sex, age, height, weight, activity. The ring fills to the calculated target as
+   the fields are completed, with the option to type a target instead.
+4. **Your first log, for real.** "What did you last eat?" Type it or take a photo. This is a
+   real AI call and the review sheet teaches the one correction that matters: the portion
+   weight and the palm/fist/bowl chips. If AI is unavailable or the user is offline, six
+   common foods are offered as chips instead.
+5. **Payoff.** The ring moves, Ollie eats, a short celebration, and the day's remaining
+   numbers are shown.
+6. **Reminder.** Only now, after value, ask for notification permission, with a preview of the
+   actual reminder and a time picker. Declining is a normal path.
+7. **Dashboard with a three-item checklist** in place of the tour: log water, save a favourite,
+   say hi to Ollie. The card disappears when complete.
+
+After that, one tooltip the first time each of Progress, Discover and Train is opened. The
+replay entry in Settings becomes "Show tips again".
+
+**Rules.** Skippable at every step. Resumable if the app is closed. An existing account on a
+new device goes straight to the dashboard. The first log counts against the daily quota like
+any other.
+
+**Measure.** Activation is a first food log in the first session; then day-1 and day-7 return.
+Both can be computed from `profiles.created_at` and `daily_calorie_summary` with no new
+tracking.
+
+---
+
+## 11. Engagement and retention
+
+You asked for "addictive". For an app that people use to manage eating, the plan aims for
+habit-forming and stops short of pressure: no shaming, no punishment for eating under target,
+quiet hours respected, and every reminder can be turned off. The app already has Momentum,
+milestones, streak freeze, Ollie's hearts, the weekly challenge, the Sunday check-in and the
+weekly recap. The work is to tighten the loop, not to add more systems.
+
+| Stage | Today | Change |
+|---|---|---|
+| Trigger | Fixed-time or interval reminder; 14:00 food and 15:00 water nudges | Learn each user's usual meal times from their own logs and nudge shortly after a missed one. One "keep your momentum" nudge in the evening, only when the day would otherwise count as missed |
+| Action | Every log goes through the + sheet | "Log again" in one tap (L4). Home-screen shortcuts for Scan and Water (Phase 7.2) |
+| Reward | Ring animation; Ollie reacts inside a closed sheet; confetti on milestones | Ollie reacts on the dashboard (L8). Light haptic on Android. Macro bars that visibly "click" full. Varied lines, which already exist |
+| Investment | Saved meals, routines, custom foods; history capped at 7 days | Longer history (D1). Cosmetic unlocks for Ollie earned through milestones. A weekly recap card that can be saved as an image |
+
+Further items:
+
+- [ ] **Close the day.** "End day" becomes a short summary: what went well, tomorrow's target,
+      one tap to finish. A natural daily endpoint is a stronger habit cue than a streak number.
+- [ ] **Comeback.** After three or more days away: "Welcome back", yesterday's slate cleared,
+      one action. Returning after a lapse matters more than never lapsing (researched).
+- [ ] **First-week arc.** Seven small goals across the first seven days, each one introducing
+      a feature. A seven-day run is the point where Duolingo reports loss aversion taking hold
+      (researched, secondhand). It needs the streak cap lifted first.
+- [ ] **Guardrail.** Never reward being far under the calorie target. The coach prompt's safety
+      rules stay as they are.
+
+---
+
+## 12. Branding
+
+### 12.1 Why rename (researched)
+
+Store search for "Iron Log" returns IRONLOG Gym Tracker, IronLog: PR Tracker, two separate
+IronLog — Workout Tracker apps and IronLog weight lifting log. All are lifting logs. The name
+both collides and describes the smaller half of this product.
+
+Also relevant: an AI calorie tracker called **Hoot** already uses an owl mascot, and "Ollie
+Calorie Journal" and a coach named "Olie" exist. Ollie is worth keeping as the in-app
+companion, since users know him and the 3D work is done, but the owl should not be the name
+or the app icon.
+
+### 12.2 Name candidates
+
+Checked by web search only. None is cleared until Phase 8's store, trademark and domain check.
+
+| Name | Idea | Search result | Verdict |
+|---|---|---|---|
+| **Vatra** | Romanian for hearth: where food is made, and the ember colour the app already uses | No app in the category found | **Recommended.** Short, easy in Romanian, English and German, has a real story. It is a common Romanian word, so trademark protection will be narrower |
+| **Fier** | Romanian for iron, keeps the heritage; reads like "fire" in English and means "proud" in French | No category app found; a "Simply-Fier" meal app exists | Strong second. English speakers may mispronounce it |
+| **Macrowl** | Macro + owl | No results at all | Unique and searchable, but leans on the owl, which Hoot already owns in this category |
+| Macra | Romanian "macră", lean | **Taken**: "Macra: AI Calorie" | Rejected |
+| Kcalm | kcal + calm | **Taken** twice | Rejected |
+| Platewise | — | Concept project only, but the "Plate…" space is crowded | Rejected |
+
+Suggested full title for stores: **Vatra — Macro & Strength Tracker**.
+
+### 12.3 Logo directions
+
+The current icon is a prototype. Three directions, all built from things already in the app:
+
+1. **Ember ring (recommended).** The calorie ring is the app's signature. An open ring, about
+   270°, in the ember gradient, with the gap at the lower right closed by a small flame-shaped
+   tick, echoing the pace tick on the real ring. Reads as progress and as a glowing hearth.
+2. **Hearth V.** A "V" drawn as two strokes rising from one point like a flame base, on a short
+   three-segment bar in the protein, carb and fat colours.
+3. **Ollie's eye.** Two concentric rings as one owl eye. Use it only as a secondary mark for
+   Ollie, for the reason in 12.1.
+
+Requirements whichever is chosen: legible at 48 px; an adaptive icon with the mark inside the
+66% safe zone; a single-colour version for the notification badge and Android themed icons;
+light and dark variants; one ember hue, not a new palette.
+
+---
+
+## 13. Live testing protocol
+
+Run for every ticked box that changes the frontend.
+
+**Setup.** Backend locally with `BACKGROUND_JOBS_ENABLED=false`, `API_BASE_URL` pointed at it
+temporarily and reverted before commit, service worker unregistered and caches cleared.
+`.claude/launch.json` (added this session, uncommitted) starts both servers.
+
+**Matrix.** Widths 320, 360, 375, 412, 768, 1280 · light, dark, AMOLED · English and
+Romanian · signed out, new account, account with data, offline.
+
+**Checks.**
+
+- [ ] No horizontal overflow: no visible element's right edge beyond the viewport without a
+      clipping ancestor (the script used in this audit)
+- [ ] No interactive element under 44×44 px
+- [ ] Console clean; exactly one request per endpoint on boot; no failed requests
+- [ ] Each sheet opens, traps focus, closes on back, restores scroll
+- [ ] Add, edit, delete and undo for food and water, online and offline, then reconnect
+- [ ] Reload mid-form restores the draft
+- [ ] Light and dark screenshots compared against the previous build
+
+**Performance, on the production build only (`npm run preview`).**
+
+- [ ] Lighthouse mobile: record LCP, TBT and CLS as the baseline before Phase 2, then hold or
+      improve
+- [ ] DevTools Performance with 4× CPU throttle: scroll each tab, open and close a sheet, swipe
+      between tabs; no frame over 16.7 ms attributable to layout
+- [ ] One real mid-range Android phone through `chrome://inspect`
+- [ ] Bundle budget enforced in CI
+
+**Still owed from this audit:** the Chrome pass on production, dark and AMOLED, English, a real
+device, and the write flows.
+
+---
+
+## 14. Decisions needed from you
+
+1. **Ship Phase 0 to `main` now, or keep everything on the branch?** I recommend shipping it.
+   The double boot costs you Supabase requests on every app open today.
+2. **Log retention.** Keep 7 days, or extend (I suggest 400 days, which fits the free tier for
+   up to roughly 100 active users, then needs Supabase Pro at $25 a month)?
+3. **Name.** Vatra, Fier, Macrowl, or keep Iron Log.
+4. **Mistral vision fallback.** Remove it (my recommendation) or keep it with the warning note.
+5. **Frontend error visibility.** Sentry stays off per your earlier decision. Options: a
+   `POST /client-errors` endpoint writing to a persistent log volume, or reconsider Sentry's
+   free tier for the frontend only.
+6. **Monetisation.** At 1,000 active users AI alone is about $1,400 a month from January
+   (estimate). Decide before the Play Store launch whether there will be a paid tier, since
+   Play requires its own billing for digital goods.
+7. **Custom domain.** Needed for S1 and the Play Store. About €10–15 a year.
+
+---
+
+## 15. Running costs
+
+| Item | Now | Notes |
+|---|---|---|
+| Hetzner VPS | about €4–6 / month | Prices rose on 2026-06-15 for new orders; existing servers keep their price (researched). Small cost-optimised plans have had limited availability, so do not delete and recreate the server |
+| Supabase | $0 | Free plan: 500 MB database, 50,000 monthly users, pauses after 7 idle days (researched). Pro is $25 / month |
+| GitHub Pages + Actions | $0 | |
+| Groq and Mistral free tiers | $0 | Coach, suggestions, recap |
+| Gemini | about $7 / month if roughly 10 of today's users log 3 AI meals a day (estimate), doubling in January | The only cost that scales; see 5.3. Your Google billing page has the real figure |
+| Domain | about €1 / month | New |
+| Play Console | $25 once | New |
+
+Keeping it low: A1–A5 before January, "Log again" to move repeat meals off the AI path,
+Turnstile to stop quota abuse, and no new paid service anywhere in this plan.
+
+---
+
+## 16. Sources
+
+Pricing and policy (third-party summaries unless marked official):
+[Gemini pricing overview](https://www.morphllm.com/gemini-api-pricing) ·
+[Gemini rates that double](https://www.maximem.ai/blog/gemini-api-pricing-2026) ·
+[Gemini media resolution (official)](https://ai.google.dev/gemini-api/docs/media-resolution?hl=en) ·
+[Play testing requirement (official)](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) ·
+[Hetzner 2026 price increase](https://findstack.com/resources/hetzner-price-increase-2026) ·
+[Supabase pricing (official)](https://supabase.com/pricing.md) ·
+[Supabase billing FAQ (official)](https://supabase.com/docs/guides/platform/billing-faq)
+
+Architecture:
+[TanStack Query persistQueryClient (official)](https://tanstack.com/query/latest/docs/framework/react/plugins/persistQueryClient) ·
+[Supabase JWT signing keys (official)](https://supabase.com/docs/guides/auth/signing-keys) ·
+[Supabase JWTs (official)](https://supabase.com/docs/guides/auth/jwts.md) ·
+[Framework migration patterns](https://stevekinney.com/courses/enterprise-ui/framework-migration-patterns) ·
+[Migrating JS to TypeScript](https://stevekinney.com/courses/react-typescript/migrating-javascript-to-typescript) ·
+[Legacy HTML to React + Vite + TS case study](https://dev.to/agent_paaru/from-legacy-html-to-reactvitets-how-i-migrated-a-10-screen-home-dashboard-without-breaking-it-40ge) ·
+[Shipping a PWA to Play as a TWA](https://dev.to/markusbnet/how-i-shipped-my-pwa-to-google-play-as-a-twa-and-what-actually-went-wrong-392j) ·
+[TWA checklist 2026](https://spacenexus.us/blog/play-store-launch-checklist-pwa-twa-android) ·
+[Bubblewrap guide](https://www.thinktecture.com/en/pwa/twa-bubblewrap)
+
+Product and design:
+[Onboarding patterns](https://www.appcues.com/blog/user-onboarding-guide) ·
+[Onboarding trends 2026](https://screensdesign.com/articles/app-onboarding-trends-2026/) ·
+[90-day retention across calorie trackers](https://nutrient-metrics.com/en/guides/90-day-retention-tracker-field-study/) ·
+[Health app retention benchmarks](https://lifecyclearchitect.com/benchmarks/health-wellness-retention-rate-benchmarks/) ·
+[How the Duolingo streak builds habit (official)](https://blog.duolingo.com/how-duolingo-streak-builds-habit) ·
+[React Bits vs Aceternity vs Magic UI](https://www.pkgpulse.com/guides/react-bits-vs-aceternity-magic-ui-2026) ·
+[Liquid glass components on 21st.dev](https://21st.dev/community/components/explore/liquid-glass-components) ·
+[Motion performance guide](https://www.mintlify.com/motiondivision/motion/guides/performance)
+
+Naming:
+[IRONLOG Gym Tracker](https://mwm.ai/apps/ironlog-gym-tracker/6770292200) ·
+[IronLog: PR Tracker](https://apps.apple.com/app/id6759731114) ·
+[IronLog — Workout Tracker](https://apps.apple.com/us/app/id6761951260) ·
+[Macra: AI Calorie](https://apps.apple.com/us/app/-/id6463771067) ·
+[KCALM](https://apps.apple.com/app/kcalm/id6747867349) ·
+[Hoot: AI Calorie Tracker](https://mwm.ai/apps/hoot-ai-calorie-tracker/6747111753) ·
+[Ollie Calorie Journal](https://www.producthunt.com/products/ollie-calorie-journal)
+
+**Design inspiration note.** The searches for Framer templates and GetLayers returned nothing
+I could verify, so they are not cited. Use them as mood boards for the landing page, not as a
+code source: a Framer template is a marketing site, not an app shell. For in-app components,
+the copy-paste libraries above (React Bits, Magic UI, the 21st.dev glass sets) fit the planned
+stack; check each one's licence and maintenance first. From my own knowledge rather than this
+session's research: Mobbin is the usual reference for real app flows, and Rive would let a 2D
+Ollie react on the dashboard for a fraction of the 458 kB 3D model.
