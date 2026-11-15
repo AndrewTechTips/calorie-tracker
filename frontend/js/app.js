@@ -11,6 +11,7 @@ import {
   wasScanSheetOpenBeforeReload,
 } from "./scan.js";
 import { createLogDayPicker } from "./logDayPicker.js";
+import { initBackButton } from "./backButton.js";
 // perf audit Phase 2 — progress.js, analytics.js, aiCoach.js, coachChat.js,
 // mealSuggester.js, discover.js, and tutorial.js are no longer statically
 // imported here. Each is dynamically import()'d the first time its own
@@ -7749,6 +7750,9 @@ initDamageControl({
 // directly in the boot sequence rather than from onSignedIn below.
 initFastingTimer();
 initSheetDragToDismiss();
+// System back closes the top sheet, then returns to the dashboard, then
+// leaves — see backButton.js. After the sheets are wired, before sign-in.
+initBackButton({ closeSheet });
 initJournalSwipe();
 initTabSwipe();
 // Same "zero backend dependency, wire up directly" reasoning as
