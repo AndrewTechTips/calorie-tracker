@@ -80,4 +80,5 @@ Thumbs.db
 # pinned by dated filename in that script, so there is nothing to preserve
 # here. The embedding model cache is likewise re-downloadable.
 backend/.corpus-cache/
-
+frontend/test-results/
+frontend/playwright-report/

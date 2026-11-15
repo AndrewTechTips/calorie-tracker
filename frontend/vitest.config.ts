@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["tests/**/*.test.{ts,mjs,js}"],
+    // e2e/ is Playwright's (npm run test:e2e), not Vitest's.
+    exclude: ["e2e/**", "node_modules/**"],
     environment: "node",
     // Each file gets a fresh module graph: several app modules hold module-
     // level state (i18n's current language, streakFreeze's storage reads),

@@ -1,0 +1,253 @@
+// The mocked world every smoke test runs in.
+//
+// AUTH: a fake Supabase session is written to localStorage before the page
+// loads, under the key supabase-js reads (sb-<project ref>-auth-token), with
+// an expiry far in the future so the client never tries to refresh it. Any
+// request to Supabase itself is answered locally; nothing reaches the real
+// project.
+//
+// API: every backend route the app calls is answered from typed fixtures
+// (types generated from the backend's OpenAPI schema, so a fixture that no
+// longer matches a Pydantic model fails `npm run typecheck`). A request to a
+// route with no handler fails the test — an unmocked call is either a new
+// feature that needs a fixture or a bug, and both deserve a red build.
+import { test as base, expect, type Page, type Route } from "@playwright/test";
+import type { components } from "../src/api/schema";
+import { API_BASE_URL, SUPABASE_URL } from "../js/config.js";
+
+type Schemas = components["schemas"];
+
+const TODAY = new Date().toISOString().slice(0, 10);
+const NOW = new Date().toISOString();
+const USER_ID = "00000000-0000-4000-8000-000000000001";
+
+export const fixtures = {
+  targets: {
+    id: USER_ID,
+    daily_calories: 2200,
+    daily_protein: 150,
+    daily_carbs: 240,
+    daily_fats: 70,
+    daily_water_ml: 2500,
+    display_name: "Test User",
+    goal_type: "maintain",
+    activity_level: "moderate",
+    timezone: "Europe/Bucharest",
+  } as Schemas["TargetsResponse"],
+  water: { total_ml: 0, target_ml: 2500, entries: [] } as Schemas["WaterSummaryResponse"],
+  day: { date: TODAY, ended: false } as Schemas["DayStateResponse"],
+  pet: { hearts: 4, mood: "happy", max_hearts: 4 } as Schemas["PetStateResponse"],
+  trends: { days: [], streak: 0 } as Schemas["TrendsResponse"],
+  insights: {
+    forecast: { data_sufficient: false, method: "insufficient", anomaly_window_days: 14 },
+  } as Schemas["AnalyticsInsightsResponse"],
+  activity: { total_recipes: 0, cooked_count: 0, rotation: [] } as Schemas["DiscoverActivityResponse"],
+  challenge: {
+    iso_week: "2026-W46",
+    challenge_key: "test",
+    title: "Cook something new",
+    description: "Cook one recipe from Discover this week.",
+    progress: 0,
+    target: 1,
+    completed: false,
+    heart_awarded: false,
+    earned_badge_keys: [],
+    earned_badge_count: 0,
+  } as Schemas["DiscoverChallengeResponse"],
+  notificationPrefs: {} as Schemas["NotificationPreferencesResponse"],
+};
+
+type Handler = (route: Route, body: unknown) => unknown;
+
+export interface MockApi {
+  /** Every API request, as "METHOD /path". */
+  calls: string[];
+  /** Requests that had no handler. Asserted empty after each test. */
+  unhandled: string[];
+  logs: Schemas["DailyLogResponse"][];
+}
+
+function routeKey(method: string, url: URL) {
+  return `${method} ${url.pathname}`;
+}
+
+async function installMocks(page: Page): Promise<MockApi> {
+  const api: MockApi = { calls: [], unhandled: [], logs: [] };
+  let waterTotal = 0;
+
+  const handlers: Record<string, Handler> = {
+    "GET /": () => ({ status: "ok" }),
+    "GET /targets": () => fixtures.targets,
+    "GET /logs": () => api.logs,
+    "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
+    "GET /meals": () => [],
+    "GET /day": () => fixtures.day,
+    "GET /pet/state": () => fixtures.pet,
+    "GET /routines/weekly-plan": () => [],
+    "GET /notifications/preferences": () => fixtures.notificationPrefs,
+    "GET /foods/popular": () => ({ names: [] }),
+    "GET /discover/recipes": () => [],
+    "GET /discover/activity": () => fixtures.activity,
+    "GET /discover/challenge": () => fixtures.challenge,
+    "GET /discover/exercises/search": () => [],
+    "GET /discover/workout-plans": () => [],
+    "GET /trends": () => fixtures.trends,
+    "GET /weight": () => [],
+    "GET /measurements": () => [],
+    "GET /analytics/insights": () => fixtures.insights,
+    "GET /workouts/sessions": () => [],
+    "GET /routines": () => [],
+    "GET /ai-usage": () => ({ features: [] }),
+    "GET /foods/custom": () => [],
+    "PUT /day/timezone": () => fixtures.day,
+    "POST /logs": (_route, body) => {
+      const payload = body as Partial<Schemas["DailyLogResponse"]>;
+      const row = {
+        id: `log-${api.logs.length + 1}`,
+        food_name: payload.food_name ?? "Food",
+        weight_g: payload.weight_g ?? 100,
+        calories: payload.calories ?? 0,
+        protein: payload.protein ?? 0,
+        carbs: payload.carbs ?? 0,
+        fats: payload.fats ?? 0,
+        fiber: payload.fiber ?? 0,
+        source: payload.source ?? "manual",
+        log_date: payload.log_date ?? TODAY,
+        logged_at: NOW,
+      } as Schemas["DailyLogResponse"];
+      api.logs.push(row);
+      return row;
+    },
+    "POST /water": (_route, body) => {
+      const amount = (body as { amount_ml: number }).amount_ml;
+      waterTotal += amount;
+      return { id: `w-${waterTotal}`, amount_ml: amount, log_date: TODAY, logged_at: NOW } as Schemas["WaterLogResponse"];
+    },
+  };
+
+  const apiOrigin = new URL(API_BASE_URL).origin;
+  await page.route((url) => url.origin === apiOrigin, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "OPTIONS") {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
+          "Access-Control-Allow-Headers": "Authorization, Content-Type",
+        },
+      });
+    }
+    const key = routeKey(request.method(), url);
+    api.calls.push(key);
+    const handler = handlers[key];
+    if (!handler) {
+      api.unhandled.push(key);
+      return route.fulfill({ status: 501, body: "{}", headers: { "Access-Control-Allow-Origin": "*" } });
+    }
+    let body: unknown = null;
+    try {
+      body = request.postDataJSON();
+    } catch {
+      body = null;
+    }
+    const result = handler(route, body);
+    return route.fulfill({
+      status: request.method() === "POST" ? 201 : 200,
+      contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: JSON.stringify(result),
+    });
+  });
+
+  // Supabase itself: answer locally so the fake session is never checked
+  // against the real project.
+  const fakeUser = {
+    id: USER_ID,
+    aud: "authenticated",
+    role: "authenticated",
+    email: "test@example.com",
+    app_metadata: { provider: "email" },
+    user_metadata: {},
+    created_at: NOW,
+  };
+  await page.route((url) => url.origin === new URL(SUPABASE_URL).origin, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fakeUser) }),
+  );
+
+  const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
+  const claims = Buffer.from(
+    JSON.stringify({ sub: USER_ID, aud: "authenticated", role: "authenticated", exp: expiresAt }),
+  ).toString("base64url");
+  const session = {
+    access_token: `${header}.${claims}.signature`,
+    refresh_token: "fake-refresh-token",
+    token_type: "bearer",
+    expires_in: 24 * 3600,
+    expires_at: expiresAt,
+    user: fakeUser,
+  };
+  await page.addInitScript(
+    ({ key, value }) => {
+      localStorage.setItem(key, value);
+      localStorage.setItem("ironlog_lang", "en");
+      localStorage.setItem("ironlog_tutorial_seen", "1");
+      localStorage.setItem("ironlog_auth_intro_seen", "1");
+      localStorage.setItem("ironlog_synced_timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+    },
+    { key: `sb-${projectRef}-auth-token`, value: JSON.stringify(session) },
+  );
+
+  return api;
+}
+
+export const test = base.extend<{ api: MockApi; consoleErrors: string[] }>({
+  consoleErrors: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    await use(errors);
+  },
+  api: async ({ page }, use) => {
+    const api = await installMocks(page);
+    await use(api);
+    expect(api.unhandled, "API calls with no mock (add a fixture, or this is a bug)").toEqual([]);
+  },
+});
+
+export { expect };
+
+/** Opens the app and waits until the signed-in dashboard is on screen. */
+export async function openApp(page: Page) {
+  await page.goto("/");
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#view-dashboard")).toBeVisible();
+}
+
+/** Every visible element that pokes out of the viewport with no clipping
+ *  ancestor — the overflow check used during the 2026-11-15 audit. */
+export function horizontalOverflow(page: Page) {
+  return page.evaluate(() => {
+    const iw = window.innerWidth;
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("#app *")) {
+      if (!el.getClientRects().length) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || (r.right <= iw + 1 && r.left >= -1)) continue;
+      let clipped = false;
+      for (let p = el.parentElement; p && p.id !== "app"; p = p.parentElement) {
+        if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) {
+          clipped = true;
+          break;
+        }
+      }
+      if (!clipped) out.push(`${el.tagName.toLowerCase()}#${el.id}.${String(el.className).slice(0, 40)}`);
+    }
+    return out;
+  });
+}

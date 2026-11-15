@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint .",
     "size": "node scripts/check-bundle-size.mjs",
@@ -17,6 +18,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
+    "@playwright/test": "1.65.0",
+    "@types/node": "22.20.5",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "vite": "^8.3.6",
