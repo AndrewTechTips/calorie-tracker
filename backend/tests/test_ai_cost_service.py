@@ -129,6 +129,7 @@ async def test_flush_sends_everything_in_one_request_and_clears(monkeypatch):
     assert len(fake.sent) == 1
     name, params = fake.sent[0]
     assert name == "add_ai_token_usage" and len(params["p_rows"]) == 2
+    assert params["p_batch_id"]
     assert ai_cost_service.snapshot() == []
 
 
@@ -161,8 +162,44 @@ async def test_a_failed_flush_loses_nothing_and_does_not_raise(monkeypatch, erro
 
     ok = _FakeRpc()
     monkeypatch.setattr(ai_cost_service, "get_supabase", lambda: ok)
-    assert await ai_cost_service.flush() == 1
-    assert ok.sent[0][1]["p_rows"][0]["calls"] == 2
+    assert await ai_cost_service.flush() == sum(len(p["p_rows"]) for _, p in ok.sent)
+    sent_calls = sum(r["calls"] for _, p in ok.sent for r in p["p_rows"])
+    assert sent_calls == 2
+    assert ai_cost_service.snapshot() == []
+
+
+async def test_a_batch_is_resent_under_the_same_id_after_an_ambiguous_failure(monkeypatch):
+    """The request may fail AFTER the database committed it (a read timeout).
+    Resending under the same id is what lets the SQL function ignore the
+    repeat instead of counting the calls twice."""
+    flaky = _FakeRpc(httpx.ReadTimeout("response lost"))
+    monkeypatch.setattr(ai_cost_service, "get_supabase", lambda: flaky)
+    with ai_cost_service.feature_scope("scan"):
+        ai_cost_service.record(model="m", stage="extraction", usage=_usage(), now=NOV)
+    await ai_cost_service.flush()
+    first = flaky.sent[0][1]
+
+    with ai_cost_service.feature_scope("scan"):
+        ai_cost_service.record(model="m", stage="extraction", usage=_usage(), now=NOV)
+    ok = _FakeRpc()
+    monkeypatch.setattr(ai_cost_service, "get_supabase", lambda: ok)
+    await ai_cost_service.flush()
+
+    resent, new = ok.sent[0][1], ok.sent[1][1]
+    assert resent["p_batch_id"] == first["p_batch_id"]
+    assert resent["p_rows"] == first["p_rows"], "a resent batch must be byte-identical"
+    assert new["p_batch_id"] != first["p_batch_id"]
+
+
+async def test_a_missing_function_folds_batches_instead_of_growing_one_per_tick(monkeypatch):
+    missing = _FakeRpc(APIError({"code": "PGRST202", "message": "Could not find the function"}))
+    monkeypatch.setattr(ai_cost_service, "get_supabase", lambda: missing)
+    for _ in range(5):
+        with ai_cost_service.feature_scope("scan"):
+            ai_cost_service.record(model="m", stage="extraction", usage=_usage(), now=NOV)
+        await ai_cost_service.flush()
+    assert len(ai_cost_service._unconfirmed) == 1
+    assert ai_cost_service.snapshot()[0]["calls"] == 5
 
 
 # --- wiring into the real call path --------------------------------------------

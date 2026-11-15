@@ -27,7 +27,12 @@ FAILURE POSTURE. This is bookkeeping, so it must never fail a user's request
 and never lose data quietly:
   * record() swallows everything — a malformed usage object is skipped, not
     raised into the scan path;
-  * a failed flush puts the batch back so the next tick retries it;
+  * a failed flush keeps the batch, unchanged and under the SAME batch id,
+    and resends it first on the next tick. The id is what makes a resend
+    safe: a request can fail on the way back after the database already
+    committed it (a read timeout), and add_ai_token_usage records each
+    applied id and ignores a repeat, so an ambiguous failure can never
+    count the same calls twice;
   * an un-applied migration (PostgREST PGRST202, no such function) is logged
     once at WARNING and the counts keep accumulating in memory until the SQL
     is applied, so deploying the code first loses nothing measured meanwhile.
@@ -43,6 +48,7 @@ import contextvars
 import functools
 import logging
 import threading
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -114,8 +120,14 @@ class _Counts:
         self.truncated += other.truncated
 
 
+_COUNT_FIELDS = ("calls", "prompt_tokens", "cached_tokens", "thinking_tokens", "answer_tokens", "truncated")
+
 # (usage_date ISO string, feature, stage, model) -> _Counts
 _pending: dict[tuple[str, str, str, str], _Counts] = {}
+# Batches a flush could not confirm, oldest first, each with the id it was
+# first sent under. Resent verbatim — never merged — because any of them may
+# already be in the database.
+_unconfirmed: list[tuple[str, list[dict]]] = []
 _lock = threading.Lock()
 _missing_rpc_warned = False
 
@@ -149,9 +161,21 @@ def record(*, model: str, stage: str, usage, truncated: bool = False, now: datet
 
 
 def snapshot() -> list[dict]:
-    """The not-yet-flushed counts, as the rows flush() would send."""
+    """Everything not yet confirmed — unconfirmed batches plus new pending
+    counts — summed per key, as the totals the database will end up with."""
     with _lock:
-        return [_row(key, counts) for key, counts in sorted(_pending.items())]
+        totals: dict[tuple, _Counts] = {}
+        for _, rows in _unconfirmed:
+            for r in rows:
+                key = (r["usage_date"], r["feature"], r["stage"], r["model"])
+                totals.setdefault(key, _Counts()).add(_counts_from_row(r))
+        for key, counts in _pending.items():
+            totals.setdefault(key, _Counts()).add(counts)
+        return [_row(key, counts) for key, counts in sorted(totals.items())]
+
+
+def _counts_from_row(row: dict) -> _Counts:
+    return _Counts(**{field: row[field] for field in _COUNT_FIELDS})
 
 
 def _row(key, counts: _Counts) -> dict:
@@ -170,40 +194,66 @@ def _row(key, counts: _Counts) -> dict:
     }
 
 
-def _put_back(batch: dict) -> None:
-    with _lock:
-        for key, counts in batch.items():
-            _pending.setdefault(key, _Counts()).add(counts)
+async def _send(batch_id: str, rows: list[dict]) -> None:
+    await run_in_threadpool(
+        lambda: get_supabase().rpc(RPC_NAME, {"p_batch_id": batch_id, "p_rows": rows}).execute()
+    )
 
 
 async def flush() -> int:
-    """Sends everything pending in one RPC. Returns the number of rows sent
-    (0 when there was nothing to send or the send failed). Never raises."""
+    """Sends every unconfirmed batch, then everything newly pending as one
+    more batch, one RPC per batch (in practice one). Returns the number of
+    rows confirmed. Never raises."""
     global _missing_rpc_warned
     with _lock:
-        if not _pending:
-            return 0
-        batch = dict(_pending)
-        _pending.clear()
-    rows = [_row(key, counts) for key, counts in sorted(batch.items())]
-    try:
-        await run_in_threadpool(lambda: get_supabase().rpc(RPC_NAME, {"p_rows": rows}).execute())
-    except Exception as exc:  # noqa: BLE001 - see FAILURE POSTURE above
-        _put_back(batch)
-        if getattr(exc, "code", None) == "PGRST202":
-            if not _missing_rpc_warned:
-                _missing_rpc_warned = True
-                logger.warning(
-                    "%s is not in the database yet — AI token usage is being kept in memory "
-                    "until sql/ai_token_usage_migration.sql is applied", RPC_NAME,
-                )
-        elif is_transient_db_error(exc):
-            logger.warning("AI token usage flush skipped, will retry: %s", describe_db_error(exc))
-        else:
-            logger.exception("AI token usage flush failed, will retry")
+        if _pending:
+            new_rows = [_row(key, counts) for key, counts in sorted(_pending.items())]
+            _unconfirmed.append((str(uuid.uuid4()), new_rows))
+            _pending.clear()
+        queue = list(_unconfirmed)
+    if not queue:
         return 0
+
+    confirmed = 0
+    for batch_id, rows in queue:
+        try:
+            await _send(batch_id, rows)
+        except Exception as exc:  # noqa: BLE001 - see FAILURE POSTURE above
+            if getattr(exc, "code", None) == "PGRST202":
+                # No such function: certainly nothing was applied, so the
+                # queued batches can safely be folded into one instead of
+                # growing by one batch per tick until the SQL is run.
+                _fold_unapplied()
+                if not _missing_rpc_warned:
+                    _missing_rpc_warned = True
+                    logger.warning(
+                        "%s is not in the database yet — AI token usage is being kept in memory "
+                        "until sql/ai_token_usage_migration.sql is applied", RPC_NAME,
+                    )
+            elif is_transient_db_error(exc):
+                logger.warning("AI token usage flush skipped, will retry: %s", describe_db_error(exc))
+            else:
+                logger.exception("AI token usage flush failed, will retry")
+            return confirmed  # keep order: later batches wait behind this one
+        with _lock:
+            _unconfirmed[:] = [b for b in _unconfirmed if b[0] != batch_id]
+        confirmed += len(rows)
     _missing_rpc_warned = False
-    return len(rows)
+    return confirmed
+
+
+def _fold_unapplied() -> None:
+    """Merges every unconfirmed batch into one under a fresh id. Only safe
+    when NONE of them can have been applied (the function does not exist)."""
+    with _lock:
+        if len(_unconfirmed) < 2:
+            return
+        merged: dict[tuple, _Counts] = {}
+        for _, rows in _unconfirmed:
+            for r in rows:
+                key = (r["usage_date"], r["feature"], r["stage"], r["model"])
+                merged.setdefault(key, _Counts()).add(_counts_from_row(r))
+        _unconfirmed[:] = [(str(uuid.uuid4()), [_row(k, c) for k, c in sorted(merged.items())])]
 
 
 def register_job(scheduler) -> None:
@@ -223,4 +273,5 @@ def _reset_for_tests() -> None:
     global _missing_rpc_warned
     with _lock:
         _pending.clear()
+        _unconfirmed.clear()
     _missing_rpc_warned = False

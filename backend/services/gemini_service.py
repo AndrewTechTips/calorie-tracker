@@ -3311,21 +3311,23 @@ def _with_thinking_headroom(answer_tokens: int, thinking_level: str | None) -> i
     )
 
 
+# Which prompt a billed call answered, for ai_cost_service. Keyed on the
+# response schema because every paid prompt has its own, and the schema object
+# is the one thing _call_model always receives unchanged (system prompts arrive
+# with language markers appended). Photo vs. describe share the extraction
+# schema; the feature label already tells them apart.
+_COST_STAGE_BY_SCHEMA = {
+    id(EXTRACTION_RESPONSE_SCHEMA): "extraction",
+    id(MACRO_RESPONSE_SCHEMA): "macro_recall",
+    id(MICRO_BACKFILL_SCHEMA): "micro_backfill",
+    id(CHAT_RESPONSE_SCHEMA): "chat",
+    id(MEAL_SUGGESTIONS_SCHEMA): "suggestions",
+    id(_RECAP_SCHEMA): "recap",
+}
+
+
 def _cost_stage(response_schema) -> str:
-    """Which prompt a billed call answered, for ai_cost_service. Keyed on the
-    response schema because every paid prompt has its own, and the schema
-    object is the one thing _call_model always receives unchanged (system
-    prompts arrive with language markers appended). Photo vs. describe share
-    the extraction schema; the feature label already tells them apart."""
-    labels = {
-        id(EXTRACTION_RESPONSE_SCHEMA): "extraction",
-        id(MACRO_RESPONSE_SCHEMA): "macro_recall",
-        id(MICRO_BACKFILL_SCHEMA): "micro_backfill",
-        id(CHAT_RESPONSE_SCHEMA): "chat",
-        id(MEAL_SUGGESTIONS_SCHEMA): "suggestions",
-        id(_RECAP_SCHEMA): "recap",
-    }
-    return labels.get(id(response_schema), "other")
+    return _COST_STAGE_BY_SCHEMA.get(id(response_schema), "other")
 
 
 async def _call_model(

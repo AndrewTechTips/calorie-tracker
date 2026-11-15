@@ -35,10 +35,32 @@ alter table public.ai_token_usage enable row level security;
 revoke all on public.ai_token_usage from anon, authenticated;
 grant select, insert, update on public.ai_token_usage to service_role;
 
--- Adds a batch of deltas atomically. One call per flush, whatever its size.
-create or replace function public.add_ai_token_usage(p_rows jsonb)
-returns void as $$
+-- Batch ids already applied, so a resent batch is ignored. The backend resends
+-- a batch whenever it could not confirm the previous attempt — including when
+-- the database committed it and only the response was lost — so without this
+-- an ambiguous failure would count the same calls twice. Kept 30 days.
+create table if not exists public.ai_token_usage_batches (
+  batch_id   uuid primary key,
+  applied_at timestamptz not null default now()
+);
+alter table public.ai_token_usage_batches enable row level security;
+revoke all on public.ai_token_usage_batches from anon, authenticated;
+grant select, insert, delete on public.ai_token_usage_batches to service_role;
+
+-- Adds a batch of deltas atomically, at most once per batch id.
+-- The old one-argument version (never released) is dropped if present.
+drop function if exists public.add_ai_token_usage(jsonb);
+create or replace function public.add_ai_token_usage(p_batch_id uuid, p_rows jsonb)
+returns boolean as $$
 begin
+  insert into public.ai_token_usage_batches (batch_id) values (p_batch_id)
+    on conflict (batch_id) do nothing;
+  if not found then
+    return false;  -- already applied: this is a resend
+  end if;
+
+  delete from public.ai_token_usage_batches where applied_at < now() - interval '30 days';
+
   insert into public.ai_token_usage as t (
     usage_date, feature, stage, model,
     calls, prompt_tokens, cached_tokens, thinking_tokens, answer_tokens, truncated
@@ -63,12 +85,13 @@ begin
     answer_tokens   = t.answer_tokens   + excluded.answer_tokens,
     truncated       = t.truncated       + excluded.truncated,
     updated_at      = now();
+  return true;
 end;
 $$ language plpgsql security definer set search_path = public;
 
-revoke all on function public.add_ai_token_usage(jsonb) from public;
-revoke all on function public.add_ai_token_usage(jsonb) from anon, authenticated;
-grant execute on function public.add_ai_token_usage(jsonb) to service_role;
+revoke all on function public.add_ai_token_usage(uuid, jsonb) from public;
+revoke all on function public.add_ai_token_usage(uuid, jsonb) from anon, authenticated;
+grant execute on function public.add_ai_token_usage(uuid, jsonb) to service_role;
 
 -- Estimated dollars, so "what did yesterday cost" is one select.
 -- PRICES ARE ASSUMPTIONS — gemini-3.8-flash per 1M tokens, from third-party
