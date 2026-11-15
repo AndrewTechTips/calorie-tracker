@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint .",
     "size": "node scripts/check-bundle-size.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run size"
+    "api:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts",
+    "api:check": "node scripts/check-api-types.mjs",
+    "check": "npm run api:check && npm run typecheck && npm run lint && npm test && npm run build && npm run size"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
