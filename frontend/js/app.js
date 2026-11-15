@@ -870,6 +870,12 @@ async function loadAll() {
   const idleWarmup = window.requestIdleCallback || ((fn) => setTimeout(fn, 2000));
   idleWarmup(() => {
     import("./modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer());
+    // The model's BYTES only, into the HTTP cache. It is no longer attached
+    // to the element until the coach sheet first opens (see ollie3d.js's
+    // init()): decoding it here blocked the main thread for 1.6 s right
+    // after boot, for a sheet most sessions never open.
+    const modelSrc = document.getElementById("ollie-3d-model")?.dataset.src;
+    if (modelSrc) fetch(modelSrc, { priority: "low" }).catch(() => {});
     // Same root-cause fix as the model-viewer warm-up right above, for the
     // OTHER half of what a first tap on #ai-coach-btn used to pay for: unlike
     // progress.js/discover.js (fire-and-forget imported the instant the

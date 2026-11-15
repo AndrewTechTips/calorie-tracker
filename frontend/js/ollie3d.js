@@ -247,6 +247,17 @@ export const PetController = {
   init() {
     this.modelViewer = el("ollie-3d-model");
     if (!this.modelViewer) return;
+    // The model starts RELEASED: index.html carries its path as data-src, not
+    // src, and the first openCoachSheet()'s remount() is what sets it. With a
+    // real src, the idle-time model-viewer warm-up (app.js) upgraded the
+    // element and decoded the whole glTF for a sheet nobody had opened —
+    // measured 2026-11-15 as one 1.6 s main-thread block right after boot
+    // (headless, software GL; less on a phone GPU, but on every boot, at the
+    // moment the user first taps something). The bytes are still prefetched
+    // at idle, so a first open pays the decode only, not the download.
+    if (!this.modelViewer.getAttribute("src") && this.modelViewer.dataset.src) {
+      this._releasedSrc = this.modelViewer.dataset.src;
+    }
     this.stageEl = el("ollie-3d-stage");
     this.ambientEl = el("ollie-ambient-bg");
     this.bubbleEl = el("ollie-speech-bubble");
