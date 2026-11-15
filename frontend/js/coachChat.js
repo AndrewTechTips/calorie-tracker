@@ -106,16 +106,6 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const RECAP_CHIP_ICON =
   '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5l2.4 5.9 6.1.9-4.5 4.2 1.2 6-5.2-3-5.2 3 1.2-6-4.5-4.2 6.1-.9L12 2.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
-// Re-triggers a CSS animation class via the standard remove/reflow/re-add
-// idiom used everywhere else in this app (the FAB, settings gear, send
-// button) — needed because a still-present class doesn't restart its own
-// animation on the next call.
-function replayAnimation(elmt, className) {
-  elmt.classList.remove(className);
-  void elmt.offsetWidth; // reflow
-  elmt.classList.add(className);
-}
-
 // Ollie's one speech bubble (index.html's #ollie-speech-bubble, overlaid on
 // the 3D model) — the single render target for every coach message,
 // regardless of which of the three sources (insight/chip/real-chat)

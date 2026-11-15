@@ -182,7 +182,7 @@ function normalize(name) {
 function presetsFor(foodName) {
   const name = normalize(foodName);
   const specific = name
-    ? PRESETS.filter((p) => p.match && p.match.some((kw) => name.includes(normalize(kw))))
+    ? PRESETS.filter((p) => p.match?.some((kw) => name.includes(normalize(kw))))
     : [];
   const universal = PRESETS.filter((p) => !p.match);
   return [...specific, ...universal].slice(0, MAX_CHIPS);

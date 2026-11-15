@@ -68,7 +68,7 @@ const SETTLE_MS = 1000;
 let noPushUntil = 0;
 
 function depthOf(state) {
-  const value = state && state[DEPTH_KEY];
+  const value = state?.[DEPTH_KEY];
   return Number.isInteger(value) && value > 0 ? value : 0;
 }
 

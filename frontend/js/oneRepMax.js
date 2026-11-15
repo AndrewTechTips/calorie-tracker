@@ -21,7 +21,7 @@ export const ONE_RM_REP_CAP = 12;
 export function estimateOneRepMax(weightKg, reps) {
   const weight = Number(weightKg);
   const repCount = Math.round(Number(reps));
-  if (!isFinite(weight) || !isFinite(repCount)) return null;
+  if (!Number.isFinite(weight) || !Number.isFinite(repCount)) return null;
   if (weight <= 0 || repCount < 1 || repCount > ONE_RM_REP_CAP) return null;
   const estimate = repCount === 1 ? weight : weight * (1 + repCount / 30);
   return Math.round(estimate * 10) / 10;

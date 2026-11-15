@@ -553,7 +553,6 @@ export async function listHeroPhotoRecordsOlderThan(cutoffMs) {
 export async function purgeRecentScansOlderThan(cutoffMs) {
   try {
     const db = await getDb();
-    let removed = 0;
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_RECENT_SCANS, "readwrite");
       const store = tx.objectStore(STORE_RECENT_SCANS);
@@ -563,7 +562,6 @@ export async function purgeRecentScansOlderThan(cutoffMs) {
         const cursor = req.result;
         if (!cursor) return;
         store.delete(cursor.primaryKey);
-        removed += 1;
         cursor.continue();
       };
       tx.oncomplete = () => resolve();

@@ -80,7 +80,7 @@ const DEFAULT_PLAN_ICON = "split";
 const CARD_IMAGE_WIDTH = 480;
 const DETAIL_IMAGE_WIDTH = 960;
 function wikimediaThumb(url, width) {
-  if (!url || !url.includes("commons.wikimedia.org")) return url;
+  if (!url?.includes("commons.wikimedia.org")) return url;
   return `${url}${url.includes("?") ? "&" : "?"}width=${width}`;
 }
 
@@ -114,8 +114,9 @@ function setDetailImage(img, placeholder, url, iconKey) {
   img.src = url;
 }
 
-let currentTab = "recipes";
-let activeRecipeTag = null;
+// Recipes have no goal filter any more: the Bulk/Cut/Maintain chips above
+// the recipe grid were removed in the Cook Mode redesign (2026-08-31), and
+// their state lingered here unused. Workout plans still have theirs.
 let activePlanTag = null;
 let onDataChanged = null;
 
@@ -835,7 +836,6 @@ let recipesAbortController = null;
 async function loadRecipes() {
   const search = el("discover-recipes-search").value.trim();
   const params = {};
-  if (activeRecipeTag) params.tag = activeRecipeTag;
   if (search) params.search = search;
 
   // Cache-first instant paint, baseline (unfiltered) view only — a filtered
@@ -847,7 +847,7 @@ async function loadRecipes() {
   // runOrDeferDuringSwipe's own comment in ui.js); wrapping the actual DOM
   // mutation is what lets onDiscoverTabOpened() below be safely triggered
   // the instant a drag arms toward this tab instead of only once it commits.
-  if (!activeRecipeTag && !search) {
+  if (!search) {
     const cached = await getCachedDiscoverList("recipes", getLanguage());
     if (cached?.length) runOrDeferDuringSwipe(() => renderRecipeGrid(cached));
   }
@@ -859,7 +859,7 @@ async function loadRecipes() {
   recipesAbortController?.abort();
   recipesAbortController = new AbortController();
   try {
-    const list = !activeRecipeTag && !search ? await getBaselineRecipes() : await fetchRecipes(params, recipesAbortController.signal);
+    const list = !search ? await getBaselineRecipes() : await fetchRecipes(params, recipesAbortController.signal);
     runOrDeferDuringSwipe(() => renderRecipeGrid(list));
   } catch (err) {
     if (err.name === "AbortError") return; // superseded by a newer search — not a real failure
@@ -1230,7 +1230,7 @@ const NICE_FRACTIONS = [
 // with trailing zeros trimmed. Cooking amounts aren't lab-precise, so this
 // leans toward "looks like a recipe" over exactness.
 function formatAmount(value) {
-  if (!isFinite(value) || value <= 0) return "0";
+  if (!Number.isFinite(value) || value <= 0) return "0";
   const whole = Math.floor(value + 1e-9);
   const frac = value - whole;
   let fracGlyph = "";
@@ -1253,7 +1253,7 @@ function scaleIngredientLine(line, mult) {
   if (mult === 1) return line;
   return line.replace(
     /(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)/g,
-    (match, fn, fd, r1, r2, n) => {
+    (_match, fn, fd, r1, r2, n) => {
       if (fn !== undefined) return formatAmount((parseFloat(fn) / parseFloat(fd)) * mult);
       if (r1 !== undefined) return `${formatAmount(parseFloat(r1) * mult)}-${formatAmount(parseFloat(r2) * mult)}`;
       return formatAmount(parseFloat(n) * mult);
@@ -1442,7 +1442,7 @@ function toggleCookTimer(durationSeconds) {
   const wrap = el("cook-timer");
 
   // Running → pause.
-  if (cookTimer && cookTimer.id && !cookTimer.done) {
+  if (cookTimer?.id && !cookTimer.done) {
     clearInterval(cookTimer.id);
     cookTimer.id = null;
     wrap.classList.remove("is-running");
@@ -1545,7 +1545,7 @@ function openWorkoutPlanDetail(plan) {
         <div class="discover-plan-day-label">${escapeHtml(day.label)}</div>
         ${day.exercises
           .map(
-            (ex, idx) => `
+            (ex) => `
           <div class="discover-plan-exercise-row">
             <div class="discover-plan-exercise-row-main">
               <span class="discover-plan-exercise-name">${escapeHtml(ex.name)}</span>
@@ -1737,7 +1737,6 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
   warmDiscoverMediaCache();
 
   wirePillTabs("discover-type-tabs", (type) => {
-    currentTab = type;
     ["recipes", "workouts", "products"].forEach((t) => (el(`discover-panel-${t}`).hidden = t !== type));
     if (type === "recipes" && !el("discover-recipes-shelves").children.length) renderShelves();
     if (type === "workouts" && !el("discover-plans-grid").children.length) {

@@ -21,7 +21,7 @@ const AVATAR_MAX_DIMENSION = 256;
 const AVATAR_JPEG_QUALITY = 0.85;
 
 export function isImageFile(file) {
-  return Boolean(file && file.type && file.type.startsWith("image/"));
+  return Boolean(file?.type?.startsWith("image/"));
 }
 
 // Center-crops to a square (so an arbitrary-aspect-ratio photo doesn't get

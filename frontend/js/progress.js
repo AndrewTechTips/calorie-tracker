@@ -843,7 +843,7 @@ function renderCalorieChart(days, targetCalories) {
 
   // A faint full-height track behind every day, so a day with nothing logged
   // still reads as "a day", not an empty gap in the chart.
-  days.forEach((day, i) => {
+  days.forEach((_day, i) => {
     const x = gap + i * (barWidth + gap);
     svg.appendChild(svgEl("rect", { x, y: topPad, width: barWidth, height: chartHeight, rx: 4, class: "chart-bar-bg" }));
   });
@@ -1539,7 +1539,7 @@ function macroBarSegments(item) {
 function renderTopFoods(logs) {
   const list = el("top-foods-list");
   const empty = el("top-foods-empty");
-  if (!logs || !logs.length) {
+  if (!logs?.length) {
     list.innerHTML = "";
     empty.hidden = false;
     updateCollapsibleList("top-foods-list", "top-foods-list-toggle");
@@ -1744,25 +1744,6 @@ const MILESTONE_DEFINITIONS = [
 ];
 
 const MILESTONE_TIER_ICONS = { bronze: "🥉", silver: "🥈", gold: "🥇", platinum: "💎" };
-
-// Logical grouping for the trophy case — restores the "what area is this
-// about" structure while keeping every badge visible in one place. Every
-// MILESTONE_DEFINITIONS key belongs to exactly one group; order within a
-// group is roughly easy→hard so a column reads as a progression. `labelKey`
-// reuses the Progress view's own "Body"/"Training" group strings where they
-// already say the right thing.
-const MILESTONE_GROUPS = [
-  {
-    labelKey: "milestones.groupNutrition",
-    keys: ["firstLog", "streak3", "streak7", "balancedWeek", "fiberStreak", "wellRounded", "mealPrepper", "mealPrepMaster"],
-  },
-  { labelKey: "progress.groupBody", keys: ["firstWeighIn", "trackingPro", "weightVeteran", "bodyTracker", "precisionTracker"] },
-  { labelKey: "progress.groupTraining", keys: ["firstWorkout", "consistentLifter", "ironVeteran", "heavyHitter"] },
-  {
-    labelKey: "milestones.groupOllie",
-    keys: ["ollieFirstHello", "ollieChef", "ollieHydration", "ollieDevotedFriend", "olliePerfectCaretaker"],
-  },
-];
 
 // Tracks which milestones were earned as of the *last* render, so a badge
 // that flips false→true gets a one-off "just earned" animation + haptic
@@ -2061,7 +2042,7 @@ function renderBento() {
   // --- Weight: latest weigh-in + smoothed trend direction ---
   const wMain = el("bento-weight-value").parentElement;
   const wSub = el("bento-weight-sub");
-  if (lastWeights && lastWeights.length) {
+  if (lastWeights?.length) {
     el("bento-weight-value").textContent = `${lastWeights[0].weight_kg} kg`;
     const v = computeWeightVerdict([...lastWeights].reverse());
     if (v.kind === "insufficient") {

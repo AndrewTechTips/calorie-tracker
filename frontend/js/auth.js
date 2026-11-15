@@ -13,7 +13,6 @@ const appRoot = document.getElementById("app");
 const authTabs = document.getElementById("auth-tabs");
 const tabs = document.querySelectorAll(".auth-tab");
 const authFlipViewport = document.getElementById("auth-flip-viewport");
-const authFlipInner = document.getElementById("auth-flip-inner");
 const frontFace = authFlipViewport.querySelector(".auth-face-front");
 const backFace = authFlipViewport.querySelector(".auth-face-back");
 

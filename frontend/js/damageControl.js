@@ -92,14 +92,13 @@ function hideCard() {
 function renderSparkline(points, trailingAvgExclToday) {
   const svg = el("dc-sparkline");
   svg.replaceChildren();
-  if (!points || !points.length) {
+  if (!points?.length) {
     el("dc-sparkline-wrap").hidden = true;
     return;
   }
   el("dc-sparkline-wrap").hidden = false;
 
   const W = 320;
-  const H = 88;
   const TOP = 8;
   const BASE = 80; // baseline y; bar area is TOP..BASE
   const chartH = BASE - TOP;

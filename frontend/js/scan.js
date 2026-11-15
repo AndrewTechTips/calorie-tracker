@@ -1575,7 +1575,7 @@ function releasePreviewObjectUrl() {
 }
 
 async function selectFile(file) {
-  if (!file || !file.type.startsWith("image/")) return;
+  if (!file?.type.startsWith("image/")) return;
   const processedFile = await compressImage(file);
   selectedFile = processedFile;
   // Release whatever the previous pick left behind before minting a new one —

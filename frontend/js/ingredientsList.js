@@ -327,7 +327,7 @@ export function createIngredientsEditor({ listEl, totalsEl, addBtnEl, onTotalsCh
   // resolved "×N, from Xg to Yg" readout or, before both weights are known,
   // a plain instruction. Never a full re-render, so it can run on every
   // keystroke in either weight field without disturbing focus.
-  function updateScaleStatus(idx, row, ref, actual) {
+  function updateScaleStatus(_idx, row, ref, actual) {
     const statusEl = row?.querySelector(".ingredient-scale-status");
     if (!statusEl) return;
     if (ref > 0 && actual > 0) {
@@ -536,7 +536,7 @@ export function createIngredientsEditor({ listEl, totalsEl, addBtnEl, onTotalsCh
     fatsSeg.style.flexGrow = String(Math.max(Number(ing.fats) || 0, 0));
   }
   function paintTrustBars() {
-    ingredients.forEach((ing, idx) => paintTrustBarSegments(idx));
+    ingredients.forEach((_ing, idx) => paintTrustBarSegments(idx));
   }
 
   // A collapsed trust card's summary line (name/weight/kcal/mini-bar) stays

@@ -5078,7 +5078,8 @@ el("water-custom-form").addEventListener("submit", (e) => {
 const FALLBACK_CLEANUP_MS = 1500;
 
 function playOneShot(target, className) {
-  const gen = (target._animGen = (target._animGen || 0) + 1);
+  target._animGen = (target._animGen || 0) + 1;
+  const gen = target._animGen;
   target.classList.remove(className);
   void target.offsetWidth;
   target.classList.add(className);

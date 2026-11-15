@@ -225,7 +225,7 @@ const TOAST_TIMER_STEPS = 12;
 // flipping the OS setting, and the two treatments below are different enough
 // that landing on the stale one is worth one matchMedia call per toast.
 const reducedMotionNow = () =>
-  window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // The countdown rail under the message. One continuous fill, shrinking
 // left-anchored from full width to nothing over the toast's own lifetime.
@@ -381,7 +381,7 @@ export function showToast(message, variant = "default", action = null) {
   // reader's path through the page for a gesture that is pure convenience —
   // the auto-hide timer already dismisses it for everyone.
   toast.onclick = (event) => {
-    if (actionBtn && actionBtn.contains(event.target)) return;
+    if (actionBtn?.contains(event.target)) return;
     vibrate(8);
     hideToast();
   };
@@ -674,7 +674,7 @@ export function renderWaterSummary(water) {
 // is accepted and ignored — it always was; the journal is what highlights a row
 // (renderJournal), never this card. Kept in the signature rather than removed
 // so this stays a drop-in for the existing call sites.
-export function renderDashboard(targets, logs, water, highlightId, dayEnded) {
+export function renderDashboard(targets, logs, water, _highlightId, dayEnded) {
   renderNutritionSummary(targets, logs, dayEnded);
   renderWaterSummary(water);
 }

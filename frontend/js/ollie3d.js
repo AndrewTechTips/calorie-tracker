@@ -610,6 +610,7 @@ export const PetController = {
   // what makes model-viewer's `duration` reflect the clip just assigned
   // rather than the previous one).
   _reactionHoldMs() {
+    // biome-ignore lint/complexity/useOptionalChain: `?.` would turn a missing viewer into Number(undefined) = NaN instead of Number(null) = 0.
     const seconds = Number(this.modelViewer && this.modelViewer.duration);
     if (!Number.isFinite(seconds) || seconds <= 0) return REACTION_HOLD_FALLBACK_MS;
     return Math.min(

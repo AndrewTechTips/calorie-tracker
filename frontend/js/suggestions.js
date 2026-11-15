@@ -66,6 +66,7 @@ const FOOD_SUGGESTIONS_LIMIT = 3;
 // Only the numbers are scaled; `id` and `name` pass through untouched, so the
 // caller still logs the real saved meal by its real id.
 function perServingView(meal) {
+  // biome-ignore lint/complexity/useMathMinMax: Math.max(undefined, 1) is NaN; this comparison is 1 for a missing value.
   const servings = meal.servings > 1 ? meal.servings : 1;
   if (servings === 1) return meal;
   return {
