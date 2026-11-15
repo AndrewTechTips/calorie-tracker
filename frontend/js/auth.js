@@ -626,8 +626,27 @@ signupForm.addEventListener("submit", async (e) => {
 // an uploaded photo — see index.html's CSP comment (*.googleusercontent.com)
 // for why that's the one exception to this app's usual data:-URI-only rule.
 // ---------------------------------------------------------------------------
+const GOOGLE_PROFILE_SYNCED_KEY = "ironlog_google_profile_synced:";
+
+function googleProfileAlreadySynced(userId) {
+  try {
+    return localStorage.getItem(GOOGLE_PROFILE_SYNCED_KEY + userId) === "1";
+  } catch {
+    return false; // storage blocked: fall back to syncing, which is idempotent
+  }
+}
+
+function markGoogleProfileSynced(userId) {
+  try {
+    localStorage.setItem(GOOGLE_PROFILE_SYNCED_KEY + userId, "1");
+  } catch {
+    /* storage blocked — the next sign-in simply checks again */
+  }
+}
+
 async function syncGoogleProfileIfNeeded(session) {
   if (session?.user?.app_metadata?.provider !== "google") return;
+  if (googleProfileAlreadySynced(session.user.id)) return;
   const meta = session.user.user_metadata || {};
   const googleName = meta.full_name || meta.name || "";
   const googleAvatar = meta.avatar_url || meta.picture || "";
@@ -641,11 +660,15 @@ async function syncGoogleProfileIfNeeded(session) {
     const update = {};
     if (googleName && !targets.display_name) update.display_name = googleName;
     if (googleAvatar && !targets.avatar_url) update.avatar_url = googleAvatar;
-    if (Object.keys(update).length === 0) return;
-    // PUT /targets isn't a PATCH (backend/models.py's TargetsUpdate requires
-    // the full target set), so the rest of the already-stored profile rides
-    // along unchanged alongside the two new fields.
-    await api.updateTargets({ ...targets, ...update });
+    if (Object.keys(update).length > 0) {
+      // PUT /targets isn't a PATCH (backend/models.py's TargetsUpdate requires
+      // the full target set), so the rest of the already-stored profile rides
+      // along unchanged alongside the two new fields.
+      await api.updateTargets({ ...targets, ...update });
+    }
+    // Only after a successful check: a failed request leaves it to retry on
+    // the next sign-in, as before.
+    markGoogleProfileSynced(session.user.id);
   } catch {
     /* best-effort — Settings remains the fallback place to set these */
   }
@@ -737,7 +760,13 @@ export function initAuth({ onSignedIn, onSignedOut }) {
       // A restored session must never sit through an opening it interrupted —
       // this can land while the intro is still mid-flight.
       stage.finishIntro();
-      if (event === "SIGNED_IN") {
+      // A SIGNED_IN with the auth screen hidden is NOT someone signing in:
+      // supabase-js also emits SIGNED_IN on every reload of a remembered
+      // session (before INITIAL_SESSION), and on the return from Google's
+      // OAuth redirect, both while the auth screen is still hidden. The
+      // exit animation only means something when the user is looking at it.
+      const leavingAuthScreen = event === "SIGNED_IN" && !authScreen.hidden;
+      if (leavingAuthScreen) {
         // Continuity out: Ollie leaves the frame and the card fades over the
         // dashboard rather than hard-cutting to it. .is-exiting takes the
         // section out of flow (position: fixed) so the app underneath can be
@@ -756,11 +785,10 @@ export function initAuth({ onSignedIn, onSignedOut }) {
       appRoot.hidden = false;
       newPasswordForm.hidden = true;
       onSignedIn(session);
-      // Gated on the real "SIGNED_IN" event specifically (not e.g.
-      // INITIAL_SESSION on every reload of an already-logged-in session) —
-      // this only ever needs to run right after an actual sign-in action.
-      // Fire-and-forget: this is a nice-to-have profile fill, never allowed
-      // to delay onSignedIn's own render above.
+      // Once per account per device, not per SIGNED_IN: a reload emits
+      // SIGNED_IN too, and this used to cost an extra GET /targets on every
+      // app open for every Google user. Fire-and-forget: a nice-to-have
+      // profile fill, never allowed to delay onSignedIn's render above.
       if (event === "SIGNED_IN") syncGoogleProfileIfNeeded(session);
     } else {
       signedInUserId = null;
