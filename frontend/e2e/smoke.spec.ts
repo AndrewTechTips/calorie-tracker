@@ -107,14 +107,37 @@ test.describe("system back", () => {
   });
 });
 
-for (const width of [320, 360, 375, 412]) {
-  test(`no horizontal overflow at ${width}px`, async ({ page, api: _api }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await openApp(page);
-    for (const view of ["dashboard", "progress", "discover", "train"]) {
-      await page.locator(`.nav-btn[data-view="${view}"]`).click();
-      await expect(page.locator(`#view-${view}`)).toBeVisible();
-      expect(await horizontalOverflow(page), `${view} at ${width}px`).toEqual([]);
+for (const lang of ["en", "ro"] as const) {
+  test.describe(`layout in ${lang}`, () => {
+    test.use({ lang });
+    for (const width of [320, 360, 375, 412]) {
+      test(`no horizontal overflow at ${width}px`, async ({ page, api: _api }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openApp(page);
+        for (const view of ["dashboard", "progress", "discover", "train"]) {
+          await page.locator(`.nav-btn[data-view="${view}"]`).click();
+          await expect(page.locator(`#view-${view}`)).toBeVisible();
+          expect(await horizontalOverflow(page), `${view} at ${width}px`).toEqual([]);
+        }
+      });
     }
   });
 }
+
+test("an unreachable server ends in an honest message with a working retry", async ({ page, api }) => {
+  api.down = true;
+  await page.goto("/");
+  await expect(page.locator("#app")).toBeVisible();
+  // The old copy promised a server "waking up" for up to a minute.
+  await expect(page.locator("#toast")).not.toContainText(/waking|minute/i);
+  // The reachability wait gives up after ~12s, then the load fails with a retry.
+  const retry = page.locator("#toast-action");
+  await expect(retry).toBeVisible({ timeout: 20_000 });
+  await expect(retry).toHaveText(/try again/i);
+
+  api.down = false;
+  const before = api.calls.filter((c) => c === "GET /targets").length;
+  await retry.click();
+  await expect.poll(() => api.calls.filter((c) => c === "GET /targets").length).toBeGreaterThan(before);
+  await expect(page.locator("#journal-empty-actions")).toBeVisible();
+});

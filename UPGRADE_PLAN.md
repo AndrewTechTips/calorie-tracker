@@ -462,19 +462,20 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       from `SHEET_IDS`. *Why per layer:* a first version re-added a single guard entry after
       each back; that push has no user gesture, so Chrome's history-manipulation
       intervention skipped the app and the second back closed it. *Owed:* an Android device.
-- [ ] **0.3** Fix the 320 px water card (B3) and raise the tap targets in B6 to 44 px.
+- [x] **0.3** Fix the 320 px water card (B3) and raise the tap targets in B6 to 44 px.
       Done when: section 13's overflow script reports nothing at 320, 360, 375 and 412 px in
       both languages.
       *Done:* water buttons wrap instead of overflowing (both 44 px tall); card info, Discover
       "Next", Sunday dismiss and section action buttons get a 44 px hit area via `::after`
       without changing their look; verified by probing taps at the edge of each. No overflow
-      at 320 and 375 (Romanian) or 390 (English). *Owed:* 360 and 412 px. Discover pill tabs
-      stay at 32 px on purpose (see the CSS comment).
-- [ ] **0.4** Replace the "server is starting" copy and the 50 s loop with an honest offline or
+      at 320, 360, 375 and 412 px in English and Romanian on every tab, now a permanent
+      smoke test. Discover pill tabs stay at 32 px on purpose (see the CSS comment).
+- [x] **0.4** Replace the "server is starting" copy and the 50 s loop with an honest offline or
       unreachable state and a retry button (B4).
       *Done:* "Still connecting to the server…", a 12 s reachability wait instead of 50 s, and
-      the load-failure toast now carries a Try again action. *Owed:* exercising it live with
-      the backend stopped.
+      the load-failure toast now carries a Try again action. Verified in a browser with the
+      server unreachable: no "waking up" copy, the retry appears, and tapping it once the
+      server is back loads the dashboard. Now a permanent smoke test.
 - [ ] **0.5** `CORSMiddleware(max_age=7200)` (P3).
       Done when: a second visit inside two hours shows no preflights.
       *Done:* with `tests/test_cors_preflight.py` (also pins that the allowed headers and
@@ -501,7 +502,7 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
 ### Phase 1 — Safety net and toolchain (M)
 
 Status 2026-11-15: everything but 1.7 is committed on the branch. Gate today: backend 1,370
-tests + ruff + pip-audit; frontend 102 unit tests + typecheck + Biome + bundle budget + 12
+tests + ruff + pip-audit; frontend 116 unit tests + typecheck + Biome + bundle budget + 17
 browser smoke tests, all green and wired into CI and the deploy.
 
 - [x] **1.1** TypeScript in the existing Vite project: `tsconfig` with `allowJs`, `checkJs` off,
@@ -513,13 +514,13 @@ browser smoke tests, all green and wired into CI and the deploy.
       found dead state from the Cook Mode redesign and a tutorial line still promising recipe
       goal filters that no longer exist (fixed), plus two `?.` suggestions that would have
       changed a value (kept, annotated).
-- [ ] **1.3** Vitest. Port and test the pure modules first: `nutritionMath`, `momentumMath`,
+- [x] **1.3** Vitest. Port and test the pure modules first: `nutritionMath`, `momentumMath`,
       `cardioMath`, `portionPresets`, `coach` status logic, `celebrations` judgement.
       Done when: each has tests written against today's behaviour before the file is converted.
       *Done:* nutritionMath, momentumMath, streakFreeze, coach, and cardioMath + the target
       calculator through a backend-generated parity fixture checked from both sides (a
-      constant changed on one side fails a build). Mutation-checked. *Owed:* portionPresets
-      and celebrations, before either is converted.
+      constant changed on one side fails a build), plus portionPresets (both languages,
+      diacritics) and the workout celebrations judgement. 116 unit tests, mutation-checked.
 - [x] **1.4** Generate `openapi.json` from the FastAPI app in CI and types from it. Replace the
       hand-written `api` object with the typed client behind the same method names.
       Done when: renaming a field in a Pydantic model fails the frontend type check.
@@ -529,7 +530,7 @@ browser smoke tests, all green and wired into CI and the deploy.
 - [x] **1.5** Playwright smoke suite at a mobile viewport against a mocked API: sign in, see
       the dashboard, log a manual entry, add water, open each tab, open and close each sheet,
       back button. Service workers blocked in the test browser (your own earlier lesson).
-      12 tests on the production build; covers the sheets on the main flows, not all 36.
+      17 tests on the production build; covers the sheets on the main flows, not all 36.
       Proven to catch the double boot and a disabled back handler.
 - [x] **1.6** CI for the frontend: typecheck, unit tests, build, bundle-size budget, smoke
       suite, on every pull request. Also runs in the deploy, before the upload.

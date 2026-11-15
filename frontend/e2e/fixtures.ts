@@ -60,6 +60,9 @@ export const fixtures = {
 type Handler = (route: Route, body: unknown) => unknown;
 
 export interface MockApi {
+  /** While true, every API request fails at the network level, as if the
+   *  server were unreachable (offline, outage). */
+  down: boolean;
   /** Every API request, as "METHOD /path". */
   calls: string[];
   /** Requests that had no handler. Asserted empty after each test. */
@@ -71,8 +74,8 @@ function routeKey(method: string, url: URL) {
   return `${method} ${url.pathname}`;
 }
 
-async function installMocks(page: Page): Promise<MockApi> {
-  const api: MockApi = { calls: [], unhandled: [], logs: [] };
+async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
+  const api: MockApi = { down: false, calls: [], unhandled: [], logs: [] };
   let waterTotal = 0;
 
   const handlers: Record<string, Handler> = {
@@ -141,6 +144,7 @@ async function installMocks(page: Page): Promise<MockApi> {
     }
     const key = routeKey(request.method(), url);
     api.calls.push(key);
+    if (api.down) return route.abort("connectionrefused");
     const handler = handlers[key];
     if (!handler) {
       api.unhandled.push(key);
@@ -191,20 +195,22 @@ async function installMocks(page: Page): Promise<MockApi> {
     user: fakeUser,
   };
   await page.addInitScript(
-    ({ key, value }) => {
+    ({ key, value, lang }) => {
       localStorage.setItem(key, value);
-      localStorage.setItem("ironlog_lang", "en");
+      localStorage.setItem("ironlog_lang", lang);
       localStorage.setItem("ironlog_tutorial_seen", "1");
       localStorage.setItem("ironlog_auth_intro_seen", "1");
       localStorage.setItem("ironlog_synced_timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
     },
-    { key: `sb-${projectRef}-auth-token`, value: JSON.stringify(session) },
+    { key: `sb-${projectRef}-auth-token`, value: JSON.stringify(session), lang },
   );
 
   return api;
 }
 
-export const test = base.extend<{ api: MockApi; consoleErrors: string[] }>({
+export const test = base.extend<{ api: MockApi; consoleErrors: string[]; lang: "en" | "ro" }>({
+  // The app's UI language for the test (test.use({ lang: "ro" })).
+  lang: ["en", { option: true }],
   consoleErrors: async ({ page }, use) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
@@ -213,8 +219,8 @@ export const test = base.extend<{ api: MockApi; consoleErrors: string[] }>({
     });
     await use(errors);
   },
-  api: async ({ page }, use) => {
-    const api = await installMocks(page);
+  api: async ({ page, lang }, use) => {
+    const api = await installMocks(page, lang);
     await use(api);
     expect(api.unhandled, "API calls with no mock (add a fixture, or this is a bug)").toEqual([]);
   },
