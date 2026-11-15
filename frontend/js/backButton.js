@@ -8,26 +8,33 @@
 //
 // Behaviour, matching the platform convention for a bottom-nav app:
 //   back with something open  -> closes the top-most sheet / fullscreen view
-//   back on a non-home tab    -> returns to the dashboard
+//   back on a non-home view   -> returns to the dashboard
 //   back on the dashboard     -> leaves the app (the browser's own default)
 //
-// HOW — one guard entry, not one entry per sheet.
-// While there is anything for back to do, exactly ONE extra history entry
-// (the guard) sits on top of the page's own. A back press pops it, we do the
-// one thing back should do, and if there is still more to do we push it
-// again. A stack that mirrored every open sheet would need history.go(-n)
-// bookkeeping every time something closed out of order (a sheet closing the
-// one under it, closeAllSheets() at sign-out), and each of those calls is
-// asynchronous — that is where implementations of this drift out of sync.
-// With a single guard the only asynchronous call is the one that removes it
-// once nothing is left open.
+// HOW — one history entry per layer, pushed when the layer OPENS.
+// "Layers" are every open surface plus one for being off the dashboard. The
+// number of history entries this module has pushed above the page's own
+// (the DEPTH, stored in each entry's state so it survives async navigation
+// and reloads) is kept equal to the number of layers.
+//
+// The rule that shapes everything: NEVER push from a back press. Chrome's
+// history-manipulation intervention marks the page's entries as skippable
+// when an entry is added without a user gesture, and back does not grant one
+// — so re-adding an entry after a back press made the NEXT back skip the
+// whole app and close it (measured in real Chrome 2026-11-15: a first design
+// with a single re-armed guard entry closed the diary on the first back and
+// left the app on the second). Entries are therefore pushed only while
+// reacting to a layer opening, which happens inside the tap that opened it,
+// and a back press only ever consumes an entry it does not replace.
 //
 // WHY A MUTATION OBSERVER rather than hooks in openSheet()/closeSheet().
 // Surfaces are shown and hidden from many places that never go through
 // those two functions: the fullscreen workout views, the photo lightbox,
-// drag-to-dismiss, closeAllSheets(), Ollie's help modal. The `hidden`
-// attribute is the one thing every one of them flips, so observing it means
-// a new sheet is covered the day it is added, with nothing to remember.
+// drag-to-dismiss, closeAllSheets(), Ollie's help modal, the views
+// themselves. The `hidden` attribute is the one thing every one of them
+// flips, so observing it covers a new sheet the day it is added. Observer
+// callbacks run as a microtask of the same task as the tap, so a push made
+// there still has the tap's user activation.
 //
 // Closing goes through each surface's OWN close control (a real click on its
 // [data-close] / close button), never a bare `hidden = true`: several
@@ -38,20 +45,31 @@
 const OVERLAY_SELECTOR = ".sheet-overlay, .fullscreen-view, #photo-lightbox, #ollie-help-overlay";
 // Close controls for surfaces that have no [data-close="<id>"] button.
 const OWN_CLOSE_SELECTOR = ".fullscreen-view-close, .cook-close, .photo-lightbox-close, #ollie-help-close";
-const GUARD_STATE = { ironlogBackGuard: true };
+const DEPTH_KEY = "ironlogBackDepth";
 const HOME_VIEW = "dashboard";
 
-let guardArmed = false;
-// True between our own history.back() (removing a guard nothing needs any
-// more) and the popstate it produces, so that event is not mistaken for the
-// user pressing back.
-let removingGuard = false;
+// Entries this module has pushed above the page's own, as of the current
+// history entry. Re-read from history.state on every popstate.
+let depth = 0;
+// Set while our own history.go(-n) (dropping entries for layers that closed
+// some other way) is in flight, so the popstate it causes is not mistaken
+// for the user pressing back.
+let trimming = false;
 // Open surfaces in the order they opened; the last one is on top.
 let openOrder = [];
 let fallbackClose = () => {};
+// After a back press the close it triggers may still be in flight (a view
+// transition, a transitionend), and during that window the layer count can
+// briefly read higher than the depth. Pushing then would be a push with no
+// gesture behind it — the exact thing the header forbids — so pushes wait
+// until the window has passed. A sheet opened by a tap inside the window is
+// caught by the settle call at its end, still within that tap's activation.
+const SETTLE_MS = 1000;
+let noPushUntil = 0;
 
-function isGuardState(state) {
-  return Boolean(state && state.ironlogBackGuard);
+function depthOf(state) {
+  const value = state && state[DEPTH_KEY];
+  return Number.isInteger(value) && value > 0 ? value : 0;
 }
 
 function refreshOpenOrder() {
@@ -62,8 +80,16 @@ function refreshOpenOrder() {
   });
 }
 
+// The view on screen, read from the views themselves rather than only from
+// the active nav button: the Pantry ("saved") is a full view with NO nav
+// button, so while it shows no button is active. During a tab transition two
+// views can be briefly visible; the nav button names the one being switched
+// TO, so it wins whenever one is active.
 function currentView() {
-  return document.querySelector(".nav-btn.active")?.dataset.view || HOME_VIEW;
+  const fromNav = document.querySelector(".nav-btn.active")?.dataset.view;
+  if (fromNav) return fromNav;
+  const visible = document.querySelector("main.view:not([hidden])");
+  return visible?.id?.replace(/^view-/, "") || HOME_VIEW;
 }
 
 function appIsShowing() {
@@ -71,22 +97,25 @@ function appIsShowing() {
   return Boolean(app && !app.hidden);
 }
 
-function backHasWorkToDo() {
-  if (!appIsShowing()) return false; // auth screen: back should just leave
-  return openOrder.length > 0 || currentView() !== HOME_VIEW;
+function layerCount() {
+  if (!appIsShowing()) return 0; // auth screen: back should just leave
+  return openOrder.length + (currentView() !== HOME_VIEW ? 1 : 0);
 }
 
-function sync() {
+function reconcile() {
   refreshOpenOrder();
-  if (removingGuard) return; // settled by the popstate handler below
-  const needed = backHasWorkToDo();
-  if (needed && !guardArmed) {
-    history.pushState(GUARD_STATE, "");
-    guardArmed = true;
-  } else if (!needed && guardArmed) {
-    guardArmed = false;
-    removingGuard = true;
-    history.back();
+  if (trimming) return; // settled by the popstate handler below
+  const wanted = layerCount();
+  while (depth < wanted && performance.now() >= noPushUntil) {
+    depth += 1;
+    history.pushState({ ...(history.state || {}), [DEPTH_KEY]: depth }, "");
+  }
+  if (depth > wanted) {
+    // Layers closed some other way (a close button, a backdrop tap, a
+    // drag, a sheet that closes the one under it). Drop their entries so
+    // the next back does not land on a step that no longer exists.
+    trimming = true;
+    history.go(wanted - depth);
   }
 }
 
@@ -100,20 +129,28 @@ function closeTopSurface() {
   return true;
 }
 
-function onPopState() {
-  if (removingGuard) {
-    removingGuard = false;
-    // Something may have opened in the few milliseconds the removal took.
-    sync();
+function onPopState(event) {
+  const newDepth = depthOf(event.state);
+  if (trimming) {
+    trimming = false;
+    depth = newDepth;
+    // Something may have opened or closed while the trim was in flight.
+    reconcile();
     return;
   }
-  if (!guardArmed) return; // not our entry — leave the browser's default alone
-  guardArmed = false; // the guard entry is the one that was just popped
-
+  if (newDepth >= depth) {
+    // Forward, or a jump we did not cause — just adopt where history is.
+    depth = newDepth;
+    return;
+  }
+  // The user pressed back: the browser has already consumed one of our
+  // entries. Undo the top layer to match. Nothing is pushed here (see the
+  // header for why), so after a successful close depth == layers again.
+  depth = newDepth;
+  noPushUntil = performance.now() + SETTLE_MS;
   refreshOpenOrder();
   // The first-run tour drives the app's real sheets itself and blocks every
-  // other tap; back must not pull one out from under it. Re-arming below
-  // makes the press a no-op instead.
+  // other tap; back must not pull one out from under it.
   const tourRunning = document.getElementById("tutorial-overlay")?.hidden === false;
   if (!tourRunning && appIsShowing()) {
     if (!closeTopSurface() && currentView() !== HOME_VIEW) {
@@ -121,34 +158,35 @@ function onPopState() {
     }
   }
   // Not every close is synchronous (Ollie's help modal hides on
-  // transitionend) and a surface may refuse to close. Re-check once this
-  // task is done rather than trusting the observer to have fired: if there
-  // is still work for back, the guard has to be there for the next press.
-  setTimeout(sync, 0);
+  // transitionend; a tab switch can wait on a view transition). Settle once
+  // the window is over: normally a no-op, a trim if the close took more than
+  // one layer with it, a push for a sheet a tap opened meanwhile, and only in
+  // the rare refused-close case (the tour) a push without a gesture — which
+  // Chrome may skip, accepted for that case.
+  setTimeout(reconcile, SETTLE_MS + 50);
 }
 
 /** Wire once at boot. `closeSheet` is the fallback for a sheet that has no
  *  close control of its own (same effect as tapping its backdrop). */
 export function initBackButton({ closeSheet }) {
   fallbackClose = closeSheet;
+  // A reload keeps the history entries and their depth; nothing is open on
+  // a fresh boot, so the first reconcile trims back down to the page entry.
+  depth = depthOf(history.state);
 
-  // A reload while the guard was on top leaves it as the current entry with
-  // nothing behind it to guard. Adopt it instead of stacking a second one;
-  // sync() below removes it straight away if nothing needs it.
-  guardArmed = isGuardState(history.state);
-
-  const observer = new MutationObserver(sync);
-  document.querySelectorAll(OVERLAY_SELECTOR).forEach((node) => {
-    observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
-  });
-  // Tab changes (the active nav button) and sign-in/sign-out (#app's own
-  // `hidden`) both change what back should do.
+  const observer = new MutationObserver(reconcile);
+  const watchHidden = (node) => observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
+  document.querySelectorAll(OVERLAY_SELECTOR).forEach(watchHidden);
+  // Views and the active nav button decide whether "off the dashboard" is a
+  // layer (the Pantry has no nav button); #app's own `hidden` is sign-in /
+  // sign-out.
+  document.querySelectorAll("main.view").forEach(watchHidden);
   document.querySelectorAll(".nav-btn").forEach((node) => {
     observer.observe(node, { attributes: true, attributeFilter: ["class"] });
   });
   const app = document.getElementById("app");
-  if (app) observer.observe(app, { attributes: true, attributeFilter: ["hidden"] });
+  if (app) watchHidden(app);
 
   window.addEventListener("popstate", onPopState);
-  sync();
+  reconcile();
 }
