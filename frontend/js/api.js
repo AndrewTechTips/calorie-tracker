@@ -236,11 +236,10 @@ export const api = {
   // ensureLogIngredients for the one place that decides when it is needed.
   getLog: (id) => request(`/logs/${id}`),
   createLog: (payload) => request("/logs", { method: "POST", json: payload }),
-  // 25s explicit override (was the 15s default): only sends an AI call when
-  // food_name changes (backend/routers/logs.py), which routes through
-  // gemini_service.py's Task B lookup-tier chain — see that file's
-  // _MISTRAL_LOOKUP_PRIORITY comment for why medium/large are tried before
-  // small here; a full fallback through both before Groq can approach 15s.
+  // 25s explicit override (the default is 15s): this only makes an AI call
+  // when food_name changes (backend/routers/logs.py ->
+  // estimate_macros_for_food_name), and that call is Gemini with one Mistral
+  // fallback attempt behind it, which together can pass 15s.
   correctLog: (id, payload) => request(`/logs/${id}`, { method: "PATCH", json: payload, timeoutMs: 25000 }),
   deleteLog: (id) => request(`/logs/${id}`, { method: "DELETE" }),
 
@@ -320,13 +319,13 @@ export const api = {
   // AI coach — cached server-side per (user, language) for a rolling week
   // (services/coach_cache_service.py), so repeat opens in the same week cost
   // nothing extra. 20s timeout, not the default 15s: a cache miss means a
-  // real (if small, thinking-disabled) Gemini call behind it.
+  // real free-tier model call (Groq, then Mistral) behind it.
   getWeeklyRecap: () => request(`/coach/weekly-recap?language=${getLanguage()}`, { timeoutMs: 20000 }),
   // `history` is this module's own in-memory message list (see
   // coachChat.js) — never fetched back from the server, since chat
   // transcripts aren't stored there (see backend/models.py's
   // CoachChatRequest docstring). 20s timeout, same reasoning as the recap
-  // above: a real, thinking-disabled Gemini call sits behind every turn.
+  // above: a real free-tier model call sits behind every turn.
   sendCoachChat: (message, history) =>
     request("/coach/chat", { method: "POST", json: { message, history, language: getLanguage() }, timeoutMs: 20000 }),
   // "Damage Control" (damageControl.js) — 100% deterministic now: no AI, no
@@ -344,13 +343,10 @@ export const api = {
   // ["high_protein", "low_fat", "budget", "fast_prep"], validated again
   // server-side against that same fixed enum (models.py's
   // MealSuggestionRequest) regardless of what this sends.
-  // 30s (was 20s): this is Task B's biggest JSON payload (up to 4
-  // suggestions x 6 ingredients x 9 fields each — see gemini_service.py's
-  // generate_meal_suggestions max_tokens comment, raised to 2600 after a
-  // live production truncation on mistral-large-latest at the old 1400).
-  // The default priority now leads with the fast mistral-small-latest (see
-  // _MISTRAL_SUGGESTIONS_PRIORITY), typically ~6-13s, but 30s keeps real
-  // margin for the rare full-chain-fallback case.
+  // 30s: this is the largest JSON payload any AI route returns (up to 4
+  // suggestions x 6 ingredients x 9 fields), and when Groq's per-minute
+  // output cap pushes it to Mistral the answer takes 5-25s
+  // (gemini_service.py's _FREE_TEXT_REQUEST_TIMEOUT_SECONDS is 30s too).
   suggestMeals: (filters) =>
     request("/coach/suggest-meals", {
       method: "POST",
