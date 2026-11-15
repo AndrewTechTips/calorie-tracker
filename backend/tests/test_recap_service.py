@@ -124,9 +124,8 @@ def test_calories_vs_baseline_uses_daily_calorie_summary():
     m = out["metrics"]
     assert m["baseline_avg_calories"] == 2100
     assert m["baseline_days"] == 20
-    ins = next((i for i in out["insights"] if i["kind"] == "caloriesVsBaseline"), None)
-    # It may or may not make the top-2 depending on other findings, but it
-    # must at least be computable; force it to the top by removing competition:
+    # The baseline insight may or may not make the top two here, depending on
+    # the other findings; force it to the top by removing the competition:
     plain = r.compute_recap(
         [_log(d, 2600) for d in WEEK],
         [],

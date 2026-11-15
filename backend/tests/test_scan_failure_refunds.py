@@ -28,7 +28,6 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 import main
-import routers.scan as scan_router
 import services.gemini_service as gemini_service
 from auth import get_current_user
 from rate_limit import limiter

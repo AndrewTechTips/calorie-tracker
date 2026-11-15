@@ -3,3 +3,7 @@
 #   pip install -r requirements.txt -r requirements-dev.txt --break-system-packages
 pytest==9.1.1
 pytest-asyncio==1.4.0
+# Lint (correctness rules only — see ruff.toml) and dependency CVE audit, both
+# run in CI (.github/workflows/backend-ci-cd.yml).
+ruff==0.17.4
+pip-audit==2.10.1

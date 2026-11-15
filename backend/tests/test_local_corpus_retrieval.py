@@ -20,9 +20,7 @@ CI:
     because lookup() promises its callers it never raises.
 """
 
-import asyncio
 
-import pytest
 
 from services import nutrition_db_service
 

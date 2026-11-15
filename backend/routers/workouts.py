@@ -10,7 +10,6 @@ from auth import get_current_user
 from database import get_supabase
 from models import (
     CardioCreate,
-    CardioResponse,
     CardioUpdate,
     WorkoutSessionCreate,
     WorkoutSessionResponse,

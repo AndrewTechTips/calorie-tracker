@@ -1,0 +1,22 @@
+# Backend lint (UPGRADE_PLAN.md Phase 1.8). Lint only — no formatter, so no
+# churn across 23k lines of hand-formatted code.
+#
+# Rule set chosen for bugs, not style: pyflakes (F: undefined names, unused
+# imports/variables), pycodestyle's error-level checks (E4/E7/E9: syntax and
+# statement errors) and flake8-bugbear (B: likely bugs).
+target-version = "py314"
+extend-exclude = [".venv"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = [
+  # B008: `user=Depends(get_current_user)` in a default IS how FastAPI
+  # declares dependencies; flagging it would flag every route.
+  "B008",
+  # B904 (`raise ... from err` inside except) changes only tracebacks;
+  # B905 (`zip(..., strict=)`) would turn a silent length mismatch into an
+  # exception on a live request. Both are worth a deliberate pass, not a
+  # mechanical one.
+  "B904",
+  "B905",
+]

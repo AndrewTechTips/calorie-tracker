@@ -75,7 +75,9 @@ async def write_tolerant(execute, data: dict):
             # retries would silently rewrite what an earlier, already-made
             # call "looks like" it received.
             attempt = dict(remaining)
-            return await run_in_threadpool(lambda: execute(attempt))
+            # Bound as a default: awaited in this same iteration, so there is
+            # no late binding today, but the default keeps it that way.
+            return await run_in_threadpool(lambda attempt=attempt: execute(attempt))
         except APIError as exc:
             if exc.code not in UNDEFINED_COLUMN_CODES:
                 raise
@@ -104,7 +106,7 @@ async def write_tolerant_rows(execute, rows: list[dict]):
     while True:
         try:
             attempt = [dict(row) for row in remaining]
-            return await run_in_threadpool(lambda: execute(attempt))
+            return await run_in_threadpool(lambda attempt=attempt: execute(attempt))
         except APIError as exc:
             if exc.code not in UNDEFINED_COLUMN_CODES:
                 raise

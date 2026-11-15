@@ -1,6 +1,5 @@
 from datetime import date
 
-import pytest
 
 from services import damage_control_service as dc
 from services.effective_targets import effective_calorie_target

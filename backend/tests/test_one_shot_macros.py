@@ -28,7 +28,6 @@ What these tests pin, in order of how expensive getting it wrong would be:
   4. the prompts and the schema actually ask for what the code now relies on.
 """
 import asyncio
-import json
 
 import pytest
 

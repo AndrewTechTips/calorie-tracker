@@ -57,7 +57,13 @@ jobs:
             backend/requirements-dev.txt
 
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      # Lint first: it takes a second and catches undefined names and
+      # likely bugs before the suite runs (rule set in backend/ruff.toml).
+      - run: ruff check .
       - run: pytest -v
+      # Known CVEs in what production actually installs (requirements.txt,
+      # not the dev tools). Fails the job, and therefore the deploy.
+      - run: pip-audit -r requirements.txt --progress-spinner off
 
   deploy:
     name: Deploy to Hetzner

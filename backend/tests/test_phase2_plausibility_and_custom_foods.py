@@ -6,7 +6,6 @@ gate ever checked, F8 because the one genuinely authoritative source — a
 person reading a label — was being captured and then thrown away.
 """
 
-import asyncio
 
 import pytest
 

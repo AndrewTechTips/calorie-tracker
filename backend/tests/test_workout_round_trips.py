@@ -555,7 +555,6 @@ def test_cardio_lands_in_the_sessions_cached_total(client):
 def test_a_session_with_both_sums_strength_and_cardio(client):
     """A lift plus a finisher on the bike is one session, and its burn is both.
     Logging a set must not erase the cardio already on it."""
-    from services import cardio_service
 
     existing_cardio = [{
         "id": "c1", "session_id": SESSION_ID, "user_id": USER_ID, "machine": "bike",

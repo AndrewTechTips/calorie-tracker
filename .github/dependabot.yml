@@ -1,0 +1,37 @@
+# Dependency updates (UPGRADE_PLAN.md Phase 1.8). Weekly, grouped, and never
+# for a release younger than a week: most malicious package releases are
+# caught and pulled within days, so a cooldown is cheap protection. Security
+# advisories still open their own pull requests immediately.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+    # google-genai is held below 3.0.0 on purpose; see the comment on its pin
+    # in backend/requirements.txt before accepting a major bump.
+    ignore:
+      - dependency-name: google-genai
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+    # TypeScript stays on 5.x while openapi-typescript needs its compiler API.
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }

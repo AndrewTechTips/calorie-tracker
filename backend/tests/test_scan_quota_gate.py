@@ -505,5 +505,5 @@ async def test_refund_never_raises_and_reports_a_failure_as_charged(monkeypatch)
     other = APIError({"code": "42501", "message": "permission denied", "details": None, "hint": None})
     for outcome in (other, RuntimeError("supabase down")):
         stub = _RpcStub(outcome)
-        monkeypatch.setattr(ai_usage_service, "get_supabase", lambda: stub)
+        monkeypatch.setattr(ai_usage_service, "get_supabase", lambda stub=stub: stub)
         assert await ai_usage_service.refund("u", "scan") is False
