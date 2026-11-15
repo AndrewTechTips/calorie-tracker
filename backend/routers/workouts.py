@@ -100,7 +100,7 @@ def _to_session_response(session: dict, sets: list[dict], cardio: list[dict] | N
     }
 
 
-async def _fetch_cardio(supabase, session_ids: list[str]) -> dict[str, list[dict]]:
+async def _fetch_cardio(supabase, user_id: str, session_ids: list[str]) -> dict[str, list[dict]]:
     """Cardio for a set of sessions, grouped by session_id.
 
     read_tolerant rather than the router's own 503: cardio_sessions is a table
@@ -112,7 +112,7 @@ async def _fetch_cardio(supabase, session_ids: list[str]) -> dict[str, list[dict
     if not session_ids:
         return {}
     result = await read_tolerant(
-        lambda: supabase.table("cardio_sessions").select("*").in_("session_id", session_ids).execute()
+        lambda: supabase.table("cardio_sessions").select("*").in_("session_id", session_ids).eq("user_id", user_id).execute()
     )
     grouped: dict[str, list[dict]] = {}
     for row in result.data or []:
@@ -194,9 +194,17 @@ async def _fetch_session_or_404(supabase, session_id: str, user_id: str) -> dict
     return result.data
 
 
-async def _fetch_sets(supabase, session_id: str) -> list[dict]:
+async def _fetch_sets(supabase, user_id: str, session_id: str) -> list[dict]:
     result = await run_in_threadpool(
-        lambda: supabase.table("workout_sets").select("*").eq("session_id", session_id).order("set_number").execute()
+        # user_id too: some callers read the sets CONCURRENTLY with the
+        # ownership check (add_set's gather), so this filter is what keeps
+        # another user's rows out of memory, not just out of the response.
+        lambda: supabase.table("workout_sets")
+        .select("*")
+        .eq("session_id", session_id)
+        .eq("user_id", user_id)
+        .order("set_number")
+        .execute()
     )
     return result.data or []
 
@@ -236,11 +244,11 @@ async def _recompute_and_save(
     # still waits once rather than three times.
     missing = []
     if sets is None:
-        missing.append(("sets", _fetch_sets(supabase, session["id"])))
+        missing.append(("sets", _fetch_sets(supabase, user_id, session["id"])))
     if weight_kg is None:
         missing.append(("weight", _get_latest_weight_kg(supabase, user_id)))
     if cardio is None:
-        missing.append(("cardio", _fetch_cardio(supabase, [session["id"]])))
+        missing.append(("cardio", _fetch_cardio(supabase, user_id, [session["id"]])))
     if profile is None:
         missing.append(("profile", _fetch_bmr_profile(supabase, user_id)))
     if missing:
@@ -284,7 +292,7 @@ async def _recompute_and_save(
     calories_burned = round(energy.net + cardio_calories, 1)
     updated = {"calories_burned": calories_burned, "updated_at": datetime.now(timezone.utc).isoformat()}
     result = await run_in_threadpool(
-        lambda: supabase.table("workout_sessions").update(updated).eq("id", session["id"]).execute()
+        lambda: supabase.table("workout_sessions").update(updated).eq("id", session["id"]).eq("user_id", user_id).execute()
     )
     return _to_session_response(result.data[0], sets, cardio_rows)
 
@@ -314,13 +322,13 @@ async def list_sessions(
 
     session_ids = [s["id"] for s in sessions]
     sets_result = await run_in_threadpool(
-        lambda: supabase.table("workout_sets").select("*").in_("session_id", session_ids).order("set_number").execute()
+        lambda: supabase.table("workout_sets").select("*").in_("session_id", session_ids).eq("user_id", user.id).order("set_number").execute()
     )
     sets_by_session: dict[str, list[dict]] = {}
     for row in sets_result.data or []:
         sets_by_session.setdefault(row["session_id"], []).append(row)
 
-    cardio_by_session = await _fetch_cardio(supabase, session_ids)
+    cardio_by_session = await _fetch_cardio(supabase, user.id, session_ids)
     return [
         _to_session_response(s, sets_by_session.get(s["id"], []), cardio_by_session.get(s["id"], []))
         for s in sessions
@@ -333,8 +341,8 @@ async def get_session(session_id: str, user=Depends(get_current_user)):
     supabase = get_supabase()
     session = await _fetch_session_or_404(supabase, session_id, user.id)
     sets, cardio = await asyncio.gather(
-        _fetch_sets(supabase, session_id),
-        _fetch_cardio(supabase, [session_id]),
+        _fetch_sets(supabase, user.id, session_id),
+        _fetch_cardio(supabase, user.id, [session_id]),
     )
     return _to_session_response(session, sets, cardio.get(session_id, []))
 
@@ -421,7 +429,7 @@ async def update_session(session_id: str, payload: WorkoutSessionUpdate, user=De
         # a real recompute, not just returning the row as-is.
         return await _recompute_and_save(supabase, session, user.id)
 
-    sets = await _fetch_sets(supabase, session_id)
+    sets = await _fetch_sets(supabase, user.id, session_id)
     return _to_session_response(session, sets)
 
 
@@ -460,7 +468,7 @@ async def add_set(request: Request, response: Response, session_id: str, payload
     # of three times. Nothing here depends on another's result.
     session, existing_sets, weight_kg, cardio_by_session, profile = await asyncio.gather(
         _fetch_session_or_404(supabase, session_id, user.id),
-        _fetch_sets(supabase, session_id),
+        _fetch_sets(supabase, user.id, session_id),
         _get_latest_weight_kg(supabase, user.id),
         # Phase 3: the session's cached burn is strength PLUS cardio, so a set
         # change has to know the cardio already logged against the same session
@@ -468,7 +476,7 @@ async def add_set(request: Request, response: Response, session_id: str, payload
         # rather than read inside _recompute_and_save, which would have turned
         # the one remaining wait into two — the count of queries went 5 -> 6,
         # the count of WAITS (the only thing the user feels) stayed at three.
-        _fetch_cardio(supabase, [session_id]),
+        _fetch_cardio(supabase, user.id, [session_id]),
         # Phase 5: the resting subtraction needs the user's BMR, which needs
         # age/height/sex. Same argument again — 6 queries, still three waits,
         # because this depends on nothing above it. A missing profile answers {}

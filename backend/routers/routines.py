@@ -124,7 +124,10 @@ async def get_weekly_plan(user=Depends(get_current_user)):
 
     routine_ids = list({d["routine_id"] for d in days})
     routines_result = await run_in_threadpool(
-        lambda: supabase.table("workout_routines").select("*").in_("id", routine_ids).execute()
+        # user_id as well as the ids: assign_weekly_plan_day only ever stores
+        # the caller's own routine ids, but this read must not depend on that
+        # (the service-role client bypasses RLS, so this filter IS the guard).
+        lambda: supabase.table("workout_routines").select("*").in_("id", routine_ids).eq("user_id", user.id).execute()
     )
     routines_by_id = {r["id"]: r for r in routines_result.data or []}
 
