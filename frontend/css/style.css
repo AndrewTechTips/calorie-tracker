@@ -1039,6 +1039,7 @@ button { cursor: pointer; }
   border: 1px solid rgba(var(--c-water-rgb), 0.35);
   color: var(--c-water);
   padding: 10px 18px;
+  min-height: 44px; /* was 38px tall — see TAP TARGETS at the end of this file */
   font-size: 13px;
   border-radius: 999px;
   /* "+ 250 ml"/"Custom" wrapping onto a second line on some devices (seen on
@@ -1128,7 +1129,12 @@ button { cursor: pointer; }
 .btn-danger:active { transform: scale(var(--press-scale)); }
 .btn-danger:disabled { opacity: 0.4; filter: none; cursor: not-allowed; }
 
-.water-actions-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+/* flex-wrap: the two buttons are nowrap + flex-shrink: 0 (see .btn-water), so
+   when they do not fit side by side the only thing left for them to do was
+   overflow. Measured 2026-11-15 at 320px in Romanian: "Personalizat" ended
+   at x=357 inside a card ending at x=302, cut off and partly off-screen.
+   Wrapping puts the second button on its own line instead. */
+.water-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 
 .icon-btn {
   position: relative;
@@ -5187,7 +5193,10 @@ input[type="time"] {
   100% { opacity: 0; transform: scale(1.8); }
 }
 
-.water-info { flex: 1; }
+/* min-width: 0 — a flex item's default min-width is its content's own
+   width, so without it .water-info refuses to be narrower than the button
+   row and pushes straight through the card's right edge. */
+.water-info { flex: 1; min-width: 0; }
 .water-figure { font-size: 18px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
 
 /* ---------------------------------------------------------------------------
@@ -18069,3 +18078,40 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
   color: var(--text-dim);
   text-align: center;
 }
+
+/* ---------------------------------------------------------------------------
+   TAP TARGETS (Phase 0.3, 2026-11-15)
+   A control should be at least 44x44 CSS px to hit reliably with a thumb.
+   Measured on the live app, these were not: the card info buttons (26x26),
+   the Discover pick's "Next" chip (25 tall), the Sunday check-in's dismiss
+   (30 tall) and the section action buttons — Routines / Calendar on Train,
+   End day on the dashboard (31 tall).
+
+   They keep their visual size, which is part of the design. An invisible
+   ::after grows only the HIT area: `100%` in an abspos child's inset
+   resolves against the control's own box, so (100% - 44px) / 2 is exactly
+   the shortfall on each side, and min(0px, …) makes it a no-op on any axis
+   where the control is already 44px or more.
+
+   .pill-tab is deliberately not here: it clips its own overflow for the
+   label ellipsis, so a pseudo-element cannot extend past it, and at 32px
+   inside a segmented track it matches the platform's own segmented control.
+--------------------------------------------------------------------------- */
+.card-info-btn,
+.discover-pick-next,
+.sunday-checkin-dismiss,
+.section-action-btn {
+  position: relative;
+}
+.card-info-btn::after,
+.discover-pick-next::after,
+.sunday-checkin-dismiss::after,
+.section-action-btn::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - 44px) / 2));
+  bottom: min(0px, calc((100% - 44px) / 2));
+  left: min(0px, calc((100% - 44px) / 2));
+  right: min(0px, calc((100% - 44px) / 2));
+}
+.train-today-cardio { min-height: 44px; }
