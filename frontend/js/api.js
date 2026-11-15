@@ -122,40 +122,40 @@ async function request(path, { method = "GET", json, formData, timeoutMs = DEFAU
   return handleResponse(res);
 }
 
-// Free-tier hosts (Render et al.) spin the backend down after inactivity, and
-// a cold start can take 30-60s. Called once at page load, well before the
-// user finishes typing their login, so that wait happens in the background
-// instead of eating into their first real action.
+// Reachability ping, fired once at page load. app.js's loadAll() awaits the
+// returned promise before its first real batch.
 //
-// Retries the plain health ping every 2s (instead of firing once and letting
-// the result go unused) up to a ~50s deadline, and returns a promise that
-// resolves true the moment the backend answers — or false once the deadline
-// passes. This matters because a *remembered* session signs in almost
-// instantly (no typing time), so loadAll()'s first real data requests used to
-// fire within milliseconds of this ping, racing a still-waking instance
-// against their own much shorter 15s per-request timeout and losing: the
-// dashboard silently came up empty with a "some data could not be loaded"
-// toast, which is what read as the app "not responding" on a cold start.
-// app.js now awaits this same promise before firing that batch, so the wait
-// happens once, explained, instead of surfacing as a spurious failure.
+// This was written for a scale-to-zero host whose cold start took 30-60s,
+// and waited up to ~50s. The backend has been an always-on VPS since then,
+// where the only "not answering yet" that resolves by itself is a deploy
+// recreating the container — a matter of seconds. So the deadline is now
+// ~12s: long enough to ride out that restart, short enough that a genuine
+// outage reaches the honest path quickly (the offline snapshot, or an error
+// toast with a retry — see loadAll) instead of holding the user on a
+// spinner for most of a minute.
+//
+// Resolves true the moment the backend answers, false once the deadline
+// passes. Retries every 2s rather than firing once, because a remembered
+// session signs in within milliseconds and would otherwise race its first
+// requests against a backend that is one retry away from being up.
 export function warmBackend() {
   // A device with no network interface at all can't distinguish "still
-  // waking up" from "will never answer" — every attempt below would fail
+  // restarting" from "will never answer" — every attempt below would fail
   // near-instantly, but the unconditional 2s backoff between attempts would
-  // still burn the whole ~50s deadline before giving up. Skip straight to
+  // still burn the whole deadline before giving up. Skip straight to
   // "not warm" so app.js's offline dashboard-snapshot fallback (loadAll())
   // isn't stuck behind a pointless wait. navigator.onLine can still
   // false-positive as "online" (e.g. captive portals) — that case just falls
   // through to the retry loop below and fails there instead, same as before.
   if (!navigator.onLine) return Promise.resolve(false);
 
-  const deadline = Date.now() + 50000;
+  const deadline = Date.now() + 12000;
   const attempt = async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/`);
       if (res.ok) return true;
     } catch {
-      /* still waking up (or genuinely unreachable) — keep retrying until the deadline */
+      /* restarting (or genuinely unreachable) — keep retrying until the deadline */
     }
     if (Date.now() >= deadline) return false;
     await new Promise((resolve) => setTimeout(resolve, 2000));

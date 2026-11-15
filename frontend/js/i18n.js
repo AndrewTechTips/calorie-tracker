@@ -494,7 +494,8 @@ const dict = {
       "undo": "Undo",
       "undoAction": "Undo",
       "showLess": "Show less",
-      "showMoreCount": "Show {{count}} more"
+      "showMoreCount": "Show {{count}} more",
+      "retry": "Try again"
     },
     "aiCoach": {
       "avatarAriaLabel": "Ollie",
@@ -1087,7 +1088,7 @@ const dict = {
       "customFoodSaved": "Saved — we'll use your values for this food next time",
       "targetsUpdated": "Targets updated",
       "loadingData": "Loading your data…",
-      "wakingServer": "Waking up the server — first load can take up to a minute.",
+      "connectingServer": "Still connecting to the server…",
       "someDataFailed": "Some data could not be loaded",
       "couldNotSaveEntryRemoved": "Could not save that entry — removed",
       "loggedButFavoriteFailed": "Logged, but couldn't save as a favorite",
@@ -1592,7 +1593,8 @@ const dict = {
       "undo": "Anulează ștergerea",
       "undoAction": "Anulează",
       "showLess": "Arată mai puțin",
-      "showMoreCount": "Arată încă {{count}}"
+      "showMoreCount": "Arată încă {{count}}",
+      "retry": "Încearcă din nou"
     },
     "aiCoach": {
       "avatarAriaLabel": "Ollie",
@@ -2185,7 +2187,7 @@ const dict = {
       "customFoodSaved": "Salvat — folosim valorile tale pentru acest aliment data viitoare",
       "targetsUpdated": "Obiective actualizate",
       "loadingData": "Se încarcă datele tale…",
-      "wakingServer": "Serverul pornește — prima încărcare poate dura până la un minut.",
+      "connectingServer": "Încă mă conectez la server…",
       "someDataFailed": "Unele date nu au putut fi încărcate",
       "couldNotSaveEntryRemoved": "Nu am putut salva înregistrarea — a fost ștearsă",
       "loggedButFavoriteFailed": "Înregistrat, dar nu am putut salva ca favorit",

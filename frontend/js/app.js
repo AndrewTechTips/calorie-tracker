@@ -693,13 +693,16 @@ function formatRelativeSnapshotAge(savedAt) {
 }
 
 async function loadAll() {
-  // Wait for the same cold-start ping fired at script load (see api.js's
-  // warmBackend()) before firing the real batch below. On an already-warm
-  // backend this resolves immediately, so it costs nothing; on a cold one it
-  // avoids racing the batch's own 15s per-request timeout against a 30-60s
-  // wake-up. Only surface a toast if the wait is actually noticeable, so the
-  // warm-instance common case never flashes an explanation nobody needed.
-  const wakeToastTimer = setTimeout(() => showToast(t("toast.wakingServer"), "default"), 3000);
+  // Wait for the reachability ping fired at script load (see api.js's
+  // warmBackend()) before firing the real batch below. On a healthy backend
+  // this resolves immediately, so it costs nothing; while the backend is
+  // briefly restarting (a deploy) it keeps the batch from failing against a
+  // server that is seconds from answering. Only surface a toast if the wait
+  // is actually noticeable. The copy says what is true — "still connecting"
+  // — not the old "waking up, can take a minute", which described a
+  // scale-to-zero host this app left months ago and told a user with a real
+  // outage to wait for something that was never going to happen.
+  const wakeToastTimer = setTimeout(() => showToast(t("toast.connectingServer"), "default"), 3000);
   await backendWarmup;
   clearTimeout(wakeToastTimer);
 
@@ -907,7 +910,13 @@ async function loadAll() {
   } else {
     const firstFailure = [targetsR, logsR, waterR, savedMealsR].find((r) => r.status === "rejected");
     if (firstFailure) {
-      showToast(firstFailure.reason?.message || t("toast.someDataFailed"), "error");
+      // A failure with nothing to fall back on used to be a dead end: an
+      // error toast over an empty dashboard, and no way forward but knowing
+      // to pull to refresh. The toast now carries the retry itself.
+      showToast(firstFailure.reason?.message || t("toast.someDataFailed"), "error", {
+        label: t("common.retry"),
+        onClick: () => loadAll(),
+      });
     }
   }
 
