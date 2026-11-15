@@ -1547,9 +1547,9 @@ function renderJournalEmpty() {
   );
   // The second level of the hierarchy, and deliberately constant: the
   // headline above carries the warmth and the time of day, this one just
-  // explains what the space is for. Descriptive, never an instruction — it
-  // names where entries appear rather than telling anyone to go press
-  // something.
+  // explains what the space is for. It stays descriptive; the instruction
+  // lives in the two buttons under it (#journal-empty-actions), which are a
+  // way forward rather than a nag — see index.html's comment on them.
   el("journal-empty-sub").textContent = t("dashboard.emptySub");
 }
 

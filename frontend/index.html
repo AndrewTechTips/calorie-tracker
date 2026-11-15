@@ -999,6 +999,19 @@
           <span class="journal-empty-mark" id="journal-empty-mark" aria-hidden="true"></span>
           <p class="journal-empty-line" id="journal-empty-line"></p>
           <p class="journal-empty-sub" id="journal-empty-sub"></p>
+          <!-- Phase 0.7 (2026-11-15): the empty journal is the screen a new
+               user meets first and every user meets each morning, and it used
+               to end in a sentence with nothing to do. The two actions are the
+               two fastest ways to log; both open the same scan sheet the
+               + button reaches, in that mode. Hidden while the day is ended
+               (app.js's syncEndDayButton), when logging is closed anyway. -->
+          <div class="journal-empty-actions" id="journal-empty-actions">
+            <button type="button" class="btn btn-primary journal-empty-cta" data-scan-mode="photo">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span data-i18n="dashboard.emptyScanCta">Scan your meal</span>
+            </button>
+            <button type="button" class="journal-empty-alt" data-scan-mode="describe" data-i18n="dashboard.emptyDescribeCta">or describe it in words</button>
+          </div>
         </li>
       </ul>
     </section>

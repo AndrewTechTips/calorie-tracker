@@ -1387,6 +1387,9 @@ export function render(highlightId, changed) {
 // state hasn't actually changed.
 function syncEndDayButton() {
   const ended = !!state.dayState?.ended;
+  // Nothing can be logged to an ended day, so its empty journal offers no way
+  // to try (blockIfDayLocked would only answer with an error toast).
+  el("journal-empty-actions").hidden = ended;
   const showEl = el(ended ? "reopen-day-btn" : "end-day-btn");
   const hideEl = el(ended ? "end-day-btn" : "reopen-day-btn");
   hideEl.hidden = true;
@@ -2386,6 +2389,16 @@ el("opt-scan").addEventListener("click", () => {
   closeSheet("add-sheet");
   if (blockIfDayLocked()) return;
   if (!openScanSheetFresh()) return; // scan.js's own guard — see its own comment on why it re-checks
+  openSheet("scan-sheet");
+});
+
+// The empty journal's own way in (Phase 0.7): the same path as the + sheet's
+// "Scan" option, opened straight in photo or describe mode.
+el("journal-empty-actions").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-scan-mode]");
+  if (!btn) return;
+  if (blockIfDayLocked()) return;
+  if (!openScanSheetFresh(btn.dataset.scanMode)) return;
   openSheet("scan-sheet");
 });
 

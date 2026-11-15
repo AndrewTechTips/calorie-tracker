@@ -8186,6 +8186,48 @@ input[type="time"] {
   text-wrap: balance;
 }
 
+/* Phase 0.7 — the empty journal's two ways in. One clear primary action and
+   a quiet text alternative, so the calm composition above still reads as the
+   point of the block rather than a button bar. */
+.journal-empty-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+}
+.journal-empty-actions[hidden] { display: none; }
+.journal-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  font-size: 14.5px;
+}
+.journal-empty-cta svg { width: 18px; height: 18px; flex-shrink: 0; }
+.journal-empty-cta:active { transform: scale(var(--press-scale)); }
+.journal-empty-alt {
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) and (pointer: fine) {
+  .journal-empty-alt:hover { color: var(--text-primary); }
+}
+
 /* ---------------------------------------------------------------------------
    Bottom nav + FAB
 --------------------------------------------------------------------------- */
