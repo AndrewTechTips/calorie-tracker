@@ -38,11 +38,6 @@ export const en = {
     "needsWeight": "Enter a portion weight before logging",
     "weightAriaLabel": "Portion weight in grams for {{name}}",
     "ingredientsLabel": "Ingredients ({{count}})"
-  },
-  "nutrients": {
-    "moreLabel": "More nutrients",
-    "sugar": "Sugar",
-    "sodium": "Sodium"
   }
 };
 
@@ -69,10 +64,5 @@ export const ro = {
     "needsWeight": "Introdu greutatea porției înainte de a înregistra",
     "weightAriaLabel": "Greutatea porției în grame pentru {{name}}",
     "ingredientsLabel": "Ingrediente ({{count}})"
-  },
-  "nutrients": {
-    "moreLabel": "Mai mulți nutrienți",
-    "sugar": "Zahăr",
-    "sodium": "Sodiu"
   }
 };

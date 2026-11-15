@@ -69,6 +69,14 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # Node's built-in test runner, no extra dependency. Runs before the
+      # build so a broken translation key (see frontend/tests/) stops the
+      # deploy instead of shipping as a raw "namespace.key" on someone's
+      # screen.
+      - name: Test
+        working-directory: frontend
+        run: npm test
+
       - name: Build
         working-directory: frontend
         run: npm run build

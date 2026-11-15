@@ -2260,10 +2260,31 @@ const dict = {
 // a missing key from ever showing broken UI to a real user, so this stays
 // a diagnostic, not a crash — same "degrade gracefully, never hard-fail on
 // a translation gap" posture as t() itself.
+//
+// MERGES into a namespace, never replaces it. This used to be a plain
+// Object.assign(dict.en, en), which swaps each top-level namespace wholesale
+// — fine while a chunk owned its namespaces outright, wrong the moment one
+// shared a name with the core dictionary. The meal-suggester chunk carried
+// its own three-key copy of "nutrients", so the first time anyone opened the
+// Meal Suggester, the core's nutrients.facts / ofWhichSugars / servingSize
+// were gone for the rest of the session and the scan review sheet showed the
+// raw key names instead (found 2026-11-15 by tests/i18n.test.mjs). That
+// duplicate is removed, and a merge means the next overlap cannot do it again.
 export function registerDictionary({ en, ro }) {
   checkNamespaceParity(en, ro);
-  Object.assign(dict.en, en);
-  Object.assign(dict.ro, ro);
+  mergeInto(dict.en, en);
+  mergeInto(dict.ro, ro);
+}
+
+function mergeInto(target, source) {
+  for (const [key, value] of Object.entries(source || {})) {
+    const existing = target[key];
+    if (value && typeof value === "object" && existing && typeof existing === "object") {
+      mergeInto(existing, value);
+    } else {
+      target[key] = value;
+    }
+  }
 }
 
 function leafKeySet(obj, prefix = "") {
