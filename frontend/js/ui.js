@@ -2353,96 +2353,113 @@ const DRAG_CLOSE_VELOCITY_PX_MS = 0.5; // a fast flick commits even under the di
 const DRAG_SETTLE_MS = 280;
 
 export function initSheetDragToDismiss() {
-  SHEET_IDS.forEach((id) => {
-    const overlay = el(id);
-    const sheet = overlay.querySelector(".sheet");
-    const handle = overlay.querySelector(".sheet-handle");
-    if (!sheet || !handle) return;
+  SHEET_IDS.forEach(wireSheetDrag);
+}
 
-    let startY = 0;
-    let startTime = 0;
-    let dragging = false;
-    // rAF-coalesced, exactly like initTabSwipe's applyDragFrame (app.js) —
-    // this handler used to write both style properties straight out of the
-    // pointermove event. Touch sampling on a modern phone runs well above the
-    // display's refresh rate, so several moves routinely land between two
-    // painted frames, and each one was forcing its own style recalculation for
-    // a value the next event overwrote before anything was ever shown. That is
-    // pure wasted main-thread work on the hottest path of the gesture, and it
-    // is worse here than it is for a tab swipe because the property being
-    // rewritten is `opacity` on `.sheet-overlay` — a full-viewport surface
-    // carrying its own `backdrop-filter: blur(4px)`, where every extra
-    // invalidation drags the blur through the compositor again. Remembering
-    // the latest position and applying it once per frame is the same fix, in
-    // the same shape, as the one the tab swipe already documents at length.
-    let dragFrameId = null;
-    let latestDeltaY = 0;
+// A sheet rendered by a React island (src/components/Sheet.tsx) is not in the
+// DOM when the boot-time wiring above runs. Registering it puts it in
+// SHEET_IDS — so closeAllSheets() closes it at sign-out and the scroll lock
+// counts it — and gives it the same drag-to-dismiss as every static sheet.
+export function registerSheet(id) {
+  if (!SHEET_IDS.includes(id)) SHEET_IDS.push(id);
+  wireSheetDrag(id);
+}
 
-    // Deliberately does NOT re-check `dragging`: onPointerUp clears that flag
-    // before calling endDrag, and endDrag's flush below has to be able to run
-    // one last time so the settle animates from where the finger actually left
-    // the sheet. A stray LATER frame can't stomp the settle either, because
-    // endDrag cancels the pending id before it writes anything of its own.
-    const applyDragFrame = () => {
+export function unregisterSheet(id) {
+  const index = SHEET_IDS.indexOf(id);
+  if (index !== -1) SHEET_IDS.splice(index, 1);
+  sheetStack = sheetStack.filter((sid) => sid !== id);
+}
+
+function wireSheetDrag(id) {
+  const overlay = el(id);
+  const sheet = overlay?.querySelector(".sheet");
+  const handle = overlay?.querySelector(".sheet-handle");
+  if (!sheet || !handle) return;
+
+  let startY = 0;
+  let startTime = 0;
+  let dragging = false;
+  // rAF-coalesced, exactly like initTabSwipe's applyDragFrame (app.js) —
+  // this handler used to write both style properties straight out of the
+  // pointermove event. Touch sampling on a modern phone runs well above the
+  // display's refresh rate, so several moves routinely land between two
+  // painted frames, and each one was forcing its own style recalculation for
+  // a value the next event overwrote before anything was ever shown. That is
+  // pure wasted main-thread work on the hottest path of the gesture, and it
+  // is worse here than it is for a tab swipe because the property being
+  // rewritten is `opacity` on `.sheet-overlay` — a full-viewport surface
+  // carrying its own `backdrop-filter: blur(4px)`, where every extra
+  // invalidation drags the blur through the compositor again. Remembering
+  // the latest position and applying it once per frame is the same fix, in
+  // the same shape, as the one the tab swipe already documents at length.
+  let dragFrameId = null;
+  let latestDeltaY = 0;
+
+  // Deliberately does NOT re-check `dragging`: onPointerUp clears that flag
+  // before calling endDrag, and endDrag's flush below has to be able to run
+  // one last time so the settle animates from where the finger actually left
+  // the sheet. A stray LATER frame can't stomp the settle either, because
+  // endDrag cancels the pending id before it writes anything of its own.
+  const applyDragFrame = () => {
+    dragFrameId = null;
+    sheet.style.transform = `translateY(${latestDeltaY}px)`;
+    overlay.style.opacity = String(Math.max(1 - latestDeltaY / 400, 0.4));
+  };
+
+  const onPointerMove = (e) => {
+    if (!dragging) return;
+    latestDeltaY = Math.max(0, e.clientY - startY); // downward only — no rubber-band the other way
+    if (dragFrameId == null) dragFrameId = requestAnimationFrame(applyDragFrame);
+  };
+
+  const endDrag = (committed) => {
+    // A frame requested by the last move before release can still be pending;
+    // flushing it synchronously here (rather than only cancelling it) is what
+    // guarantees the settle transition below starts from the sheet's real
+    // current position instead of a stale one — the same race, and the same
+    // fix, as settleTabSwipe's own flush in app.js.
+    if (dragFrameId != null) {
+      cancelAnimationFrame(dragFrameId);
       dragFrameId = null;
-      sheet.style.transform = `translateY(${latestDeltaY}px)`;
-      overlay.style.opacity = String(Math.max(1 - latestDeltaY / 400, 0.4));
-    };
+      applyDragFrame();
+    }
+    sheet.style.transition = `transform ${DRAG_SETTLE_MS}ms var(--ease)`;
+    overlay.style.transition = `opacity ${DRAG_SETTLE_MS}ms var(--ease)`;
+    if (committed) {
+      sheet.style.transform = "translateY(100%)";
+      overlay.style.opacity = "0";
+      setTimeout(() => closeSheet(id), DRAG_SETTLE_MS);
+    } else {
+      sheet.style.transform = "translateY(0)";
+      overlay.style.opacity = "1";
+    }
+  };
 
-    const onPointerMove = (e) => {
-      if (!dragging) return;
-      latestDeltaY = Math.max(0, e.clientY - startY); // downward only — no rubber-band the other way
-      if (dragFrameId == null) dragFrameId = requestAnimationFrame(applyDragFrame);
-    };
+  const onPointerUp = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
 
-    const endDrag = (committed) => {
-      // A frame requested by the last move before release can still be pending;
-      // flushing it synchronously here (rather than only cancelling it) is what
-      // guarantees the settle transition below starts from the sheet's real
-      // current position instead of a stale one — the same race, and the same
-      // fix, as settleTabSwipe's own flush in app.js.
-      if (dragFrameId != null) {
-        cancelAnimationFrame(dragFrameId);
-        dragFrameId = null;
-        applyDragFrame();
-      }
-      sheet.style.transition = `transform ${DRAG_SETTLE_MS}ms var(--ease)`;
-      overlay.style.transition = `opacity ${DRAG_SETTLE_MS}ms var(--ease)`;
-      if (committed) {
-        sheet.style.transform = "translateY(100%)";
-        overlay.style.opacity = "0";
-        setTimeout(() => closeSheet(id), DRAG_SETTLE_MS);
-      } else {
-        sheet.style.transform = "translateY(0)";
-        overlay.style.opacity = "1";
-      }
-    };
+    const deltaY = Math.max(0, e.clientY - startY);
+    const velocity = deltaY / Math.max(performance.now() - startTime, 1);
+    endDrag(deltaY > DRAG_CLOSE_THRESHOLD_PX || velocity > DRAG_CLOSE_VELOCITY_PX_MS);
+  };
 
-    const onPointerUp = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-
-      const deltaY = Math.max(0, e.clientY - startY);
-      const velocity = deltaY / Math.max(performance.now() - startTime, 1);
-      endDrag(deltaY > DRAG_CLOSE_THRESHOLD_PX || velocity > DRAG_CLOSE_VELOCITY_PX_MS);
-    };
-
-    handle.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      startY = e.clientY;
-      startTime = performance.now();
-      handle.setPointerCapture(e.pointerId);
-      latestDeltaY = 0;
-      sheet.style.animation = "none"; // takes over from any still-running entrance animation
-      sheet.style.transition = "none"; // live 1:1 finger tracking, no easing lag while dragging
-      overlay.style.transition = "none";
-      window.addEventListener("pointermove", onPointerMove);
-      window.addEventListener("pointerup", onPointerUp);
-      window.addEventListener("pointercancel", onPointerUp);
-    });
+  handle.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    startY = e.clientY;
+    startTime = performance.now();
+    handle.setPointerCapture(e.pointerId);
+    latestDeltaY = 0;
+    sheet.style.animation = "none"; // takes over from any still-running entrance animation
+    sheet.style.transition = "none"; // live 1:1 finger tracking, no easing lag while dragging
+    overlay.style.transition = "none";
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
   });
 }
 
@@ -2523,7 +2540,13 @@ export function initPullToRefresh(viewId, onRefresh) {
 // session can never render on top of the auth screen or a different user's data.
 export function closeAllSheets() {
   SHEET_IDS.forEach((id) => {
-    el(id).hidden = true;
+    // Skipped when absent, for the reason closeSheet() gives: markup and
+    // script can come from different deploys. Throwing here stopped the
+    // loop, so every sheet listed after a missing one stayed open over the
+    // login screen at sign-out.
+    const node = el(id);
+    if (!node) return;
+    node.hidden = true;
     setSheetCovered(id, false);
   });
   // Bypasses the per-id bookkeeping in closeSheet() above, so the stack

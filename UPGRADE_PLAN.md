@@ -573,9 +573,22 @@ Options: recalculate only while calories is untouched, or show the derived value
       Verified: 144 unit tests, 19 browser tests (offline start, sign-out deletes the cache;
       both mutation-checked), and live on a real account (one request per boot endpoint, PDF
       export, offline start with the backend stopped).
-- [ ] **2.2** Design-system primitives rebuilt once on the existing tokens: Sheet, Button,
+- [x] **2.2** Design-system primitives rebuilt once on the existing tokens: Sheet, Button,
       Chip, Card, Ring, MacroBar, Toast, SegmentedControl. Light, dark and AMOLED checked by
       computed-style diff against the current build.
+      Status: done (`frontend/src/components/`). The primitives render the legacy markup and
+      classes, so they are styled by the same CSS. `e2e/parity.spec.ts` compares each one,
+      node by node, with the real element cloned out of the built `index.html`, in all three
+      themes. One accepted difference: the ring's pace marker, which moves in 3.8. The React
+      Sheet joins the legacy sheet system (`registerSheet`, `watchLayer`) rather than running
+      its own, so drag-to-dismiss, system back and sign-out close it too. It adds what the
+      static sheets lack: dialog role, Escape, a focus trap, focus returned to the opener.
+      Chip and SegmentedControl gained aria-pressed / tab roles and arrow keys. Toast is a
+      typed call into the single legacy toast, not a second toast system. Fixed in passing:
+      `closeAllSheets` threw on a sheet missing from the DOM and left every later sheet open.
+      The e2e harness pages build only in `--mode e2e` (`dist-e2e/`), never into `dist/`.
+      Verified: 160 unit tests, 26 browser tests (parity in three themes, sheet back/drag/
+      Escape/focus; both mutation-checked).
 - [ ] **2.3** Router with hash history. Notification deep links (`?view=`) keep working.
 - [ ] **2.4** Typed `t()` with the lazy dictionary chunks preserved.
 - [ ] **2.5** `GET /bootstrap` on the backend and one `useBootstrap` query replacing the

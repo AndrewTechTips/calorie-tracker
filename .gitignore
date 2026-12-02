@@ -47,6 +47,7 @@ node_modules/
 
 # Vite build output + its own dev-time cache
 frontend/dist/
+frontend/dist-e2e/
 frontend/build/
 dist/
 .vite/

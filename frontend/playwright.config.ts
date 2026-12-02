@@ -24,7 +24,9 @@ export default defineConfig({
   },
   projects: [{ name: "mobile-chromium", use: { browserName: "chromium" } }],
   webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+    // Built in e2e mode into its own folder: the same app plus the parity
+    // harness page, without touching dist/, which the deploy uploads.
+    command: `npx vite build --mode e2e --outDir dist-e2e && npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

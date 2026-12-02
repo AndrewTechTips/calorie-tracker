@@ -66,6 +66,7 @@ let fallbackClose = () => {};
 // caught by the settle call at its end, still within that tap's activation.
 const SETTLE_MS = 1000;
 let noPushUntil = 0;
+let observer = null;
 
 function depthOf(state) {
   const value = state?.[DEPTH_KEY];
@@ -174,7 +175,7 @@ export function initBackButton({ closeSheet }) {
   // a fresh boot, so the first reconcile trims back down to the page entry.
   depth = depthOf(history.state);
 
-  const observer = new MutationObserver(reconcile);
+  observer = new MutationObserver(reconcile);
   const watchHidden = (node) => observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
   document.querySelectorAll(OVERLAY_SELECTOR).forEach(watchHidden);
   // Views and the active nav button decide whether "off the dashboard" is a
@@ -189,4 +190,12 @@ export function initBackButton({ closeSheet }) {
 
   window.addEventListener("popstate", onPopState);
   reconcile();
+}
+
+/** A surface added after boot (a React island's sheet, see
+ *  src/components/Sheet.tsx) is not among the nodes observed above. Its
+ *  open/close must reach reconcile() the same way, or opening it pushes no
+ *  history entry and back leaves the app with it still open. */
+export function watchLayer(node) {
+  observer?.observe(node, { attributes: true, attributeFilter: ["hidden"] });
 }

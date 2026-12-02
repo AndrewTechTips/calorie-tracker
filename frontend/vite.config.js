@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 // hashing. Nothing about the app's own architecture changes here — every
 // JS file still imports the others via plain static `import`, same as
 // before; code-splitting by tab is a later phase, not this one.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   root,
 
   // Phase 2.1: React islands (src/react/). The plugin adds Fast Refresh in
@@ -95,6 +95,14 @@ export default defineConfig({
         terms: resolve(root, "terms.html"),
         disclaimers: resolve(root, "disclaimers.html"),
         dataDeletion: resolve(root, "data-deletion.html"),
+        // The primitive parity harness (e2e/parity.spec.ts). Only in the
+        // Playwright build, which writes to dist-e2e/; dist/ never has it.
+        ...(mode === "e2e"
+          ? {
+              parityHarness: resolve(root, "e2e/harness/index.html"),
+              sheetHarness: resolve(root, "e2e/harness/sheet.html"),
+            }
+          : {}),
       },
     },
   },
@@ -108,4 +116,4 @@ export default defineConfig({
   preview: {
     port: 5173,
   },
-});
+}));

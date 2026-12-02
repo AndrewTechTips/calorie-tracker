@@ -8,6 +8,7 @@
 			"*.ts",
 			"*.js",
 			"!dist",
+			"!dist-e2e",
 			"!public",
 			"!node_modules"
 		]
