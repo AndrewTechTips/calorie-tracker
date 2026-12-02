@@ -193,10 +193,10 @@ function onPopState(event) {
   depth = newDepth;
   noPushUntil = performance.now() + SETTLE_MS;
   refreshOpenOrder();
-  // The first-run tour drives the app's real sheets itself and blocks every
-  // other tap; back must not pull one out from under it.
-  const tourRunning = document.getElementById("tutorial-overlay")?.hidden === false;
-  if (!tourRunning && appIsShowing()) {
+  // While the first-run onboarding covers the app (src/onboarding/), back
+  // must not close or switch anything underneath it.
+  const onboardingOpen = document.documentElement.classList.contains("ob-open");
+  if (!onboardingOpen && appIsShowing()) {
     if (!closeTopSurface() && currentView() !== HOME_VIEW) {
       document.querySelector(`.nav-btn[data-view="${HOME_VIEW}"]`)?.click();
     }

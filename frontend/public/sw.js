@@ -420,7 +420,7 @@ function referencedAssetUrls(html, documentUrl) {
 // are deleted. When it has not changed, nothing is pruned at all.
 //
 // That distinction is what makes this safe for lazily-imported chunks. Most of
-// this app's bundles (progress, discover, settings, tutorial, pdfFonts…) are
+// this app's bundles (progress, discover, settings, onboarding, pdfFonts…) are
 // dynamic imports reached from JS, so they never appear in index.html and a
 // naive "delete anything index.html doesn't mention" sweep would evict them on
 // every single load — turning the cache into a miss generator. Pruning only on

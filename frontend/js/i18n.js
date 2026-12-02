@@ -735,6 +735,12 @@ const dict = {
       "deadPushBlockedToast": "Your reminders can't reach you — notifications are blocked in your browser or phone settings.",
       "savedIndicator": "Saved"
     },
+    "tips": {
+      "settingsTitle": "Tips",
+      "settingsHint": "Ollie explains Progress, Discover and Train again the next time you open each one.",
+      "showAgain": "Show tips again",
+      "resetToast": "Tips will show again on Progress, Discover and Train."
+    },
     "install": {
       "sectionTitle": "Install app",
       "hint": "Get Iron Log on your home screen — launches instantly, feels like a native app.",
@@ -1835,6 +1841,12 @@ const dict = {
       "deadPushToast": "Reminderele nu mai ajung la tine — browserul a oprit notificările. Le reactivezi?",
       "deadPushBlockedToast": "Reminderele nu pot ajunge la tine — notificările sunt blocate în setările browserului sau ale telefonului.",
       "savedIndicator": "Salvat"
+    },
+    "tips": {
+      "settingsTitle": "Sfaturi",
+      "settingsHint": "Ollie îți explică din nou Progres, Descoperă și Antrenament data viitoare când le deschizi.",
+      "showAgain": "Arată din nou sfaturile",
+      "resetToast": "Sfaturile vor apărea din nou la Progres, Descoperă și Antrenament."
     },
     "install": {
       "sectionTitle": "Instalează aplicația",

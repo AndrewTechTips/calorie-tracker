@@ -172,7 +172,7 @@ const REACTION_HOLD_FALLBACK_MS = 2200;
 // does NOT import progress.js (or know the badge system exists at all) — it
 // just writes one plain counter, the same loosely-coupled,
 // shared-localStorage-substrate pattern already used elsewhere in this app
-// (e.g. tutorial.js and app.js coordinate the same way, never importing each
+// (other modules here coordinate the same way, never importing each
 // other). Counts every raw poke, including ones react() itself drops for
 // being mid-cooldown (see react()'s spam guard below) — a rapid-fire spam tap
 // still reflects genuine interaction with Ollie, which is exactly what this

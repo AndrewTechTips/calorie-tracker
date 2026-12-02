@@ -542,3 +542,70 @@ export function initNotifications() {
     if (preferencesLoaded && isSignedIn()) savePreferences({});
   });
 }
+
+// --- The onboarding's reminder step (UPGRADE_PLAN.md Phase 2.6b) -----------
+// True when this browser can take a push subscription at all. The step is
+// skipped otherwise, rather than shown with a button that cannot work.
+export function canOfferReminders() {
+  return Boolean(VAPID_PUBLIC_KEY) && pushSupported() && Notification.permission !== "denied";
+}
+
+// Turns on the one daily reminder at `time` ("HH:MM"). Must run from a click:
+// it may show the browser's permission prompt. Returns "on", "denied" (the
+// browser said no) or "failed" (anything else; nothing is left half-on).
+export async function turnOnDailyReminder(time) {
+  if (!canOfferReminders()) {
+    return typeof Notification !== "undefined" && Notification.permission === "denied" ? "denied" : "failed";
+  }
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return "failed";
+  let permission;
+  try {
+    permission = await Notification.requestPermission();
+  } catch {
+    return "failed";
+  }
+  if (permission !== "granted") return permission === "denied" ? "denied" : "failed";
+  let hadSubscription = true;
+  try {
+    // `ready` never settles without an active service worker; don't leave
+    // the button spinning on that.
+    const registration = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("no service worker")), 8000)),
+    ]);
+    hadSubscription = Boolean(await registration.pushManager.getSubscription());
+    // Never save over real settings with the placeholders: read them first
+    // when the per-sign-in load has not landed yet.
+    if (!preferencesLoaded) {
+      const { device_count: count, ...prefs } = await api.getNotificationPreferences();
+      preferences = { ...DEFAULT_PREFERENCES, ...prefs };
+      deviceCount = typeof count === "number" ? count : null;
+      preferencesLoaded = true;
+    }
+    await subscribeAndRegister();
+    const next = {
+      ...preferences,
+      push_enabled: true,
+      daily_reminder_enabled: true,
+      reminder_mode: "fixed",
+      daily_reminder_time: time,
+      language: getLanguage(),
+    };
+    await api.updateNotificationPreferences(next);
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    pendingBatchSnapshot = null;
+    preferences = next;
+    deviceState = "ok";
+    deviceCount = Math.max(deviceCount ?? 0, 1);
+    renderToggles();
+    renderDeviceNotice();
+    return "on";
+  } catch {
+    // A subscription minted here before a failed save would be a device
+    // the backend does not know is on: take it back down. One that was
+    // already there before this call is left alone.
+    if (!hadSubscription) await unsubscribeAndDeregister().catch(() => {});
+    return "failed";
+  }
+}

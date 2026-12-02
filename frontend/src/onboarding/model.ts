@@ -6,8 +6,32 @@ export type Goal = "cut" | "maintain" | "bulk";
 export type Sex = "female" | "male";
 export type Activity = "sedentary" | "light" | "moderate" | "active" | "very_active";
 export const ACTIVITIES: Activity[] = ["sedentary", "light", "moderate", "active", "very_active"];
-export type Step = "hello" | "goal" | "about" | "activity" | "payoff";
-export const STEPS: Step[] = ["hello", "goal", "about", "activity", "payoff"];
+export type Step = "hello" | "goal" | "about" | "activity" | "payoff" | "log" | "logged" | "reminder";
+export const STEPS: Step[] = ["hello", "goal", "about", "activity", "payoff", "log", "logged", "reminder"];
+/** Steps after the targets are saved: they only move forward, and a draft
+ *  parked on one of them resumes even though the account now has targets
+ *  (and maybe a log). */
+export const AFTER_SAVE: Step[] = ["log", "logged", "reminder"];
+
+/** The first-log step's offline (and no-AI) fallback: six common foods,
+ *  priced from USDA FoodData Central for the portion named. */
+export interface QuickFood {
+  key: "banana" | "eggs" | "oats" | "chicken" | "bread" | "yogurt";
+  weight_g: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  fiber: number;
+}
+export const QUICK_FOODS: QuickFood[] = [
+  { key: "banana", weight_g: 118, calories: 105, protein: 1.3, carbs: 27, fats: 0.4, fiber: 3.1 },
+  { key: "eggs", weight_g: 100, calories: 155, protein: 12.6, carbs: 1.1, fats: 10.6, fiber: 0 },
+  { key: "oats", weight_g: 234, calories: 166, protein: 5.9, carbs: 28.1, fats: 3.6, fiber: 4 },
+  { key: "chicken", weight_g: 150, calories: 248, protein: 46.5, carbs: 0, fats: 5.4, fiber: 0 },
+  { key: "bread", weight_g: 64, calories: 161, protein: 8, carbs: 27.4, fats: 2.2, fiber: 3.9 },
+  { key: "yogurt", weight_g: 170, calories: 100, protein: 17.3, carbs: 6.1, fats: 0.7, fiber: 0 },
+];
 
 export interface Answers {
   goal?: Goal;
@@ -112,6 +136,7 @@ function splitMacros(calories: number, weight: number | null, goal: Goal): Targe
 /** Where Back goes from each step. A typed calorie target never saw the
  *  activity question, so its payoff steps back to the form it came from. */
 export function previousStep(step: Step, answers: Answers): Step | null {
+  if (AFTER_SAVE.includes(step)) return null;
   if (step === "payoff" && answers.manualCalories !== undefined) return "about";
   const index = STEPS.indexOf(step);
   return index > 0 ? (STEPS[index - 1] ?? null) : null;
@@ -141,14 +166,17 @@ export interface AccountSignals {
   hasLogs: boolean;
   /** This device's own record that this account finished it. */
   completedOnDevice: boolean;
+  /** A draft on this device parked after the targets were saved. */
+  resumable?: boolean;
 }
 
 /** The server's record wins. Without one (the column is missing, or the
  *  completion call never landed), an account that has ever logged food is
  *  not new, and this device's own record covers the rest. */
 export function needsOnboarding(signals: AccountSignals): boolean {
-  if (signals.onboardingCompletedAt) return false;
   if (signals.completedOnDevice) return false;
+  if (signals.resumable) return true;
+  if (signals.onboardingCompletedAt) return false;
   return signals.daysLogged === 0 && !signals.hasLogs;
 }
 
@@ -215,6 +243,16 @@ export function markDoneOnDevice(userId: string): void {
   } catch {
     /* see saveDraft */
   }
+}
+
+/** A draft on this device that stopped after the targets were saved. */
+export function resumableDraft(userId: string): boolean {
+  try {
+    if (!storage()?.getItem(draftKey(userId))) return false;
+  } catch {
+    return false;
+  }
+  return AFTER_SAVE.includes(loadDraft(userId).step);
 }
 
 export function doneOnDevice(userId: string): boolean {

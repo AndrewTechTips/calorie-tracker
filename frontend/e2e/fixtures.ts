@@ -169,6 +169,32 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       api.logs.push(row);
       return row;
     },
+    // Notifications: what the onboarding's reminder step saves.
+    "PUT /notifications/preferences": (_route, body) => {
+      api.writes.push({ key: "PUT /notifications/preferences", body });
+      return body;
+    },
+    "POST /notifications/subscribe": (_route, body) => {
+      api.writes.push({ key: "POST /notifications/subscribe", body });
+      return { ok: true };
+    },
+    // Describe-a-meal: one fixed answer, whatever was described.
+    "POST /scan/describe": () =>
+      ({
+        food_name: "Omelette with toast",
+        weight_g: 180,
+        calories: 320,
+        protein: 19,
+        carbs: 18,
+        fats: 19,
+        fiber: 2,
+        sugar: 3,
+        sodium: 400,
+        ingredients: [
+          { food_name: "Omelette (2 eggs)", weight_g: 120, calories: 200, protein: 14, carbs: 1, fats: 15, fiber: 0, sugar: 1, sodium: 180 },
+          { food_name: "Toast", weight_g: 60, calories: 120, protein: 5, carbs: 17, fats: 4, fiber: 2, sugar: 2, sodium: 220 },
+        ],
+      }) satisfies Schemas["ScanResult"],
     "POST /water": (_route, body) => {
       const amount = (body as { amount_ml: number }).amount_ml;
       waterTotal += amount;
@@ -252,7 +278,6 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     ({ key, value, lang }) => {
       localStorage.setItem(key, value);
       localStorage.setItem("ironlog_lang", lang);
-      localStorage.setItem("ironlog_tutorial_seen", "1");
       localStorage.setItem("ironlog_auth_intro_seen", "1");
       localStorage.setItem("ironlog_synced_timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
     },

@@ -1,16 +1,21 @@
 // @vitest-environment jsdom
 // The first-run onboarding's rules (src/onboarding/model.ts and
-// firstStepsModel.ts), UPGRADE_PLAN.md 2.6a.
+// firstStepsModel.ts), UPGRADE_PLAN.md 2.6a and 2.6b.
 import { beforeEach, describe, expect, test } from "vitest";
 import {
   activateFirstSteps,
+  enableTips,
   hideFirstSteps,
+  markTipSeen,
   provenSteps,
   readFirstSteps,
   rememberDone,
+  resetTips,
   showsFirstSteps,
+  tipPending,
 } from "../../src/onboarding/firstStepsModel";
 import {
+  AFTER_SAVE,
   answered,
   doneOnDevice,
   invalid,
@@ -19,6 +24,8 @@ import {
   markDoneOnDevice,
   needsOnboarding,
   previousStep,
+  QUICK_FOODS,
+  resumableDraft,
   saveDraft,
   targetsFor,
   valid,
@@ -87,6 +94,68 @@ describe("who sees it", () => {
     expect(needsOnboarding({ ...fresh, onboardingCompletedAt: undefined, daysLogged: 3 })).toBe(false);
     expect(needsOnboarding({ ...fresh, hasLogs: true })).toBe(false);
     expect(needsOnboarding({ ...fresh, completedOnDevice: true })).toBe(false);
+  });
+
+  test("a draft parked after the payoff resumes, though the server has it done", () => {
+    const done = { ...fresh, onboardingCompletedAt: "2026-12-01T10:00:00Z", daysLogged: 1, hasLogs: true };
+    expect(needsOnboarding({ ...done, resumable: true })).toBe(true);
+    // Finished on this device wins over everything.
+    expect(needsOnboarding({ ...done, resumable: true, completedOnDevice: true })).toBe(false);
+  });
+
+  test("only a saved draft past the payoff is resumable", () => {
+    expect(resumableDraft("a")).toBe(false);
+    saveDraft("a", { step: "about", answers: body });
+    expect(resumableDraft("a")).toBe(false);
+    for (const step of AFTER_SAVE) {
+      saveDraft("a", { step, answers: body });
+      expect(resumableDraft("a")).toBe(true);
+      expect(resumableDraft("b")).toBe(false);
+    }
+    markDoneOnDevice("a");
+    expect(resumableDraft("a")).toBe(false);
+  });
+});
+
+describe("after the payoff", () => {
+  test("there is no going back to the form once the targets are saved", () => {
+    for (const step of AFTER_SAVE) expect(previousStep(step, body)).toBeNull();
+  });
+
+  test("every common food is internally consistent (Atwater within 15%)", () => {
+    expect(new Set(QUICK_FOODS.map((f) => f.key)).size).toBe(QUICK_FOODS.length);
+    for (const food of QUICK_FOODS) {
+      const atwater = food.protein * 4 + food.carbs * 4 + food.fats * 9;
+      expect(Math.abs(atwater - food.calories) / food.calories).toBeLessThan(0.15);
+      expect(food.weight_g).toBeGreaterThan(0);
+      expect(food.fiber).toBeLessThanOrEqual(food.carbs);
+    }
+  });
+});
+
+describe("tab tips", () => {
+  test("off for an account without a record, once each when switched on", () => {
+    expect(tipPending("a", "progress")).toBe(false);
+    enableTips("a");
+    expect(tipPending("a", "progress")).toBe(true);
+    expect(tipPending("a", "dashboard")).toBe(false);
+    expect(tipPending("b", "progress")).toBe(false);
+    markTipSeen("a", "progress");
+    expect(tipPending("a", "progress")).toBe(false);
+    expect(tipPending("a", "train")).toBe(true);
+    // Switching on again does not bring back what was seen.
+    enableTips("a");
+    expect(tipPending("a", "progress")).toBe(false);
+    resetTips("a");
+    expect(tipPending("a", "progress")).toBe(true);
+  });
+
+  test("a tampered record keeps only known tabs", () => {
+    localStorage.setItem("ironlog_tips:a", JSON.stringify({ seen: ["progress", "<script>"] }));
+    expect(tipPending("a", "progress")).toBe(false);
+    expect(tipPending("a", "discover")).toBe(true);
+    localStorage.setItem("ironlog_tips:a", "not json");
+    expect(tipPending("a", "discover")).toBe(false);
   });
 });
 

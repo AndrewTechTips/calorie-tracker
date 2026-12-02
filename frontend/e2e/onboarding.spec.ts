@@ -1,5 +1,6 @@
-// The first-run onboarding and the First steps card (UPGRADE_PLAN.md 2.6a),
-// end to end on the production build against the mocked API.
+// The first-run onboarding, the First steps card and the tab tips
+// (UPGRADE_PLAN.md 2.6), end to end on the production build against the
+// mocked API.
 //
 // OB_SHOTS=<dir> also saves a screenshot of every step, for reviewing the
 // design by eye in each theme and language.
@@ -17,6 +18,52 @@ async function shot(page: Page, name: string) {
 function newAccount(api: MockApi) {
   api.targets.onboarding_completed_at = null;
   api.targets.days_logged = 0;
+}
+
+async function newAccountWithPush(page: Page, api: MockApi) {
+  newAccount(api);
+  await fakePush(page);
+}
+
+/** Stands in for the browser's push stack: playwright.config.ts blocks
+ *  service workers, and a headless browser has no push service. */
+async function fakePush(page: Page, answer: "granted" | "denied" = "granted") {
+  await page.addInitScript((permission) => {
+    const w = window as unknown as { __pushPermission?: string };
+    let current: unknown = null;
+    const subscription = {
+      endpoint: "https://push.example.test/sub-1",
+      options: {},
+      toJSON: () => ({ endpoint: "https://push.example.test/sub-1", keys: { p256dh: "p", auth: "a" } }),
+      unsubscribe: async () => {
+        current = null;
+        return true;
+      },
+    };
+    const registration = {
+      pushManager: {
+        getSubscription: async () => current,
+        subscribe: async () => {
+          current = subscription;
+          return subscription;
+        },
+      },
+    };
+    Object.defineProperty(Notification, "permission", { configurable: true, get: () => w.__pushPermission ?? "default" });
+    Notification.requestPermission = async () => {
+      w.__pushPermission = permission;
+      return permission as NotificationPermission;
+    };
+    Object.defineProperty(navigator.serviceWorker, "ready", { configurable: true, get: () => Promise.resolve(registration) });
+  }, answer);
+}
+
+/** After the payoff: no first log, no reminder. */
+async function laterTwice(page: Page) {
+  await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
+  await page.getByRole("button", { name: "Later" }).click();
+  await expect(page.getByRole("heading", { name: "Want a nudge each day?" })).toBeVisible();
+  await page.getByRole("button", { name: "Later" }).click();
 }
 
 const dialog = (page: Page) => page.getByRole("dialog");
@@ -47,7 +94,7 @@ test.describe("first-run onboarding", () => {
   });
 
   test("a new account answers, sees its numbers and they are saved", async ({ page, api, consoleErrors }) => {
-    newAccount(api);
+    await newAccountWithPush(page, api);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Hi, I'm Ollie." })).toBeVisible();
     await expect(page.locator("#app")).toHaveAttribute("inert", "");
@@ -82,10 +129,11 @@ test.describe("first-run onboarding", () => {
     await expect(page.getByRole("heading", { name: "Your day, in numbers" })).toBeVisible();
     await expect(page.getByRole("img", { name: "2,207 kcal a day: 176 g protein, 238 g carbs, 61 g fat" })).toBeVisible();
     await shot(page, "5-payoff");
-    await page.getByRole("button", { name: "Start my day" }).click();
+    await page.getByRole("button", { name: "Looks good" }).click();
 
-    await expect(dialog(page)).toHaveCount(0);
-    await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
+    // Saved at the payoff; the flow carries on to the first log.
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
     const saved = api.writes.find((w) => w.key === "PUT /targets")?.body as Record<string, unknown>;
     expect(saved).toMatchObject({
       daily_calories: 2207,
@@ -105,10 +153,43 @@ test.describe("first-run onboarding", () => {
     expect(api.writes.find((w) => w.key === "POST /weight")?.body).toEqual({ weight_kg: 80 });
     expect(api.calls).toContain("POST /targets/onboarding-complete");
     await expect(page.locator("#ring-wrap")).toContainText("2207");
+    await shot(page, "6-log");
 
-    // The First steps card takes over on the dashboard.
+    // A common food logs straight away, through the app's own log path.
+    await ob(page).getByRole("button", { name: /^Banana/ }).click();
+    await expect(page.getByRole("heading", { name: "Logged. Good start." })).toBeVisible();
+    await expect(page.locator(".ob-ring-value")).toHaveText("2,102");
+    await expect(ob(page)).toContainText("105 kcal in, 2,102 to go today.");
+    await expect.poll(() => api.logs.map((l) => [l.food_name, l.calories, l.source])).toEqual([["Banana", 105, "manual"]]);
+    await shot(page, "7-logged");
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await expect(page.getByRole("heading", { name: "Want a nudge each day?" })).toBeVisible();
+    await ob(page).getByLabel("Remind me at").fill("08:30");
+    await expect(ob(page).locator(".ob-notif-time")).toHaveText("08:30");
+    await shot(page, "8-reminder");
+    await page.getByRole("button", { name: "Turn on reminders" }).click();
+
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
+    expect(api.writes.find((w) => w.key === "PUT /notifications/preferences")?.body).toMatchObject({
+      push_enabled: true,
+      daily_reminder_enabled: true,
+      reminder_mode: "fixed",
+      daily_reminder_time: "08:30",
+      language: "en",
+    });
+    expect(api.writes.some((w) => w.key === "POST /notifications/subscribe")).toBe(true);
+
+    // The First steps card takes over on the dashboard, the meal already done.
     await expect(page.getByRole("heading", { name: "First steps" })).toBeVisible();
-    await shot(page, "6-first-steps");
+    await expect(page.locator(".fs")).toContainText("1 of 4");
+    await shot(page, "9-first-steps");
+    // Finished: a reload goes straight to the dashboard.
+    await page.reload();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(dialog(page)).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
   });
 
@@ -117,14 +198,14 @@ test.describe("first-run onboarding", () => {
     api.targetsWriteFails = true;
     await page.goto("/");
     await answerEverything(page);
-    await page.getByRole("button", { name: "Start my day" }).click();
+    await page.getByRole("button", { name: "Looks good" }).click();
     await expect(page.getByRole("alert")).toHaveText("Couldn't save. Check your connection and try again.");
-    await expect(dialog(page)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your day, in numbers" })).toBeVisible();
     expect(api.calls).not.toContain("POST /targets/onboarding-complete");
 
     api.targetsWriteFails = false;
-    await page.getByRole("button", { name: "Start my day" }).click();
-    await expect(dialog(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
   });
 
   test("a reload resumes on the same step with the answers kept", async ({ page, api }) => {
@@ -155,7 +236,7 @@ test.describe("first-run onboarding", () => {
   });
 
   test("a known calorie target skips the body questions", async ({ page, api }) => {
-    newAccount(api);
+    await newAccountWithPush(page, api);
     await page.goto("/");
     await page.getByRole("button", { name: "Let's set it up" }).click();
     await ob(page).getByRole("radio", { name: /^Stay\ where\ I\ am/ }).click();
@@ -166,7 +247,8 @@ test.describe("first-run onboarding", () => {
     await page.getByRole("button", { name: "Back" }).click();
     await expect(ob(page).getByLabel("Calories a day")).toHaveValue("2400");
     await page.getByRole("button", { name: "See my numbers" }).click();
-    await page.getByRole("button", { name: "Start my day" }).click();
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await laterTwice(page);
     await expect(dialog(page)).toHaveCount(0);
     const saved = api.writes.find((w) => w.key === "PUT /targets")?.body as Record<string, unknown>;
     expect(saved.daily_calories).toBe(2400);
@@ -198,8 +280,115 @@ test.describe("first-run onboarding", () => {
     await expect(dialog(page)).toHaveCount(0);
   });
 
-  test("fits a 320 px phone at every step", async ({ page, api }) => {
+  test("describing a meal goes through the real scan sheet, then comes back", async ({ page, api, consoleErrors }) => {
+    await newAccountWithPush(page, api);
+    await page.goto("/");
+    await answerEverything(page);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await page.getByRole("button", { name: /^Describe it/ }).click();
+
+    // The onboarding steps aside while the sheet is up.
+    await expect(page.locator("#scan-sheet")).toBeVisible();
+    await expect(ob(page)).toBeHidden();
+    await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
+    await page.locator("#scan-describe-text").fill("two eggs and a slice of toast");
+    await page.locator("#scan-analyze-btn").click();
+    await expect(page.locator("#scan-confirm-btn")).toBeVisible();
+    await page.locator("#scan-confirm-btn").click();
+
+    await expect(page.getByRole("heading", { name: "Logged. Good start." })).toBeVisible();
+    await expect(page.locator(".ob-ring-value")).toHaveText("1,887");
+    await expect(page.locator("#app")).toHaveAttribute("inert", "");
+    expect(api.calls).toContain("POST /scan/describe");
+    await expect.poll(() => api.logs.length).toBe(1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("closing the scan sheet without logging returns to the same step", async ({ page, api }) => {
+    await newAccountWithPush(page, api);
+    await page.goto("/");
+    await answerEverything(page);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await page.getByRole("button", { name: /^Take a photo/ }).click();
+    await expect(page.locator("#scan-sheet")).toBeVisible();
+    await page.locator('#scan-sheet [data-close="scan-sheet"]:visible').first().click();
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeFocused();
+    expect(api.logs).toEqual([]);
+  });
+
+  test("offline, the first log offers only the common foods", async ({ page, api, context }) => {
+    await newAccountWithPush(page, api);
+    await page.goto("/");
+    await answerEverything(page);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await expect(page.getByRole("button", { name: /^Describe it/ })).toBeVisible();
+    await context.setOffline(true);
+    await expect(ob(page)).toContainText("You're offline");
+    await expect(page.getByRole("button", { name: /^Describe it/ })).toHaveCount(0);
+    await expect(ob(page).getByRole("button", { name: /^Banana/ })).toBeVisible();
+    await context.setOffline(false);
+  });
+
+  test("closed after the payoff, it resumes there on the next open", async ({ page, api }) => {
+    await newAccountWithPush(page, api);
+    await page.goto("/");
+    await answerEverything(page);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
+    // The server has it as done now; this device's draft still resumes.
+    expect(api.targets.onboarding_completed_at).toBeTruthy();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
+    await expect(page.locator(".ob-ring-value")).toHaveText("2,207");
+    await laterTwice(page);
+    await expect(dialog(page)).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(dialog(page)).toHaveCount(0);
+  });
+
+  test("a blocked notification prompt says how to fix it and still lets the user finish", async ({ page, api }) => {
     newAccount(api);
+    await fakePush(page, "denied");
+    await page.goto("/");
+    await answerEverything(page);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await page.getByRole("button", { name: "Later" }).click();
+    await page.getByRole("button", { name: "Turn on reminders" }).click();
+    await expect(page.getByRole("alert")).toContainText("Notifications are blocked for this site.");
+    expect(api.writes.some((w) => w.key === "PUT /notifications/preferences")).toBe(false);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+  });
+
+  test("without push support the reminder step is left out", async ({ page, api }) => {
+    newAccount(api);
+    await page.addInitScript(() => {
+      delete (window as unknown as { PushManager?: unknown }).PushManager;
+    });
+    await page.goto("/");
+    await answerEverything(page);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await ob(page).getByRole("button", { name: /^2 boiled eggs/ }).click();
+    await expect(page.getByRole("heading", { name: "Logged. Good start." })).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.locator(".fs")).toContainText("1 of 4");
+  });
+
+  test("there is no old tutorial any more", async ({ page, api }) => {
+    newAccount(api);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.locator("#tutorial-overlay")).toHaveCount(0);
+    await page.waitForTimeout(800);
+    await expect(page.locator(".tutorial-overlay, [id^='tutorial']")).toHaveCount(0);
+  });
+
+  test("fits a 320 px phone at every step", async ({ page, api }) => {
+    await newAccountWithPush(page, api);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");
     // Measured once each step's slide-in has settled: a transform mid-flight
@@ -235,6 +424,16 @@ test.describe("first-run onboarding", () => {
     await page.getByRole("button", { name: "See my numbers" }).click();
     expect(await overflow()).toEqual([]);
     await shot(page, "320-5-payoff");
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
+    expect(await overflow()).toEqual([]);
+    await shot(page, "320-6-log");
+    await ob(page).getByRole("button", { name: /^Bowl of porridge/ }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Want a nudge each day?" })).toBeVisible();
+    expect(await overflow()).toEqual([]);
+    await shot(page, "320-8-reminder");
+    await expect(page.getByRole("button", { name: "Turn on reminders" })).toBeInViewport();
     expect(await horizontalOverflow(page)).toEqual([]);
   });
 });
@@ -243,7 +442,7 @@ test.describe("first-run onboarding in Romanian", () => {
   test.use({ lang: "ro" });
 
   test("speaks Romanian throughout", async ({ page, api }) => {
-    newAccount(api);
+    await newAccountWithPush(page, api);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Salut, sunt Ollie." })).toBeVisible();
     await page.getByRole("button", { name: "Hai să începem" }).click();
@@ -259,8 +458,19 @@ test.describe("first-run onboarding in Romanian", () => {
     await page.getByRole("button", { name: "Vezi cifrele mele" }).click();
     await expect(page.getByRole("heading", { name: "Ziua ta, în cifre" })).toBeVisible();
     await shot(page, "ro-5-payoff");
-    await page.getByRole("button", { name: "Încep ziua" }).click();
+    await page.getByRole("button", { name: "Arată bine" }).click();
+    await expect(page.getByRole("heading", { name: "Ce ai mâncat ultima dată?" })).toBeVisible();
+    await shot(page, "ro-6-log");
+    await ob(page).getByRole("button", { name: /^Iaurt grecesc/ }).click();
+    await expect(page.getByRole("heading", { name: "Notat. Un început bun." })).toBeVisible();
+    await expect(ob(page)).toContainText("kcal rămase azi");
+    await shot(page, "ro-7-logged");
+    await page.getByRole("button", { name: "Continuă" }).click();
+    await expect(page.getByRole("heading", { name: "Vrei un memento zilnic?" })).toBeVisible();
+    await shot(page, "ro-8-reminder");
+    await page.getByRole("button", { name: "Mai târziu" }).click();
     await expect(page.getByRole("heading", { name: "Primii pași" })).toBeVisible();
+    expect(api.logs[0]?.food_name).toBe("Iaurt grecesc");
     expect(api.writes.find((w) => w.key === "POST /weight")?.body).toEqual({ weight_kg: 64.5 });
   });
 });
@@ -296,10 +506,62 @@ test.describe("first steps", () => {
   });
 });
 
+test.describe("tab tips", () => {
+  test("each tab explains itself once, and Settings brings the tips back", async ({ page, api, consoleErrors }) => {
+    newAccount(api);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await page.locator('.nav-btn[data-view="progress"]').click();
+    const tip = page.locator(".tab-tip");
+    await expect(tip).toContainText("Your record lives here");
+    await shot(page, "tip-progress");
+    await tip.getByRole("button", { name: "Got it" }).click();
+    await expect(tip).toHaveCount(0);
+
+    // Leaving the tab takes its tip with it; the next tab has its own.
+    await page.locator('.nav-btn[data-view="train"]').click();
+    await expect(tip).toContainText("Log a session, set by set");
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await expect(tip).toHaveCount(0);
+
+    // Seen once is seen: not again on the way back, nor after a reload.
+    await page.locator('.nav-btn[data-view="progress"]').click();
+    await expect(page.locator("#view-progress")).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(tip).toHaveCount(0);
+    await page.reload();
+    await page.locator('.nav-btn[data-view="train"]').click();
+    await page.waitForTimeout(600);
+    await expect(tip).toHaveCount(0);
+
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-app-btn").click();
+    await shot(page, "tip-settings");
+    await page.locator("#tips-reset-btn").click();
+    await expect(page.getByText("Tips will show again on Progress, Discover and Train.")).toBeVisible();
+    await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(tip).toContainText("Ideas for what's left of your day");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("an account that predates the onboarding never gets them", async ({ page, api }) => {
+    await page.goto("/");
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await page.locator('.nav-btn[data-view="progress"]').click();
+    await expect(page.locator("#view-progress")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(page.locator(".tab-tip")).toHaveCount(0);
+    expect(api.calls).not.toContain("POST /targets/onboarding-complete");
+  });
+});
+
 for (const theme of ["light", "amoled"] as const) {
   test(`renders in the ${theme} theme`, async ({ page, api }) => {
     await page.addInitScript((value) => localStorage.setItem("ironlog_theme", value), theme);
-    newAccount(api);
+    await newAccountWithPush(page, api);
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await shot(page, `${theme}-1-hello`);
@@ -309,7 +571,16 @@ for (const theme of ["light", "amoled"] as const) {
     await answerEverything(page);
     await expect(page.getByRole("heading", { name: "Your day, in numbers" })).toBeVisible();
     await shot(page, `${theme}-5-payoff`);
-    await page.getByRole("button", { name: "Start my day" }).click();
-    await shot(page, `${theme}-6-first-steps`);
+    await page.getByRole("button", { name: "Looks good" }).click();
+    await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
+    await shot(page, `${theme}-6-log`);
+    await ob(page).getByRole("button", { name: /^Grilled chicken/ }).click();
+    await expect(page.getByRole("heading", { name: "Logged. Good start." })).toBeVisible();
+    await shot(page, `${theme}-7-logged`);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Want a nudge each day?" })).toBeVisible();
+    await shot(page, `${theme}-8-reminder`);
+    await page.getByRole("button", { name: "Later" }).click();
+    await shot(page, `${theme}-9-first-steps`);
   });
 }

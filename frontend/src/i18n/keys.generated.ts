@@ -832,6 +832,10 @@ export interface CoreKeys {
   "time.hoursAgo": "count";
   "time.justNow": never;
   "time.minutesAgo": "count";
+  "tips.resetToast": never;
+  "tips.settingsHint": never;
+  "tips.settingsTitle": never;
+  "tips.showAgain": never;
   "toast.connectingServer": never;
   "toast.couldNotDeleteEntryRestored": never;
   "toast.couldNotDeleteMealRestored": never;
@@ -1202,6 +1206,7 @@ export interface Chunk_onboarding {
   "onboarding.ageRange": never;
   "onboarding.back": never;
   "onboarding.carbs": never;
+  "onboarding.done": never;
   "onboarding.fats": never;
   "onboarding.female": never;
   "onboarding.goalBody": never;
@@ -1217,6 +1222,19 @@ export interface Chunk_onboarding {
   "onboarding.helloBody": never;
   "onboarding.helloCta": never;
   "onboarding.helloTitle": never;
+  "onboarding.later": never;
+  "onboarding.logBody": never;
+  "onboarding.logDescribe": never;
+  "onboarding.logDescribeHint": never;
+  "onboarding.logOffline": never;
+  "onboarding.logPhoto": never;
+  "onboarding.logPhotoHint": never;
+  "onboarding.logQuick": never;
+  "onboarding.logTitle": never;
+  "onboarding.loggedBody": "eaten" | "left";
+  "onboarding.loggedLeft": never;
+  "onboarding.loggedRingAria": "eaten" | "left";
+  "onboarding.loggedTitle": never;
   "onboarding.male": never;
   "onboarding.manualBack": never;
   "onboarding.manualLabel": never;
@@ -1228,6 +1246,21 @@ export interface Chunk_onboarding {
   "onboarding.payoffRingAria": "calories" | "carbs" | "fats" | "protein";
   "onboarding.payoffTitle": never;
   "onboarding.protein": never;
+  "onboarding.quickBanana": never;
+  "onboarding.quickBread": never;
+  "onboarding.quickChicken": never;
+  "onboarding.quickEggs": never;
+  "onboarding.quickOats": never;
+  "onboarding.quickYogurt": never;
+  "onboarding.reminderBody": never;
+  "onboarding.reminderDenied": never;
+  "onboarding.reminderFailed": never;
+  "onboarding.reminderOn": never;
+  "onboarding.reminderPreviewApp": never;
+  "onboarding.reminderPreviewText": never;
+  "onboarding.reminderTime": never;
+  "onboarding.reminderTitle": never;
+  "onboarding.reminderTurningOn": never;
   "onboarding.ringProgressAria": "done" | "total";
   "onboarding.ringUnit": never;
   "onboarding.ringWaiting": never;
@@ -1235,6 +1268,13 @@ export interface Chunk_onboarding {
   "onboarding.saving": never;
   "onboarding.sex": never;
   "onboarding.skip": never;
+  "onboarding.tipDiscoverBody": never;
+  "onboarding.tipDiscoverTitle": never;
+  "onboarding.tipGotIt": never;
+  "onboarding.tipProgressBody": never;
+  "onboarding.tipProgressTitle": never;
+  "onboarding.tipTrainBody": never;
+  "onboarding.tipTrainTitle": never;
   "onboarding.weight": never;
   "onboarding.weightRange": never;
   "onboarding.years": never;
@@ -1453,64 +1493,12 @@ export interface Chunk_progress {
   "progress.weightVerdictUp": "rate";
 }
 
-export interface Chunk_tutorial {
-  "tutorial.aiCoachBody": never;
-  "tutorial.aiCoachTitle": never;
-  "tutorial.attachBarcodeBody": never;
-  "tutorial.attachBarcodeTitle": never;
-  "tutorial.backBtn": never;
-  "tutorial.discoverBody": never;
-  "tutorial.discoverTitle": never;
-  "tutorial.doneBtn": never;
-  "tutorial.exportBody": never;
-  "tutorial.exportTitle": never;
-  "tutorial.foodBody": never;
-  "tutorial.foodTitle": never;
-  "tutorial.goalBody": never;
-  "tutorial.goalTitle": never;
-  "tutorial.introBody": never;
-  "tutorial.introBodyReturning": never;
-  "tutorial.introTitle": never;
-  "tutorial.milestonesBody": never;
-  "tutorial.milestonesTitle": never;
-  "tutorial.momentumBody": never;
-  "tutorial.momentumTitle": never;
-  "tutorial.nextBtn": never;
-  "tutorial.optionsBody": never;
-  "tutorial.optionsTitle": never;
-  "tutorial.outroBody": never;
-  "tutorial.outroTitle": never;
-  "tutorial.replayBtn": never;
-  "tutorial.ringBody": never;
-  "tutorial.ringTitle": never;
-  "tutorial.savedBody": never;
-  "tutorial.savedTitle": never;
-  "tutorial.scanModesBody": never;
-  "tutorial.scanModesTitle": never;
-  "tutorial.settingsHint": never;
-  "tutorial.settingsSectionTitle": never;
-  "tutorial.skipAriaLabel": never;
-  "tutorial.startBtn": never;
-  "tutorial.targetsBody": never;
-  "tutorial.targetsTitle": never;
-  "tutorial.themeLangBody": never;
-  "tutorial.themeLangTitle": never;
-  "tutorial.waterBody": never;
-  "tutorial.waterBodyAlreadyLogged": never;
-  "tutorial.waterDoneBody": never;
-  "tutorial.waterDoneTitle": never;
-  "tutorial.waterTitle": never;
-  "tutorial.workoutBody": never;
-  "tutorial.workoutTitle": never;
-}
-
 export interface ChunkKeys {
   "analytics": Chunk_analytics;
   "discover": Chunk_discover;
   "mealSuggester": Chunk_mealSuggester;
   "onboarding": Chunk_onboarding;
   "progress": Chunk_progress;
-  "tutorial": Chunk_tutorial;
 }
 
-export const CHUNK_NAMES = ["analytics","discover","mealSuggester","onboarding","progress","tutorial"] as const;
+export const CHUNK_NAMES = ["analytics","discover","mealSuggester","onboarding","progress"] as const;

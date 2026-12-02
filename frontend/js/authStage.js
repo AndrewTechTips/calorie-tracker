@@ -25,8 +25,7 @@ const bubble = document.getElementById("auth-ollie-bubble");
 const bubbleText = document.getElementById("auth-ollie-bubble-text");
 const lampToggle = document.getElementById("lamp-toggle");
 
-// Per-browser, not per-account — the same shape as LAMP_HINT_SEEN_KEY and
-// TUTORIAL_SEEN_KEY. "Has this device seen the full opening?" is a property of
+// Per-browser, not per-account — the same shape as LAMP_HINT_SEEN_KEY. "Has this device seen the full opening?" is a property of
 // the install, and an account that signs in on a new phone has genuinely not
 // seen it there.
 const INTRO_SEEN_KEY = "ironlog_auth_intro_seen";

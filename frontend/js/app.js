@@ -16,11 +16,11 @@ import { createLogDayPicker } from "./logDayPicker.js";
 import { initBackButton } from "./backButton.js";
 import { destinationFromParam, takeBootDestination } from "../src/router/routes";
 // perf audit Phase 2 — progress.js, analytics.js, aiCoach.js, coachChat.js,
-// mealSuggester.js, discover.js, and tutorial.js are no longer statically
+// mealSuggester.js and discover.js are no longer statically
 // imported here. Each is dynamically import()'d the first time its own
 // screen is actually opened — see the "Code-split modules" section below
 // (loadProgressModule/loadDiscoverModule/loadMealSuggesterModule/
-// loadCoachChatModule/loadTutorialModule) for the loaders, and each of
+// loadCoachChatModule) for the loaders, and each of
 // those functions' own comments for exactly which UI action triggers it.
 // workouts/index.js and routines.js stay static below despite being on the
 // original "defer this" list: routines.js's loadWeeklyPlan() is called
@@ -42,7 +42,13 @@ import {
   setOpenTrainTab,
 } from "./workouts/index.js";
 import { initRoutines, loadWeeklyPlan } from "./workouts/routines.js";
-import { initNotifications, loadNotificationState, resetNotificationState } from "./notifications.js";
+import {
+  canOfferReminders,
+  initNotifications,
+  loadNotificationState,
+  resetNotificationState,
+  turnOnDailyReminder,
+} from "./notifications.js";
 import { PetHud } from "./petHud.js";
 import { initDamageControl, maybeTriggerDamageControl } from "./damageControl.js";
 import { initFastingTimer } from "./fastingTimer.js";
@@ -121,10 +127,17 @@ import {
   doneOnDevice as onboardingDoneOnDevice,
   markDoneOnDevice as markOnboardingDoneOnDevice,
   needsOnboarding,
+  resumableDraft as onboardingResumable,
   valid as validOnboardingAnswer,
   waterFor as onboardingWaterFor,
 } from "../src/onboarding/model.ts";
-import { activateFirstSteps, showsFirstSteps } from "../src/onboarding/firstStepsModel.ts";
+import {
+  activateFirstSteps,
+  enableTips,
+  resetTips,
+  showsFirstSteps,
+  tipPending,
+} from "../src/onboarding/firstStepsModel.ts";
 import { endCacheSession, startCacheSession } from "../src/data/persist.ts";
 import {
   adoptCachedSlice,
@@ -154,7 +167,7 @@ const el = (id) => document.getElementById(id);
 // Code-split modules — perf audit Phase 2
 // ---------------------------------------------------------------------------
 // progress.js, analytics.js, discover.js, mealSuggester.js, coachChat.js,
-// aiCoach.js, and tutorial.js are no longer statically imported by this
+// and aiCoach.js are no longer statically imported by this
 // file — each is fetched via a dynamic import() the first time its own
 // screen is actually needed, instead of being parsed as part of the same
 // synchronous bundle the dashboard's own critical path is in. Two trigger
@@ -200,7 +213,6 @@ function makeContextBridge() {
     },
   };
 }
-const tutorialContextBridge = makeContextBridge();
 const aiCoachContextBridge = makeContextBridge();
 const discoverContextBridge = makeContextBridge();
 const mealSuggesterContextBridge = makeContextBridge();
@@ -346,50 +358,6 @@ if ("serviceWorker" in navigator) {
     if (destination?.kind === "view") closeAllSheets();
     goToDestination(destination);
   });
-}
-
-let tutorialLoadPromise = null;
-// Triggered once, from the sign-in flow (see onSignedIn, below) — not
-// gated behind a tab click the way the others are, since the tutorial has
-// no tab of its own; maybeAutoStartTutorial()'s own internal check (has
-// this user already seen it?) is what actually decides whether anything
-// visible happens. A returning user who's already seen it still pays for
-// this one dynamic import + i18n chunk once per sign-in, but never pays
-// for it on cold boot before sign-in resolves, and never pays for the old
-// always-bundled cost on every session regardless of whether they'd ever
-// see it.
-function loadTutorialModule() {
-  if (!tutorialLoadPromise) {
-    tutorialLoadPromise = Promise.all([import("./tutorial.js"), import("./i18n-chunks/tutorial-strings.js")]).then(
-      ([tutorialMod, tutorialDict]) => {
-        registerDictionary(tutorialDict);
-        applyStaticTranslations();
-        // setTutorialContext, not setContext. tutorial.js has never exported a
-        // `setContext` — every OTHER bridge's target module does, and this one
-        // was written to match them rather than to match its own module.
-        //
-        // Found in perf audit Sprint 4 while checking whether setTutorialContext
-        // was dead code. It reads as dead to a static scan precisely BECAUSE of
-        // this bug, and deleting it would have made the breakage permanent.
-        //
-        // Both orderings were broken, one of them badly:
-        //   - render() pushed first (the usual order — loadAll() renders while
-        //     this import is still in flight): bind() stores undefined, then
-        //     immediately calls it because hasPushed is true. That TypeError
-        //     lands inside this .then() with no .catch behind it, so it takes
-        //     initTutorial() on the next line with it — the whole onboarding
-        //     tutorial silently never initialised.
-        //   - this import resolved first: no throw, because push()'s own
-        //     `if (realSetter)` skips an undefined setter — but context then
-        //     never reached the module at all, so its `interactive` step gating
-        //     ran on defaults forever.
-        tutorialContextBridge.bind(tutorialMod.setTutorialContext);
-        tutorialMod.initTutorial();
-        return tutorialMod;
-      }
-    );
-  }
-  return tutorialLoadPromise;
 }
 
 let coachChatLoadPromise = null;
@@ -1393,10 +1361,6 @@ export function render(highlightId, changed) {
   // own renderProgress() does a full resync when the tab opens).
   if (dirty("logs") && progressModuleRef) progressModuleRef.syncLiveTotals(state.logs);
   const weekAdherence = computeWeekAdherence();
-  tutorialContextBridge.push({
-    hasExistingData: state.logs.length > 0 || state.savedMeals.length > 0,
-    waterLoggedToday: state.water.total_ml > 0,
-  });
   const topFood = computeTopFoodToday(logs);
   const todayTotals = computeDailyTotals(logs);
   // "How am I doing against TODAY's goal" — respects a live "Trim tomorrow"
@@ -2174,6 +2138,7 @@ async function switchView(view, { skipTransition = false } = {}) {
     playViewEntrance(el(`view-${view}`));
     el(`view-${view}`).hidden = false;
     updateNavChrome();
+    maybeShowTabTip(view);
     // Has to be AFTER the un-hide above, not in the `view === "saved"` block
     // higher up: renderPantry() checks visibility, and up there this view is
     // still hidden, so the call would drop straight back into the dirty
@@ -3805,8 +3770,6 @@ function initTabSwipe() {
     // a swipe and the app stays exactly where the in-flight settle leaves it.
     if (isTabSwipeActive()) return;
     if (el("app").classList.contains("no-scroll")) return; // a sheet is open — swiping the page underneath it would be surprising
-    const tutorialOverlay = el("tutorial-overlay");
-    if (tutorialOverlay && !tutorialOverlay.hidden) return;
     if (e.target.closest(TAB_SWIPE_EXCLUDE_SELECTOR)) return;
     const view = e.target.closest(".view:not([hidden])");
     if (!view) return;
@@ -6179,7 +6142,7 @@ initScan({
   onThumbnailsUpdated: () => render(),
   onReturnToEdit: returnToEditWithMergedIngredients,
 });
-// Perf audit Phase 2 — initTutorial/initProgress/initAnalytics/initCoachChat/
+// Perf audit Phase 2 — initProgress/initAnalytics/initCoachChat/
 // initMealSuggester/initDiscover all used to run unconditionally right here,
 // at boot. Each now runs from inside its own loadXModule() (top of file)
 // instead, the first time that module is actually dynamically imported —
@@ -6320,14 +6283,17 @@ setInterval(() => {
 }, 30000);
 
 // ---------------------------------------------------------------------------
-// First run (UPGRADE_PLAN.md Phase 2.6a, src/onboarding/). A new account sees
+// First run (UPGRADE_PLAN.md Phase 2.6, src/onboarding/). A new account sees
 // the onboarding: goal, body, activity, then the day's numbers, saved as its
-// targets. Afterwards, and after a skip, the dashboard shows the "First
-// steps" card until its four steps are done or it is hidden. Both are React
+// targets; then its first real log and an optional daily reminder. After it
+// (or a skip) the dashboard shows the "First steps" card until its four steps
+// are done or it is hidden, and Progress, Discover and Train each explain
+// themselves once (tabTips.ts). The onboarding and the card are React
 // islands loaded on demand: a returning user downloads neither.
 // ---------------------------------------------------------------------------
 
 let firstRunGeneration = 0;
+let firstRunUserId = null;
 let removeOnboarding = null;
 let removeFirstSteps = null;
 
@@ -6339,13 +6305,17 @@ function loadFirstRunModule() {
 // after a sign-out or a different sign-in.
 async function startFirstRun(userId, boot, signInRun) {
   if (!userId || !state.targets || signInRun !== firstRunGeneration) return;
+  // A draft parked after its targets were saved (the app was closed on the
+  // first-log or reminder step) resumes there, even from the cache.
+  const resumable = onboardingResumable(userId);
   const isNew =
-    boot?.fresh === true &&
+    (boot?.fresh === true || resumable) &&
     needsOnboarding({
       onboardingCompletedAt: state.targets.onboarding_completed_at,
       daysLogged: state.targets.days_logged ?? 0,
       hasLogs: state.logs.length > 0,
       completedOnDevice: onboardingDoneOnDevice(userId),
+      resumable,
     });
   if (!isNew) {
     showFirstSteps(userId, signInRun);
@@ -6353,14 +6323,28 @@ async function startFirstRun(userId, boot, signInRun) {
   }
   const mod = await loadFirstRunModule();
   if (signInRun !== firstRunGeneration || removeOnboarding) return;
+  // Both ways out end the same: done on this device, done on the server
+  // (idempotent; already sent at the payoff when that was reached), and the
+  // dashboard's First steps and the tab tips switched on.
+  const wrapUp = () => {
+    markOnboardingDoneOnDevice(userId);
+    api.completeOnboarding().catch(() => {});
+    activateFirstSteps(userId);
+    enableTips(userId);
+  };
   removeOnboarding = mod.mountOnboarding({
     userId,
-    onFinish: (targets, answers) => finishOnboarding(userId, targets, answers),
-    onSkip: () => {
-      markOnboardingDoneOnDevice(userId);
-      api.completeOnboarding().catch(() => {});
-      activateFirstSteps(userId);
-    },
+    saveTargets: (targets, answers) => saveOnboardingTargets(targets, answers),
+    openScan: (mode) => openScanForOnboarding(mode),
+    logQuickFood: (food, name) => logOnboardingQuickFood(food, name),
+    today: () => ({
+      eaten: todaysLogs(state.logs).reduce((sum, log) => sum + (Number(log.calories) || 0), 0),
+      target: state.targets?.daily_calories ?? 0,
+    }),
+    remindersAvailable: canOfferReminders(),
+    turnOnReminder: (time) => turnOnDailyReminder(time),
+    onSkip: wrapUp,
+    onDone: wrapUp,
     onClosed: () => {
       removeOnboarding = null;
       if (signInRun === firstRunGeneration) showFirstSteps(userId, signInRun);
@@ -6369,8 +6353,8 @@ async function startFirstRun(userId, boot, signInRun) {
 }
 
 // Saves what the onboarding worked out. Throws if the targets could not be
-// saved, which keeps the onboarding open with its retry message.
-async function finishOnboarding(userId, targets, answers) {
+// saved, which keeps the onboarding on its payoff with a retry message.
+async function saveOnboardingTargets(targets, answers) {
   const manual = answers.manualCalories !== undefined;
   const payload = {
     ...currentTargetsPayload(),
@@ -6393,11 +6377,49 @@ async function finishOnboarding(userId, targets, answers) {
   // The rest is best-effort: the targets are what the user came for.
   const weight = validOnboardingAnswer(answers, "weight");
   if (weight !== null) api.addWeight(Math.round(weight * 10) / 10).catch(() => {});
+  // Marked on the server now, so another device never asks again; this
+  // device is marked when the flow ends (its draft still resumes until then).
   const marked = await api.completeOnboarding().catch(() => null);
-  markOnboardingDoneOnDevice(userId);
-  activateFirstSteps(userId);
   state.targets = { ...updated, onboarding_completed_at: marked?.onboarding_completed_at ?? null };
   render();
+}
+
+// The first real log goes through the app's own scan sheet, so it gets the
+// review form, the portion chips and the daily AI quota like any other.
+// Resolves when the sheet closes: true if today gained a log meanwhile.
+function openScanForOnboarding(mode) {
+  return new Promise((resolve) => {
+    const sheet = el("scan-sheet");
+    if (!sheet || blockIfDayLocked() || !openScanSheetFresh(mode)) {
+      resolve(false);
+      return;
+    }
+    const before = todaysLogs(state.logs).length;
+    openSheet("scan-sheet");
+    const observer = new MutationObserver(() => {
+      if (!sheet.hidden) return;
+      observer.disconnect();
+      resolve(todaysLogs(state.logs).length > before);
+    });
+    observer.observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+  });
+}
+
+// The offline (and no-AI) way: a common food, priced in model.ts. The usual
+// optimistic path, so it is queued like any other log when offline.
+function logOnboardingQuickFood(food, name) {
+  const before = todaysLogs(state.logs).length;
+  submitNewLog({
+    food_name: name,
+    weight_g: food.weight_g,
+    calories: food.calories,
+    protein: food.protein,
+    carbs: food.carbs,
+    fats: food.fats,
+    fiber: food.fiber,
+    source: "manual",
+  }).catch(() => {});
+  return todaysLogs(state.logs).length > before;
 }
 
 async function showFirstSteps(userId, signInRun) {
@@ -6416,8 +6438,36 @@ async function showFirstSteps(userId, signInRun) {
   });
 }
 
+// Once per tab, for accounts the first run switched tips on for.
+let tabTipsModule = null;
+function maybeShowTabTip(view) {
+  const userId = firstRunUserId;
+  tabTipsModule?.hideTabTip();
+  if (!userId || removeOnboarding || !tipPending(userId, view)) return;
+  const run = firstRunGeneration;
+  import("../src/onboarding/tabTips.ts")
+    .then((mod) => {
+      tabTipsModule = mod;
+      return mod.showTabTip(
+        userId,
+        view,
+        () => run === firstRunGeneration && !el(`view-${view}`)?.hidden && !document.querySelector(".sheet-overlay:not([hidden])"),
+      );
+    })
+    .catch(() => {});
+}
+
+// Settings → "Show tips again": each tab explains itself once more.
+el("tips-reset-btn")?.addEventListener("click", () => {
+  if (!firstRunUserId) return;
+  resetTips(firstRunUserId);
+  showToast(t("tips.resetToast"), "success");
+});
+
 function endFirstRun() {
   firstRunGeneration += 1;
+  firstRunUserId = null;
+  tabTipsModule?.hideTabTip();
   removeOnboarding?.();
   removeOnboarding = null;
   removeFirstSteps?.();
@@ -6447,6 +6497,13 @@ initAuth({
     // The old device-wide snapshot (see loadAll's offline fallback) is not
     // read any more; delete what an earlier version left on disk.
     clearDashboardSnapshot();
+    // Left by the guided tutorial that tabTips.ts replaced (Phase 2.6b).
+    try {
+      localStorage.removeItem("ironlog_tutorial_seen");
+      localStorage.removeItem("ironlog_tutorial_resume_step");
+    } catch {
+      /* storage blocked: nothing to clean */
+    }
     // Checked BEFORE closeAllSheets() below, since that call itself would
     // otherwise look identical to a real dismissal — see scan.js's
     // wasScanSheetOpenBeforeReload() docs for why a `hidden` flip alone can't
@@ -6460,7 +6517,10 @@ initAuth({
     // A brand-new account is shown the first-run onboarding once its data
     // has loaded (startFirstRun decides who that is).
     Promise.all([loadAll(), userIdReady])
-      .then(([boot, userId]) => startFirstRun(userId, boot, signInRun))
+      .then(([boot, userId]) => {
+        if (signInRun === firstRunGeneration) firstRunUserId = userId ?? null;
+        return startFirstRun(userId, boot, signInRun);
+      })
       .catch(() => {});
     // Per sign-in, not once at boot — see loadNotificationState's comment.
     loadNotificationState();
@@ -6468,11 +6528,6 @@ initAuth({
     // now (after closeAllSheets, so it isn't immediately dismissed). The
     // sheet fetches its own data, so it doesn't need to wait on loadAll().
     if (destination?.kind === "sheet") goToDestination(destination);
-    // The old guided tour no longer starts by itself: a new account gets the
-    // first-run onboarding instead (startFirstRun). The module is still
-    // loaded because it wires Settings' "replay the tour" button; Phase 2.6b
-    // replaces both.
-    loadTutorialModule();
     // Catches a queue left over from a previous offline session immediately
     // on sign-in, rather than waiting for the next 'online' event or the
     // 30s safety-net poll (see below) to notice it.

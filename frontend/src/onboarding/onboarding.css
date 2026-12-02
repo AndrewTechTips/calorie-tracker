@@ -798,6 +798,204 @@ html.ob-open body {
 /* Reduced motion: style.css already cuts every duration to ~0 app-wide.
    What is left here is what that cannot reach: looping or delayed motion,
    which would still blink or wait. */
+/* ------------------------------------------------- after the payoff (2.6b) */
+
+/* Stepped aside while the app's own scan sheet is open on the user's
+   behalf; `display: grid` above would otherwise beat the attribute. */
+.ob[hidden] {
+  display: none;
+}
+
+/* When the first meal lands the macro arcs step back to the bare track
+   (faded macro colours over a dark ground read as mud), and one ember arc,
+   the share of today already eaten, draws from the top: the dashboard's
+   own ring, in miniature. */
+.ob-macros-arcs {
+  transition: opacity 0.5s ease;
+}
+.ob-macros-arcs.is-faded {
+  opacity: 0;
+}
+.ob-eaten {
+  fill: none;
+  stroke: var(--c-calories);
+  stroke-width: 12;
+  stroke-linecap: round;
+  animation: ob-draw 0.9s var(--ease) 0.12s both;
+}
+
+.ob-log {
+  display: grid;
+  gap: 22px;
+}
+.ob-log-ways {
+  display: grid;
+  gap: 10px;
+}
+.ob-way {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  box-shadow: var(--row-shadow);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    transform 0.16s var(--ease);
+}
+.ob-way:hover {
+  border-color: rgba(var(--c-calories-rgb), 0.45);
+}
+.ob-way:active {
+  transform: scale(var(--press-scale));
+}
+.ob-way-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(var(--c-calories-rgb), 0.14);
+  color: var(--c-calories);
+}
+.ob-way-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.ob-way-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ob-way-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ob-way-hint {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.ob-quick {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ob-quick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ob-quick-chip {
+  display: inline-flex;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font: 500 14.5px/1.2 var(--font-body);
+  cursor: pointer;
+  align-items: center;
+  transition:
+    border-color 0.2s ease,
+    transform 0.16s var(--ease);
+}
+.ob-quick-chip:hover {
+  border-color: rgba(var(--c-calories-rgb), 0.45);
+}
+.ob-quick-chip:active {
+  transform: scale(var(--press-scale));
+}
+.ob-quick-kcal {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The reminder as it will arrive: a lock-screen notification, not a form. */
+.ob-reminder {
+  display: grid;
+  gap: 18px;
+}
+.ob-notif {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  background: var(--card-bg-strong);
+  box-shadow: var(--row-shadow);
+  animation: ob-notif-in 0.6s var(--ease-bounce) 0.15s both;
+}
+@keyframes ob-notif-in {
+  from { opacity: 0; transform: translateY(-14px) scale(0.97); }
+}
+.ob-notif-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 4px 6px 2px;
+  border-radius: 10px;
+  background: rgba(var(--c-calories-rgb), 0.14);
+}
+.ob-notif-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.ob-notif-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.ob-notif-app {
+  font-weight: 600;
+}
+.ob-notif-time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ob-notif-body {
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ob-time .ob-input input {
+  font-size: 22px;
+}
+/* The native picker's own icon and popup follow color-scheme. */
+.ob .ob-time .ob-input input {
+  color-scheme: dark;
+}
+:root[data-theme="light"] .ob .ob-time .ob-input input {
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="amoled"]) .ob .ob-time .ob-input input {
+    color-scheme: light;
+  }
+}
+.ob-time .ob-input input::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ob-eyes-open,
   .ob-ollie-body.is-hopping,
@@ -809,5 +1007,9 @@ html.ob-open body {
   .ob-macro,
   .ob-macro-row {
     animation-delay: 0s;
+  }
+  .ob-eaten,
+  .ob-notif {
+    animation: none;
   }
 }

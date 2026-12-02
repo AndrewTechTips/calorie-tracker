@@ -50,12 +50,12 @@ describe("compile-time checks", () => {
 
 describe("chunks", () => {
   test("loadChunk registers the chunk's strings in both languages", async () => {
-    await loadChunk("tutorial");
-    const tutorialEn = dictionaryFor("en").tutorial as Record<string, string>;
-    const tutorialRo = dictionaryFor("ro").tutorial as Record<string, string>;
-    expect(tutorialEn.replayBtn).toBeTruthy();
-    expect(tutorialRo.replayBtn).toBeTruthy();
-    expect(loadChunk("tutorial")).toBe(loadChunk("tutorial")); // loaded once
+    await loadChunk("onboarding");
+    const firstStepsEn = dictionaryFor("en").firstSteps as Record<string, string>;
+    const firstStepsRo = dictionaryFor("ro").firstSteps as Record<string, string>;
+    expect(firstStepsEn.title).toBeTruthy();
+    expect(firstStepsRo.title).toBeTruthy();
+    expect(loadChunk("onboarding")).toBe(loadChunk("onboarding")); // loaded once
   });
 });
 

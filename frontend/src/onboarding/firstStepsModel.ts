@@ -67,3 +67,48 @@ export function provenSteps(signals: DashboardSignals): FirstStep[] {
   if (signals.savedMealCount > 0) proven.push("favourite");
   return proven;
 }
+
+// ------------------------------------------------------------ tab tips
+// One tip the first time each of Progress, Discover and Train is opened, for
+// an account that came through the first-run onboarding, or that asked for
+// them again in Settings. Absent record = no tips (every account that
+// predates the onboarding).
+export type TipView = "progress" | "discover" | "train";
+export const TIP_VIEWS: TipView[] = ["progress", "discover", "train"];
+const tipsKey = (userId: string) => `ironlog_tips:${userId}`;
+
+function readTips(userId: string): TipView[] | null {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(tipsKey(userId)) ?? "null") as { seen?: unknown } | null;
+    if (!parsed || !Array.isArray(parsed.seen)) return null;
+    return parsed.seen.filter((v): v is TipView => TIP_VIEWS.includes(v));
+  } catch {
+    return null;
+  }
+}
+
+function writeTips(userId: string, seen: TipView[]): void {
+  try {
+    window.localStorage.setItem(tipsKey(userId), JSON.stringify({ seen }));
+  } catch {
+    /* private mode: no tips, which is harmless */
+  }
+}
+
+export function enableTips(userId: string): void {
+  if (readTips(userId) === null) writeTips(userId, []);
+}
+
+export function resetTips(userId: string): void {
+  writeTips(userId, []);
+}
+
+export function tipPending(userId: string, view: string): view is TipView {
+  const seen = readTips(userId);
+  return seen !== null && TIP_VIEWS.includes(view as TipView) && !seen.includes(view as TipView);
+}
+
+export function markTipSeen(userId: string, view: TipView): void {
+  const seen = readTips(userId) ?? [];
+  if (!seen.includes(view)) writeTips(userId, [...seen, view]);
+}

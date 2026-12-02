@@ -6,6 +6,10 @@
 // segments into the day's three macro arcs. Nothing else on these screens
 // moves unless the user did something, so that one moment lands.
 //
+// Phase 2.6b continues past the payoff, once the targets are saved: the
+// first real log (through the app's own scan sheet, or a common food when
+// offline), the ring answering it, and an optional daily reminder.
+//
 // Logic lives in model.ts (unit-tested); this file is presentation only.
 // Mounted lazily by mount.tsx; js/app.js decides who sees it.
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -13,6 +17,7 @@ import { Button } from "../components/primitives";
 import { getLanguage, useChunkT } from "../i18n";
 import {
   ACTIVITIES,
+  AFTER_SAVE,
   type Activity,
   type Answers,
   answered,
@@ -22,6 +27,8 @@ import {
   loadDraft,
   macroShares,
   previousStep,
+  QUICK_FOODS,
+  type QuickFood,
   RANGES,
   type Sex,
   type Step,
@@ -31,16 +38,33 @@ import {
 } from "./model";
 import "./onboarding.css";
 
+export type ScanMode = "describe" | "photo";
+export type ReminderResult = "on" | "denied" | "failed";
+
 export interface OnboardingProps {
   userId: string;
-  /** Saves everything. Rejecting keeps the flow open with an error. */
-  onFinish: (targets: Targets, answers: Answers) => Promise<void>;
+  /** Saves the targets. Rejecting keeps the payoff open with an error. */
+  saveTargets: (targets: Targets, answers: Answers) => Promise<void>;
+  /** Opens the app's scan sheet; resolves when it closes, true if a meal
+   *  was logged from it. */
+  openScan: (mode: ScanMode) => Promise<boolean>;
+  /** Logs a common food. True if it was logged. */
+  logQuickFood: (food: QuickFood, name: string) => boolean;
+  /** Today's eaten calories and the calorie target, as the app has them. */
+  today: () => { eaten: number; target: number };
+  /** False when this browser cannot take a push subscription. */
+  remindersAvailable: boolean;
+  turnOnReminder: (time: string) => Promise<ReminderResult>;
+  /** Skipped before the targets were saved. */
   onSkip: () => void;
+  /** Reached the end, or chose "Later" after the targets were saved. */
+  onDone: () => void;
   /** After the exit animation: the host unmounts. */
   onClosed: () => void;
 }
 
 const EXIT_MS = 420;
+const DEFAULT_REMINDER_TIME = "19:00";
 const GOAL_ADVANCE_MS = 460;
 
 function prefersReducedMotion(): boolean {
@@ -63,11 +87,13 @@ interface RingProps {
   heated: boolean[];
   targets: Targets | null;
   revealed: boolean;
+  /** Share of the day's calories eaten (0..1), drawn over the cooled macros. */
+  eaten: number | null;
   label: string;
   children: ReactNode;
 }
 
-function NestRing({ heated, targets, revealed, label, children }: RingProps) {
+function NestRing({ heated, targets, revealed, eaten, label, children }: RingProps) {
   const shares = targets ? macroShares(targets) : null;
   const usable = C - 3 * GAP;
   const arcs = shares
@@ -108,19 +134,33 @@ function NestRing({ heated, targets, revealed, label, children }: RingProps) {
             />
           ))}
         </g>
-        {revealed &&
-          arcs.map((arc, i) => (
-            <circle
-              key={arc.key}
-              className={`ob-macro ob-macro-${arc.key}`}
-              cx="100"
-              cy="100"
-              r={R}
-              strokeDasharray={`${arc.length} ${C}`}
-              transform={arcRotation(arc.start)}
-              style={{ "--len": arc.length, "--i": i } as CSSProperties}
-            />
-          ))}
+        {revealed && (
+          <g className={eaten === null ? "ob-macros-arcs" : "ob-macros-arcs is-faded"}>
+            {arcs.map((arc, i) => (
+              <circle
+                key={arc.key}
+                className={`ob-macro ob-macro-${arc.key}`}
+                cx="100"
+                cy="100"
+                r={R}
+                strokeDasharray={`${arc.length} ${C}`}
+                transform={arcRotation(arc.start)}
+                style={{ "--len": arc.length, "--i": i } as CSSProperties}
+              />
+            ))}
+          </g>
+        )}
+        {eaten !== null && eaten > 0 && (
+          <circle
+            className="ob-eaten"
+            cx="100"
+            cy="100"
+            r={R}
+            strokeDasharray={`${Math.max(Math.min(eaten, 1) * C, 2)} ${C}`}
+            transform={arcRotation(0)}
+            style={{ "--len": Math.max(Math.min(eaten, 1) * C, 2) } as CSSProperties}
+          />
+        )}
       </svg>
       <div className="ob-ring-centre">{children}</div>
     </div>
@@ -270,9 +310,49 @@ function Choices<V extends string>({ name, legend, value, options, onChange, com
   );
 }
 
+// ------------------------------------------------------------ first log
+
+function ScanIcon({ mode }: { mode: ScanMode }) {
+  return mode === "photo" ? (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="12" cy="12.5" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M5 6.5h14M5 11.5h14M5 16.5h8.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine !== false);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine !== false);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
+}
+
 // ------------------------------------------------------------ the flow
 
-export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingProps) {
+export function Onboarding({
+  userId,
+  saveTargets,
+  openScan,
+  logQuickFood,
+  today,
+  remindersAvailable,
+  turnOnReminder,
+  onSkip,
+  onDone,
+  onClosed,
+}: OnboardingProps) {
   const t = useChunkT("onboarding");
   const [draft, setDraft] = useState<Draft>(() => loadDraft(userId));
   const [direction, setDirection] = useState<"forward" | "back">("forward");
@@ -281,35 +361,54 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
   const [failed, setFailed] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [hops, setHops] = useState(0);
+  const [away, setAway] = useState(false);
+  const [reminderTime, setReminderTime] = useState(DEFAULT_REMINDER_TIME);
+  const [reminder, setReminder] = useState<"idle" | "busy" | "on" | "denied" | "failed">("idle");
+  const online = useOnline();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const advanceTimer = useRef(0);
   const headingId = useId();
+  const timeId = useId();
 
   const { step, answers } = draft;
-  const heated = answered(answers);
+  const saved = AFTER_SAVE.includes(step);
+  const heated = saved ? [true, true, true, true, true, true] : answered(answers);
   const targets = targetsFor(answers);
   const manual = answers.manualCalories !== undefined;
-  const shownCalories = useCountUp(targets?.calories ?? null);
+  const day = saved ? today() : { eaten: 0, target: 0 };
+  const dayTarget = day.target > 0 ? day.target : (targets?.calories ?? 0);
+  const showsEaten = (step === "logged" || step === "reminder") && day.eaten > 0 && dayTarget > 0;
+  const centreValue = showsEaten ? Math.max(Math.round(dayTarget - day.eaten), 0) : saved ? dayTarget || null : (targets?.calories ?? null);
+  const shownCalories = useCountUp(centreValue);
 
   useEffect(() => saveDraft(userId, draft), [userId, draft]);
   useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
   // Move focus to each step's heading, so a screen reader announces it and
-  // Tab starts from the top of the new content.
+  // Tab starts from the top of the new content. Also on coming back from
+  // the scan sheet.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs per step on purpose
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
-  }, [step, t]);
+    if (!away) headingRef.current?.focus({ preventScroll: true });
+  }, [step, t, away]);
 
   // A reload can resume on the payoff with nothing to show (a draft edited
   // by hand, or answers from an older version); send it back to the form.
+  // Likewise "logged" with nothing logged today (resumed the next day, or
+  // the log was rolled back): back to the log step.
   const stranded = step === "payoff" && !targets;
+  const strandedLog = step === "logged" && day.eaten <= 0;
   useEffect(() => {
     if (stranded) setDraft((d) => ({ ...d, step: "about" }));
   }, [stranded]);
-
-  // The app underneath is not reachable while this is up.
   useEffect(() => {
+    if (strandedLog) setDraft((d) => ({ ...d, step: "log" }));
+  }, [strandedLog]);
+
+  // The app underneath is not reachable while this is up. While the scan
+  // sheet is open on the user's behalf, this steps aside entirely.
+  useEffect(() => {
+    if (away) return;
     const app = document.getElementById("app");
     app?.setAttribute("inert", "");
     document.documentElement.classList.add("ob-open");
@@ -317,7 +416,7 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
       app?.removeAttribute("inert");
       document.documentElement.classList.remove("ob-open");
     };
-  }, []);
+  }, [away]);
 
   if (!t) return <div className="ob" aria-busy="true" />;
 
@@ -335,6 +434,7 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
   const back = previousStep(step, answers);
 
   const leave = (then: () => void) => {
+    if (leaving) return;
     setLeaving(true);
     window.setTimeout(
       () => {
@@ -344,17 +444,50 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
       prefersReducedMotion() ? 0 : EXIT_MS,
     );
   };
+  const end = () => leave(onDone);
+  const afterLog = () => (remindersAvailable ? go("reminder") : end());
 
-  const finish = async () => {
+  const save = async () => {
     if (!targets || saving) return;
     setSaving(true);
     setFailed(false);
     try {
-      await onFinish(targets, answers);
-      leave(() => {});
+      await saveTargets(targets, answers);
+      setSaving(false);
+      go("log");
     } catch {
       setFailed(true);
       setSaving(false);
+    }
+  };
+
+  const logged = () => {
+    setHops((h) => h + 1);
+    go("logged");
+  };
+  const scan = async (mode: ScanMode) => {
+    setAway(true);
+    let didLog = false;
+    try {
+      didLog = await openScan(mode);
+    } finally {
+      setAway(false);
+    }
+    if (didLog) logged();
+  };
+  const quick = (food: QuickFood) => {
+    if (logQuickFood(food, t(`onboarding.quick${food.key[0]?.toUpperCase()}${food.key.slice(1)}` as "onboarding.quickBanana"))) {
+      logged();
+    }
+  };
+  const remind = async () => {
+    if (reminder === "busy") return;
+    setReminder("busy");
+    const result = await turnOnReminder(reminderTime);
+    setReminder(result);
+    if (result === "on") {
+      setHops((h) => h + 1);
+      window.setTimeout(end, prefersReducedMotion() ? 0 : 900);
     }
   };
 
@@ -368,6 +501,8 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
   const aboutReady = manual
     ? targets !== null
     : answers.sex !== undefined && heated[2] && heated[3] && heated[4];
+
+  const number = new Intl.NumberFormat(getLanguage() === "ro" ? "ro-RO" : "en-GB");
 
   let title = "";
   let body = "";
@@ -525,18 +660,124 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
               {t("onboarding.saveFailed")}
             </p>
           )}
-          <Button block disabled={saving || !targets} aria-busy={saving || undefined} onClick={finish}>
+          <Button block disabled={saving || !targets} aria-busy={saving || undefined} onClick={save}>
             {saving ? t("onboarding.saving") : t("onboarding.payoffCta")}
           </Button>
+        </>
+      );
+      break;
+    case "log":
+      title = t("onboarding.logTitle");
+      body = online ? t("onboarding.logBody") : t("onboarding.logOffline");
+      content = (
+        <div className="ob-log">
+          {online && (
+            <div className="ob-log-ways">
+              {(["describe", "photo"] as const).map((mode) => (
+                <button key={mode} type="button" className="ob-way" onClick={() => scan(mode)}>
+                  <span className="ob-way-icon">
+                    <ScanIcon mode={mode} />
+                  </span>
+                  <span className="ob-way-text">
+                    <span className="ob-way-label">{mode === "photo" ? t("onboarding.logPhoto") : t("onboarding.logDescribe")}</span>
+                    <span className="ob-way-hint">{mode === "photo" ? t("onboarding.logPhotoHint") : t("onboarding.logDescribeHint")}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <fieldset className="ob-quick">
+            <legend className="ob-legend">{t("onboarding.logQuick")}</legend>
+            <div className="ob-quick-list">
+              {QUICK_FOODS.map((food) => (
+                <button key={food.key} type="button" className="ob-quick-chip" onClick={() => quick(food)}>
+                  <span className="ob-quick-name">
+                    {t(`onboarding.quick${food.key[0]?.toUpperCase()}${food.key.slice(1)}` as "onboarding.quickBanana")}
+                  </span>
+                  <span className="ob-quick-kcal">{food.calories} kcal</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      );
+      break;
+    case "logged":
+      title = t("onboarding.loggedTitle");
+      body = t("onboarding.loggedBody", {
+        eaten: number.format(Math.round(day.eaten)),
+        left: number.format(Math.max(Math.round(dayTarget - day.eaten), 0)),
+      });
+      cta = (
+        <Button block onClick={afterLog}>
+          {remindersAvailable ? t("onboarding.next") : t("onboarding.done")}
+        </Button>
+      );
+      break;
+    case "reminder":
+      title = t("onboarding.reminderTitle");
+      body = t("onboarding.reminderBody");
+      content = (
+        <div className="ob-reminder">
+          <div className="ob-notif" aria-hidden="true">
+            <svg className="ob-notif-icon" viewBox="0 0 120 152" aria-hidden="true" focusable="false">
+              <use href="#ollie-2d" />
+              <use href="#ollie-2d-eyes-happy" />
+            </svg>
+            <span className="ob-notif-text">
+              <span className="ob-notif-head">
+                <span className="ob-notif-app">{t("onboarding.reminderPreviewApp")}</span>
+                <span className="ob-notif-time">{reminderTime}</span>
+              </span>
+              <span className="ob-notif-body">{t("onboarding.reminderPreviewText")}</span>
+            </span>
+          </div>
+          <label className="ob-field ob-time" htmlFor={timeId}>
+            <span className="ob-field-label">{t("onboarding.reminderTime")}</span>
+            <span className="ob-input">
+              <input
+                id={timeId}
+                type="time"
+                value={reminderTime}
+                step={300}
+                disabled={reminder === "busy" || reminder === "on"}
+                onChange={(event) => {
+                  if (/^\d{2}:\d{2}$/.test(event.target.value)) setReminderTime(event.target.value);
+                }}
+              />
+            </span>
+          </label>
+        </div>
+      );
+      cta = (
+        <>
+          {(reminder === "denied" || reminder === "failed") && (
+            <p className="ob-error" role="alert">
+              {reminder === "denied" ? t("onboarding.reminderDenied") : t("onboarding.reminderFailed")}
+            </p>
+          )}
+          {reminder === "denied" || reminder === "failed" ? (
+            <Button block onClick={end}>
+              {t("onboarding.done")}
+            </Button>
+          ) : (
+            <Button block disabled={reminder === "on"} aria-busy={reminder === "busy" || undefined} onClick={remind}>
+              {reminder === "busy" ? t("onboarding.reminderTurningOn") : t("onboarding.reminderOn")}
+            </Button>
+          )}
         </>
       );
       break;
   }
 
   const done = heated.filter(Boolean).length;
-  const number = new Intl.NumberFormat(getLanguage() === "ro" ? "ro-RO" : "en-GB");
-  const ringLabel =
-    step === "payoff" && targets
+  const revealed = step === "payoff" || saved;
+  const ringLabel = showsEaten
+    ? t("onboarding.loggedRingAria", {
+        eaten: number.format(Math.round(day.eaten)),
+        left: number.format(Math.max(Math.round(dayTarget - day.eaten), 0)),
+      })
+    : revealed && targets
       ? t("onboarding.payoffRingAria", {
           calories: number.format(targets.calories),
           protein: targets.protein,
@@ -544,6 +785,8 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
           fats: targets.fats,
         })
       : t("onboarding.ringProgressAria", { done, total: SEGMENTS });
+  const happy = step === "payoff" || step === "logged" || reminder === "on";
+  const laterStep = step === "log" || step === "reminder";
 
   return (
     <div
@@ -552,6 +795,7 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
       role="dialog"
       aria-modal="true"
       aria-labelledby={headingId}
+      hidden={away}
     >
       <div className="ob-top">
         {back && step !== "hello" ? (
@@ -564,17 +808,35 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
         ) : (
           <span />
         )}
-        {step !== "payoff" && (
-          <button type="button" className="ob-top-btn is-quiet" onClick={() => leave(onSkip)}>
-            {t("onboarding.skip")}
+        {laterStep ? (
+          <button
+            type="button"
+            className="ob-top-btn is-quiet"
+            disabled={reminder === "busy" || reminder === "on"}
+            onClick={step === "log" ? afterLog : end}
+          >
+            {t("onboarding.later")}
           </button>
+        ) : (
+          step !== "payoff" &&
+          step !== "logged" && (
+            <button type="button" className="ob-top-btn is-quiet" onClick={() => leave(onSkip)}>
+              {t("onboarding.skip")}
+            </button>
+          )
         )}
       </div>
 
       <div className="ob-stage">
         <div className="ob-nest">
-          <PerchedOllie happy={step === "payoff"} hops={hops} />
-          <NestRing heated={heated} targets={targets} revealed={step === "payoff"} label={ringLabel}>
+          <PerchedOllie happy={happy} hops={hops} />
+          <NestRing
+            heated={heated}
+            targets={targets}
+            revealed={revealed}
+            eaten={showsEaten ? day.eaten / dayTarget : null}
+            label={ringLabel}
+          >
             {shownCalories === null ? (
               <>
                 <span className="ob-ring-ghost" aria-hidden="true" />
@@ -583,7 +845,7 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
             ) : (
               <>
                 <span className="ob-ring-value">{number.format(shownCalories)}</span>
-                <span className="ob-ring-unit">{t("onboarding.ringUnit")}</span>
+                <span className="ob-ring-unit">{showsEaten ? t("onboarding.loggedLeft") : t("onboarding.ringUnit")}</span>
               </>
             )}
           </NestRing>
@@ -598,7 +860,7 @@ export function Onboarding({ userId, onFinish, onSkip, onClosed }: OnboardingPro
         {content}
       </div>
 
-      <div className="ob-footer">{cta}</div>
+      {cta && <div className="ob-footer">{cta}</div>}
     </div>
   );
 }

@@ -104,6 +104,18 @@ export default defineConfig(({ mode }) => ({
             }
           : {}),
       },
+      output: {
+        // The core dictionary (js/i18n.js, ~100 kB) is its own chunk, as it
+        // always was: it changes on a different rhythm from the app code, so
+        // a copy edit should not re-download main.js, nor an app change the
+        // dictionary. Rollup only split it out by accident of which lazy
+        // modules imported it, and deleting the old tutorial (Phase 2.6b)
+        // folded it into main.js. Pinned here so that cannot happen again.
+        manualChunks(id) {
+          if (id.endsWith("/js/i18n.js")) return "i18n";
+          return undefined;
+        },
+      },
     },
   },
 

@@ -633,7 +633,7 @@ Options: recalculate only while calories is untouched, or show the derived value
       Auth calls, since every request verifies its token there: 7 per boot became 1.
       Verified: 1376 backend tests, 172 unit tests, 34 browser tests (one boot request, the
       404 fallback — mutation-checked — and the offline cold start).
-- [ ] **2.6** First island: **the new onboarding** (section 10). It is new code with nothing to
+- [x] **2.6** First island: **the new onboarding** (section 10). It is new code with nothing to
       port, and it is the biggest retention lever. Split in two commits.
   - [x] **2.6a** Steps 1-3 and the payoff, plus the dashboard's First steps card
         (`src/onboarding/`). The calorie ring is on screen from the first step, cold, with
@@ -649,8 +649,27 @@ Options: recalculate only while calories is untouched, or show the derived value
         itself. Verified: 1380 backend tests, 13 new unit tests, 12 new browser tests
         (full flow, failed save, resume, keyboard, typed target, skip, 320 px, Romanian,
         light and AMOLED, First steps), 47 browser tests in all.
-  - [ ] **2.6b** Step 4 (first real AI log), step 6 (notifications), per-tab tips; delete
-        `tutorial.js` and rename the Settings entry to "Show tips again".
+  - [x] **2.6b** Step 4 (first real AI log), step 6 (notifications), per-tab tips; delete
+        `tutorial.js` and rename the Settings entry to "Show tips again". The payoff now
+        saves the targets (and marks the server done) and the flow continues. The first log
+        steps aside for the app's own scan sheet, so it gets the review form, portion chips
+        and the daily quota like any other, and comes back when the sheet closes; six common
+        foods (USDA-priced, Atwater-checked) log through the normal optimistic path and are
+        all that is offered offline. The ring answers the log: the macros step back and an
+        ember arc counts down to the kcal left. The reminder step shows the notification as
+        it will arrive, takes a time, and turns on one fixed daily reminder
+        (`notifications.js::turnOnDailyReminder`; denied/failed say what to do and still
+        let the user finish; left out when the browser has no Web Push). "Later" on both,
+        no Back after the save; a draft parked after the payoff resumes on the next open
+        on that device. Progress, Discover and Train each show one tip the first time they
+        are opened (`tabTips.ts`, plain DOM, only for accounts the first run switched on);
+        Settings → "Show tips again" resets them. `tutorial.js` and its strings are gone.
+        `vite.config.js` now pins the core dictionary to its own chunk: deleting the tour
+        had folded it into `main.js` (+36 kB gz). Verified: 1380 backend tests, 191 unit
+        tests (6 new), 56 browser tests (10 new: quick log, describe through the scan
+        sheet, cancel from the sheet, offline, resume after the payoff, blocked
+        notifications, no push support, no tour, tab tips once + reset, none for old
+        accounts), screenshots in dark, light, AMOLED, Romanian and at 320 px.
 
 ### Phase 3 — Screen migration (L, one screen per step)
 
