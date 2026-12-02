@@ -5,7 +5,7 @@
 // OB_SHOTS=<dir> also saves a screenshot of every step, for reviewing the
 // design by eye in each theme and language.
 import type { Page } from "@playwright/test";
-import { expect, horizontalOverflow, type MockApi, test } from "./fixtures";
+import { expect, fakePush, horizontalOverflow, type MockApi, test } from "./fixtures";
 
 const SHOTS = process.env.OB_SHOTS;
 
@@ -25,40 +25,6 @@ async function newAccountWithPush(page: Page, api: MockApi) {
   await fakePush(page);
 }
 
-/** Stands in for the browser's push stack: playwright.config.ts blocks
- *  service workers, and a headless browser has no push service. */
-async function fakePush(page: Page, answer: "granted" | "denied" = "granted") {
-  await page.addInitScript((permission) => {
-    const w = window as unknown as { __pushPermission?: string };
-    let current: unknown = null;
-    const subscription = {
-      endpoint: "https://push.example.test/sub-1",
-      options: {},
-      toJSON: () => ({ endpoint: "https://push.example.test/sub-1", keys: { p256dh: "p", auth: "a" } }),
-      unsubscribe: async () => {
-        current = null;
-        return true;
-      },
-    };
-    const registration = {
-      pushManager: {
-        getSubscription: async () => current,
-        subscribe: async () => {
-          current = subscription;
-          return subscription;
-        },
-      },
-    };
-    Object.defineProperty(Notification, "permission", { configurable: true, get: () => w.__pushPermission ?? "default" });
-    Notification.requestPermission = async () => {
-      w.__pushPermission = permission;
-      return permission as NotificationPermission;
-    };
-    Object.defineProperty(navigator.serviceWorker, "ready", { configurable: true, get: () => Promise.resolve(registration) });
-  }, answer);
-}
-
-/** After the payoff: no first log, no reminder. */
 async function laterTwice(page: Page) {
   await expect(page.getByRole("heading", { name: "What did you last eat?" })).toBeVisible();
   await page.getByRole("button", { name: "Later" }).click();

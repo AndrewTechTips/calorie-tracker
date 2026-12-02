@@ -33,12 +33,16 @@ const DEFAULT_PREFERENCES = {
 };
 
 let preferences = { ...DEFAULT_PREFERENCES };
+// A push on/off change in flight (permission prompt, subscribe), so the
+// Settings toggle can hold its new position and refuse a second tap.
+let pushBusy = false;
+// Bumped on every confirmed save; the Settings panel shows "Saved" briefly
+// whenever it changes.
+let savedCount = 0;
 // Guards the language-change listener below: don't PUT a language-only patch
 // before the real GET /notifications/preferences has ever resolved, or it
 // would overwrite every other field with DEFAULT_PREFERENCES' placeholders.
 let preferencesLoaded = false;
-
-const el = (id) => document.getElementById(id);
 
 // --- Device health (2026-10-01) ---------------------------------------------
 // `preferences.push_enabled` is the account's WISH for notifications; whether
@@ -124,63 +128,54 @@ function subscriptionMatchesVapidKey(subscription, vapidKey) {
   }
 }
 
-// The reminder-time vs. reminder-interval rows are mutually exclusive
-// (see reminder_mode) and both only ever meaningful while the daily
-// reminder itself is on — split out from renderToggles() so the
-// mode-select and toggle change handlers can re-run just this bit without
-// re-touching every other control's value on every small change.
-function renderReminderTimingRows() {
-  const enabled = preferences.daily_reminder_enabled;
-  const isInterval = preferences.reminder_mode === "interval";
-  el("reminder-mode-row").hidden = !enabled;
-  el("reminder-time-row").hidden = !enabled || isInterval;
-  el("reminder-interval-row").hidden = !enabled || !isInterval;
+// --- The store the Settings panel renders (UPGRADE_PLAN.md Phase 3.1b) -----
+// This module owns the state and every side effect; the panel itself is React
+// (src/settings/NotificationSettings.tsx) and only reads this snapshot and
+// calls the actions below. Kept framework-free because the boot path (the
+// per-sign-in load, the device check, the dashboard toast, the onboarding's
+// reminder step) needs it long before, or without, any React.
+const listeners = new Set();
+let snapshot = null;
+
+function emit() {
+  snapshot = null;
+  for (const listener of listeners) listener();
 }
 
-function renderToggles() {
-  el("push-master-toggle").checked = preferences.push_enabled;
-  el("notification-options").hidden = !preferences.push_enabled;
-  el("reminder-toggle").checked = preferences.daily_reminder_enabled;
-  el("reminder-mode-select").value = preferences.reminder_mode;
-  el("reminder-time").value = preferences.daily_reminder_time;
-  el("reminder-interval-select").value = String(preferences.reminder_interval_hours);
-  renderReminderTimingRows();
-  el("smart-nudge-toggle").checked = preferences.smart_nudges_enabled;
-  el("weekly-recap-toggle").checked = preferences.weekly_recap_enabled;
-  el("quiet-hours-start").value = preferences.quiet_hours_start;
-  el("quiet-hours-end").value = preferences.quiet_hours_end;
+export function subscribeNotifications(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** One immutable object per change, as useSyncExternalStore requires. */
+export function getNotificationsSnapshot() {
+  if (!snapshot) {
+    snapshot = {
+      preferences,
+      loaded: preferencesLoaded,
+      supported: pushSupported() && Boolean(VAPID_PUBLIC_KEY),
+      pushBusy,
+      deviceState,
+      deviceCount,
+      savedCount,
+    };
+  }
+  return snapshot;
 }
 
 // Debounced so N preference changes made in quick succession (flipping a
 // couple of toggles, adjusting both quiet-hours fields back to back) collapse
 // into ONE PUT instead of N round trips — each one was previously firing
 // immediately on its own "change" event. Optimistic apply is still instant
-// (renderToggles() reflects every change the moment it's made, same as
+// (the Settings panel shows every change the moment it is made, same as
 // before); only the actual network write is delayed and batched.
 const SAVE_DEBOUNCE_MS = 500;
-// How long the quiet "Saved" confirmation stays visible before fading —
-// replaces the old per-toggle success toast (push/smart-nudge/weekly-recap
-// all used to show one), which fired on top of whatever the user was still
-// actively doing in the sheet. A brief ambient confirmation instead of a
-// modal interruption.
-const SAVED_INDICATOR_VISIBLE_MS = 2000;
-
 let saveTimer = null;
-let savedIndicatorTimer = null;
 // Snapshot of `preferences` from just BEFORE the current pending batch's
 // first change — captured once per batch (null between batches), not
 // per-patch, so a failed flush rolls back the WHOLE batch atomically rather
 // than leaving it partially applied.
 let pendingBatchSnapshot = null;
-
-function showSavedIndicator() {
-  const indicator = el("reminders-save-indicator");
-  if (!indicator) return;
-  indicator.textContent = t("reminders.savedIndicator");
-  indicator.classList.add("visible");
-  clearTimeout(savedIndicatorTimer);
-  savedIndicatorTimer = setTimeout(() => indicator.classList.remove("visible"), SAVED_INDICATOR_VISIBLE_MS);
-}
 
 async function flushSave() {
   saveTimer = null;
@@ -189,7 +184,8 @@ async function flushSave() {
   pendingBatchSnapshot = null;
   try {
     await api.updateNotificationPreferences(toSend);
-    showSavedIndicator();
+    savedCount += 1;
+    emit();
   } catch {
     // Roll back to what the backend actually has — without this, a failed
     // save (flaky connection, backend hiccup) left the UI showing e.g.
@@ -202,7 +198,7 @@ async function flushSave() {
     // this is a real failure the user should notice, unlike the quiet
     // success case above.
     preferences = rollbackTo;
-    renderToggles();
+    emit();
     showToast(t("reminders.saveFailedToast"), "error");
   }
 }
@@ -225,6 +221,7 @@ function savePreferences(patch, { immediate = false } = {}) {
   // again afterward.
   if (pendingBatchSnapshot === null) pendingBatchSnapshot = preferences;
   preferences = { ...preferences, ...patch, language: getLanguage() }; // optimistic, applied immediately regardless of debounce
+  emit();
   clearTimeout(saveTimer);
   if (immediate) {
     flushSave();
@@ -273,10 +270,7 @@ async function unsubscribeAndDeregister() {
 }
 
 async function enablePush() {
-  if (!VAPID_PUBLIC_KEY || !pushSupported()) {
-    el("push-unavailable-hint").hidden = false;
-    return false;
-  }
+  if (!VAPID_PUBLIC_KEY || !pushSupported()) return false;
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
     showToast(t("reminders.permissionDenied"), "error");
@@ -289,20 +283,6 @@ async function enablePush() {
     showToast(t("reminders.subscribeFailedToast"), "error");
     return false;
   }
-}
-
-function renderDeviceNotice() {
-  const notice = el("push-device-notice");
-  if (!notice) return;
-  const show = preferences.push_enabled && (deviceState === "needs-action" || deviceState === "blocked");
-  notice.hidden = !show;
-  if (!show) return;
-  let key = "reminders.deviceNoticeBlocked";
-  if (deviceState === "needs-action") {
-    key = deviceCount ? "reminders.deviceNoticeOther" : "reminders.deviceNoticeNone";
-  }
-  el("push-device-notice-text").textContent = t(key);
-  el("push-reactivate-btn").hidden = deviceState !== "needs-action";
 }
 
 // Works out deviceState for THIS browser and, when it can, repairs it. Runs
@@ -343,7 +323,7 @@ async function checkDeviceHealth() {
       }
     }
   }
-  renderDeviceNotice();
+  emit();
   maybeAnnounceDeadPush();
 }
 
@@ -378,16 +358,16 @@ function maybeAnnounceDeadPush() {
 // The one-tap fix. Always runs from a click (Settings button or the
 // dashboard toast's action), which is what lets enablePush() show the
 // permission prompt where a browser requires a user gesture for it.
-async function reactivateThisDevice() {
+export async function reactivateThisDevice() {
   const ok = await enablePush(); // shows its own error toasts on failure
   if (!ok) {
     if (pushSupported() && Notification.permission === "denied") deviceState = "blocked";
-    renderDeviceNotice();
+    emit();
     return;
   }
   deviceState = "ok";
   deviceCount = Math.max(deviceCount ?? 0, 1);
-  renderDeviceNotice();
+  emit();
   showToast(t("reminders.reactivatedToast"), "success");
 }
 
@@ -403,7 +383,7 @@ export function loadNotificationState() {
       preferences = { ...DEFAULT_PREFERENCES, ...prefs };
       deviceCount = typeof count === "number" ? count : null;
       preferencesLoaded = true;
-      renderToggles();
+      emit();
       checkDeviceHealth().catch(() => {
         /* best-effort: worst case the notice simply isn't shown this time */
       });
@@ -424,88 +404,57 @@ export function resetNotificationState() {
   preferencesLoaded = false;
   deviceCount = null;
   deviceState = "ok";
-  renderToggles();
-  renderDeviceNotice();
+  pushBusy = false;
+  emit();
 }
 
-export function initNotifications() {
-  const masterToggle = el("push-master-toggle");
-  if (!masterToggle) return; // settings markup not present (shouldn't happen in the real app shell)
+// --- Actions the Settings panel calls -------------------------------------
 
-  if (!pushSupported()) {
-    el("push-unavailable-hint").hidden = false;
-    masterToggle.disabled = true;
-  }
+/** A change to any preference other than push itself: applied at once,
+ *  saved (debounced) a moment later. */
+export function setNotificationPreference(patch) {
+  savePreferences(patch);
+}
 
-  // Preferences themselves are loaded per sign-in — see loadNotificationState.
-
-  el("push-reactivate-btn")?.addEventListener("click", () => reactivateThisDevice());
-
-  masterToggle.addEventListener("change", async (event) => {
-    const wantsOn = event.target.checked;
-    if (wantsOn) {
-      const ok = await enablePush();
-      if (!ok) {
-        masterToggle.checked = false;
-        return;
-      }
+/** The master switch. Turning on may show the permission prompt, so it must
+ *  run from the tap; turning off removes this device's subscription and the
+ *  backend drops every device row. Returns whether push ended up on. */
+export async function setPushEnabled(on) {
+  if (pushBusy) return preferences.push_enabled;
+  pushBusy = true;
+  emit();
+  try {
+    if (on) {
+      const ok = await enablePush(); // shows its own error toasts
+      if (!ok) return false;
       savePreferences({ push_enabled: true }, { immediate: true });
       deviceState = "ok";
       deviceCount = Math.max(deviceCount ?? 0, 1);
-      renderToggles();
-    } else {
-      await unsubscribeAndDeregister();
-      savePreferences({ push_enabled: false }, { immediate: true });
-      // The backend drops every device row when push goes off.
-      deviceState = "ok";
-      deviceCount = 0;
-      renderToggles();
+      return true;
     }
-    renderDeviceNotice();
-  });
+    await unsubscribeAndDeregister().catch(() => {});
+    savePreferences({ push_enabled: false }, { immediate: true });
+    deviceState = "ok";
+    deviceCount = 0;
+    return false;
+  } finally {
+    pushBusy = false;
+    emit();
+  }
+}
 
-  el("reminder-toggle").addEventListener("change", (event) => {
-    savePreferences({ daily_reminder_enabled: event.target.checked });
-    renderReminderTimingRows();
-  });
+export async function sendTestNotification() {
+  try {
+    await api.sendTestNotification();
+    showToast(t("reminders.testSentToast"), "success");
+  } catch {
+    showToast(t("reminders.testFailedToast"), "error");
+  }
+}
 
-  el("reminder-mode-select").addEventListener("change", (event) => {
-    savePreferences({ reminder_mode: event.target.value });
-    renderReminderTimingRows();
-  });
-
-  el("reminder-time").addEventListener("change", (event) => {
-    savePreferences({ daily_reminder_time: event.target.value });
-  });
-
-  el("reminder-interval-select").addEventListener("change", (event) => {
-    savePreferences({ reminder_interval_hours: Number(event.target.value) });
-  });
-
-  el("smart-nudge-toggle").addEventListener("change", (event) => {
-    savePreferences({ smart_nudges_enabled: event.target.checked });
-  });
-
-  el("weekly-recap-toggle").addEventListener("change", (event) => {
-    savePreferences({ weekly_recap_enabled: event.target.checked });
-  });
-
-  el("quiet-hours-start").addEventListener("change", (event) => {
-    savePreferences({ quiet_hours_start: event.target.value });
-  });
-  el("quiet-hours-end").addEventListener("change", (event) => {
-    savePreferences({ quiet_hours_end: event.target.value });
-  });
-
-  el("test-notification-btn").addEventListener("click", async () => {
-    try {
-      await api.sendTestNotification();
-      showToast(t("reminders.testSentToast"), "success");
-    } catch {
-      showToast(t("reminders.testFailedToast"), "error");
-    }
-  });
-
+// Wired once at boot: the service worker's rotation handoff and the
+// language follow-up below.
+export function initNotifications() {
   // sw.js's pushsubscriptionchange handler hands a freshly browser-rotated
   // subscription to every open client via postMessage (it has no
   // authenticated Supabase session available to call the backend directly
@@ -538,7 +487,6 @@ export function initNotifications() {
   // which 401'd and surfaced as a "Couldn't save that — try again." toast on
   // a screen that has nothing to save. isSignedIn() is the missing half.
   onLanguageChange(() => {
-    renderDeviceNotice();
     if (preferencesLoaded && isSignedIn()) savePreferences({});
   });
 }
@@ -598,8 +546,7 @@ export async function turnOnDailyReminder(time) {
     preferences = next;
     deviceState = "ok";
     deviceCount = Math.max(deviceCount ?? 0, 1);
-    renderToggles();
-    renderDeviceNotice();
+    emit();
     return "on";
   } catch {
     // A subscription minted here before a failed save would be a device

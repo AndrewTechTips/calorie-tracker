@@ -87,6 +87,9 @@ export interface MockApi {
   targetsWriteFails: boolean;
   /** Routes ("METHOD /path") that answer 500 with a detail message. */
   failing: Set<string>;
+  /** This test's stored notification preferences (GET answers with them,
+   *  PUT writes into them). */
+  notificationPrefs: Schemas["NotificationPreferencesResponse"];
 }
 
 function routeKey(method: string, url: URL) {
@@ -104,6 +107,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     writes: [],
     targetsWriteFails: false,
     failing: new Set(),
+    notificationPrefs: { ...fixtures.notificationPrefs },
   };
   let waterTotal = 0;
 
@@ -148,7 +152,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /day": () => fixtures.day,
     "GET /pet/state": () => fixtures.pet,
     "GET /routines/weekly-plan": () => [],
-    "GET /notifications/preferences": () => fixtures.notificationPrefs,
+    "GET /notifications/preferences": () => api.notificationPrefs,
     "GET /foods/popular": () => ({ names: [] }),
     "GET /discover/recipes": () => [],
     "GET /discover/activity": () => fixtures.activity,
@@ -182,14 +186,23 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       api.logs.push(row);
       return row;
     },
-    // Notifications: what the onboarding's reminder step saves.
+    // Notifications: the onboarding's reminder step and Settings.
     "PUT /notifications/preferences": (_route, body) => {
       api.writes.push({ key: "PUT /notifications/preferences", body });
-      return body;
+      api.notificationPrefs = { ...api.notificationPrefs, ...(body as object) };
+      return api.notificationPrefs;
     },
     "POST /notifications/subscribe": (_route, body) => {
       api.writes.push({ key: "POST /notifications/subscribe", body });
       return { ok: true };
+    },
+    "DELETE /notifications/subscribe": (_route, body) => {
+      api.writes.push({ key: "DELETE /notifications/subscribe", body });
+      return NO_CONTENT;
+    },
+    "POST /notifications/test": () => {
+      api.writes.push({ key: "POST /notifications/test", body: null });
+      return { sent: 1 };
     },
     // Describe-a-meal: one fixed answer, whatever was described.
     "POST /scan/describe": () =>
@@ -357,4 +370,44 @@ export function horizontalOverflow(page: Page) {
     }
     return out;
   });
+}
+
+/** Stands in for the browser's push stack: playwright.config.ts blocks
+ *  service workers, and a headless browser has no push service. `answer` is
+ *  what the permission prompt says; "default" leaves it unasked. With
+ *  `subscribed`, the browser already holds a subscription. */
+export async function fakePush(page: Page, answer: "granted" | "denied" = "granted", options: { initial?: NotificationPermission; subscribed?: boolean } = {}) {
+  await page.addInitScript(
+    ({ permission, initial, subscribed }) => {
+      const w = window as unknown as { __pushPermission?: string };
+      if (initial) w.__pushPermission = initial;
+      const subscription = {
+        endpoint: "https://push.example.test/sub-1",
+        options: {},
+        toJSON: () => ({ endpoint: "https://push.example.test/sub-1", keys: { p256dh: "p", auth: "a" } }),
+        unsubscribe: async () => {
+          current = null;
+          return true;
+        },
+      };
+      let current: unknown = subscribed ? subscription : null;
+      const registration = {
+        pushManager: {
+          getSubscription: async () => current,
+          subscribe: async () => {
+            current = subscription;
+            return subscription;
+          },
+        },
+      };
+      Object.defineProperty(Notification, "permission", { configurable: true, get: () => w.__pushPermission ?? "default" });
+      Notification.requestPermission = async () => {
+        w.__pushPermission = permission;
+        return permission as NotificationPermission;
+      };
+      Object.defineProperty(navigator.serviceWorker, "ready", { configurable: true, get: () => Promise.resolve(registration) });
+      navigator.serviceWorker.getRegistration = async () => registration as unknown as ServiceWorkerRegistration;
+    },
+    { permission: answer, initial: options.initial, subscribed: options.subscribed ?? false },
+  );
 }

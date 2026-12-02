@@ -2,7 +2,7 @@
 // end to end on the production build against the mocked API. Each test
 // pins a row of that part's parity checklist.
 import type { Page } from "@playwright/test";
-import { expect, openApp, test } from "./fixtures";
+import { expect, fakePush, type MockApi, openApp, test } from "./fixtures";
 
 async function openSettingsSection(page: Page, section: "legal" | "danger") {
   await openApp(page);
@@ -158,5 +158,153 @@ test.describe("delete account in Romanian", () => {
     await expect(input).toHaveAttribute("placeholder", "ȘTERGE");
     await input.fill("sterge");
     await expect(confirm.getByRole("button", { name: "Șterge contul definitiv" })).toBeEnabled();
+  });
+});
+
+// ---------------------------------------------------------------- notifications
+
+async function openNotifications(page: Page) {
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  await page.locator("#accordion-app-btn").click();
+  await expect(page.locator("#push-master-toggle")).toBeVisible();
+}
+
+const prefsWrites = (api: MockApi) => api.writes.filter((w) => w.key === "PUT /notifications/preferences");
+
+const PUSH_ON = {
+  push_enabled: true,
+  daily_reminder_enabled: true,
+  reminder_mode: "fixed",
+  daily_reminder_time: "19:00",
+  reminder_interval_hours: 4,
+  smart_nudges_enabled: true,
+  weekly_recap_enabled: true,
+  quiet_hours_start: "22:00",
+  quiet_hours_end: "08:00",
+  language: "en",
+  device_count: 1,
+} as const;
+
+test.describe("notifications", () => {
+  test("turning push on asks, subscribes this device and saves at once", async ({ page, api, consoleErrors }) => {
+    await fakePush(page, "granted");
+    await openNotifications(page);
+    await expect(page.locator("#notification-options")).toBeHidden();
+    await page.locator("#push-master-toggle").check();
+    await expect(page.locator("#notification-options")).toBeVisible();
+    await expect(page.locator("#reminders-save-indicator")).toHaveText("Saved");
+    expect(api.writes.filter((w) => w.key === "POST /notifications/subscribe")).toHaveLength(1);
+    const saved = prefsWrites(api);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.body).toMatchObject({ push_enabled: true, daily_reminder_enabled: true, daily_reminder_time: "19:00", language: "en" });
+    // The flash fades on its own.
+    await expect(page.locator("#reminders-save-indicator")).toHaveText("", { timeout: 4000 });
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a refused prompt says why and leaves push off", async ({ page, api }) => {
+    await fakePush(page, "denied");
+    await openNotifications(page);
+    await page.locator("#push-master-toggle").click();
+    await expect(page.locator("#toast")).toContainText("Notifications are blocked");
+    await expect(page.locator("#push-master-toggle")).not.toBeChecked();
+    await expect(page.locator("#notification-options")).toBeHidden();
+    expect(prefsWrites(api)).toEqual([]);
+  });
+
+  test("changes made together are saved together, with the reminder rows following the mode", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON };
+    await fakePush(page, "granted", { initial: "granted", subscribed: true });
+    await openNotifications(page);
+    await expect(page.locator("#push-master-toggle")).toBeChecked();
+    await expect(page.locator("#reminder-time")).toBeVisible();
+    await expect(page.locator("#reminder-interval-select")).toBeHidden();
+
+    await page.locator("#reminder-mode-select").selectOption("interval");
+    await expect(page.locator("#reminder-time")).toBeHidden();
+    await page.locator("#reminder-interval-select").selectOption("2");
+    await page.locator("#smart-nudge-toggle").uncheck();
+    await page.locator("#quiet-hours-start").fill("23:30");
+    await expect(page.locator("#reminders-save-indicator")).toHaveText("Saved");
+    const saved = prefsWrites(api);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.body).toMatchObject({
+      reminder_mode: "interval",
+      reminder_interval_hours: 2,
+      smart_nudges_enabled: false,
+      quiet_hours_start: "23:30",
+    });
+
+    // Turning the daily reminder off hides its detail group entirely.
+    await page.locator("#reminder-toggle").uncheck();
+    await expect(page.locator(".reminder-detail-group")).toBeHidden();
+  });
+
+  test("a failed save puts everything back and says so", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON };
+    api.failing.add("PUT /notifications/preferences");
+    await fakePush(page, "granted", { initial: "granted", subscribed: true });
+    await openNotifications(page);
+    await page.locator("#weekly-recap-toggle").uncheck();
+    await expect(page.locator("#toast")).toContainText("Couldn't save that");
+    await expect(page.locator("#weekly-recap-toggle")).toBeChecked();
+  });
+
+  test("turning push off removes this device and hides the options", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON };
+    await fakePush(page, "granted", { initial: "granted", subscribed: true });
+    await openNotifications(page);
+    await page.locator("#push-master-toggle").uncheck();
+    await expect(page.locator("#notification-options")).toBeHidden();
+    await expect.poll(() => prefsWrites(api).length).toBe(1);
+    expect(prefsWrites(api)[0]?.body).toMatchObject({ push_enabled: false });
+    expect(api.writes.filter((w) => w.key === "DELETE /notifications/subscribe")).toEqual([
+      { key: "DELETE /notifications/subscribe", body: { endpoint: "https://push.example.test/sub-1" } },
+    ]);
+  });
+
+  test("push on for the account but not reaching this device offers the fix", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON, device_count: 0 };
+    await fakePush(page, "granted");
+    await openNotifications(page);
+    const notice = page.locator("#push-device-notice");
+    await expect(notice).toContainText("can't reach any of your devices");
+    await notice.getByRole("button", { name: "Turn on here" }).click();
+    await expect(page.locator("#toast")).toContainText("Notifications are on for this device again.");
+    await expect(notice).toHaveCount(0);
+  });
+
+  test("a browser that blocks them says where to allow them, with no button", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON };
+    await fakePush(page, "denied", { initial: "denied" });
+    await openNotifications(page);
+    const notice = page.locator("#push-device-notice");
+    await expect(notice).toContainText("blocking notifications");
+    await expect(notice.getByRole("button")).toHaveCount(0);
+  });
+
+  test("sends a test notification", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON };
+    await fakePush(page, "granted", { initial: "granted", subscribed: true });
+    await openNotifications(page);
+    await page.locator("#test-notification-btn").click();
+    await expect(page.locator("#toast")).toContainText("Test notification sent");
+    expect(api.calls).toContain("POST /notifications/test");
+  });
+});
+
+test.describe("notifications in Romanian", () => {
+  test.use({ lang: "ro" });
+
+  test("speak Romanian and save the language with each change", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON, language: "en" };
+    await fakePush(page, "granted", { initial: "granted", subscribed: true });
+    await openNotifications(page);
+    await expect(page.getByText("Notificări push")).toBeVisible();
+    await expect(page.locator("#reminder-interval-select option").first()).toHaveText("În fiecare oră");
+    await page.locator("#smart-nudge-toggle").uncheck();
+    await expect.poll(() => prefsWrites(api).length).toBe(1);
+    expect(prefsWrites(api)[0]?.body).toMatchObject({ language: "ro" });
   });
 });

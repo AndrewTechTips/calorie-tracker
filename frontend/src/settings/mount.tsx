@@ -3,6 +3,7 @@
 // time one of these sheets is opened, never on the first load.
 import { mountIsland } from "../react/island";
 import { AccountSheets } from "./AccountSheets";
+import { NotificationSettings } from "./NotificationSettings";
 
 export { openDeleteAccount, openLegal, openResetProgress } from "./sheetStore";
 
@@ -17,4 +18,11 @@ export function ensureAccountSheets(): void {
   host.id = "account-sheets-root";
   document.body.append(host);
   mountIsland(host, AccountSheets, {});
+}
+
+/** Renders Settings → Notifications into `container` (once). */
+export function mountNotificationSettings(container: Element): void {
+  if (!(container instanceof HTMLElement) || container.dataset.mounted) return;
+  container.dataset.mounted = "1";
+  mountIsland(container, NotificationSettings, {});
 }

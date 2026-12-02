@@ -494,6 +494,16 @@ function updateLangButtons() {
 // other feature module in this app already uses (initNotifications,
 // initWorkoutDiary, initPhotoStore, ...).
 export function initSettings() {
+  // Settings → Notifications is a React island; it loads with the account
+  // sheets' chunk while the sheet opens (the App section starts collapsed).
+  const notificationRoot = el("notification-settings-root");
+  if (notificationRoot) {
+    import("../src/settings/mount.tsx")
+      .then((mod) => mod.mountNotificationSettings(notificationRoot))
+      .catch(() => {
+        /* offline before the chunk was ever cached: the section stays empty */
+      });
+  }
   // ---------------------------------------------------------------------------
   // Settings accordion — Preferences/App/Your data/Daily targets/Danger zone
   // each collapse behind their own header tap. Pure CSS drives the animation

@@ -711,7 +711,23 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         "sterge" confirms "ȘTERGE" on a keyboard without them. Legacy markup, handlers and the
         three `SHEET_IDS` entries deleted. Side effect: the legal texts left the first load,
         `main.js` 99.4 → 83.3 kB gz. Verified: 198 unit, 71 browser tests (8 new), screenshots.
-  - [ ] **3.1b** Notification preferences (`notifications.js`'s Settings half).
+  - [x] **3.1b** Notification preferences → `src/settings/NotificationSettings.tsx`, mounted into
+        Settings → App when the Settings module first loads. `notifications.js` keeps every
+        side effect (subscription sync, the per-sign-in device check, the dashboard toast, the
+        onboarding's reminder step) and lost all its DOM code: it is now a small store
+        (`subscribeNotifications` / `getNotificationsSnapshot`) with actions
+        (`setNotificationPreference`, `setPushEnabled`, `reactivateThisDevice`,
+        `sendTestNotification`). Same markup, ids and classes, so the CSS is unchanged.
+        Parity checklist, each row in `e2e/settings.spec.ts`: push on asks, subscribes and saves
+        at once; a refused prompt toasts and stays off with nothing saved; reminder rows follow
+        the toggle and the mode; changes made together are one debounced PUT carrying the UI
+        language; a failed save rolls everything back with a toast; push off unsubscribes this
+        device and hides the options; "Saved" flashes and fades; the device notice in its three
+        forms (none / other / blocked, button only where one tap can fix it); test push;
+        Romanian. Deliberate changes: the switch is disabled while a change is in flight (a
+        second tap used to race the first), the unsupported hint shows up front instead of
+        after a failed tap, and a half-typed time is not saved. Verified: 80 browser tests
+        (9 new; two deliberate breakages each caught), screenshots in dark and light.
   - [ ] **3.1c** The Settings sheet itself: profile and cover, preferences, app, AI limits,
         data export and PDF archive, targets and the calculator.
 - [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular)
