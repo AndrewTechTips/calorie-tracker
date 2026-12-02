@@ -83,9 +83,11 @@ function renderRoutineBanner() {
   banner.hidden = false;
 }
 
-export async function loadWeeklyPlan() {
+/** `source` is the plan already on its way in GET /bootstrap; without one,
+ *  the plan is fetched on its own. */
+export async function loadWeeklyPlan(source) {
   try {
-    cachedWeeklyPlan = await api.getWeeklyPlan();
+    cachedWeeklyPlan = (await (source ?? api.getWeeklyPlan())) ?? [];
   } catch {
     cachedWeeklyPlan = []; // not-yet-migrated project, or offline boot — no plan-first prompt, nothing else breaks
   }

@@ -617,10 +617,22 @@ Options: recalculate only while calories is untouched, or show the derived value
       returns an unsubscribe). The runtime checks in `tests/i18n.test.mjs` still cover the
       legacy JavaScript. Verified: 172 unit tests, 32 browser tests; weakening the types and
       editing a dictionary without regenerating were both caught.
-- [ ] **2.5** `GET /bootstrap` on the backend and one `useBootstrap` query replacing the
+- [x] **2.5** `GET /bootstrap` on the backend and one `useBootstrap` query replacing the
       six-request batch (P5).
       Done when: cold open shows one data request on the critical path and the offline
       cold-start still renders the last snapshot.
+      Status: done (`backend/routers/bootstrap.py`). Boot was seven requests (the six plus
+      `/routines/weekly-plan`); it is now one. The route composes the existing handlers, so
+      every slice is exactly what its own route returns (tested against a filtering fake
+      database, and compared live on a real account: all seven identical). Slices fail
+      independently: a slice that raises, or that its model rejects, is null and named in
+      `failed`, never a 500 for the rest. The frontend keeps the per-slice query cache and
+      `allSettled` handling; a backend without the route (404, the two deploy separately)
+      falls back to one request per slice. Measured honestly: on localhost the two take the
+      same time (469 vs 459 ms); the gain is on high-latency phone networks, and in Supabase
+      Auth calls, since every request verifies its token there: 7 per boot became 1.
+      Verified: 1382 backend tests, 172 unit tests, 34 browser tests (one boot request, the
+      404 fallback — mutation-checked — and the offline cold start).
 - [ ] **2.6** First island: **the new onboarding** (section 10). It is new code with nothing to
       port, and it is the biggest retention lever.
 

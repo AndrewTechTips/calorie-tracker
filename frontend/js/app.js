@@ -757,23 +757,41 @@ async function loadAll() {
   // internally guarded to do real work at most once per page load (see its
   // own comment), so calling it on every loadAll() (pull-to-refresh etc.),
   // not just the first boot, is still cheap.
+  // One request for the whole batch (GET /bootstrap, UPGRADE_PLAN.md 2.5):
+  // one round trip and one token check instead of seven. A slice the server
+  // could not produce comes back null and named in `failed`; it rejects here
+  // exactly as its own request failing used to, so the settled handling
+  // below is unchanged. A backend that predates the route answers 404 (the
+  // frontend and backend deploy separately), and then each slice is fetched
+  // on its own as before.
+  const boot = api.getBootstrap().catch((err) => {
+    if (err?.status === 404 || err?.status === 405) return null;
+    throw err;
+  });
+  const bootSlice = (key, fetchAlone) =>
+    boot.then((body) => {
+      if (body === null) return fetchAlone();
+      if (body[key] == null) throw new Error(`bootstrap: ${key} unavailable`);
+      return body[key];
+    });
   const [targetsR, logsR, waterR, savedMealsR, dayStateR, petStateR] = await Promise.allSettled([
     // Through the shared query cache (src/data/legacyBridge.ts): a second
     // caller for the same slice while this batch is in flight joins it
     // rather than sending its own request.
-    fetchBootSlice("targets", () => api.getTargets()),
-    fetchBootSlice("logs", () => api.listLogs()),
-    fetchBootSlice("water", () => api.getTodayWater()),
-    fetchBootSlice("savedMeals", () => api.listSavedMeals()),
-    fetchBootSlice("dayState", () => api.getDayState()),
-    fetchBootSlice("pet", () => api.getPetState()),
+    fetchBootSlice("targets", () => bootSlice("targets", () => api.getTargets())),
+    fetchBootSlice("logs", () => bootSlice("logs", () => api.listLogs())),
+    fetchBootSlice("water", () => bootSlice("water", () => api.getTodayWater())),
+    fetchBootSlice("savedMeals", () => bootSlice("saved_meals", () => api.listSavedMeals())),
+    fetchBootSlice("dayState", () => bootSlice("day", () => api.getDayState())),
+    fetchBootSlice("pet", () => bootSlice("pet", () => api.getPetState())),
     refreshThumbnailCache(),
     purgeStalePhotos(),
     // Weekly Plan Builder's dashboard prompt ("Today is X") — loadWeeklyPlan()
     // catches its own errors (not-yet-migrated project, offline boot) and
     // just leaves the banner hidden, so it doesn't need its own settled-result
     // slot the way targets/logs/water above do.
-    loadWeeklyPlan(),
+    // A failed or unmigrated plan is null in the bootstrap: no plan, as before.
+    loadWeeklyPlan(boot.then((body) => (body === null ? api.getWeeklyPlan() : body.weekly_plan), () => [])),
   ]);
 
   if (targetsR.status === "fulfilled") state.targets = targetsR.value;

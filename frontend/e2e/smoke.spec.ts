@@ -3,17 +3,36 @@
 // empty dashboard, with the API mocked (see fixtures.ts).
 import { expect, horizontalOverflow, openApp, test } from "./fixtures";
 
-const BOOT_ENDPOINTS = ["GET /targets", "GET /logs", "GET /water/today", "GET /meals", "GET /day", "GET /pet/state"];
+const BOOT_ENDPOINTS = [
+  "GET /targets",
+  "GET /logs",
+  "GET /water/today",
+  "GET /meals",
+  "GET /day",
+  "GET /pet/state",
+  "GET /routines/weekly-plan",
+];
 
-test("boots signed in, requests each boot endpoint once, logs no errors", async ({ page, api, consoleErrors }) => {
+test("boots signed in with ONE boot request, logs no errors", async ({ page, api, consoleErrors }) => {
   await openApp(page);
   await expect(page.locator("#journal-empty-actions")).toBeVisible();
   // Let the lazy warm-ups (Progress, Discover) finish too.
   await page.waitForLoadState("networkidle");
+  expect(api.calls.filter((c) => c === "GET /bootstrap")).toHaveLength(1);
+  for (const endpoint of BOOT_ENDPOINTS) {
+    expect(api.calls.filter((c) => c === endpoint), endpoint).toHaveLength(0);
+  }
+  expect(consoleErrors).toEqual([]);
+});
+
+test("a backend without /bootstrap still boots, one request per slice", async ({ page, api }) => {
+  api.bootstrapMissing = true;
+  await openApp(page);
+  await expect(page.locator("#journal-empty-actions")).toBeVisible();
+  await page.waitForLoadState("networkidle");
   for (const endpoint of BOOT_ENDPOINTS) {
     expect(api.calls.filter((c) => c === endpoint), endpoint).toHaveLength(1);
   }
-  expect(consoleErrors).toEqual([]);
 });
 
 test("logs water and the total updates", async ({ page, api }) => {
@@ -225,9 +244,9 @@ test("an unreachable server ends in an honest message with a working retry", asy
   await expect(retry).toBeVisible();
 
   api.down = false;
-  const before = api.calls.filter((c) => c === "GET /targets").length;
+  const before = api.calls.filter((c) => c === "GET /bootstrap").length;
   await retry.click();
-  await expect.poll(() => api.calls.filter((c) => c === "GET /targets").length).toBeGreaterThan(before);
+  await expect.poll(() => api.calls.filter((c) => c === "GET /bootstrap").length).toBeGreaterThan(before);
   await expect(page.locator("#journal-empty-actions")).toBeVisible();
 });
 

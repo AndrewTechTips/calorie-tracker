@@ -1404,3 +1404,30 @@ class DiscoverChallengeResponse(BaseModel):
     # Distinct challenge keys this user has ever completed — the badge shelf.
     earned_badge_keys: list[str]
     earned_badge_count: int
+
+
+# ---------------------------------------------------------------------------
+# GET /bootstrap (routers/bootstrap.py) — the seven boot reads in one response.
+# Each slice is exactly what its own route returns, or null when that slice
+# failed (and then named in `failed`).
+# ---------------------------------------------------------------------------
+BOOTSTRAP_SLICE_MODELS = {
+    "targets": TargetsResponse,
+    "logs": list[DailyLogListItem],
+    "water": WaterSummaryResponse,
+    "saved_meals": list[SavedMealResponse],
+    "day": DayStateResponse,
+    "pet": PetStateResponse,
+    "weekly_plan": list[WeeklyPlanDayResponse],
+}
+
+
+class BootstrapResponse(BaseModel):
+    targets: Optional[TargetsResponse] = None
+    logs: Optional[list[DailyLogListItem]] = None
+    water: Optional[WaterSummaryResponse] = None
+    saved_meals: Optional[list[SavedMealResponse]] = None
+    day: Optional[DayStateResponse] = None
+    pet: Optional[PetStateResponse] = None
+    weekly_plan: Optional[list[WeeklyPlanDayResponse]] = None
+    failed: list[str] = Field(default_factory=list)

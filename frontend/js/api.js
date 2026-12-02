@@ -179,6 +179,8 @@ export function isConnectivityError(err) {
 export const api = {
   // Targets
   getTargets: () => request("/targets"),
+  // The whole boot batch in one request (backend/routers/bootstrap.py).
+  getBootstrap: () => request("/bootstrap"),
   updateTargets: (payload) => request("/targets", { method: "PUT", json: payload }),
 
   // Account management (Settings → Account → danger zone) — both require an

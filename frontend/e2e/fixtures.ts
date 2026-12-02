@@ -68,6 +68,9 @@ export interface MockApi {
   /** Requests that had no handler. Asserted empty after each test. */
   unhandled: string[];
   logs: Schemas["DailyLogResponse"][];
+  /** While true, GET /bootstrap answers 404, as a backend deployed before
+   *  that route existed would. */
+  bootstrapMissing: boolean;
 }
 
 function routeKey(method: string, url: URL) {
@@ -75,11 +78,22 @@ function routeKey(method: string, url: URL) {
 }
 
 async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
-  const api: MockApi = { down: false, calls: [], unhandled: [], logs: [] };
+  const api: MockApi = { down: false, calls: [], unhandled: [], logs: [], bootstrapMissing: false };
   let waterTotal = 0;
 
   const handlers: Record<string, Handler> = {
     "GET /": () => ({ status: "ok" }),
+    "GET /bootstrap": () =>
+      ({
+        targets: fixtures.targets,
+        logs: api.logs,
+        water: { ...fixtures.water, total_ml: waterTotal },
+        saved_meals: [],
+        day: fixtures.day,
+        pet: fixtures.pet,
+        weekly_plan: [],
+        failed: [],
+      }) satisfies Schemas["BootstrapResponse"],
     "GET /targets": () => fixtures.targets,
     "GET /logs": () => api.logs,
     "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
@@ -145,6 +159,9 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     const key = routeKey(request.method(), url);
     api.calls.push(key);
     if (api.down) return route.abort("connectionrefused");
+    if (key === "GET /bootstrap" && api.bootstrapMissing) {
+      return route.fulfill({ status: 404, body: '{"detail":"Not Found"}', headers: { "Access-Control-Allow-Origin": "*" } });
+    }
     const handler = handlers[key];
     if (!handler) {
       api.unhandled.push(key);

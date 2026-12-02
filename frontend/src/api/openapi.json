@@ -234,6 +234,101 @@
         "title": "Body_scan_food_scan_post",
         "type": "object"
       },
+      "BootstrapResponse": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayStateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
+          "logs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DailyLogListItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logs"
+          },
+          "pet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PetStateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saved_meals": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SavedMealResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Meals"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "water": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterSummaryResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weekly_plan": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WeeklyPlanDayResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Plan"
+          }
+        },
+        "title": "BootstrapResponse",
+        "type": "object"
+      },
       "CardioCreate": {
         "properties": {
           "net": {
@@ -4627,6 +4722,55 @@
         "summary": "Get Insights",
         "tags": [
           "analytics"
+        ]
+      }
+    },
+    "/bootstrap": {
+      "get": {
+        "operationId": "bootstrap_bootstrap_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bootstrap",
+        "tags": [
+          "bootstrap"
         ]
       }
     },

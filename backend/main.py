@@ -13,7 +13,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from config import get_settings
 from database import get_supabase
 from rate_limit import limiter
-from routers import account, ai_usage, analytics, barcode, coach, day, discover, foods, logs, meals, measurements, notifications, pet, routines, scan, targets, trends, water, weight, workouts
+from routers import account, ai_usage, analytics, barcode, bootstrap, coach, day, discover, foods, logs, meals, measurements, notifications, pet, routines, scan, targets, trends, water, weight, workouts
 from services import ai_cost_service, corpus_embedding
 from services.cleanup_service import start_scheduler
 from services.notification_scheduler import register_job as register_notification_job
@@ -281,6 +281,7 @@ app.include_router(discover.router)
 app.include_router(ai_usage.router)
 app.include_router(notifications.router)
 app.include_router(pet.router)
+app.include_router(bootstrap.router)
 
 
 @app.get("/", tags=["health"])

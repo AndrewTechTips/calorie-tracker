@@ -15,8 +15,9 @@ from collections import Counter
 
 
 class _Result:
-    def __init__(self, data):
+    def __init__(self, data, count=None):
         self.data = data
+        self.count = count
 
 
 class _Query:
@@ -30,9 +31,18 @@ class _Query:
         self._op = "select"
         self._payload = None
         self._on_conflict = None
+        self._order = []
+        self._count = False
+        self._head = False
 
     # --- reads -------------------------------------------------------------
-    def select(self, *_args, **_kwargs):
+    def select(self, *_args, count=None, head=False, **_kwargs):
+        self._count = count is not None
+        self._head = head
+        return self
+
+    def order(self, column, desc=False):
+        self._order.append((column, desc))
         return self
 
     def eq(self, column, value):
@@ -90,6 +100,10 @@ class _Query:
         matching = [row for row in rows if all(f(row) for f in self._filters)]
         if self._op == "select":
             self._db.reads[self._table] += 1
+            for column, desc in reversed(self._order):
+                matching.sort(key=lambda row: (row.get(column) is None, row.get(column)), reverse=desc)
+            if self._count:
+                return _Result([] if self._head else copy.deepcopy(matching), count=len(matching))
             if self._limit is not None:
                 matching = matching[: self._limit]
             if self._single:
