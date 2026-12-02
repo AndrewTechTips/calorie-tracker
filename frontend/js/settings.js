@@ -9,7 +9,7 @@ import {
   showToast,
   vibrate,
 } from "./ui.js";
-import { getLanguage, onLanguageChange, setLanguage, t } from "./i18n.js";
+import { getLanguage, onLanguageChange, t } from "./i18n.js";
 import { calculateTargets } from "./nutritionMath.js";
 import { fileToAvatarDataUrl, isImageFile } from "./avatar.js";
 import {
@@ -32,7 +32,6 @@ import {
 import {
   computeSimpleStreak,
   currentTargetsPayload,
-  getStoredTheme,
   loadAccountSheets,
   moveToggleThumb,
   render,
@@ -41,6 +40,15 @@ import {
 } from "./app.js";
 
 const el = (id) => document.getElementById(id);
+
+// Settings' React sections (Preferences, App, AI Limits). Fetched as soon as
+// this module loads, during the gear's tap flourish, and mounted on the first
+// open, so the sections and the Preferences header glance are there from the
+// sheet's first frame on a warm cache.
+const sections = import("../src/settings/mount.tsx");
+sections.catch(() => {
+  /* offline before the chunk was ever cached: those sections stay empty */
+});
 
 // Every .settings-accordion section (Preferences/App/Your data/Daily
 // targets/Danger zone) collapses back to its default state on every open,
@@ -78,20 +86,10 @@ let lastCalculatorBiometrics = null;
 // comment further down for why this is deferred at all.
 let aiUsageLoadedForThisOpen = false;
 
-const THEME_LABEL_KEYS = {
-  system: "settings.themeSystem",
-  light: "settings.themeLight",
-  dark: "settings.themeDark",
-  amoled: "settings.themeAmoled",
-};
 
-// Bento-style collapsed-header stats — today's live calorie target on Daily
-// Targets, the current Language · Theme pair on Preferences (see
-// .accordion-header-stat/.accordion-header-trail in style.css). Exported:
-// app.js's own theme-switcher-buttons handler calls this too (theme itself
-// has to stay in app.js, not here — it must also work on the pre-login lamp
-// toggle, see that section's own comment there), through the same nullable
-// settingsModuleRef?. bridge the goal-type-tabs callback already uses.
+// Bento-style collapsed-header stat — today's live calorie target on Daily
+// Targets (see .accordion-header-stat in style.css). Preferences' own glance
+// ("EN · Dark") is rendered by src/settings/Preferences.tsx.
 export function updateAccordionHeaderStats() {
   const targetsStat = el("accordion-targets-stat");
   if (targetsStat) {
@@ -101,12 +99,6 @@ export function updateAccordionHeaderStats() {
     // the persistent daily_calories goal untouched.
     const cal = state.targets ? (state.targets.effective_daily_calories ?? state.targets.daily_calories) : null;
     targetsStat.textContent = cal != null ? t("settings.targetsHeaderStat", { calories: Math.round(cal).toLocaleString() }) : "";
-  }
-  const prefStat = el("accordion-preferences-stat");
-  if (prefStat) {
-    const langShort = getLanguage() === "ro" ? "RO" : "EN";
-    const themeLabel = t(THEME_LABEL_KEYS[getStoredTheme()] || THEME_LABEL_KEYS.system);
-    prefStat.textContent = `${langShort} · ${themeLabel}`;
   }
 }
 
@@ -169,11 +161,9 @@ export async function openSettingsSheet() {
   if (state.targets.age) el("calc-age").value = state.targets.age;
   if (state.targets.biological_sex) el("calc-sex").value = state.targets.biological_sex;
   el("calc-activity").value = state.targets.activity_level || "moderate";
-  el("settings-timezone-note").textContent = t("settings.timezoneNote", { tz: state.targets.timezone || "UTC" });
   syncProfileUi(state.targets);
   updateProfileStats();
   updateAccordionHeaderStats();
-  updateLangButtons();
   resetPillTabs("export-lang-tabs", getLanguage());
   resetPillTabs("goal-type-tabs", state.targets.goal_type || "maintain");
   updateSettingsGoalSummary();
@@ -188,6 +178,7 @@ export async function openSettingsSheet() {
   // the accordion header handler below instead — first expand per open,
   // via aiUsageLoadedForThisOpen.
   aiUsageLoadedForThisOpen = false;
+  sections.then((mod) => mod.mountSettingsSections()).catch(() => {});
   openSheet("settings-sheet");
   // Resets scroll position every open — otherwise this is the one piece of
   // "state" openSheet() itself never touches (it clears leftover inline
@@ -204,26 +195,6 @@ export async function openSettingsSheet() {
   // own unhide, in the same task, before the browser paints anything.
   const settingsSheetPanel = el("settings-sheet").querySelector(".sheet");
   if (settingsSheetPanel) settingsSheetPanel.scrollTop = 0;
-  // The toggle thumbs above are positioned from real measured button
-  // geometry (moveToggleThumb) — while the sheet still carries [hidden],
-  // every button reports 0 for offsetWidth/offsetLeft, so re-measuring only
-  // makes sense once openSheet has actually made it visible. #goal-type-tabs
-  // itself now lives in the calculator sheet, not this one — its thumb is
-  // re-measured when that sheet actually opens instead (open-calculator-btn's
-  // own handler below), for the exact same reason.
-  // Deferred one rAF, not called synchronously right here: each
-  // moveToggleThumb() call forces a real layout (reading offsetWidth/
-  // offsetLeft right after openSheet's own DOM writes) — two forced reflows
-  // landing in the exact same tick the sheet's CSS slide-in/backdrop-blur
-  // entrance animation is trying to kick off is real main-thread contention,
-  // and it's the browser's very FIRST animation frame that pays for it —
-  // which is exactly what a "stutter when opening Settings" is. Hopping one
-  // frame lets that first frame paint uncontested; the thumbs snapping into
-  // place a frame later is imperceptible, but a blocked first frame isn't.
-  requestAnimationFrame(() => {
-    moveToggleThumb(el("lang-switcher-buttons"));
-    moveToggleThumb(el("theme-switcher-buttons"));
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -466,22 +437,6 @@ function recalculateCaloriesFromMacros() {
 
 const AUTO_BALANCE_FIELD_IDS = new Set(["target-protein", "target-carbs", "target-fats"]);
 
-// ---------------------------------------------------------------------------
-// Language switcher (settings sheet) — English/Romanian only, by design.
-// ---------------------------------------------------------------------------
-function updateLangButtons() {
-  // Scoped to this one switcher's own buttons — the theme switcher (kept in
-  // app.js, not this module, since it must also work on the pre-login lamp
-  // toggle) reuses the same .pref-toggle-btn class for identical styling,
-  // and its buttons carry no data-lang at all, so a bare ".pref-toggle-btn"
-  // query here would otherwise also visit (and incorrectly de-activate) the
-  // theme buttons.
-  el("lang-switcher-buttons").querySelectorAll(".pref-toggle-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.lang === getLanguage());
-  });
-  moveToggleThumb(el("lang-switcher-buttons"));
-}
-
 // Everything below wires up the listeners that only ever matter once
 // Settings is actually reachable — called exactly once, the first time this
 // module is loaded (app.js's loadSettingsModule dynamic-import()s this file
@@ -490,15 +445,6 @@ function updateLangButtons() {
 // other feature module in this app already uses (initNotifications,
 // initWorkoutDiary, initPhotoStore, ...).
 export function initSettings() {
-  // Settings → App and AI Limits are React; they load while the sheet opens
-  // (both sections start collapsed).
-  const sections = import("../src/settings/mount.tsx").then((mod) => {
-    mod.mountSettingsSections();
-    return mod;
-  });
-  sections.catch(() => {
-    /* offline before the chunk was ever cached: those sections stay empty */
-  });
   // ---------------------------------------------------------------------------
   // Settings accordion — Preferences/App/Your data/Daily targets/Danger zone
   // each collapse behind their own header tap. Pure CSS drives the animation
@@ -754,23 +700,8 @@ export function initSettings() {
     if (isAutoBalanceEnabled() && AUTO_BALANCE_FIELD_IDS.has(e.target.id)) recalculateCaloriesFromMacros();
   });
 
-  el("lang-switcher-buttons").addEventListener("click", (e) => {
-    const btn = e.target.closest(".pref-toggle-btn");
-    if (!btn || btn.dataset.lang === getLanguage()) return;
-    setLanguage(btn.dataset.lang);
-    updateLangButtons();
-    vibrate(15);
-  });
-
-  // Preferences' bento header stat shows a translated theme label ("Dark" /
-  // "Întunecat") alongside the language code — keeps it correct on ANY
-  // language change (this switcher, or the pre-login flag button before
-  // this module was even loaded), same "register a listener, don't chase
-  // every call site that could change the language" discipline every other
-  // module with dynamic translated text in this app already follows (see
-  // CLAUDE.md's i18n section). setLanguage() calls every registered
-  // listener synchronously before returning, so this also covers the click
-  // handler right above — no separate manual call needed there.
+  // The Daily targets header stat is translated; keep it right on any
+  // language change.
   onLanguageChange(() => updateAccordionHeaderStats());
 
   el("logout-btn").addEventListener("click", async () => {

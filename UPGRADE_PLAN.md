@@ -749,7 +749,22 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
           Verified: 204 unit, 86 browser tests (7 new), four deliberate breakages each caught
           (one only after the test was made to wait for the failed refresh), screenshots in
           dark and light.
-    - [ ] **3.1c-2** Preferences: language and theme switchers, header stats, timezone note.
+    - [x] **3.1c-2** Preferences → `src/settings/Preferences.tsx`: language and theme
+          switchers, the "EN · Dark" glance on the collapsed header (a portal into the
+          still-legacy header), the time zone note. The theme moved out of app.js into
+          `src/settings/theme.ts` (eager; the sign-in lamp uses it too, so the two cannot
+          disagree). The segmented pill is `src/components/SegmentedToggle.tsx`: a
+          ResizeObserver places the thumb, replacing the hand-placed `moveToggleThumb` calls
+          for the sheet opening, rotation and language switches (Goal pills still use the old
+          one until 3.1c-4). The React sections now load with `settings.js` itself and mount
+          on the first open, so they are there from the sheet's first frame. Parity checklist,
+          each row in `e2e/settings.spec.ts`: header glance before expanding; time zone; the
+          thumb covers the active button after opening, after a theme change and after a
+          language change; Light / System / AMOLED apply at once (`data-theme`, the
+          theme-color meta) and survive a reload; language switch translates the section and
+          the glance; the lamp and Settings share one theme. Deliberate change: the buttons
+          carry `aria-pressed`. Verified: 204 unit, 89 browser tests (3 new), four deliberate
+          breakages each caught, screenshots identical to the legacy sheet in dark and light.
     - [ ] **3.1c-3** Your data: export and the PDF archive sheet.
     - [ ] **3.1c-4** Daily targets and the calculator sheet.
     - [ ] **3.1c-5** Profile card (avatar, cover picker, name, stats, logout), the accordion and

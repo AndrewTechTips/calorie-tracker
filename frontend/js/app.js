@@ -124,6 +124,7 @@ import {
 } from "./db.js";
 import { queryClient } from "../src/data/queryClient.ts";
 import { initInstallPrompt } from "../src/settings/installPrompt.ts";
+import { initTheme, resolvedTheme, setTheme } from "../src/settings/theme.ts";
 import { registerTipsReset } from "../src/settings/tipsReset.ts";
 import {
   doneOnDevice as onboardingDoneOnDevice,
@@ -5541,102 +5542,14 @@ export function moveToggleThumb(containerEl) {
   }
 }
 
-// Re-measures both toggles on resize (button widths can change if the sheet
-// itself resizes, e.g. rotating the device) — cheap, so no debounce needed.
-window.addEventListener("resize", () => {
-  moveToggleThumb(el("lang-switcher-buttons"));
-  moveToggleThumb(el("theme-switcher-buttons"));
-});
 
-// ---------------------------------------------------------------------------
-// Theme switcher (settings sheet) — System / Light / Dark, persisted the
-// same way the language choice is (localStorage), independent of it.
-// "System" means "no explicit override" — removing data-theme entirely lets
-// the CSS's own @media (prefers-color-scheme) decide, so it also stays live
-// if the OS theme changes later without the user ever touching this toggle.
-//
-// Dark, not System, is the default for anyone who has never touched this
-// toggle at all (no key in localStorage yet) — most users here prefer it,
-// and it's what the app should look like on first open rather than
-// following the OS. This is distinct from a user who has explicitly tapped
-// "System" themselves: that choice is stored as the literal string
-// "system" (see the click handler below) and is respected exactly as
-// before — only the untouched/first-run case changes.
-// ---------------------------------------------------------------------------
-const THEME_STORAGE_KEY = "ironlog_theme";
-const THEME_COLOR_DARK = "#0a0c10";
-const THEME_COLOR_LIGHT = "#f9fafc";
-const THEME_COLOR_AMOLED = "#000000";
-
-export function getStoredTheme() {
-  const stored = localStorage.getItem(THEME_STORAGE_KEY);
-  if (stored === "light" || stored === "dark" || stored === "amoled" || stored === "system") return stored;
-  return "dark";
-}
-
-// "system" is the only choice that isn't a literal theme name — it resolves
-// to whichever the OS prefers, and only ever between light/dark (there's no
-// "prefers AMOLED" media feature), same as before amoled existed.
-function resolvedTheme(choice) {
-  if (choice === "light" || choice === "dark" || choice === "amoled") return choice;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-}
-
-function updateThemeColorMeta(choice) {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (!meta) return;
-  const resolved = resolvedTheme(choice);
-  meta.setAttribute("content", resolved === "light" ? THEME_COLOR_LIGHT : resolved === "amoled" ? THEME_COLOR_AMOLED : THEME_COLOR_DARK);
-}
-
-function applyTheme(choice) {
-  if (choice === "light" || choice === "dark" || choice === "amoled") {
-    document.documentElement.dataset.theme = choice;
-  } else {
-    delete document.documentElement.dataset.theme;
-  }
-  updateThemeColorMeta(choice);
-}
-
-function updateThemeButtons() {
-  el("theme-switcher-buttons").querySelectorAll(".pref-toggle-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.themeChoice === getStoredTheme());
-  });
-  moveToggleThumb(el("theme-switcher-buttons"));
-}
-
-applyTheme(getStoredTheme());
-updateThemeButtons();
-
-el("theme-switcher-buttons").addEventListener("click", (e) => {
-  const btn = e.target.closest(".pref-toggle-btn");
-  if (!btn) return;
-  const choice = btn.dataset.themeChoice;
-  if (choice === getStoredTheme()) return;
-  localStorage.setItem(THEME_STORAGE_KEY, choice);
-  applyTheme(choice);
-  updateThemeButtons();
-  // Preferences' collapsed-header bento stat (settings.js) shows the current
-  // Language · Theme pair — refreshes it immediately on a live theme change,
-  // not just the next time Settings happens to reopen. Same nullable-ref
-  // guard as the goal-type-tabs callback above (theme itself must stay in
-  // this file, not settings.js, since the pre-login lamp toggle needs it
-  // too — see that whole section's own comment).
-  settingsModuleRef?.updateAccordionHeaderStats();
-  vibrate(15);
-});
-
-// Keeps the status-bar/chrome color correct if the OS theme changes while
-// the user is on "System" — a no-op (resolvedTheme reads the same choice)
-// whenever an explicit Light/Dark override is active.
-window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
-  if (getStoredTheme() === "system") updateThemeColorMeta("system");
-});
+// Theme: src/settings/theme.ts (shared with Settings → Preferences, which is
+// React). Applied here, before the app's first paint.
+initTheme();
 
 // ---------------------------------------------------------------------------
 // Auth screen — pull-string lamp theme toggle. Deliberately reuses
-// THEME_STORAGE_KEY/applyTheme/getStoredTheme/resolvedTheme/updateThemeButtons
-// above rather than a second parallel theme system, so a choice made here
+// src/settings/theme.ts rather than a second parallel theme system, so a choice made here
 // before signing in is already reflected the moment Settings' own switcher
 // is opened, and vice versa. Only ever writes an explicit "light"/"dark" —
 // toggling relative to whatever's currently *resolved* (not the raw stored
@@ -5647,7 +5560,7 @@ window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", ()
 const lampToggle = el("lamp-toggle");
 if (lampToggle) {
   const syncLampState = () => {
-    const isLight = resolvedTheme(getStoredTheme()) === "light";
+    const isLight = resolvedTheme() === "light";
     lampToggle.dataset.lampState = isLight ? "on" : "off";
     lampToggle.setAttribute("aria-pressed", String(isLight));
   };
@@ -5667,10 +5580,7 @@ if (lampToggle) {
   };
   if (lampHint && localStorage.getItem(LAMP_HINT_SEEN_KEY)) lampHint.hidden = true;
   lampToggle.addEventListener("click", () => {
-    const nextChoice = resolvedTheme(getStoredTheme()) === "light" ? "dark" : "light";
-    localStorage.setItem(THEME_STORAGE_KEY, nextChoice);
-    applyTheme(nextChoice);
-    updateThemeButtons();
+    setTheme(resolvedTheme() === "light" ? "dark" : "light");
     syncLampState();
     dismissLampHint();
     vibrate(15);
@@ -5703,21 +5613,9 @@ onLanguageChange(() => {
     el("day-detail-saved-title").textContent = t("dayDetail.savedPickerTitle", { date: formatShortDate(dayDetailDate) });
     el("day-detail-saved-date-pill-text").textContent = t("dayDetail.addingToDate", { date: formatShortDate(dayDetailDate) });
   }
-  if (state.targets) el("settings-timezone-note").textContent = t("settings.timezoneNote", { tz: state.targets.timezone || "UTC" });
-  // The Theme and Goal button labels are themselves translated ("System" /
-  // "Sistem", "Bulk" / "Masă", ...), and even the Language row's own label
-  // ("Language" / "Limbă") changes width — every one of those changes how
-  // much room .pref-toggle-buttons has to divide up, which means all three
-  // sliding thumbs were sized/positioned for the *previous* language's
-  // layout the moment this fires. Left uncorrected, a thumb would sit
-  // wherever the old layout put it — visibly off-center, sometimes even
-  // overflowing past the button it's supposed to be exactly covering — until
-  // the user tapped a button in that group again and force-refreshed it.
-  // Resyncing all three here, every time, means the language switch itself
-  // is what keeps them honest instead of relying on an unrelated future
-  // click to paper over it.
-  moveToggleThumb(el("lang-switcher-buttons"));
-  moveToggleThumb(el("theme-switcher-buttons"));
+  // The Goal pills' labels are translated ("Bulk" / "Masă"), so the sliding
+  // thumb must be re-measured for the new widths. (Language and Theme are
+  // React now, and re-measure themselves.)
   moveToggleThumb(el("goal-type-tabs"));
   // The bottom nav's own sliding indicator used to need a resync here too
   // ("Progress"/"Progres" etc. aren't the same width in both languages, so

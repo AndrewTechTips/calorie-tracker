@@ -3532,15 +3532,7 @@
     <div class="settings-group settings-accordion" id="accordion-preferences">
       <button type="button" class="settings-accordion-header" id="accordion-preferences-btn" aria-expanded="false" aria-controls="accordion-preferences-panel">
         <span class="settings-group-label"><svg class="group-label-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h5M13 6h7M4 12h11M19 12h1M4 18h7M15 18h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9.5" cy="6" r="1.8" fill="currentColor"/><circle cx="15" cy="12" r="1.8" fill="currentColor"/><circle cx="11" cy="18" r="1.8" fill="currentColor"/></svg><span data-i18n="settings.groupPreferences">Preferences</span></span>
-        <!-- Bento-style glance: the current Language/Theme choice, right on
-             the COLLAPSED header, so the two things this section actually
-             holds are visible without a tap — see .accordion-header-stat in
-             style.css and settings.js's updateAccordionHeaderStats(). Wrapped
-             with the chevron in one trailing group (not a 3rd bare flex
-             child) so .settings-accordion-header's own space-between layout
-             math is untouched. Empty until JS fills it — never shows a
-             flash of missing/wrong data before the sheet's own fields are
-             populated. -->
+        <!-- "EN · Dark": filled by src/settings/Preferences.tsx (a portal). -->
         <span class="accordion-header-trail">
           <span class="accordion-header-stat" id="accordion-preferences-stat"></span>
           <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -3548,51 +3540,8 @@
       </button>
       <div class="settings-accordion-panel" id="accordion-preferences-panel" role="region" aria-labelledby="accordion-preferences-btn" inert>
         <div class="settings-accordion-panel-inner">
-        <div class="settings-accordion-panel-content">
-          <div class="pref-toggle-card" role="group" aria-label="Language" data-i18n-aria-label="settings.language">
-            <span class="pref-toggle-label"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="M3.7 12h16.6M12 3.5c2.3 2.4 3.4 5.3 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.3-3.4-8.5S9.7 5.9 12 3.5z" stroke="currentColor" stroke-width="1.5"/></svg><span data-i18n="settings.language">Language</span></span>
-            <div class="pref-toggle-buttons" id="lang-switcher-buttons">
-              <span class="pref-toggle-thumb" aria-hidden="true"></span>
-              <button type="button" class="pref-toggle-btn" data-lang="en"><span class="pref-toggle-btn-icon" aria-hidden="true">EN</span><span>English</span></button>
-              <button type="button" class="pref-toggle-btn" data-lang="ro"><span class="pref-toggle-btn-icon" aria-hidden="true">RO</span><span>Română</span></button>
-            </div>
-          </div>
-
-          <!-- Theme — icon-only always (System/Light/Dark/AMOLED), not just
-               below the 400px breakpoint the way Language still is: four
-               expressive glyphs carry the meaning entirely on their own, so
-               there's no label text left to overflow on a narrow phone in
-               Romanian ("Întunecat" is nearly 3x "Dark"). The label spans
-               stay in the DOM (visually hidden, see #theme-switcher-buttons
-               span in style.css) so screen readers still get a real name for
-               each choice. -->
-          <div class="pref-toggle-card" role="group" aria-label="Theme" data-i18n-aria-label="settings.theme">
-            <span class="pref-toggle-label"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.5"/><path d="M12 2.5v2.3M12 19.2v2.3M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-i18n="settings.theme">Theme</span></span>
-            <div class="pref-toggle-buttons" id="theme-switcher-buttons">
-              <span class="pref-toggle-thumb" aria-hidden="true"></span>
-              <button type="button" class="pref-toggle-btn" data-theme-choice="system" aria-label="System" data-i18n-aria-label="settings.themeSystem">
-                <span class="pref-toggle-btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 20h7M12 16.5V20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-                <span data-i18n="settings.themeSystem">System</span>
-              </button>
-              <button type="button" class="pref-toggle-btn" data-theme-choice="light" data-thumb-var="--c-carbs-rgb" aria-label="Light" data-i18n-aria-label="settings.themeLight">
-                <span class="pref-toggle-btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.3" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.8v2.6M12 18.6v2.6M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M2.8 12h2.6M18.6 12h2.6M4.2 19.8l1.9-1.9M17.9 6.1l1.9-1.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-                <span data-i18n="settings.themeLight">Light</span>
-              </button>
-              <button type="button" class="pref-toggle-btn" data-theme-choice="dark" data-thumb-var="--c-fats-rgb" aria-label="Dark" data-i18n-aria-label="settings.themeDark">
-                <span class="pref-toggle-btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 1110.3 4.1 6.8 6.8 0 0020 14.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-                <span data-i18n="settings.themeDark">Dark</span>
-              </button>
-              <button type="button" class="pref-toggle-btn" data-theme-choice="amoled" data-thumb-var="--c-water-rgb" aria-label="AMOLED" data-i18n-aria-label="settings.themeAmoled">
-                <span class="pref-toggle-btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.3" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="5.4" fill="currentColor"/></svg></span>
-                <span data-i18n="settings.themeAmoled">AMOLED</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Auto-detected client-side (Intl.DateTimeFormat) and pushed via
-               PUT /day/timezone — see app.js's syncTimezoneIfNeeded(). Read-only
-               here: there's nothing to edit, this just confirms detection worked. -->
-          <p class="settings-hint" id="settings-timezone-note"></p>
+        <div class="settings-accordion-panel-content" id="preferences-root">
+          <!-- React (src/settings/Preferences.tsx): language, theme, time zone. -->
         </div>
         </div>
       </div>

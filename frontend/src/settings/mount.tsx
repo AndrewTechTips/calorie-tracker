@@ -6,6 +6,7 @@ import { mountIsland } from "../react/island";
 import { AccountSheets } from "./AccountSheets";
 import { AiLimits } from "./AiLimits";
 import { AppSettings } from "./AppSettings";
+import { Preferences } from "./Preferences";
 
 export { refreshAiUsage } from "./aiUsageStore";
 export { openDeleteAccount, openLegal, openResetProgress } from "./sheetStore";
@@ -31,6 +32,7 @@ function mountOnce(container: Element | null, Component: ComponentType): void {
 
 /** Renders Settings' React sections into their accordion panels (once). */
 export function mountSettingsSections(): void {
+  mountOnce(document.getElementById("preferences-root"), Preferences);
   mountOnce(document.getElementById("app-settings-root"), AppSettings);
   mountOnce(document.getElementById("ai-limits-root"), AiLimits);
 }

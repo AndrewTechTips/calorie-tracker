@@ -466,3 +466,77 @@ test.describe("app section and AI limits in Romanian", () => {
     await expect(page.locator("#ai-usage-list .ai-usage-row-count")).toHaveText("2 rămase azi · 7 rămase luna aceasta");
   });
 });
+
+/** The sliding pill sits exactly over the active button. */
+async function thumbCoversActive(page: Page, groupId: string) {
+  return page.locator(`#${groupId}`).evaluate((group) => {
+    const thumb = group.querySelector<HTMLElement>(".pref-toggle-thumb");
+    const active = group.querySelector<HTMLElement>(".pref-toggle-btn.active");
+    if (!thumb || !active) return "missing";
+    const offset = new DOMMatrix(getComputedStyle(thumb).transform).m41;
+    return Math.abs(thumb.offsetWidth - active.offsetWidth) <= 1 && Math.abs(offset - active.offsetLeft) <= 1 && active.offsetWidth > 0
+      ? "ok"
+      : `thumb ${thumb.offsetWidth}@${offset}, active ${active.offsetWidth}@${active.offsetLeft}`;
+  });
+}
+
+test.describe("preferences", () => {
+  test("the collapsed header shows language and theme; the theme applies at once and sticks", async ({ page, api: _api, consoleErrors }) => {
+    await openApp(page);
+    await page.locator("#settings-btn").click();
+    await expect(page.locator("#accordion-preferences-stat")).toHaveText("EN · Dark");
+    await page.locator("#accordion-preferences-btn").click();
+    await expect(page.locator("#settings-timezone-note")).toHaveText("Detected: Europe/Bucharest");
+    const themes = page.locator("#theme-switcher-buttons");
+    await expect(themes.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => thumbCoversActive(page, "theme-switcher-buttons")).toBe("ok");
+    await expect.poll(() => thumbCoversActive(page, "lang-switcher-buttons")).toBe("ok");
+
+    await themes.getByRole("button", { name: "Light" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f9fafc");
+    await expect(page.locator("#accordion-preferences-stat")).toHaveText("EN · Light");
+    await expect(themes.getByRole("button", { name: "Light" })).toHaveClass(/active/);
+    await expect.poll(() => thumbCoversActive(page, "theme-switcher-buttons")).toBe("ok");
+
+    await themes.getByRole("button", { name: "System" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    expect(await page.evaluate(() => localStorage.getItem("ironlog_theme"))).toBe("system");
+
+    await themes.getByRole("button", { name: "AMOLED" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "amoled");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#000000");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("switching language translates the sheet and re-measures the pills", async ({ page, api: _api }) => {
+    await openApp(page);
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-preferences-btn").click();
+    await page.locator("#lang-switcher-buttons").getByRole("button", { name: /Română/ }).click();
+    await expect(page.locator("#accordion-preferences-stat")).toHaveText("RO · Întunecat");
+    await expect(page.locator("#settings-timezone-note")).toHaveText("Detectat: Europe/Bucharest");
+    await expect(page.locator("#theme-switcher-buttons").getByRole("button", { name: "Întunecat" })).toHaveClass(/active/);
+    await expect.poll(() => thumbCoversActive(page, "lang-switcher-buttons")).toBe("ok");
+    await expect.poll(() => thumbCoversActive(page, "theme-switcher-buttons")).toBe("ok");
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe("ro");
+  });
+
+  test("the sign-in lamp and Settings share one theme", async ({ page, api: _api }) => {
+    await openApp(page);
+    await page.locator("#settings-btn").click();
+    await page.locator("#logout-btn").click();
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    const lamp = page.locator("#lamp-toggle");
+    await expect(lamp).toHaveAttribute("aria-pressed", "false");
+    await lamp.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(lamp).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => localStorage.getItem("ironlog_theme"))).toBe("light");
+    await lamp.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // Settings, still mounted from before signing out, follows the choice.
+    await expect(page.locator("#theme-switcher-buttons .pref-toggle-btn.active")).toHaveAttribute("data-theme-choice", "dark");
+  });
+});
