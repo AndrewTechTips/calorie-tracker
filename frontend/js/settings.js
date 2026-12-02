@@ -2,15 +2,12 @@ import { api } from "./api.js";
 import { logOut } from "./auth.js";
 import {
   closeSheet,
-  getActivePillType,
   openSheet,
-  resetPillTabs,
   setGreeting,
   showToast,
   vibrate,
 } from "./ui.js";
 import { onLanguageChange, t } from "./i18n.js";
-import { calculateTargets } from "./nutritionMath.js";
 import { fileToAvatarDataUrl, isImageFile } from "./avatar.js";
 import {
   BANNER_PRESETS,
@@ -33,7 +30,6 @@ import {
   computeSimpleStreak,
   currentTargetsPayload,
   loadAccountSheets,
-  moveToggleThumb,
   render,
   state,
   syncProfileUi,
@@ -71,36 +67,12 @@ function resetSettingsAccordionDefaults() {
   });
 }
 
-// Seeded from the saved profile (openSettingsSheet below) so a plain "Save
-// targets" — without ever reopening the calculator — still round-trips
-// whatever biometrics were already known, and updated again every time the
-// calculator itself is submitted (see its own submit handler below). null
-// fields (never-set biometrics) are sent through untouched: the backend's
-// TargetsUpdate treats age/height_cm/biological_sex as independently
-// optional, so a partial or entirely empty set here is fine.
-let lastCalculatorBiometrics = null;
-
 // Set false in openSettingsSheet() on every open; flipped true the first
 // time the "AI Limits" section is expanded that open, so a re-collapse/
 // re-expand of the same section doesn't re-fetch — see that flag's own
 // comment further down for why this is deferred at all.
 let aiUsageLoadedForThisOpen = false;
 
-
-// Bento-style collapsed-header stat — today's live calorie target on Daily
-// Targets (see .accordion-header-stat in style.css). Preferences' own glance
-// ("EN · Dark") is rendered by src/settings/Preferences.tsx.
-export function updateAccordionHeaderStats() {
-  const targetsStat = el("accordion-targets-stat");
-  if (targetsStat) {
-    // effective_daily_calories, not the raw saved daily_calories — this is
-    // "what today's target actually is", which is the number a "Trim
-    // tomorrow" override changes; the Daily Targets FORM below still edits
-    // the persistent daily_calories goal untouched.
-    const cal = state.targets ? (state.targets.effective_daily_calories ?? state.targets.daily_calories) : null;
-    targetsStat.textContent = cal != null ? t("settings.targetsHeaderStat", { calories: Math.round(cal).toLocaleString() }) : "";
-  }
-}
 
 // "Wrapped"-style profile card stats — see .profile-stats-row in style.css.
 // daysHere/streak are pure client-side computations (created_at is already
@@ -132,6 +104,7 @@ export async function openSettingsSheet() {
     showToast(t("toast.loadingData"), "default");
     try {
       state.targets = await api.getTargets();
+      render();
     } catch (err) {
       showToast(err.message || t("toast.couldNotLoadTargets"), "error");
       return;
@@ -139,33 +112,8 @@ export async function openSettingsSheet() {
   }
   setBannerPickerOpen(false);
   el("account-display-name").value = state.targets.display_name || "";
-  el("target-calories").value = state.targets.daily_calories;
-  el("target-protein").value = state.targets.daily_protein;
-  el("target-carbs").value = state.targets.daily_carbs;
-  el("target-fats").value = state.targets.daily_fats;
-  el("target-fiber").value = state.targets.daily_fiber;
-  el("target-water").value = state.targets.daily_water_ml;
-  el("target-auto-balance-toggle").checked = isAutoBalanceEnabled();
-  // Seeds both the calculator's own inputs (so a returning user isn't
-  // retyping height/age/sex/activity every time) and the payload the
-  // settings-form submit below sends — see lastCalculatorBiometrics' own
-  // comment. Only overwrites fields the profile actually has a saved value
-  // for, leaving the calculator's plain HTML defaults in place otherwise.
-  lastCalculatorBiometrics = {
-    age: state.targets.age ?? null,
-    height_cm: state.targets.height_cm ?? null,
-    biological_sex: state.targets.biological_sex ?? null,
-    activity_level: state.targets.activity_level || "moderate",
-  };
-  if (state.targets.height_cm) el("calc-height").value = state.targets.height_cm;
-  if (state.targets.age) el("calc-age").value = state.targets.age;
-  if (state.targets.biological_sex) el("calc-sex").value = state.targets.biological_sex;
-  el("calc-activity").value = state.targets.activity_level || "moderate";
   syncProfileUi(state.targets);
   updateProfileStats();
-  updateAccordionHeaderStats();
-  resetPillTabs("goal-type-tabs", state.targets.goal_type || "maintain");
-  updateSettingsGoalSummary();
   resetSettingsAccordionDefaults();
   // NOT fetched here — GET /ai-usage + building its 6 rows is real work
   // (network round trip, DOM node creation with its own stagger animation,
@@ -363,84 +311,6 @@ async function persistBanner(value, seq) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Target calculator (Settings → "Calculate my targets") — a Mifflin-St Jeor
-// + activity-multiplier + goal-offset estimate (see nutritionMath.js for the
-// actual formulas/citations). Always a starting point: "Use these targets"
-// only fills in the settings form's own fields, still unsaved — the user
-// still has to review and hit the form's real Save button, this never
-// writes to the server on its own.
-// ---------------------------------------------------------------------------
-// #goal-type-tabs itself now lives inside this sheet (see index.html) — read
-// live off it the same way regardless, since getActivePillType is a plain id
-// lookup, independent of which sheet an element visually sits in. Settings
-// shows a read-only reflection of the same choice (updateSettingsGoalSummary
-// below) rather than a second editable copy, which is what let the numbers
-// this calculator suggests and the goal the rest of the app thinks you're on
-// silently disagree in a much older version of this screen.
-const GOAL_LABEL_KEYS = { cut: "settings.goalCutShort", maintain: "settings.goalMaintainShort", bulk: "settings.goalBulkShort" };
-
-// Exported: app.js's own eager wiring for #goal-type-tabs (shared with the
-// dashboard's live goal-type change, registered at boot via wirePillTabs)
-// calls this through a nullable module reference, the same
-// load-then-call-through-a-ref pattern already used for progress.js/
-// analytics.js elsewhere in this app — see app.js's settingsModuleRef.
-export function updateSettingsGoalSummary() {
-  const goal = getActivePillType("goal-type-tabs", "maintain");
-  el("settings-goal-summary-value").textContent = t(GOAL_LABEL_KEYS[goal]);
-}
-
-function readCalculatorInputs() {
-  return {
-    weightKg: Number(el("calc-weight").value),
-    heightCm: Number(el("calc-height").value),
-    age: Number(el("calc-age").value),
-    sex: el("calc-sex").value,
-    activityLevel: el("calc-activity").value,
-    goal: getActivePillType("goal-type-tabs", "maintain"),
-  };
-}
-
-// Exported for the same reason updateSettingsGoalSummary is — app.js's eager
-// #goal-type-tabs wiring calls this through settingsModuleRef too, since a
-// goal change should refresh the calculator's live preview immediately even
-// if the calculator sheet was opened before this exact change.
-export function updateCalculatorPreview() {
-  const { weightKg, heightCm, age } = readCalculatorInputs();
-  const valid = weightKg > 0 && heightCm > 0 && age > 0;
-  el("calc-apply-btn").disabled = !valid;
-  el("calculator-preview").hidden = !valid;
-  if (!valid) return;
-
-  const targets = calculateTargets(readCalculatorInputs());
-  el("calc-preview-calories").textContent = targets.calories.toLocaleString();
-  el("calc-preview-protein").textContent = `${targets.protein} g`;
-  el("calc-preview-carbs").textContent = `${targets.carbs} g`;
-  el("calc-preview-fats").textContent = `${targets.fats} g`;
-}
-
-// ---------------------------------------------------------------------------
-// Auto-balance calories (Settings target fields) — a lighter-weight sibling
-// to the full calculator above: no weight/height/age needed, just keeps
-// total calories consistent with whatever protein/carbs/fats are currently
-// typed, using the standard 4/4/9 kcal-per-gram conversion. One-directional
-// (macros drive calories, never the reverse) so there's no feedback loop to
-// guard against, and editing calories directly still works exactly as a
-// plain manual value when the toggle is off. Fiber/water are untouched here,
-// same as the calculator above.
-// ---------------------------------------------------------------------------
-const AUTO_BALANCE_KEY = "ironlog_target_auto_balance";
-const isAutoBalanceEnabled = () => localStorage.getItem(AUTO_BALANCE_KEY) !== "0"; // on by default
-
-function recalculateCaloriesFromMacros() {
-  const protein = Number(el("target-protein").value) || 0;
-  const carbs = Number(el("target-carbs").value) || 0;
-  const fats = Number(el("target-fats").value) || 0;
-  el("target-calories").value = Math.round(protein * 4 + carbs * 4 + fats * 9);
-}
-
-const AUTO_BALANCE_FIELD_IDS = new Set(["target-protein", "target-carbs", "target-fats"]);
-
 // Everything below wires up the listeners that only ever matter once
 // Settings is actually reachable — called exactly once, the first time this
 // module is loaded (app.js's loadSettingsModule dynamic-import()s this file
@@ -555,44 +425,6 @@ export function initSettings() {
     if (bannerTilesBuilt) relabelBannerTiles();
   });
 
-  el("settings-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const submitBtn = el("settings-form").querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("settings.saving");
-    try {
-      const updated = await api.updateTargets({
-        daily_calories: Number(el("target-calories").value),
-        daily_protein: Number(el("target-protein").value),
-        daily_carbs: Number(el("target-carbs").value),
-        daily_fats: Number(el("target-fats").value),
-        daily_fiber: Number(el("target-fiber").value),
-        daily_water_ml: Number(el("target-water").value),
-        goal_type: getActivePillType("goal-type-tabs", "maintain"),
-        // Preserved as-is — this form has no macro-lock control of its own
-        // (that lives on the Predictive Analytics card, analytics.js); without
-        // resending it, an omitted field would reset to unlocked (see
-        // currentTargetsPayload's own comment on why PUT /targets applies
-        // defaults to anything left out, not just anything explicitly null).
-        locked_macro: state.targets.locked_macro ?? null,
-        // See lastCalculatorBiometrics' own comment — seeded from the saved
-        // profile on open, refreshed by the calculator on submit, sent as
-        // whatever it currently holds (possibly still null/unset fields).
-        ...(lastCalculatorBiometrics || {}),
-      });
-      state.targets = updated;
-      render();
-      setGreeting(state.targets.display_name);
-      closeSheet("settings-sheet");
-      showToast(t("toast.targetsUpdated"), "success");
-    } catch (err) {
-      showToast(err.message || t("toast.couldNotUpdateTargets"), "error");
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = t("settings.save");
-    }
-  });
-
   // ---------------------------------------------------------------------------
   // Account Settings — display name (moved out of the Daily targets form:
   // saving your name has nothing to do with saving calorie/macro numbers) now
@@ -649,64 +481,6 @@ export function initSettings() {
       .catch(() => showToast(t("common.openFailed"), "error"));
   el("reset-progress-btn").addEventListener("click", () => openAccountSheet("openResetProgress"));
   el("delete-account-btn").addEventListener("click", () => openAccountSheet("openDeleteAccount"));
-
-  el("open-calculator-btn").addEventListener("click", () => {
-    el("calculator-preview").hidden = true;
-    el("calc-apply-btn").disabled = true;
-    openSheet("calculator-sheet");
-    // Same reasoning as the lang/theme thumbs in the settings-btn handler:
-    // #goal-type-tabs was already given the right .active button back when
-    // Settings populated the form (resetPillTabs, unaffected by visibility),
-    // but its sliding thumb needs a real measured geometry, which only exists
-    // once this sheet is actually visible.
-    moveToggleThumb(el("goal-type-tabs"));
-  });
-
-  // Delegated on the form, not per-field: covers every number input and select
-  // with one listener, and modern browsers fire "input" for <select> changes
-  // too (not just the older "change"), so this stays in sync live as any
-  // field changes rather than only after the field loses focus.
-  el("calculator-form").addEventListener("input", updateCalculatorPreview);
-
-  el("calculator-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const inputs = readCalculatorInputs();
-    const targets = calculateTargets(inputs);
-    el("target-calories").value = targets.calories;
-    el("target-protein").value = targets.protein;
-    el("target-carbs").value = targets.carbs;
-    el("target-fats").value = targets.fats;
-    // Piggybacks the calculator's own weight/height/age/sex/activity inputs
-    // into the next Save-targets call (see settings-form's submit handler
-    // below) — this is the same data services/analytics_service.py's BMR
-    // estimate wants for a more accurate forecast, and the calculator already
-    // collects it every time it's used, so this captures it for free with no
-    // new onboarding UI. Still just fills the form (never saved on its own,
-    // same as the calorie/macro fields above) until the user hits Save.
-    lastCalculatorBiometrics = {
-      age: inputs.age,
-      height_cm: inputs.heightCm,
-      biological_sex: inputs.sex,
-      activity_level: inputs.activityLevel,
-    };
-    closeSheet("calculator-sheet");
-    showToast(t("calculator.appliedToast"), "success");
-  });
-
-  el("target-auto-balance-toggle").addEventListener("change", () => {
-    const enabled = el("target-auto-balance-toggle").checked;
-    localStorage.setItem(AUTO_BALANCE_KEY, enabled ? "1" : "0");
-    if (enabled) recalculateCaloriesFromMacros();
-  });
-
-
-  el("settings-form").addEventListener("input", (e) => {
-    if (isAutoBalanceEnabled() && AUTO_BALANCE_FIELD_IDS.has(e.target.id)) recalculateCaloriesFromMacros();
-  });
-
-  // The Daily targets header stat is translated; keep it right on any
-  // language change.
-  onLanguageChange(() => updateAccordionHeaderStats());
 
   el("logout-btn").addEventListener("click", async () => {
     closeSheet("settings-sheet");

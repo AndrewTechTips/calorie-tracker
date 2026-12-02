@@ -2980,24 +2980,6 @@ el("manual-sheet").addEventListener("click", (e) => {
 });
 wirePillTabs("manual-favorite-type");
 wirePillTabs("manual-workout-tag");
-// The calculator's own live preview reads goal off these pills (see
-// readCalculatorInputs), and Settings shows a read-only reflection of the
-// same choice (updateSettingsGoalSummary) — both need to react immediately to
-// a change here, not just the next time their sheet is opened fresh. Both of
-// those live in the lazily-loaded settings.js module (see loadSettingsModule
-// above) though, and this listener itself is wired eagerly at boot — reached
-// through settingsModuleRef exactly the way progressModuleRef already gates
-// Progress-only calls elsewhere in this file. The `?.` is never actually a
-// no-op in practice: #goal-type-tabs only exists inside the Calculator sheet,
-// itself only reachable by having already opened Settings first, which is
-// what loads this module in the first place — but the guard costs nothing
-// and matches the established defensive convention.
-wirePillTabs("goal-type-tabs", () => {
-  moveToggleThumb(el("goal-type-tabs"));
-  settingsModuleRef?.updateSettingsGoalSummary();
-  settingsModuleRef?.updateCalculatorPreview();
-  vibrate(15);
-});
 
 el("manual-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -5317,14 +5299,13 @@ export function syncProfileUi(targets) {
 // defaulted — see backend/models.py's TargetsUpdate), so a partial update
 // (avatar, display name, macro-lock) still has to resend the rest of the
 // currently-known targets alongside it. Shared by every partial-update call
-// site: settings.js's avatar/display-name/targets-form saves below, AND
+// site: settings.js's avatar/display-name saves, AND
 // analytics.js's macro-lock toggle (see the analyticsContextBridge.push()
 // call further down this file, in loadAll()) — the latter is exactly why
 // this stays here (exported), not moved into settings.js with everything
 // else Settings-specific: that bridge is wired at boot, independent of
 // whether Settings has ever been opened, so a macro lock from the
-// Predictive Analytics card must work even if settingsModuleRef is still
-// null.
+// Predictive Analytics card must work even if Settings was never opened.
 export function currentTargetsPayload() {
   return {
     daily_calories: state.targets.daily_calories,
@@ -5370,29 +5351,14 @@ let settingsPressPending = false;
 // imported here — see js/settings.js, split out into its own lazy-loaded
 // module the same way progress.js/discover.js/etc. already are (see
 // loadProgressModule's own comment at the top of this file for the general
-// convention). `settingsModuleRef` is populated as soon as the dynamic
-// import resolves (see loadSettingsModule below — deliberately NOT gated on
-// initSettings() having run too, see openSettingsFromModule's own comment
-// for why that moved onto its own later microtask/frame), and stays null
-// until then — the one other eager call site that needs it (the shared
-// #goal-type-tabs wiring further down, since that pill control lives inside
-// the Calculator sheet which itself only opens from within Settings) guards
-// on it exactly the way progressModuleRef already does for Progress-tab-only
-// calls elsewhere in this file. Every function reached through this ref
-// (updateSettingsGoalSummary/updateCalculatorPreview/
-// updateAccordionHeaderStats) is a plain DOM read/write, not dependent on
-// initSettings()'s listeners already being attached, so this is safe.
-let settingsModuleRef = null;
+// convention).
 let settingsLoadPromise = null;
 // initSettings() itself is NOT called here anymore — see openSettingsFromModule
 // below for why it moved off this promise chain. This function now only ever
 // does the fetch+parse+evaluate of the chunk, nothing DOM-touching.
 function loadSettingsModule() {
   if (!settingsLoadPromise) {
-    settingsLoadPromise = import("./settings.js").then((mod) => {
-      settingsModuleRef = mod;
-      return mod;
-    });
+    settingsLoadPromise = import("./settings.js");
   }
   return settingsLoadPromise;
 }
@@ -5495,43 +5461,6 @@ if (consentPrivacyLink) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Shared by both segmented controls below: slides each group's own
-// .pref-toggle-thumb behind whichever button is currently .active, using its
-// real measured position/width (offsetLeft/offsetWidth) rather than a
-// percentage guess — buttons are natural-width (icon + label), not equal
-// fractions of the track, so only a real measurement lines the pill up
-// exactly. Applied via direct style property assignment, never baked into an
-// HTML string, per this app's CSP (no 'unsafe-inline' for style-src) — same
-// pattern as every other dynamically-sized bar/ring in this app. `--thumb-rgb`
-// is set from the active button's own data-thumb-var (e.g. --c-carbs-rgb for
-// Light) so each choice's pill picks up a distinct color; buttons with no
-// data-thumb-var (Language) leave it unset and the CSS's own fallback
-// (var(--c-water-rgb)) applies instead.
-export function moveToggleThumb(containerEl) {
-  // Cheap DOM-attribute check (closest, not a layout query) to skip out
-  // before the two forced-layout reads below if this container is still
-  // inside a [hidden] sheet — e.g. openSettingsSheet() calls
-  // updateLangButtons() (which calls this) while settings-sheet is still
-  // hidden, well before its own later, deliberately-deferred rAF call does
-  // the real measurement once the sheet is actually visible. Without this,
-  // that early call reads a bogus 0 (offsetWidth/offsetLeft on a
-  // display:none subtree) AND forces a real synchronous layout flush of
-  // whatever else openSettingsSheet just wrote to the DOM moments earlier
-  // — wasted work sitting in the same critical path as the sheet's CSS
-  // entrance animation trying to compute its first frame.
-  if (containerEl.closest("[hidden]")) return;
-  const thumb = containerEl.querySelector(".pref-toggle-thumb");
-  const active = containerEl.querySelector(".pref-toggle-btn.active");
-  if (!thumb || !active) return;
-  thumb.style.width = `${active.offsetWidth}px`;
-  thumb.style.transform = `translateX(${active.offsetLeft}px)`;
-  if (active.dataset.thumbVar) {
-    thumb.style.setProperty("--thumb-rgb", `var(${active.dataset.thumbVar})`);
-  } else {
-    thumb.style.removeProperty("--thumb-rgb");
-  }
-}
 
 
 // Theme: src/settings/theme.ts (shared with Settings → Preferences, which is
@@ -5604,10 +5533,6 @@ onLanguageChange(() => {
     el("day-detail-saved-title").textContent = t("dayDetail.savedPickerTitle", { date: formatShortDate(dayDetailDate) });
     el("day-detail-saved-date-pill-text").textContent = t("dayDetail.addingToDate", { date: formatShortDate(dayDetailDate) });
   }
-  // The Goal pills' labels are translated ("Bulk" / "Masă"), so the sliding
-  // thumb must be re-measured for the new widths. (Language and Theme are
-  // React now, and re-measure themselves.)
-  moveToggleThumb(el("goal-type-tabs"));
   // The bottom nav's own sliding indicator used to need a resync here too
   // ("Progress"/"Progres" etc. aren't the same width in both languages, so
   // a label swap changed the active button's geometry) — moot now that the

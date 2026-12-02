@@ -623,3 +623,219 @@ test.describe("your data", () => {
     await expect(page.locator(".export-lang-tabs .pill-tab.active")).toHaveText("English");
   });
 });
+
+async function openTargets(page: Page) {
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  await page.locator("#accordion-targets-btn").click();
+  await expect(page.locator("#target-calories")).toBeVisible();
+}
+
+const targetWrites = (api: MockApi) => api.writes.filter((w) => w.key === "PUT /targets");
+
+test.describe("daily targets", () => {
+  test("show the saved targets, today's target on the header and the goal", async ({ page, api, consoleErrors }) => {
+    api.targets = { ...api.targets, effective_daily_calories: 1950 };
+    await openTargets(page);
+    // The header shows today's target ("Trim tomorrow" included), the form the saved goal.
+    await expect(page.locator("#accordion-targets-stat")).toHaveText("1,950 kcal");
+    await expect(page.locator("#target-calories")).toHaveValue("2200");
+    await expect(page.locator("#target-protein")).toHaveValue("150");
+    await expect(page.locator("#target-carbs")).toHaveValue("240");
+    await expect(page.locator("#target-fats")).toHaveValue("70");
+    await expect(page.locator("#target-fiber")).toHaveValue("30");
+    await expect(page.locator("#target-water")).toHaveValue("2500");
+    await expect(page.locator("#settings-goal-summary-value")).toHaveText("Maintain");
+    await expect(page.locator("#target-auto-balance-toggle")).toBeChecked();
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("auto-balance recomputes calories from the macros, and remembers being off", async ({ page, api: _api }) => {
+    await openTargets(page);
+    await page.locator("#target-protein").fill("160");
+    // 160*4 + 240*4 + 70*9
+    await expect(page.locator("#target-calories")).toHaveValue("2230");
+
+    await page.locator("#target-auto-balance-toggle").uncheck();
+    await page.locator("#target-fats").fill("80");
+    await expect(page.locator("#target-calories")).toHaveValue("2230");
+    // Calories stay editable by hand.
+    await page.locator("#target-calories").fill("2400");
+    await expect(page.locator("#target-calories")).toHaveValue("2400");
+
+    // Turning it back on balances at once.
+    await page.locator("#target-auto-balance-toggle").check();
+    await expect(page.locator("#target-calories")).toHaveValue("2320");
+    await page.locator("#target-auto-balance-toggle").uncheck();
+
+    await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
+    await page.locator("#settings-btn").click();
+    await expect(page.locator("#target-auto-balance-toggle")).not.toBeChecked();
+    // Unsaved edits are dropped: each visit starts from what is saved.
+    await expect(page.locator("#target-protein")).toHaveValue("150");
+    await expect(page.locator("#target-calories")).toHaveValue("2200");
+  });
+
+  test("save sends the whole set, keeps the macro lock and updates the app", async ({ page, api, consoleErrors }) => {
+    api.targets = { ...api.targets, locked_macro: "protein", age: 31, height_cm: 178, biological_sex: "male" };
+    await openTargets(page);
+    await page.locator("#target-auto-balance-toggle").uncheck();
+    await page.locator("#target-calories").fill("2050");
+    await page.locator("#target-water").fill("3000");
+    await page.getByRole("button", { name: "Save targets" }).click();
+    await expect(page.locator("#settings-sheet")).toBeHidden();
+    await expect(page.getByText("Targets updated")).toBeVisible();
+    expect(targetWrites(api)).toHaveLength(1);
+    expect(targetWrites(api)[0]?.body).toEqual({
+      daily_calories: 2050,
+      daily_protein: 150,
+      daily_carbs: 240,
+      daily_fats: 70,
+      daily_fiber: 30,
+      daily_water_ml: 3000,
+      goal_type: "maintain",
+      locked_macro: "protein",
+      age: 31,
+      height_cm: 178,
+      biological_sex: "male",
+      activity_level: "moderate",
+    });
+    // The rest of the app picked the new targets up.
+    await page.locator("#settings-btn").click();
+    await expect(page.locator("#accordion-targets-stat")).toHaveText("2,050 kcal");
+    await page.locator("#accordion-targets-btn").click();
+    await expect(page.locator("#target-calories")).toHaveValue("2050");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a failed save says so and keeps the draft", async ({ page, api }) => {
+    api.failing.add("PUT /targets");
+    await openTargets(page);
+    await page.locator("#target-water").fill("3100");
+    const save = page.locator('#settings-form button[type="submit"]');
+    await save.click();
+    await expect(page.getByText("Something broke on our side")).toBeVisible();
+    await expect(save).toBeEnabled();
+    await expect(save).toHaveText("Save targets");
+    await expect(page.locator("#settings-sheet")).toBeVisible();
+    await expect(page.locator("#target-water")).toHaveValue("3100");
+  });
+
+  test("an out-of-range value is pulled into range, on screen and in what is saved", async ({ page, api }) => {
+    await openTargets(page);
+    await page.locator("#target-auto-balance-toggle").uncheck();
+    // An empty field never leaves the device.
+    await page.locator("#target-fiber").fill("");
+    await page.getByRole("button", { name: "Save targets" }).click();
+    await page.waitForTimeout(300);
+    expect(targetWrites(api)).toHaveLength(0);
+    await page.locator("#target-fiber").fill("30");
+    // Below the floor: corrected when the field is left (ui.js's guard).
+    await page.locator("#target-calories").fill("0");
+    // Above the ceiling: refused while typing.
+    await page.locator("#target-water").fill("25000");
+    await expect(page.locator("#target-water")).toHaveValue("20000");
+    await expect(page.locator("#target-calories")).toHaveValue("1");
+    await page.getByRole("button", { name: "Save targets" }).click();
+    await expect(page.getByText("Targets updated")).toBeVisible();
+    expect(targetWrites(api)[0]?.body).toMatchObject({ daily_calories: 1, daily_water_ml: 20000 });
+  });
+});
+
+test.describe("target calculator", () => {
+  test("previews live, fills the form, and the goal and biometrics are saved with it", async ({ page, api, consoleErrors }) => {
+    await openTargets(page);
+    await page.locator("#open-calculator-btn").click();
+    const calculator = sheet(page, "Calculate my targets");
+    await expect(calculator).toBeVisible();
+    await expect(calculator.locator("#calc-apply-btn")).toBeDisabled();
+    await expect(calculator.locator("#calculator-preview")).toBeHidden();
+    await expect(calculator.locator("#calc-activity")).toHaveValue("moderate");
+
+    await calculator.locator("#calc-weight").fill("80");
+    await calculator.locator("#calc-height").fill("180");
+    await expect(calculator.locator("#calc-apply-btn")).toBeDisabled();
+    await calculator.locator("#calc-age").fill("30");
+    await expect(calculator.locator("#calculator-preview")).toBeVisible();
+    await expect(calculator.locator("#calc-apply-btn")).toBeEnabled();
+    const maintain = await calculator.locator("#calc-preview-calories").textContent();
+
+    // The goal lives here; Settings reflects it at once.
+    await calculator.locator('#goal-type-tabs [data-type="cut"]').click();
+    await expect(calculator.locator('#goal-type-tabs [data-type="cut"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(calculator.locator('#goal-type-tabs [data-type="cut"]')).toHaveAttribute("title", "Cut (lose fat)");
+    await expect(page.locator("#settings-goal-summary-value")).toHaveText("Cut");
+    await expect(calculator.locator("#calc-preview-calories")).not.toHaveText(maintain ?? "");
+    await expect.poll(() => thumbCoversActive(page, "goal-type-tabs")).toBe("ok");
+
+    await calculator.locator("#calc-sex").selectOption("female");
+    await calculator.locator("#calc-activity").selectOption("active");
+    const calories = Number((await calculator.locator("#calc-preview-calories").textContent())?.replace(/\D/g, ""));
+    const grams = async (id: string) => Number((await calculator.locator(id).textContent())?.replace(/\D/g, ""));
+    const protein = await grams("#calc-preview-protein");
+    const carbs = await grams("#calc-preview-carbs");
+    const fats = await grams("#calc-preview-fats");
+
+    await calculator.getByRole("button", { name: "Use these targets" }).click();
+    await expect(calculator).toBeHidden();
+    await expect(page.getByText("Targets filled in — review and save when ready")).toBeVisible();
+    // Filled in, not saved.
+    expect(targetWrites(api)).toHaveLength(0);
+    await expect(page.locator("#target-calories")).toHaveValue(String(calories));
+    await expect(page.locator("#target-protein")).toHaveValue(String(protein));
+    await expect(page.locator("#target-carbs")).toHaveValue(String(carbs));
+    await expect(page.locator("#target-fats")).toHaveValue(String(fats));
+
+    await page.getByRole("button", { name: "Save targets" }).click();
+    await expect(page.getByText("Targets updated")).toBeVisible();
+    expect(targetWrites(api)[0]?.body).toMatchObject({
+      daily_calories: calories,
+      daily_protein: protein,
+      daily_carbs: carbs,
+      daily_fats: fats,
+      goal_type: "cut",
+      age: 30,
+      height_cm: 180,
+      biological_sex: "female",
+      activity_level: "active",
+      locked_macro: null,
+    });
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("starts from the saved profile and goal, and Cancel keeps the form as it was", async ({ page, api }) => {
+    api.targets = { ...api.targets, goal_type: "bulk", age: 41, height_cm: 165, biological_sex: "female", activity_level: "light" };
+    await openTargets(page);
+    await expect(page.locator("#settings-goal-summary-value")).toHaveText("Bulk");
+    await page.locator("#open-calculator-btn").click();
+    const calculator = sheet(page, "Calculate my targets");
+    await expect(calculator.locator("#calc-height")).toHaveValue("165");
+    await expect(calculator.locator("#calc-age")).toHaveValue("41");
+    await expect(calculator.locator("#calc-sex")).toHaveValue("female");
+    await expect(calculator.locator("#calc-activity")).toHaveValue("light");
+    await expect(calculator.locator("#calc-weight")).toHaveValue("");
+    await expect(calculator.locator('#goal-type-tabs [data-type="bulk"]')).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => thumbCoversActive(page, "goal-type-tabs")).toBe("ok");
+    await calculator.locator("#calc-weight").fill("60");
+    await calculator.getByRole("button", { name: "Cancel" }).click();
+    await expect(calculator).toBeHidden();
+    await expect(page.locator("#settings-sheet")).toBeVisible();
+    await expect(page.locator("#target-calories")).toHaveValue("2200");
+  });
+});
+
+test.describe("daily targets in Romanian", () => {
+  test.use({ lang: "ro" });
+
+  test("speak Romanian", async ({ page, api: _api }) => {
+    await openTargets(page);
+    await expect(page.locator("#accordion-targets-stat")).toHaveText(/^2[.,]?200 kcal$/);
+    await expect(page.locator("#settings-goal-summary-value")).toHaveText("Menținere");
+    await expect(page.getByRole("button", { name: "Salvează obiectivele" })).toBeVisible();
+    await page.locator("#open-calculator-btn").click();
+    const calculator = sheet(page, "Calculează-mi obiectivele");
+    await expect(calculator).toBeVisible();
+    await expect(calculator.locator('#goal-type-tabs [data-type="bulk"]')).toHaveText("Masă");
+    await expect.poll(() => thumbCoversActive(page, "goal-type-tabs")).toBe("ok");
+  });
+});

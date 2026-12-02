@@ -3613,44 +3613,7 @@
       </button>
       <div class="settings-accordion-panel" id="accordion-targets-panel" role="region" aria-labelledby="accordion-targets-btn" inert>
         <div class="settings-accordion-panel-inner">
-        <div class="settings-accordion-panel-content">
-          <form id="settings-form" class="add-form">
-            <!-- Goal (Cut/Maintain/Bulk) now lives inside the calculator sheet (see
-                 #goal-type-tabs there) — it's the one place that actually needs it,
-                 right alongside the other formula inputs, instead of a separate
-                 form-field afterthought here. This is just a plain read-only
-                 reflection of that same live element (populated in app.js's
-                 settings-btn handler); there's still exactly one #goal-type-tabs in
-                 the whole app, so the single-source-of-truth guarantee coach.js
-                 depends on (see its own comments) can't drift. -->
-            <div class="settings-goal-summary" id="settings-goal-summary">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6l5 5 3-3 8 8M15 16h5v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-i18n="settings.goalSummaryLabel">Goal</span>
-              <strong id="settings-goal-summary-value">Maintain</strong>
-            </div>
-            <button type="button" class="btn btn-feature btn-block" id="open-calculator-btn">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="7.5" y="5.5" width="9" height="3.5" rx="0.6" stroke="currentColor" stroke-width="1.4"/><circle cx="8.4" cy="13" r="1" fill="currentColor"/><circle cx="12" cy="13" r="1" fill="currentColor"/><circle cx="15.6" cy="13" r="1" fill="currentColor"/><circle cx="8.4" cy="16.6" r="1" fill="currentColor"/><circle cx="12" cy="16.6" r="1" fill="currentColor"/><circle cx="15.6" cy="16.6" r="1" fill="currentColor"/></svg>
-              <span data-i18n="calculator.openBtn">Calculate my targets</span>
-            </button>
-            <!-- Hidden #goal-type-tabs (moved into the calculator sheet below) is
-                 still read from here via getActivePillType/resetPillTabs — both are
-                 plain id lookups, independent of which sheet the element visually
-                 sits in. -->
-            <label class="checkbox-row">
-              <span data-i18n="settings.autoBalanceLabel">Auto-balance calories from macros</span>
-              <input type="checkbox" id="target-auto-balance-toggle" />
-            </label>
-            <p class="settings-hint" data-i18n="settings.autoBalanceHint">When on, changing protein, carbs, or fats below recalculates total calories for you (4/4/9 kcal per gram).</p>
-            <label class="field"><span data-i18n="settings.calories">Calories (kcal)</span><input type="number" id="target-calories" min="1" max="20000" step="1" inputmode="numeric" required /></label>
-            <div class="field-row four">
-              <label class="field"><span data-i18n="settings.protein">Protein (g)</span><input type="number" id="target-protein" min="0" max="2000" step="1" inputmode="numeric" required /></label>
-              <label class="field"><span data-i18n="settings.carbs">Carbs (g)</span><input type="number" id="target-carbs" min="0" max="2000" step="1" inputmode="numeric" required /></label>
-              <label class="field"><span data-i18n="settings.fats">Fats (g)</span><input type="number" id="target-fats" min="0" max="2000" step="1" inputmode="numeric" required /></label>
-              <label class="field"><span data-i18n="settings.fiber">Fiber (g)</span><input type="number" id="target-fiber" min="0" max="500" step="1" inputmode="numeric" required /></label>
-            </div>
-            <label class="field"><span data-i18n="settings.water">Water (ml)</span><input type="number" id="target-water" min="1" max="20000" step="1" inputmode="numeric" required /></label>
-            <button type="submit" class="btn btn-primary btn-block" data-i18n="settings.save">Save targets</button>
-          </form>
+        <div class="settings-accordion-panel-content" id="targets-settings-root">
         </div>
         </div>
       </div>
@@ -3842,101 +3805,6 @@
 </div>
 
 <!-- ======================= TARGET CALCULATOR ======================= -->
-<!-- Suggests calorie/macro targets from bodyweight/height/age/activity/goal
-     (Mifflin-St Jeor + activity multiplier — see nutritionMath.js). Always a
-     starting point, never applied silently: "Use these targets" only fills
-     in the existing settings form fields (still unsaved) so the user
-     reviews/adjusts before hitting the form's own Save button. -->
-<div id="calculator-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="calculator.title">Calculate my targets</h2>
-    <form id="calculator-form" class="add-form">
-      <div class="field-row two">
-        <label class="field"><span data-i18n="calculator.weightLabel">Weight (kg)</span><input type="number" id="calc-weight" min="1" max="500" step="0.1" required /></label>
-        <label class="field"><span data-i18n="calculator.heightLabel">Height (cm)</span><input type="number" id="calc-height" min="1" max="300" step="1" required /></label>
-      </div>
-      <div class="field-row two">
-        <label class="field"><span data-i18n="calculator.ageLabel">Age</span><input type="number" id="calc-age" min="13" max="100" step="1" required /></label>
-        <label class="field">
-          <span data-i18n="calculator.sexLabel">Biological sex</span>
-          <select id="calc-sex">
-            <option value="male" data-i18n="calculator.sexMale">Male</option>
-            <option value="female" data-i18n="calculator.sexFemale">Female</option>
-          </select>
-        </label>
-      </div>
-      <label class="field">
-        <span data-i18n="calculator.activityLabel">Activity level</span>
-        <select id="calc-activity">
-          <option value="sedentary" data-i18n="calculator.activitySedentary">Sedentary (little/no exercise)</option>
-          <option value="light" data-i18n="calculator.activityLight">Light (exercise 1-3 days/week)</option>
-          <option value="moderate" selected data-i18n="calculator.activityModerate">Moderate (exercise 3-5 days/week)</option>
-          <option value="active" data-i18n="calculator.activityActive">Active (exercise 6-7 days/week)</option>
-          <option value="very_active" data-i18n="calculator.activityVeryActive">Very active (physical job or 2x/day training)</option>
-        </select>
-      </label>
-      <!-- The one and only goal selector in the app — this used to be a
-           second, separate dropdown here with no connection to a "Goal"
-           pill-tabs control living in the Settings sheet, and picking Bulk
-           here while that one stayed on Cut (or vice versa) was a real,
-           confusing bug: the numbers this calculator suggested and the goal
-           the rest of the app thought you were on could silently disagree.
-           Now it lives right here, next to the other formula inputs it
-           actually feeds (readCalculatorInputs in app.js reads it live) — and
-           Settings just shows a plain read-only reflection of this exact
-           element (#settings-goal-summary-value), never a second editable
-           copy. coach.js reads targets.goal_type straight off whatever was
-           saved from this control; see its own comments for why that single
-           source of truth matters. -->
-      <div class="pref-toggle-card" role="group" aria-label="Goal" data-i18n-aria-label="settings.goalType">
-        <span class="pref-toggle-label">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6l5 5 3-3 8 8M15 16h5v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span data-i18n="settings.goalType">Goal</span>
-        </span>
-        <div class="pref-toggle-buttons" id="goal-type-tabs" role="tablist">
-          <span class="pref-toggle-thumb" aria-hidden="true"></span>
-          <button type="button" class="pref-toggle-btn" data-type="cut" data-thumb-var="--c-water-rgb" title="Cut (lose fat)" data-i18n-title="calculator.goalCut">
-            <span class="pref-toggle-btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span data-i18n="settings.goalCutShort">Cut</span>
-          </button>
-          <button type="button" class="pref-toggle-btn active" data-type="maintain" data-thumb-var="--c-protein-rgb" title="Maintain" data-i18n-title="calculator.goalMaintain">
-            <span class="pref-toggle-btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 12h15m0 0l-4-4m4 4l-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span data-i18n="settings.goalMaintainShort">Maintain</span>
-          </button>
-          <button type="button" class="pref-toggle-btn" data-type="bulk" data-thumb-var="--c-carbs-rgb" title="Bulk (gain muscle)" data-i18n-title="calculator.goalBulk">
-            <span class="pref-toggle-btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span data-i18n="settings.goalBulkShort">Bulk</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="calculator-preview" id="calculator-preview" hidden>
-        <div class="calculator-preview-row">
-          <span data-i18n="settings.calories">Calories (kcal)</span>
-          <span class="mono" id="calc-preview-calories"></span>
-        </div>
-        <div class="calculator-preview-row">
-          <span data-i18n="settings.protein">Protein (g)</span>
-          <span class="mono" id="calc-preview-protein"></span>
-        </div>
-        <div class="calculator-preview-row">
-          <span data-i18n="settings.carbs">Carbs (g)</span>
-          <span class="mono" id="calc-preview-carbs"></span>
-        </div>
-        <div class="calculator-preview-row">
-          <span data-i18n="settings.fats">Fats (g)</span>
-          <span class="mono" id="calc-preview-fats"></span>
-        </div>
-      </div>
-      <p class="settings-hint" data-i18n="calculator.disclaimer">An estimate to start from — adjust anything before saving.</p>
-
-      <button type="submit" class="btn btn-primary btn-block" id="calc-apply-btn" disabled data-i18n="calculator.applyBtn">Use these targets</button>
-      <button type="button" class="btn btn-ghost-sm sheet-close" data-close="calculator-sheet" data-i18n="common.cancel">Cancel</button>
-    </form>
-  </div>
-</div>
-
 <!-- ======================= RECIPE BUILDER ======================= -->
 <!-- Combines two or more existing saved meals into one new saved meal whose
      macros are the sum — e.g. a "meal prep bowl" built from already-saved

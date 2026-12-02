@@ -8,6 +8,7 @@ import { AiLimits } from "./AiLimits";
 import { AppSettings } from "./AppSettings";
 import { DataSettings } from "./DataSettings";
 import { Preferences } from "./Preferences";
+import { TargetsSettings } from "./TargetsSettings";
 
 export { refreshAiUsage } from "./aiUsageStore";
 export { noteSettingsOpened } from "./settingsSession";
@@ -38,4 +39,5 @@ export function mountSettingsSections(): void {
   mountOnce(document.getElementById("app-settings-root"), AppSettings);
   mountOnce(document.getElementById("ai-limits-root"), AiLimits);
   mountOnce(document.getElementById("data-settings-root"), DataSettings);
+  mountOnce(document.getElementById("targets-settings-root"), TargetsSettings);
 }

@@ -12,6 +12,8 @@ export interface SegmentedOption<V extends string> {
   label: ReactNode;
   /** Accessible name when the label is visually hidden (icon-only groups). */
   ariaLabel?: string;
+  /** Tooltip, where the label is a short form of a longer name. */
+  title?: string;
   /** CSS custom property holding the thumb's RGB triplet, e.g. "--c-carbs-rgb". */
   thumbVar?: string;
   /** Extra attributes kept for styling and tests (data-lang, data-theme-choice). */
@@ -62,6 +64,7 @@ export function SegmentedToggle<V extends string>({
           className={option.value === value ? "pref-toggle-btn active" : "pref-toggle-btn"}
           aria-pressed={option.value === value}
           aria-label={option.ariaLabel}
+          title={option.title}
           data-thumb-var={option.thumbVar}
           {...Object.fromEntries(Object.entries(option.data ?? {}).map(([key, v]) => [`data-${key}`, v]))}
           onClick={() => {

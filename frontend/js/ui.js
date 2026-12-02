@@ -81,6 +81,7 @@ export function runOrDeferDuringSwipe(fn) {
 // automatically, including ones ingredientsList.js/mealSuggester.js render
 // well after this runs — no per-call-site wiring needed anywhere else.
 const BLOCKED_NUMERIC_KEYS = new Set(["e", "E", "+", "-"]);
+const NATIVE_VALUE_SETTER = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
 
 function isNumberInput(target) {
   return target instanceof HTMLInputElement && target.type === "number";
@@ -98,7 +99,9 @@ function clampNumberInputMax(input) {
   if (input.value === "" || input.max === "") return;
   const max = Number(input.max);
   const value = Number(input.value);
-  if (!Number.isNaN(value) && value > max) input.value = String(max);
+  // The prototype's setter, so a React field sees this keystroke as the
+  // ceiling rather than ignoring it (see clampNumberInputFull).
+  if (!Number.isNaN(value) && value > max) NATIVE_VALUE_SETTER.call(input, String(max));
 }
 
 // Full correction once the user leaves the field: same max ceiling, plus
@@ -110,8 +113,15 @@ function clampNumberInputFull(input) {
   if (Number.isNaN(value)) return;
   if (input.max !== "") value = Math.min(value, Number(input.max));
   if (input.min !== "") value = Math.max(value, Number(input.min));
-  if (String(value) !== input.value) input.value = String(value);
+  if (String(value) === input.value) return;
+  // Through the prototype's setter, then a real "input" event: a React
+  // controlled field keeps the value in its own state, and a plain
+  // `input.value =` write is swallowed by React's value tracker, so the field
+  // would show the corrected number while the form still saved the old one.
+  NATIVE_VALUE_SETTER.call(input, String(value));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 }
+
 
 export function initNumericInputGuards() {
   // 'e'/'E'/'+'/'-' are the only characters a native type="number" input
@@ -2126,7 +2136,6 @@ const SHEET_IDS = [
   "day-detail-sheet",
   "save-favorite-choice-sheet",
   "pantry-item-sheet",
-  "calculator-sheet",
   "recipe-sheet",
   "recipe-detail-sheet",
   "workout-plan-detail-sheet",

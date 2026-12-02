@@ -755,8 +755,7 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
           `src/settings/theme.ts` (eager; the sign-in lamp uses it too, so the two cannot
           disagree). The segmented pill is `src/components/SegmentedToggle.tsx`: a
           ResizeObserver places the thumb, replacing the hand-placed `moveToggleThumb` calls
-          for the sheet opening, rotation and language switches (Goal pills still use the old
-          one until 3.1c-4). The React sections now load with `settings.js` itself and mount
+          for the sheet opening, rotation and language switches (the Goal pills followed in 3.1c-4). The React sections now load with `settings.js` itself and mount
           on the first open, so they are there from the sheet's first frame. Parity checklist,
           each row in `e2e/settings.spec.ts`: header glance before expanding; time zone; the
           thumb covers the active button after opening, after a theme change and after a
@@ -789,7 +788,29 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
           window. Verified: 204 unit, 92 browser tests (3 new, 8 runs in parallel stable),
           five deliberate breakages each caught (one only after the bug above was fixed),
           screenshots in dark and light.
-    - [ ] **3.1c-4** Daily targets and the calculator sheet.
+    - [x] **3.1c-4** Daily targets and the calculator sheet → `src/settings/TargetsSettings.tsx`,
+          mounted on `#targets-settings-root`: the form (a draft seeded from the saved targets
+          on every Settings visit), auto-balance (4/4/9, remembered in
+          `ironlog_target_auto_balance`), the read-only goal line, the header's "2,200 kcal"
+          glance (`effective_daily_calories` first), and `#calculator-sheet` as a React `Sheet`
+          whose goal pills are the shared `SegmentedToggle`. A save writes the server's answer
+          into the boot cache (`bootKeys.targets`), which app.js applies and renders, so the
+          chunk never imports app.js. `moveToggleThumb`, `settingsModuleRef` and the legacy
+          goal-pill wiring are gone from app.js; `settings.js` lost the form, calculator and
+          auto-balance code. Parity checklist, each row in `e2e/settings.spec.ts`: seeded
+          values, header glance and goal; auto-balance on/off/back on, remembered, unsaved
+          edits dropped on reopen; save sends the whole set and keeps the macro lock, the app
+          picks it up; a failed save keeps the draft; out-of-range values; calculator preview
+          appears only with weight/height/age, the goal changes the preview and the Settings
+          line at once, Use fills the form without saving, the save then carries the goal and
+          biometrics; starts from the saved profile and goal, Cancel changes nothing; Romanian;
+          system Back (`smoke.spec.ts`). **Bug found and fixed:** `ui.js`'s global number guard
+          corrected fields by writing `input.value` directly, which React's value tracker
+          swallows, so a React field showed the corrected number (1, or the 20000 ceiling)
+          while the form saved the one typed (0, 25000). It now uses the prototype setter and
+          fires `input` after a blur correction, which fixes every React number field.
+          Verified: 204 unit, 100 browser tests (8 new), eight deliberate breakages each
+          caught, screenshots in dark and light.
     - [ ] **3.1c-5** Profile card (avatar, cover picker, name, stats, logout), the accordion and
           the sheet shell; then `js/settings.js` is deleted.
 - [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular)
