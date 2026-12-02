@@ -2,7 +2,7 @@
 // end to end on the production build against the mocked API. Each test
 // pins a row of that part's parity checklist.
 import type { Page } from "@playwright/test";
-import { expect, fakePush, type MockApi, openApp, test } from "./fixtures";
+import { expect, fakePush, fixtures, type MockApi, openApp, test } from "./fixtures";
 
 async function openSettingsSection(page: Page, section: "legal" | "danger") {
   await openApp(page);
@@ -837,5 +837,213 @@ test.describe("daily targets in Romanian", () => {
     await expect(calculator).toBeVisible();
     await expect(calculator.locator('#goal-type-tabs [data-type="bulk"]')).toHaveText("Masă");
     await expect.poll(() => thumbCoversActive(page, "goal-type-tabs")).toBe("ok");
+  });
+});
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function openSettings(page: Page) {
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  await expect(page.locator("#settings-sheet")).toBeVisible();
+}
+
+test.describe("profile card", () => {
+  test("shows who you are: name, email, member since, the three stats, the default cover", async ({ page, api, consoleErrors }) => {
+    const joined = new Date(Date.now() - 9 * 86400000);
+    api.targets = { ...api.targets, email: "test@example.com", created_at: joined.toISOString() };
+    await openSettings(page);
+    await expect(page.locator("#profile-name-display")).toHaveText("Test User");
+    await expect(page.locator("#profile-email-display")).toHaveText("test@example.com");
+    await expect(page.locator("#profile-member-since")).toHaveText(
+      `Member since ${joined.toLocaleDateString("en-US", { year: "numeric", month: "long" })}`,
+    );
+    await expect(page.locator("#profile-stat-days-here")).toHaveText("10");
+    await expect(page.locator("#profile-stat-streak")).toHaveText("0");
+    await expect(page.locator("#profile-stat-days-logged")).toHaveText("3");
+    await expect(page.locator("#profile-banner-img")).toHaveAttribute("src", "assets/banners/ember.webp");
+    // No photo yet: the generated initials, and nothing to remove.
+    await expect(page.locator("#profile-avatar-img")).toHaveAttribute("src", /^data:image\/svg/);
+    await expect(page.locator("#profile-avatar-remove-btn")).toBeHidden();
+    await expect(page.locator("#account-display-name")).toHaveValue("Test User");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("the streak is the dashboard's own: on-target days counted back from yesterday", async ({ page, api }) => {
+    const day = (back: number) => {
+      const d = new Date(`${fixtures.day.date}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - back);
+      return d.toISOString().slice(0, 10);
+    };
+    const log = (back: number, calories: number) =>
+      ({ ...api.logs[0], id: `s${back}`, food_name: "Meal", weight_g: 500, calories, protein: 0, carbs: 0, fats: 0, fiber: 0, source: "manual", log_date: day(back), logged_at: `${day(back)}T12:00:00Z` }) as (typeof api.logs)[number];
+    // Yesterday and the day before on target, three days back far over.
+    api.logs = [log(1, 2150), log(2, 2250), log(3, 4000)];
+    await openSettings(page);
+    await expect(page.locator("#profile-stat-streak")).toHaveText("2");
+  });
+
+  test("an unknown join date stays hidden rather than showing a wrong one", async ({ page, api }) => {
+    api.targets = { ...api.targets, created_at: "not a date" };
+    await openSettings(page);
+    await expect(page.locator("#profile-member-since")).toBeHidden();
+    await expect(page.locator("#profile-stat-days-here")).toHaveText("—");
+  });
+
+  test("the name saves when the field is left, and a failed save puts it back", async ({ page, api }) => {
+    await openSettings(page);
+    const field = page.locator("#account-display-name");
+    await field.fill("Andra");
+    await field.press("Enter");
+    await expect(page.getByText("Name saved.")).toBeVisible();
+    expect(targetWrites(api).at(-1)?.body).toMatchObject({ display_name: "Andra", daily_calories: 2200, goal_type: "maintain" });
+    await expect(page.locator("#profile-name-display")).toHaveText("Andra");
+    // Leaving it unchanged sends nothing.
+    await field.focus();
+    await field.blur();
+    await page.waitForTimeout(200);
+    expect(targetWrites(api)).toHaveLength(1);
+
+    api.failing.add("PUT /targets");
+    await field.fill("Someone else");
+    await field.blur();
+    await expect(page.getByText("Something broke on our side")).toBeVisible();
+    await expect(field).toHaveValue("Andra");
+    await expect(page.locator("#profile-name-display")).toHaveText("Andra");
+  });
+
+  test("a photo applies at once and can be removed; a non-image is refused", async ({ page, api, consoleErrors }) => {
+    await openSettings(page);
+    await page.locator("#profile-avatar-input").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
+    await expect(page.locator("#profile-avatar-error")).toHaveText("Please choose an image file.");
+    expect(targetWrites(api)).toHaveLength(0);
+
+    await page.locator("#profile-avatar-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.getByText("Profile photo updated.")).toBeVisible();
+    await expect(page.locator("#profile-avatar-error")).toBeHidden();
+    const saved = targetWrites(api).at(-1)?.body as { avatar_url: string };
+    expect(saved.avatar_url).toMatch(/^data:image\/jpeg;base64,/);
+    await expect(page.locator("#profile-avatar-img")).toHaveAttribute("src", saved.avatar_url);
+    // The header avatar follows.
+    await expect(page.locator("#header-avatar-img")).toHaveAttribute("src", saved.avatar_url);
+
+    await page.locator("#profile-avatar-remove-btn").click();
+    await expect(page.getByText("Profile photo removed.")).toBeVisible();
+    expect(targetWrites(api).at(-1)?.body).toMatchObject({ avatar_url: "" });
+    await expect(page.locator("#profile-avatar-remove-btn")).toBeHidden();
+    await expect(page.locator("#profile-avatar-img")).toHaveAttribute("src", /^data:image\/svg/);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("covers: a burst of taps sends only the last choice; a failure goes back to the saved one", async ({ page, api }) => {
+    await openSettings(page);
+    const chip = page.locator("#profile-banner-edit-btn");
+    await expect(page.locator("#profile-banner-picker")).toHaveCount(0);
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-expanded", "true");
+    const tile = (name: string) => page.getByRole("radio", { name });
+    await expect(tile("Ember")).toHaveAttribute("aria-checked", "true");
+
+    await tile("Aurora").click();
+    await tile("Iron").click();
+    // Shown at once, saved once.
+    await expect(page.locator("#profile-banner-img")).toHaveAttribute("src", "assets/banners/iron.webp");
+    await expect(tile("Iron")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText("Cover updated.")).toBeVisible();
+    expect(targetWrites(api).map((w) => (w.body as { profile_banner?: string }).profile_banner)).toEqual(["preset:iron"]);
+
+    api.failing.add("PUT /targets");
+    await tile("Aurora").click();
+    await expect(page.locator("#profile-banner-error")).toHaveText("Something broke on our side");
+    await expect(page.locator("#profile-banner-img")).toHaveAttribute("src", "assets/banners/iron.webp");
+    await expect(tile("Iron")).toHaveAttribute("aria-checked", "true");
+
+    // Its own photo, via the upload tile.
+    api.failing.clear();
+    // A real photo-sized image: the cover is a 3:1 crop of it.
+    const photo = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 120;
+      canvas.height = 80;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#3a7";
+        ctx.fillRect(0, 0, 120, 80);
+      }
+      return canvas.toDataURL("image/png").split(",")[1] ?? "";
+    });
+    await page.locator("#profile-banner-input").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: Buffer.from(photo, "base64") });
+    await expect(page.locator(".profile-banner-tile-upload")).toHaveClass(/has-photo/);
+    await expect(page.locator(".profile-banner-tile-upload")).toHaveAttribute("aria-checked", "true");
+    await expect.poll(() => (targetWrites(api).at(-1)?.body as { profile_banner?: string }).profile_banner).toMatch(/^data:image\/jpeg;base64,/);
+
+    // Closing Settings closes the picker for next time.
+    await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
+    await page.locator("#settings-btn").click();
+    await expect(page.locator("#profile-banner-picker")).toHaveCount(0);
+    await expect(chip).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+test.describe("settings sheet", () => {
+  test("every visit starts at the top, every section collapsed and out of reach", async ({ page, api: _api, consoleErrors }) => {
+    await openSettings(page);
+    const sections = page.locator("#settings-sheet .settings-accordion");
+    await expect(sections).toHaveCount(7);
+    expect(await sections.evaluateAll((els) => els.map((e) => e.id))).toEqual([
+      "accordion-preferences",
+      "accordion-app",
+      "accordion-ai-limits",
+      "accordion-data",
+      "accordion-targets",
+      "accordion-legal",
+      "accordion-danger",
+    ]);
+    // Collapsed panels are inert: "Delete account" cannot be reached unseen.
+    await expect(page.locator("#accordion-danger-panel")).toHaveAttribute("inert", "");
+    await page.locator("#accordion-danger-btn").click();
+    await expect(page.locator("#accordion-danger-btn")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#accordion-danger")).toHaveClass(/expanded/);
+    await expect(page.locator("#accordion-danger-panel")).not.toHaveAttribute("inert");
+    await page.locator("#accordion-targets-btn").click();
+    await expect(page.locator("#delete-account-btn")).toBeVisible();
+    await page.locator("#settings-sheet > .sheet").evaluate((node) => node.scrollTo(0, 5000));
+
+    await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
+    await expect(page.locator("#settings-sheet")).toBeHidden();
+    await page.locator("#settings-btn").click();
+    await expect(page.locator("#settings-sheet")).toBeVisible();
+    expect(await page.locator("#settings-sheet > .sheet").evaluate((node) => node.scrollTop)).toBe(0);
+    await expect(page.locator("#settings-sheet .settings-accordion.expanded")).toHaveCount(0);
+    await expect(page.locator("#accordion-danger-panel")).toHaveAttribute("inert", "");
+    // A second tap on a header collapses it again.
+    await page.locator("#accordion-app-btn").click();
+    await page.locator("#accordion-app-btn").click();
+    await expect(page.locator("#accordion-app-btn")).toHaveAttribute("aria-expanded", "false");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("is a labelled dialog that Escape closes", async ({ page, api: _api }) => {
+    await openSettings(page);
+    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#settings-sheet")).toBeHidden();
+  });
+});
+
+test.describe("profile card and settings in Romanian", () => {
+  test.use({ lang: "ro" });
+
+  test("speak Romanian", async ({ page, api }) => {
+    api.targets = { ...api.targets, display_name: null };
+    await openSettings(page);
+    await expect(page.getByRole("dialog", { name: "Setări" })).toBeVisible();
+    await expect(page.locator("#profile-name-display")).toHaveText("Adaugă-ți numele");
+    await expect(page.locator("#accordion-danger .danger-eyebrow-badge")).toBeVisible();
+    await page.locator("#profile-banner-edit-btn").click();
+    await expect(page.getByRole("radio", { name: "Jar" })).toHaveAttribute("aria-checked", "true");
   });
 });

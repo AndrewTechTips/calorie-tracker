@@ -11,17 +11,16 @@
 // A save writes the server's answer into the shared boot cache, which
 // app.js applies to its state and renders, so this never imports app.js.
 import { type FormEvent, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { api } from "../../js/api.js";
 import { calculateTargets } from "../../js/nutritionMath.js";
-import { closeSheet, setGreeting, showToast, vibrate } from "../../js/ui.js";
+import { setGreeting, showToast, vibrate } from "../../js/ui.js";
 import type { components } from "../api/schema";
 import { SegmentedToggle } from "../components/SegmentedToggle";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { bootKeys, queryClient } from "../data/queryClient";
 import { type CoreKey, useT } from "../i18n";
 import { useBootData } from "../react/island";
-import { useSettingsOpens } from "./settingsSession";
+import { closeSettings, useSettingsOpens } from "./settingsSession";
 
 type Targets = components["schemas"]["TargetsResponse"];
 export type Goal = "cut" | "maintain" | "bulk";
@@ -99,12 +98,15 @@ function biometricsFrom(targets: Targets | undefined): Biometrics {
 }
 
 /** The collapsed header's glance: today's target, "Trim tomorrow" included. */
-function HeaderStat({ targets }: { targets: Targets | undefined }) {
+export function TargetsStat() {
   const t = useT();
-  const host = document.getElementById("accordion-targets-stat");
-  if (!host) return null;
+  const targets = useBootData<Targets>("targets");
   const calories = targets ? (targets.effective_daily_calories ?? targets.daily_calories) : null;
-  return createPortal(calories != null ? t("settings.targetsHeaderStat", { calories: Math.round(calories).toLocaleString() }) : "", host);
+  return (
+    <span className="accordion-header-stat" id="accordion-targets-stat">
+      {calories != null ? t("settings.targetsHeaderStat", { calories: Math.round(calories).toLocaleString() }) : ""}
+    </span>
+  );
 }
 
 const GOAL_ICON: Record<Goal, string> = {
@@ -355,7 +357,7 @@ export function TargetsSettings() {
       })) as Targets;
       queryClient.setQueryData(bootKeys.targets, updated);
       setGreeting(updated.display_name);
-      closeSheet("settings-sheet");
+      closeSettings();
       showToast(t("toast.targetsUpdated"), "success");
     } catch (error) {
       showToast(error instanceof Error && error.message ? error.message : t("toast.couldNotUpdateTargets"), "error");
@@ -383,7 +385,6 @@ export function TargetsSettings() {
 
   return (
     <>
-      <HeaderStat targets={targets} />
       <form id="settings-form" className="add-form" onSubmit={save}>
         <div className="settings-goal-summary" id="settings-goal-summary">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

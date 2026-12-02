@@ -3,7 +3,6 @@
 // collapsed header. Same markup, ids and classes as index.html had, so
 // style.css styles it unchanged.
 import { type ReactNode, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import { vibrate } from "../../js/ui.js";
 import type { components } from "../api/schema";
 import { type SegmentedOption, SegmentedToggle } from "../components/SegmentedToggle";
@@ -90,11 +89,15 @@ export function useTheme(): ThemeChoice {
 }
 
 /** "EN · Dark" on the collapsed header, so its two settings show without a tap. */
-function HeaderStat({ lang, theme }: { lang: Lang; theme: ThemeChoice }) {
+export function PreferencesStat() {
   const t = useT();
-  const host = document.getElementById("accordion-preferences-stat");
-  if (!host) return null;
-  return createPortal(`${lang === "ro" ? "RO" : "EN"} · ${t(THEME_LABEL_KEYS[theme])}`, host);
+  const lang = useLanguage();
+  const theme = useTheme();
+  return (
+    <span className="accordion-header-stat" id="accordion-preferences-stat">
+      {`${lang === "ro" ? "RO" : "EN"} · ${t(THEME_LABEL_KEYS[theme])}`}
+    </span>
+  );
 }
 
 export function Preferences() {
@@ -120,7 +123,6 @@ export function Preferences() {
 
   return (
     <>
-      <HeaderStat lang={lang} theme={theme} />
       {/* biome-ignore lint/a11y/useSemanticElements: the styled card from index.html; a fieldset brings its own border, padding and min-width */}
       <div className="pref-toggle-card" role="group" aria-label={t("settings.language")}>
         <span className="pref-toggle-label">

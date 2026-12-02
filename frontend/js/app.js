@@ -124,6 +124,8 @@ import { queryClient } from "../src/data/queryClient.ts";
 import { initInstallPrompt } from "../src/settings/installPrompt.ts";
 import { initTheme, resolvedTheme, setTheme } from "../src/settings/theme.ts";
 import { registerTipsReset } from "../src/settings/tipsReset.ts";
+import { registerStreakSource } from "../src/settings/streakSource.ts";
+import { targetsPayload } from "../src/settings/targetsPayload.ts";
 import {
   doneOnDevice as onboardingDoneOnDevice,
   markDoneOnDevice as markOnboardingDoneOnDevice,
@@ -152,7 +154,6 @@ import {
 } from "../src/data/legacyBridge.ts";
 import { fireConfetti } from "./confetti.js";
 import { resolveAvatarUrl } from "./avatar.js";
-import { bannerSrc, resolveBanner } from "./profileBanner.js";
 import { initPhotoStore, purgeStalePhotos, removeHeroPhoto } from "./photoStore.js";
 import { initPhotoLightbox, openPhotoLightbox } from "./photoLightbox.js";
 import { initPdfArchiveStore } from "./pdfArchiveStore.js";
@@ -5265,70 +5266,16 @@ el("water-entries-list").addEventListener("click", async (e) => {
 // in the fallback branch below).
 export function syncProfileUi(targets) {
   if (!targets) return;
-  const src = resolveAvatarUrl({ avatar_url: targets.avatar_url, email: targets.email, display_name: targets.display_name });
-  el("header-avatar-img").src = src;
-  el("profile-avatar-img").src = src;
-  el("profile-name-display").textContent = targets.display_name || t("settings.noNameSet");
-  el("profile-email-display").textContent = targets.email || "";
-  el("profile-avatar-remove-btn").hidden = !targets.avatar_url;
-  // Only when it actually changed: syncProfileUi runs on every render(), and
-  // reassigning a ~100KB data: URI src re-decodes it (and replays the
-  // cover's fade-in) for nothing.
-  const bannerImg = el("profile-banner-img");
-  const nextBanner = bannerSrc(resolveBanner(targets));
-  if (bannerImg.getAttribute("src") !== nextBanner) bannerImg.setAttribute("src", nextBanner);
-  // "Member since" — created_at is optional on the wire (see
-  // TargetsResponse's own comment: it's stitched on server-side from
-  // Supabase Auth, not a real profiles column), and a not-yet-migrated
-  // backend or a genuinely malformed date string both need to fail toward
-  // "just hide it" rather than showing "Member since Invalid Date" or
-  // throwing and breaking the rest of this sync.
-  const memberSinceEl = el("profile-member-since");
-  const joined = targets.created_at ? new Date(targets.created_at) : null;
-  const joinedValid = joined && !Number.isNaN(joined.getTime());
-  memberSinceEl.hidden = !joinedValid;
-  if (joinedValid) {
-    memberSinceEl.textContent = t("settings.memberSince", {
-      date: joined.toLocaleDateString(getLocale(), { year: "numeric", month: "long" }),
-    });
-  }
+  // The header avatar only: Settings' profile card is React
+  // (src/settings/ProfileCard.tsx) and reads the targets itself.
+  el("header-avatar-img").src = resolveAvatarUrl({ avatar_url: targets.avatar_url, email: targets.email, display_name: targets.display_name });
 }
 
-// The backend requires the daily_* target fields on every PUT /targets
-// (only display_name/avatar_url/daily_fiber/goal_type are optional/
-// defaulted — see backend/models.py's TargetsUpdate), so a partial update
-// (avatar, display name, macro-lock) still has to resend the rest of the
-// currently-known targets alongside it. Shared by every partial-update call
-// site: settings.js's avatar/display-name saves, AND
-// analytics.js's macro-lock toggle (see the analyticsContextBridge.push()
-// call further down this file, in loadAll()) — the latter is exactly why
-// this stays here (exported), not moved into settings.js with everything
-// else Settings-specific: that bridge is wired at boot, independent of
-// whether Settings has ever been opened, so a macro lock from the
-// Predictive Analytics card must work even if Settings was never opened.
+// PUT /targets resets every field a request leaves out, so a partial update
+// resends the rest as saved (src/settings/targetsPayload.ts). Used at boot by
+// analytics.js's macro lock, which works without Settings ever being opened.
 export function currentTargetsPayload() {
-  return {
-    daily_calories: state.targets.daily_calories,
-    daily_protein: state.targets.daily_protein,
-    daily_carbs: state.targets.daily_carbs,
-    daily_fats: state.targets.daily_fats,
-    daily_fiber: state.targets.daily_fiber,
-    daily_water_ml: state.targets.daily_water_ml,
-    goal_type: state.targets.goal_type,
-    // Same reasoning as every field above: PUT /targets applies Pydantic
-    // defaults to anything OMITTED from the payload (not just anything
-    // explicitly null), so leaving these out of a partial update would
-    // silently reset a saved age/height/sex/activity_level back to
-    // unset/"moderate" — see analytics_service.py's TargetsUpdate. ??
-    // null/undefined-safe: these are all still-optional profile columns
-    // (sql/schema.sql) that may not exist on this project yet, or simply
-    // never set by this user.
-    age: state.targets.age ?? null,
-    height_cm: state.targets.height_cm ?? null,
-    biological_sex: state.targets.biological_sex ?? null,
-    activity_level: state.targets.activity_level || "moderate",
-    locked_macro: state.targets.locked_macro ?? null,
-  };
+  return targetsPayload(state.targets);
 }
 
 // The gear icon is the ONLY entry point into Settings now — the header
@@ -5345,56 +5292,29 @@ export function currentTargetsPayload() {
 const ICON_BTN_PRESS_ANIMATION_MS = 220;
 let settingsPressPending = false;
 
-// Settings' own logic (profile/avatar, calculator, danger zone, the
-// accordion, language/logout wiring — everything that only ever matters
-// once the gear icon has actually been tapped) is no longer statically
-// imported here — see js/settings.js, split out into its own lazy-loaded
-// module the same way progress.js/discover.js/etc. already are (see
-// loadProgressModule's own comment at the top of this file for the general
-// convention).
+// Settings is a React sheet (src/settings/SettingsSheet.tsx) in the same lazy
+// chunk as the account sheets, fetched on the first tap of the gear and
+// mounted on the first open.
 let settingsLoadPromise = null;
-// initSettings() itself is NOT called here anymore — see openSettingsFromModule
-// below for why it moved off this promise chain. This function now only ever
-// does the fetch+parse+evaluate of the chunk, nothing DOM-touching.
 function loadSettingsModule() {
-  if (!settingsLoadPromise) {
-    settingsLoadPromise = import("./settings.js");
-  }
+  settingsLoadPromise ??= import("../src/settings/mount.tsx");
   return settingsLoadPromise;
 }
 
-// Perf fix — mobile/PWA micro-stutter on the settings sheet's entrance
-// animation. Root cause: initSettings() (≈20 addEventListener calls wiring
-// the accordion/calculator/danger-zone/etc.) used to run *inside* the same
-// import().then() chain that openSettingsSheet() was also chained off of.
-// On a fast connection the chunk (+ initSettings) finishes well inside the
-// 220ms tap-flourish window below, so by the time openSettingsSheet() ran it
-// was its own, separately-scheduled microtask — no collision, which is
-// exactly why this only ever reproduced "sometimes." On a slower mobile
-// connection (or a cold PWA launch, where this chunk is never warm), the
-// import genuinely takes longer than 220ms, so the flourish's setTimeout
-// fires while the import is still pending — and both .then() callbacks
-// (initSettings, then openSettingsSheet) end up chained on the exact same
-// promise, settling back-to-back in one uninterrupted microtask flush.
-// Microtasks always drain completely before the browser is allowed to
-// render, so that whole block — listener wiring AND the DOM writes that
-// kick off the sheet's slide-up/backdrop-blur animation — ran as one
-// unbroken span of main-thread work, pushing out exactly the frame the CSS
-// transition needed to start on. (This is a genuine main-thread collision,
-// not layout thrashing: nothing here forces a synchronous reflow — it's
-// pure JS execution time with no yield back to the renderer.)
-// The fix: open first, wire listeners a frame later. openSettingsSheet()
-// never depends on initSettings() having run yet (initSettings only attaches
-// listeners for taps *inside* the now-opening sheet, which no finger can
-// reach in under a frame), so nothing is lost by flipping the order and
-// letting the browser paint the animation's first frame in between.
-let settingsInitialized = false;
-function openSettingsFromModule(mod) {
-  mod.openSettingsSheet();
-  if (!settingsInitialized) {
-    settingsInitialized = true;
-    requestAnimationFrame(() => mod.initSettings());
+async function openSettingsFromModule(mod) {
+  // Never a silent no-op: if the targets have not loaded (still loading, or
+  // the first load failed), fetch them here rather than leaving a dead tap.
+  if (!state.targets) {
+    showToast(t("toast.loadingData"), "default");
+    try {
+      state.targets = await api.getTargets();
+      render();
+    } catch (err) {
+      showToast(err.message || t("toast.couldNotLoadTargets"), "error");
+      return;
+    }
   }
+  mod.openSettings();
 }
 
 el("settings-btn").addEventListener("click", () => {
@@ -5410,13 +5330,13 @@ el("settings-btn").addEventListener("click", () => {
   // waiting out for the flourish, instead of stacking the two serially.
   const modulePromise = loadSettingsModule();
   if (prefersReducedMotion) {
-    modulePromise.then(openSettingsFromModule);
+    modulePromise.then(openSettingsFromModule).catch(() => showToast(t("common.openFailed"), "error"));
     return;
   }
   settingsPressPending = true;
   setTimeout(() => {
     settingsPressPending = false;
-    modulePromise.then(openSettingsFromModule);
+    modulePromise.then(openSettingsFromModule).catch(() => showToast(t("common.openFailed"), "error"));
   }, ICON_BTN_PRESS_ANIMATION_MS);
 });
 
@@ -5427,7 +5347,7 @@ el("settings-btn").addEventListener("click", () => {
 // Loaded on the first open, so the texts are not part of the first load.
 // Also opened from the sign-up consent checkbox's two links.
 // ---------------------------------------------------------------------------
-export function loadAccountSheets() {
+function loadAccountSheets() {
   return import("../src/settings/mount.tsx").then((mod) => {
     mod.ensureAccountSheets();
     return mod;
@@ -6038,6 +5958,7 @@ function maybeShowTabTip(view) {
 
 // Settings → "Show tips again" (src/settings/AppSettings.tsx): each tab
 // explains itself once more. False when nobody is signed in.
+registerStreakSource(computeSimpleStreak);
 registerTipsReset(() => {
   if (!firstRunUserId) return false;
   resetTips(firstRunUserId);

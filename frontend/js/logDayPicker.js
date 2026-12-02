@@ -18,9 +18,8 @@
 // chip hands back null rather than today's date string, so every existing
 // "is this backdated?" check (`if (targetDate)`) keeps meaning what it means.
 //
-// Built once per mount and updated in place — the same rule the profile-cover
-// picker follows (see settings.js::chooseBanner): rebuilding the chips on
-// every open would be a pointless DOM churn on the app's most common sheet.
+// Built once per mount and updated in place: rebuilding the chips on every
+// open would be pointless DOM churn on the app's most common sheet.
 
 import { t, getLocale, onLanguageChange } from "./i18n.js";
 

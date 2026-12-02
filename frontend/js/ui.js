@@ -2127,7 +2127,6 @@ const SHEET_IDS = [
   "manual-sheet",
   "meal-suggester-sheet",
   "fasting-sheet",
-  "settings-sheet",
   "water-sheet",
   "ai-coach-sheet",
   "weekly-recap-sheet",

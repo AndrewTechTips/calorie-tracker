@@ -728,7 +728,7 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         second tap used to race the first), the unsupported hint shows up front instead of
         after a failed tap, and a half-typed time is not saved. Verified: 80 browser tests
         (9 new; two deliberate breakages each caught), screenshots in dark and light.
-  - [ ] **3.1c** The Settings sheet itself, in parts:
+  - [x] **3.1c** The Settings sheet itself, in parts:
     - [x] **3.1c-1** App and AI Limits → `src/settings/AppSettings.tsx` (notifications, ring
           pacing, install, tips) and `src/settings/AiLimits.tsx`, mounted onto their accordion
           panels' content elements (`#app-settings-root`, `#ai-limits-root`) so the panels'
@@ -811,8 +811,29 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
           fires `input` after a blur correction, which fixes every React number field.
           Verified: 204 unit, 100 browser tests (8 new), eight deliberate breakages each
           caught, screenshots in dark and light.
-    - [ ] **3.1c-5** Profile card (avatar, cover picker, name, stats, logout), the accordion and
-          the sheet shell; then `js/settings.js` is deleted.
+    - [x] **3.1c-5** The whole sheet is React: `src/settings/SettingsSheet.tsx` (a `Sheet` with
+          the seven accordion sections, Legal links, the danger zone, Close) and
+          `ProfileCard.tsx` (cover, photo upload/remove, name/email/member-since, the three
+          stats, the cover picker, the name field, log out). `js/settings.js` and the sheet's
+          markup are deleted; app.js's gear opens it through `mount.tsx::openSettings()` and
+          `syncProfileUi` is down to the header avatar. The sheet's state (open, visit count,
+          expanded sections, AI Limits' once-per-visit fetch) is `settingsSession.ts`; opening
+          collapses every section in the same update, so it is collapsed on its first frame.
+          The streak comes from app.js through `streakSource.ts`, the partial-update payload
+          is one shared `targetsPayload.ts`, and every save goes through the boot cache, so
+          the chunk still never imports app.js. Parity checklist, each row in
+          `e2e/settings.spec.ts`: identity, member since (hidden when unknown), the three stats
+          including the dashboard's streak, the default cover; name saves on leaving the field,
+          not when unchanged, and puts itself back on failure; photo upload, header follows,
+          remove, non-image refused; a burst of cover taps sends only the last, a failure goes
+          back, own-photo cover, picker closed on the next visit; seven sections in order,
+          collapsed and `inert` on every visit, scrolled to the top; a labelled dialog that
+          Escape closes; Romanian. **Bundle budget made honest:** deleting `settings.js`
+          moved `ui`/`db`/`nutritionMath` out of shared chunks into `main.js` (82 → 97 kB gz),
+          while what a visitor actually downloads went down (261.6 → 253.2 kB gz, three
+          requests fewer). `check-bundle-size.mjs` now also budgets that real first load
+          (index.html plus every file it loads, 274 kB). Verified: 204 unit, 109 browser
+          tests (9 new), ten deliberate breakages each caught, screenshots in dark and light.
 - [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular)
 - [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics
