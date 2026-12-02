@@ -16503,7 +16503,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 #workout-diary-card-summary { margin: 2px 0 18px; }
 
 /* The Muscle Heatmap's six bars lived here until Phase 4.1. They were replaced
-   by js/workouts/muscleMap.js's inline-SVG body map in the Train tab — see the
+   by src/train/MuscleMap.tsx's inline-SVG body map in the Train tab — see the
    MUSCLE MAP section near the end of this file. `.fill-workout` went with them;
    it had no other user. */
 
@@ -17440,7 +17440,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 .wk-card#wd-day-detail { padding: 16px 14px; }
 
 /* ===========================================================================
-   MUSCLE MAP (Phase 4.1) — js/workouts/muscleMap.js
+   MUSCLE MAP (Phase 4.1) — src/train/MuscleMap.tsx
    Two hand-authored SVG figures, tinted from one custom property per group.
    =========================================================================== */
 .muscle-map-body {
@@ -17474,7 +17474,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
      was what actually received those taps. */
   pointer-events: none;
 }
-/* The tint. One property per group per render (muscleMap.js::paintRegions);
+/* The tint. One property per group per render (src/train/MuscleMap.tsx);
    `transition` makes a changed week fade rather than jump, and costs nothing
    between renders because the value only ever changes on a real data change. */
 .muscle-region {

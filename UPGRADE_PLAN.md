@@ -834,7 +834,37 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
           requests fewer). `check-bundle-size.mjs` now also budgets that real first load
           (index.html plus every file it loads, 274 kB). Verified: 204 unit, 109 browser
           tests (9 new), ten deliberate breakages each caught, screenshots in dark and light.
-- [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular)
+- [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular).
+      In parts, most self-contained first. Workout sessions stay in
+      `js/workouts/workoutState.js` until the logger moves; React parts re-read them on
+      `notifyTrainChanged()` (`src/train/sessionsSignal.ts`, no React import, so the
+      first-load `trainView.js` can call it), fired where `renderTrain()` used to repaint.
+  - [x] **3.2a** The muscle map → `src/train/MuscleMap.tsx`, mounted into
+        `#muscle-map-root` the first time the Train tab is shown (`src/train/mount.tsx`,
+        dynamic import from `trainView.js`). The pure counting moved to
+        `src/train/muscleStats.ts`, which `progress.js` and `celebrations.js` import, so
+        "trained this week" still has one definition. Same markup, ids and classes, so the
+        CSS is unchanged. Parity checklist, each row in `e2e/train.spec.ts`: an empty week
+        shows the empty state and no figure; both sides drawn, mirrored muscles twice, tint
+        relative to the busiest group, cardio not counted; the legend's six buttons carry
+        name and count as text, untrained ones marked; the hint names the untrained groups,
+        or says all are covered; a chip opens the detail (count, last trained, exercises
+        most-trained first), another moves it, a second tap clears it; an untrained group
+        says when it was last trained, or never; every group is tappable in the middle of
+        its shape on the drawing, trained or not (the hit-test rules in CLAUDE.md); a
+        deleted session and its undo update the map in place; Romanian. One deliberate
+        change: labels now follow a language switch at once (the legacy map waited for
+        the next render). `js/workouts/muscleMap.js` deleted. Verified: 209 unit
+        (5 new), 117 browser tests (8 new); six deliberate breakages each caught (the
+        signal, the mirroring, the tint, the selection reset, `pointer-events: all`, an arm
+        drawn over the shoulder); screenshots in dark and light.
+  - [ ] **3.2b** The month calendar and day detail (`calendar.js`, the diary view)
+  - [ ] **3.2c** Cardio: the sheet and the logger's list (`cardio.js`, `cardioList.js`)
+  - [ ] **3.2d** Routines and the weekly plan (`routines.js`)
+  - [ ] **3.2e** The session logger: exercise search, set entry, rest timer, steppers,
+        RPE, ghost values, 1RM panel, celebrations
+  - [ ] **3.2f** The Train tab shell (Today, Recent, `card.js`) and the folder's wiring;
+        sessions move into the query cache, `js/workouts/` deleted
 - [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics
 - [ ] **3.5** Pantry: saved meals, products, custom foods

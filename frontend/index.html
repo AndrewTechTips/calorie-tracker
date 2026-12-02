@@ -1346,7 +1346,7 @@
     <!-- ZONE 3 — COVERAGE (Phase 4.1). The muscle map, replacing the six
          horizontal bars that used to live two taps deep inside the Progress
          tab — a chart about training, in the one tab that is not about
-         training. The figure itself is built by js/workouts/muscleMap.js
+         training. The figure itself is drawn by src/train/MuscleMap.tsx
          (inline SVG, hand-authored, no library and no CSP change); everything
          below it is the accessible half: a legend of real buttons carrying
          each group's name and set count as text, and the "not trained this
@@ -1356,16 +1356,9 @@
         <p class="wk-card-label"><span data-i18n="muscleMap.label">This week's coverage</span></p>
         <span class="wk-card-note mono" data-i18n="muscleMap.window">Last 7 days</span>
       </div>
-      <p class="empty-state" id="muscle-map-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2c1.2 3 4.3 4.8 4.3 8.7a4.3 4.3 0 01-8.6 0c0-1.7.9-2.6 1.7-3.5-.1 1.4.7 2 1.5 1.5-.8-2.1.2-4.7 1.1-6.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-        <span data-i18n="muscleMap.empty">Log a workout to see which muscles you've trained this week.</span>
-      </p>
-      <!-- Filled once by initMuscleMap(); every render after that writes one
-           custom property per group, never new markup. -->
-      <div class="muscle-map-body" id="muscle-map-body" hidden></div>
-      <div class="muscle-map-legend" id="muscle-map-legend"></div>
-      <div class="muscle-map-detail" id="muscle-map-detail" hidden></div>
-      <p class="muscle-map-hint" id="muscle-map-hint" hidden></p>
+      <!-- Rendered by src/train/MuscleMap.tsx (Phase 3.2a), mounted the
+           first time the Train tab is shown. -->
+      <div id="muscle-map-root"></div>
     </section>
 
     <!-- ZONE 4 — RECENT. The month calendar's replacement as the default

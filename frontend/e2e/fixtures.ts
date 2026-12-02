@@ -94,6 +94,8 @@ export interface MockApi {
   notificationPrefs: Schemas["NotificationPreferencesResponse"];
   /** What GET /ai-usage answers (Settings → AI Limits). */
   aiUsage: Schemas["AIUsageSummary"];
+  /** What GET /workouts/sessions answers (the Train tab). */
+  sessions: Schemas["WorkoutSessionResponse"][];
 }
 
 function routeKey(method: string, url: URL) {
@@ -114,6 +116,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     failing: new Set(),
     notificationPrefs: { ...fixtures.notificationPrefs },
     aiUsage: { features: [] },
+    sessions: [],
   };
   let waterTotal = 0;
 
@@ -170,7 +173,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /water/history": () => [],
     "GET /measurements": () => [],
     "GET /analytics/insights": () => fixtures.insights,
-    "GET /workouts/sessions": () => [],
+    "GET /workouts/sessions": () => api.sessions,
     "GET /routines": () => [],
     "GET /ai-usage": () => api.aiUsage,
     "GET /foods/custom": () => [],
@@ -349,6 +352,34 @@ export const test = base.extend<{ api: MockApi; consoleErrors: string[]; lang: "
 });
 
 export { expect };
+
+/** A finished workout session for the Train tab, `daysAgo` days before now.
+ *  Each set is [exercise, muscle group]. */
+export function workoutSession(id: string, daysAgo: number, sets: [string, string | null][]): Schemas["WorkoutSessionResponse"] {
+  const at = new Date(Date.now() - daysAgo * 86400000);
+  const iso = at.toISOString();
+  const date = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+  return {
+    id,
+    session_date: date,
+    started_at: iso,
+    ended_at: iso,
+    created_at: iso,
+    calories_burned: 200,
+    cardio: [],
+    sets: sets.map(([exercise_name, category], i) => ({
+      id: `${id}-set-${i + 1}`,
+      session_id: id,
+      set_number: i + 1,
+      exercise_name,
+      category,
+      reps: 8,
+      weight_kg: 60,
+      logged_at: iso,
+      created_at: iso,
+    })),
+  };
+}
 
 /** Opens the app and waits until the signed-in dashboard is on screen. */
 export async function openApp(page: Page) {

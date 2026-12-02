@@ -37,7 +37,7 @@ import { t } from "../i18n.js";
 import { fireConfetti } from "../confetti.js";
 import { PetHud } from "../petHud.js";
 import { allSetsFlat, state } from "./workoutState.js";
-import { computeMuscleHeatmap, MUSCLE_HEATMAP_CATEGORIES } from "./muscleMap.js";
+import { computeMuscleHeatmap, MUSCLE_HEATMAP_CATEGORIES } from "../../src/train/muscleStats";
 
 const el = (id) => document.getElementById(id);
 

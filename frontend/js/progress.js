@@ -21,12 +21,12 @@ import { computeEMA, computeLinearTrendRate, computeWeightForecast, computeWeigh
 import { initSuggestions } from "./suggestions.js";
 import { getCachedSessions, getCachedSets, loadWorkoutSessions } from "./workouts/index.js";
 import { MUSCLE_GROUPS } from "./exerciseI18n.js";
-import { computeMuscleHeatmap } from "./workouts/muscleMap.js";
+import { computeMuscleHeatmap } from "../src/train/muscleStats";
 import { setContext as setAiCoachContext } from "./aiCoach.js";
 import { fireConfetti } from "./confetti.js";
 import { appendTrendDots, chartSignature, drawTrendLine, setSvgHidden, sizeSvgToContainer, svgEl } from "./charts.js";
 
-// Same six buckets muscleMap.js counts into — aliased rather than re-listed,
+// Same six buckets src/train/muscleStats.ts counts into — aliased rather than re-listed,
 // for the bento tile below.
 const MUSCLE_HEATMAP_CATEGORIES = MUSCLE_GROUPS;
 
@@ -1936,7 +1936,7 @@ function initMilestoneTilt() {
 // ---------------------------------------------------------------------------
 // Muscle coverage (Phase 4.1) — renderMuscleHeatmap and its six bars are gone
 // from this tab entirely: they described training while living in the one tab
-// that is not about training, and js/workouts/muscleMap.js now draws the same
+// that is not about training, and src/train/MuscleMap.tsx now draws the same
 // 7-day data on a body, next to the logging it describes.
 //
 // The pure counting function moved there with it and is imported back here
