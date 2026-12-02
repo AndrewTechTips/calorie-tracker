@@ -79,7 +79,12 @@ logger = logging.getLogger("gemini_service")
 # under a second instead of hanging.
 _PROVIDER_CONNECT_TIMEOUT_SECONDS = 5.0
 _PROVIDER_READ_TIMEOUT_SECONDS = 15.0
-_PROVIDER_REQUEST_TIMEOUT = httpx.Timeout(
+# The openai SDK's OWN Timeout type (httpx2.Timeout on openai 3.x), not
+# httpx.Timeout: httpx2 2.17 started rejecting a foreign Timeout outright
+# ("Invalid timeout ... got <class 'httpx.Timeout'>"), which would have made
+# every Groq/Mistral client fail to construct — the whole free tier and the
+# paid text fallback. Caught by CI on 2026-12-02, before it reached a deploy.
+_PROVIDER_REQUEST_TIMEOUT = openai.Timeout(
     _PROVIDER_READ_TIMEOUT_SECONDS, connect=_PROVIDER_CONNECT_TIMEOUT_SECONDS
 )
 _GEMINI_CALL_TIMEOUT_MS = int(_PROVIDER_READ_TIMEOUT_SECONDS * 1000)

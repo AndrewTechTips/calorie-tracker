@@ -54,5 +54,11 @@ google-genai==2.19.0
 # it carries none of google-genai's hazard above — 3.46.0 is a safe bump
 # whenever there is a reason for one. There is not one today.
 openai==3.3.1
+# openai's HTTP layer, pinned because it is not ours to float: left to
+# resolve freely, CI picked up 2.17.0 on 2026-12-02 while every machine that
+# had tested this code ran 2.13.1, and the two disagree about what a timeout
+# may be (see gemini_service._PROVIDER_REQUEST_TIMEOUT). Same version
+# locally, in CI and in the Docker image.
+httpx2==2.13.1
 sentry-sdk==2.68.0
 pywebpush==2.4.0
