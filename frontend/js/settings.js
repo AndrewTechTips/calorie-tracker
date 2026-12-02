@@ -1,6 +1,4 @@
 import { api } from "./api.js";
-import { clearAllSavedMealStats } from "./savedMealStats.js";
-import { clearAllSavedMealPhotos } from "./savedMealPhotos.js";
 import { logOut } from "./auth.js";
 import {
   closeSheet,
@@ -34,7 +32,16 @@ import { renderAIUsage } from "./aiUsage.js";
 // live binding (ES module semantics, not a snapshot) — see app.js's own
 // `export let state` for why that matters across the one place it's ever
 // wholesale-reassigned (sign-out).
-import { computeSimpleStreak, currentTargetsPayload, getStoredTheme, moveToggleThumb, render, state, syncProfileUi } from "./app.js";
+import {
+  computeSimpleStreak,
+  currentTargetsPayload,
+  getStoredTheme,
+  loadAccountSheets,
+  moveToggleThumb,
+  render,
+  state,
+  syncProfileUi,
+} from "./app.js";
 
 const el = (id) => document.getElementById(id);
 
@@ -479,19 +486,6 @@ function updateLangButtons() {
   moveToggleThumb(el("lang-switcher-buttons"));
 }
 
-// Type-to-confirm — the button stays disabled until the typed text matches
-// the localized confirm word exactly (case-insensitive: this is a deliberate
-// friction/attention check, not a precision test). Reset every time the
-// sheet opens so a stale confirmation from a previous visit can never carry
-// forward.
-const DELETE_CONFIRM_WORD_KEY = "settings.deleteAccountConfirmWord";
-
-function updateDeleteAccountButtonState() {
-  const typed = el("delete-account-confirm-input").value.trim().toUpperCase();
-  const expected = t(DELETE_CONFIRM_WORD_KEY).trim().toUpperCase();
-  el("delete-account-confirm-btn").disabled = !typed || typed !== expected;
-}
-
 // Everything below wires up the listeners that only ever matter once
 // Settings is actually reachable — called exactly once, the first time this
 // module is loaded (app.js's loadSettingsModule dynamic-import()s this file
@@ -693,72 +687,13 @@ export function initSettings() {
   // newly-opened sheet to the end of <body> so it paints above whatever's
   // already open) — so cancelling lands right back in Settings instead of
   // needing a second tap to reopen it.
-  el("reset-progress-btn").addEventListener("click", () => {
-    openSheet("reset-progress-sheet");
-  });
-
-  el("reset-progress-confirm-btn").addEventListener("click", async () => {
-    const btn = el("reset-progress-confirm-btn");
-    btn.disabled = true;
-    try {
-      await api.resetProgress();
-      // Reset Progress wipes the server's food/water/weight history, but the
-      // Pantry's usage tally and saved-meal photos live only on this device,
-      // so the backend cannot clear them. Without this, a "start fresh" reset
-      // left every saved meal still wearing its old log count, its time band
-      // and its photo — the tab visibly remembering habits the user just asked
-      // to forget. Awaited so the reload below cannot race the clear.
-      await Promise.all([clearAllSavedMealStats(), clearAllSavedMealPhotos()]);
-      closeSheet("reset-progress-sheet");
-      showToast(t("settings.resetProgressSuccessToast"), "success");
-      // A full reload, not a local state patch: Reset Progress also wipes
-      // weight/measurement/workout history, which live in progress.js's own
-      // lazily-fetched module state (never touched by this file's `state`
-      // object) plus the IndexedDB dashboard snapshot — reloading is the one
-      // way to guarantee every one of those caches gets re-fetched clean
-      // instead of quietly drifting stale until their next natural refresh.
-      // The short delay just lets the success toast actually be seen before
-      // the reload wipes the DOM out from under it.
-      setTimeout(() => window.location.reload(), 900);
-    } catch (err) {
-      btn.disabled = false;
-      showToast(err.message || t("settings.resetProgressError"), "error");
-    }
-  });
-
-  el("delete-account-confirm-input").addEventListener("input", updateDeleteAccountButtonState);
-
-  el("delete-account-btn").addEventListener("click", () => {
-    el("delete-account-confirm-input").value = "";
-    updateDeleteAccountButtonState();
-    openSheet("delete-account-sheet");
-  });
-
-  el("delete-account-confirm-btn").addEventListener("click", async () => {
-    const btn = el("delete-account-confirm-btn");
-    btn.disabled = true;
-    try {
-      await api.deleteAccount();
-      closeSheet("delete-account-sheet");
-      showToast(t("settings.deleteAccountSuccessToast"), "success");
-      // The account (and its Supabase auth.users row) no longer exists, so the
-      // current session's access token is already dead — signOut()'s own
-      // network leg may itself fail against a now-gone user, hence the catch,
-      // but calling it regardless still clears the locally-persisted session
-      // synchronously on this end, which is what actually matters here. The
-      // reload after it is a deliberate belt-and-suspenders: it guarantees a
-      // fully clean app boot (no lingering in-memory module state anywhere)
-      // regardless of exactly how signOut() behaved against a deleted account.
-      await logOut().catch(() => {});
-      setTimeout(() => window.location.reload(), 900);
-    } catch (err) {
-      // Re-enables the button (the typed confirmation text is still valid —
-      // only the request itself failed) instead of leaving it stuck disabled
-      // after the one-shot `btn.disabled = true` above.
-      updateDeleteAccountButtonState();
-      showToast(err.message || t("settings.deleteAccountError"), "error");
-    }
-  });
+  // The confirmations themselves are React sheets (src/settings/AccountSheets.tsx).
+  const openAccountSheet = (name) =>
+    loadAccountSheets()
+      .then((mod) => mod[name]())
+      .catch(() => showToast(t("common.openFailed"), "error"));
+  el("reset-progress-btn").addEventListener("click", () => openAccountSheet("openResetProgress"));
+  el("delete-account-btn").addEventListener("click", () => openAccountSheet("openDeleteAccount"));
 
   el("open-calculator-btn").addEventListener("click", () => {
     el("calculator-preview").hidden = true;

@@ -495,6 +495,7 @@ const dict = {
       "delete": "Delete",
       "undo": "Undo",
       "undoAction": "Undo",
+      "openFailed": "Could not open this. Check your connection and try again.",
       "showLess": "Show less",
       "showMoreCount": "Show {{count}} more",
       "retry": "Try again"
@@ -1604,6 +1605,7 @@ const dict = {
       "delete": "Șterge",
       "undo": "Anulează ștergerea",
       "undoAction": "Anulează",
+      "openFailed": "Nu s-a putut deschide. Verifică conexiunea și încearcă din nou.",
       "showLess": "Arată mai puțin",
       "showMoreCount": "Arată încă {{count}}",
       "retry": "Încearcă din nou"

@@ -64,6 +64,8 @@ export const fixtures = {
 };
 
 type Handler = (route: Route, body: unknown) => unknown;
+/** A handler result meaning "204, no body", as the account routes answer. */
+const NO_CONTENT = Symbol("no content");
 
 export interface MockApi {
   /** While true, every API request fails at the network level, as if the
@@ -83,6 +85,8 @@ export interface MockApi {
   writes: { key: string; body: unknown }[];
   /** While true, PUT /targets fails with a 500. */
   targetsWriteFails: boolean;
+  /** Routes ("METHOD /path") that answer 500 with a detail message. */
+  failing: Set<string>;
 }
 
 function routeKey(method: string, url: URL) {
@@ -99,6 +103,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     targets: { ...fixtures.targets },
     writes: [],
     targetsWriteFails: false,
+    failing: new Set(),
   };
   let waterTotal = 0;
 
@@ -120,6 +125,14 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       api.writes.push({ key: "PUT /targets", body });
       api.targets = { ...api.targets, ...(body as Partial<Schemas["TargetsResponse"]>) };
       return api.targets;
+    },
+    "POST /account/reset": (_route, body) => {
+      api.writes.push({ key: "POST /account/reset", body });
+      return NO_CONTENT;
+    },
+    "DELETE /account": (_route, body) => {
+      api.writes.push({ key: "DELETE /account", body });
+      return NO_CONTENT;
     },
     "POST /targets/onboarding-complete": () => {
       api.targets.onboarding_completed_at ??= NOW;
@@ -222,6 +235,14 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     if (key === "PUT /targets" && api.targetsWriteFails) {
       return route.fulfill({ status: 500, body: '{"detail":"boom"}', headers: { "Access-Control-Allow-Origin": "*" } });
     }
+    if (api.failing.has(key)) {
+      return route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: '{"detail":"Something broke on our side"}',
+        headers: { "Access-Control-Allow-Origin": "*" },
+      });
+    }
     if (key === "GET /bootstrap" && api.bootstrapMissing) {
       return route.fulfill({ status: 404, body: '{"detail":"Not Found"}', headers: { "Access-Control-Allow-Origin": "*" } });
     }
@@ -237,6 +258,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       body = null;
     }
     const result = handler(route, body);
+    if (result === NO_CONTENT) return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
     return route.fulfill({
       status: request.method() === "POST" ? 201 : 200,
       contentType: "application/json",

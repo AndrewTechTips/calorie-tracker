@@ -613,7 +613,7 @@
 
                   <!-- Consent checkbox — required (submit stays disabled until
                        checked, re-validated defensively on submit too, see
-                       auth.js). The two links open the shared #legal-sheet natively
+                       auth.js). The two links open the shared legal sheet natively
                        (js/legalContent.js) instead of leaving the sign-up flow for
                        an external browser tab. Each translated fragment is its own
                        leaf node (data-i18n sets textContent, so nesting a button
@@ -3834,7 +3834,7 @@
                archive. Same settings-link-row "navigates to a sub-view"
                pattern as the About & Legal rows further down, stacked on top
                of settings-sheet the same way (see app.js's open-pdf-archive-btn
-               handler / #legal-sheet's own precedent). -->
+               handler). -->
           <button type="button" class="settings-link-row" id="open-pdf-archive-btn">
             <span class="settings-link-row-label">
               <svg class="settings-link-row-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 01-1 1H7a1 1 0 01-1-1V4.5a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 12.5h5M9.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -3906,7 +3906,7 @@
     </div>
 
     <!-- About & Legal — Privacy Policy, Terms of Service, and Medical & AI
-         Disclaimers, opened natively in #legal-sheet below (js/legalContent.js
+         Disclaimers, opened natively in the legal sheet (js/legalContent.js
          is the shared source of truth also used by the standalone
          privacy.html/terms.html/disclaimers.html pages) rather than punting
          out to an external browser tab. Collapsed by default like App/Your
@@ -3997,28 +3997,9 @@
   </div>
 </div>
 
-<!-- ======================= LEGAL DOCUMENT SHEET ======================= -->
-<!-- One reusable sheet for Privacy Policy / Terms of Service / Disclaimers
-     rather than three near-identical sheets — content is swapped in per tap
-     by app.js's openLegalSheet(docId), sourced from js/legalContent.js so it
-     can never drift out of sync with the standalone privacy.html/terms.html/
-     disclaimers.html pages Play Store requires a public URL for. Opened both
-     from the About & Legal accordion above and from the sign-up consent
-     checkbox on the auth screen (js/auth.js) — same sheet either way. -->
-<div id="legal-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 id="legal-sheet-title">Privacy Policy</h2>
-    <p class="legal-doc-updated" id="legal-sheet-updated"></p>
-    <div class="legal-doc-body" id="legal-sheet-body"></div>
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="legal-sheet" data-i18n="common.close">Close</button>
-  </div>
-</div>
-
 <!-- ======================= PDF ARCHIVE SHEET ======================= -->
 <!-- Opened from the open-pdf-archive-btn row inside settings-sheet's "Your
-     data" group (same stacked-sheet convention as #legal-sheet above — see
-     that sheet's own comment). Lists every report pdfArchiveStore.js has kept
+     data" group, stacked over Settings. Lists every report pdfArchiveStore.js has kept
      on-device from a past Export Data action; populated by app.js's
      refreshPdfArchiveList() each time this sheet opens, not kept live. -->
 <div id="pdf-archive-sheet" class="sheet-overlay" hidden>
@@ -4036,55 +4017,8 @@
   </div>
 </div>
 
-<!-- ======================= RESET PROGRESS SHEET ======================= -->
-<!-- One clear "are you sure" gate — same shape as end-day-sheet (a
-     status-banner spelling out the consequence + one primary action + one
-     ghost cancel), not the app's usual toast-with-undo delete pattern
-     (see js/ui.js's deleteWithUndo): this wipes potentially weeks of weight/
-     measurement/workout history in one shot with no undo endpoint behind it,
-     so "5 seconds to tap Undo" isn't an honest safety net here the way it is
-     for deleting one food log. -->
-<div id="reset-progress-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="settings.resetProgressTitle">Reset your progress?</h2>
-    <div class="status-banner tone-warning" data-tone="warning">
-      <span class="status-banner-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </span>
-      <p class="status-banner-text" data-i18n="settings.resetProgressWarning">This permanently deletes all your logged food, water, weight, measurement, and workout history. Your targets, saved meals, and account itself are untouched. This can't be undone.</p>
-    </div>
-    <button type="button" class="btn btn-danger btn-block" id="reset-progress-confirm-btn" data-i18n="settings.resetProgressConfirmBtn">Yes, reset my progress</button>
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="reset-progress-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
-
-<!-- ======================= DELETE ACCOUNT SHEET ======================= -->
-<!-- Stricter than Reset Progress above: type-to-confirm (the confirm button
-     stays disabled until the typed text matches settings.deleteAccountConfirmWord
-     exactly — see app.js), the same pattern GitHub/similar apps use for
-     "type the repo name" before an irreversible delete. Justified here and
-     not for Reset because this one also deletes the account/identity itself
-     — there's no "just log back in and it's like nothing happened" recovery
-     path the way there conceptually is after a progress reset. -->
-<div id="delete-account-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="settings.deleteAccountTitle">Delete your account?</h2>
-    <div class="status-banner tone-danger" data-tone="danger">
-      <span class="status-banner-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </span>
-      <p class="status-banner-text" data-i18n="settings.deleteAccountWarning">This permanently deletes your account and everything in it — every log, saved meal, and setting. There is no way to undo this or recover your data afterward.</p>
-    </div>
-    <label class="field">
-      <span data-i18n="settings.deleteAccountConfirmLabel">Type DELETE to confirm</span>
-      <input type="text" id="delete-account-confirm-input" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE" />
-    </label>
-    <button type="button" class="btn btn-danger btn-block" id="delete-account-confirm-btn" disabled data-i18n="settings.deleteAccountConfirmBtn">Delete my account forever</button>
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="delete-account-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
+<!-- The legal sheet and the Reset progress / Delete account confirmations
+     are React (src/settings/AccountSheets.tsx), mounted on first open. -->
 
 <!-- ======================= DISCOVER DETAIL SHEETS ======================= -->
 <div id="recipe-detail-sheet" class="sheet-overlay" hidden>

@@ -106,7 +106,7 @@ import {
   vibrate,
   wirePillTabs,
 } from "./ui.js";
-import { applyStaticTranslations, getLanguage, getLocale, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
+import { applyStaticTranslations, getLocale, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
 import { getCalorieStatus } from "./coach.js";
 import { roundTo1 } from "./nutritionMath.js";
 import { asImplicitIngredient, createIngredientsEditor } from "./ingredientsList.js";
@@ -152,7 +152,6 @@ import {
 import { fireConfetti } from "./confetti.js";
 import { resolveAvatarUrl } from "./avatar.js";
 import { bannerSrc, resolveBanner } from "./profileBanner.js";
-import { getLastUpdated as getLegalLastUpdated, getLegalDoc, renderLegalSectionsHtml } from "./legalContent.js";
 import { initPhotoStore, purgeStalePhotos, removeHeroPhoto } from "./photoStore.js";
 import { initPhotoLightbox, openPhotoLightbox } from "./photoLightbox.js";
 import {
@@ -5462,60 +5461,31 @@ el("settings-btn").addEventListener("click", () => {
 });
 
 // ---------------------------------------------------------------------------
-// About & Legal — Privacy Policy / Terms of Service / Disclaimers, all
-// rendered into the one shared #legal-sheet from js/legalContent.js (the
-// same content the standalone privacy.html/terms.html/disclaimers.html pages
-// render, so the native sheet and the public pages Play Store requires a URL
-// for can never say something different). Also opened from the sign-up
-// consent checkbox's two inline links further below — same function either
-// way, since it's just a docId + which sheet to show.
+// About & Legal — Privacy Policy / Terms of Service / Disclaimers, in one
+// React sheet (src/settings/AccountSheets.tsx) rendered from js/legalContent.js,
+// the same content as the public privacy.html/terms.html/disclaimers.html.
+// Loaded on the first open, so the texts are not part of the first load.
+// Also opened from the sign-up consent checkbox's two links.
 // ---------------------------------------------------------------------------
-let openLegalDocId = null;
-
-function renderLegalSheet(docId) {
-  const doc = getLegalDoc(docId, getLanguage());
-  if (!doc) return;
-  el("legal-sheet-title").textContent = doc.title;
-  const updatedDate = new Date(`${getLegalLastUpdated()}T00:00:00`).toLocaleDateString(getLocale(), {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
+export function loadAccountSheets() {
+  return import("../src/settings/mount.tsx").then((mod) => {
+    mod.ensureAccountSheets();
+    return mod;
   });
-  el("legal-sheet-updated").textContent = t("legal.lastUpdated", { date: updatedDate });
-  el("legal-sheet-body").innerHTML = renderLegalSectionsHtml(doc.sections);
 }
 
 function openLegalSheet(docId) {
-  openLegalDocId = docId;
-  renderLegalSheet(docId);
-  openSheet("legal-sheet");
-  // Same fix as settings-sheet above (see its own comment for why this has
-  // to come AFTER openSheet(), not before): the sheet's DOM node is reused
-  // across docs, not recreated, so without this, scrolling down into Terms,
-  // closing, then opening Privacy Policy would land already scrolled down
-  // instead of at the top of the new document.
-  const legalSheetPanel = el("legal-sheet").querySelector(".sheet");
-  if (legalSheetPanel) legalSheetPanel.scrollTop = 0;
+  loadAccountSheets()
+    .then((mod) => mod.openLegal(docId))
+    .catch(() => showToast(t("common.openFailed"), "error"));
 }
 
-// Re-renders in place if the sheet is open when the language is switched —
-// the same live-update convention every other open sheet with translated
-// dynamic content follows in this file, rather than leaving stale-language
-// text behind until the next open.
-onLanguageChange(() => {
-  if (openLegalDocId && !el("legal-sheet").hidden) renderLegalSheet(openLegalDocId);
-});
 document.querySelectorAll("[data-legal-doc]").forEach((btn) => {
   btn.addEventListener("click", () => openLegalSheet(btn.dataset.legalDoc));
 });
 
-// Sign-up consent checkbox links (see index.html's #signup-consent-*-link) —
-// wired here rather than in auth.js since this module already owns
-// #legal-sheet and openLegalSheet(); auth.js only owns the checkbox's native
-// `required` gating on submit. stopPropagation because both buttons live
-// inside the checkbox's own <label>, whose default behavior is to forward a
-// click to the labeled control — without this, tapping "Terms of Service"
-// would also toggle the checkbox underneath it.
+// stopPropagation: both links sit inside the checkbox's own <label>, which
+// would otherwise toggle the checkbox when a link is tapped.
 const consentTermsLink = document.getElementById("signup-consent-terms-link");
 const consentPrivacyLink = document.getElementById("signup-consent-privacy-link");
 if (consentTermsLink) {

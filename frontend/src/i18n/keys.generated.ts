@@ -224,6 +224,7 @@ export interface CoreKeys {
   "common.close": never;
   "common.delete": never;
   "common.edit": never;
+  "common.openFailed": never;
   "common.retry": never;
   "common.save": never;
   "common.showLess": never;

@@ -693,7 +693,27 @@ Options: recalculate only while calories is untouched, or show the derived value
 Order is lowest risk first. For every screen: write the parity checklist from the live app,
 port, run the smoke suite and section 13, then delete the legacy module in the same change.
 
-- [ ] **3.1** Settings, legal, account danger zone, notifications preferences
+- [ ] **3.1** Settings, legal, account danger zone, notifications preferences. Split in three,
+      lowest risk first, each its own change:
+  - [x] **3.1a** The legal sheet and the Reset progress / Delete account confirmations →
+        `src/settings/AccountSheets.tsx` (one island, mounted on first open; a small external
+        store, `sheetStore.ts`, so the legacy rows and the sign-up consent links can open it).
+        Parity checklist, each row pinned by `e2e/settings.spec.ts`: legal opens over Settings
+        from the three rows and from the sign-up links without ticking the consent box; title,
+        "Last updated" in the app locale, the shared `legalContent.js` renderer (links and bold
+        kept); every open starts at the top; Close / Back return to Settings; follows the
+        language. Reset: warning, one confirm, Cancel sends nothing, `POST /account/reset
+        {confirm: true}`, clears the device-only Pantry stats and photos, success toast,
+        reload; a failure re-enables the button with the server's message. Delete: locked until
+        the word is typed, cleared on every open, `DELETE /account {confirm: true}`, sign-out,
+        reload; a failure keeps the word accepted. Two deliberate changes: the placeholder is
+        the localized word (was "DELETE" in Romanian too), and the match ignores diacritics, so
+        "sterge" confirms "ȘTERGE" on a keyboard without them. Legacy markup, handlers and the
+        three `SHEET_IDS` entries deleted. Side effect: the legal texts left the first load,
+        `main.js` 99.4 → 83.3 kB gz. Verified: 198 unit, 71 browser tests (8 new), screenshots.
+  - [ ] **3.1b** Notification preferences (`notifications.js`'s Settings half).
+  - [ ] **3.1c** The Settings sheet itself: profile and cover, preferences, app, AI limits,
+        data export and PDF archive, targets and the calculator.
 - [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular)
 - [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics

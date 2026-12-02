@@ -2191,9 +2191,6 @@ const SHEET_IDS = [
   "card-info-sheet-overlay",
   "trust-info-sheet-overlay",
   "pantry-info-sheet-overlay",
-  "reset-progress-sheet",
-  "delete-account-sheet",
-  "legal-sheet",
   "routine-picker-sheet",
   "routine-editor-sheet",
   // Phase 1.4 — the Weekly Plan Builder's fullscreen view became these two
