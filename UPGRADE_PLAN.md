@@ -480,10 +480,11 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       the load-failure toast now carries a Try again action. Verified in a browser with the
       server unreachable: no "waking up" copy, the retry appears, and tapping it once the
       server is back loads the dashboard. Now a permanent smoke test.
-- [ ] **0.5** `CORSMiddleware(max_age=7200)` (P3).
+- [x] **0.5** `CORSMiddleware(max_age=7200)` (P3).
       Done when: a second visit inside two hours shows no preflights.
       *Done:* with `tests/test_cors_preflight.py` (also pins that the allowed headers and
-      origins did not widen). *Owed:* the live check after deploy.
+      origins did not widen). Verified live after the 2026-12-02 deploy: a preflight from
+      the GitHub Pages origin answers `access-control-max-age: 7200`.
 - [x] **0.6** Correct the stale tutorial copy and the stale comments in `api.js` (B5).
 - [x] **0.7** Add a primary action to the empty journal ("Scan my first meal" / "Describe it").
       "Scan your meal" + "or describe it in words", hidden on an ended day; checked in light
@@ -500,8 +501,8 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       RPC every 30 min and on shutdown, idempotent per batch id so a lost response cannot
       double-count; `tests/test_ai_cost_service.py` (mutation-checked). SQL validated on a
       throwaway Postgres 18: applies twice, resends are ignored, anon/authenticated denied.
-      *Owed:* **apply `sql/ai_token_usage_migration.sql` in the Supabase SQL editor**, deploy,
-      then read `ai_token_usage_cost` after a few days of real use and do A2.
+      Migration applied and deployed 2026-12-02. *Owed:* read `ai_token_usage_cost` after a
+      few days of real use and do A2.
 
 ### Phase 1 — Safety net and toolchain (M)
 
