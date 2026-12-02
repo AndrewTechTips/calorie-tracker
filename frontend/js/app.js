@@ -14,6 +14,7 @@ import {
 } from "./scan.js";
 import { createLogDayPicker } from "./logDayPicker.js";
 import { initBackButton } from "./backButton.js";
+import { destinationFromParam, takeBootDestination } from "../src/router/routes";
 // perf audit Phase 2 — progress.js, analytics.js, aiCoach.js, coachChat.js,
 // mealSuggester.js, discover.js, and tutorial.js are no longer statically
 // imported here. Each is dynamically import()'d the first time its own
@@ -306,30 +307,36 @@ function openWeeklyRecap() {
     .catch(() => {});
 }
 
-// Notification deep-link (backend sends `?view=weekly_recap` on the Sunday
-// recap push — see backend/services/notification_scheduler.py). Two arrival
-// paths converge here:
-//   - app launched cold from the tap  -> the param is in location.search on
-//     first sign-in; open the sheet, then strip the param via replaceState
-//     so a manual refresh doesn't reopen it.
-//   - app was already open  -> sw.js focuses the tab and postMessages
-//     { type: "ironlog:notification-navigate", view } (listener below).
-function maybeOpenRecapFromDeepLink() {
-  const params = new URLSearchParams(location.search);
-  if (params.get("view") !== "weekly_recap") return;
-  params.delete("view");
-  const qs = params.toString();
-  history.replaceState(null, "", location.pathname + (qs ? `?${qs}` : "") + location.hash);
-  openWeeklyRecap();
+// Deep links (Phase 2.3, src/router/routes.ts). Where this launch was asked
+// to land — `#/progress` from a reload, or `?view=…` from a notification (the
+// backend sends `?view=weekly_recap` on the Sunday recap push, see
+// notification_scheduler.py) — is read once, here at module load, before
+// backButton.js starts mirroring the current view into the address bar and
+// before the login screen can rewrite it. `?view=` is stripped right away so
+// a manual refresh doesn't repeat it. It is used by the FIRST sign-in of
+// this page only: a different account signing in later starts at home.
+let bootDestination = takeBootDestination();
+
+function goToDestination(destination) {
+  if (!destination) return;
+  if (destination.kind === "view") switchView(destination.view);
+  else if (destination.sheet === "weekly_recap") openWeeklyRecap();
 }
 
+// The app was already open when the notification was tapped: sw.js focuses
+// the tab and postMessages { type: "ironlog:notification-navigate", view }
+// instead of reloading it.
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (event) => {
     if (event.data?.type !== "ironlog:notification-navigate") return;
     // Only act once the user is actually signed in (state.targets is set by
     // loadAll() after sign-in) — otherwise the sheet's own fetch would just
     // 401 behind the login screen.
-    if (event.data.view === "weekly_recap" && state.targets) openWeeklyRecap();
+    if (!state.targets) return;
+    const destination = destinationFromParam(event.data.view);
+    // A screen change must not land under a sheet the user is looking at.
+    if (destination?.kind === "view") closeAllSheets();
+    goToDestination(destination);
   });
 }
 
@@ -6310,15 +6317,16 @@ initAuth({
     // reopened yet on this fresh boot".
     const reopenScanSheet = wasScanSheetOpenBeforeReload();
     closeAllSheets(); // guard against a sheet left open by a previous session
-    switchView("dashboard");
+    const destination = bootDestination;
+    bootDestination = null;
+    switchView(destination?.kind === "view" ? destination.view : "dashboard");
     loadAll();
     // Per sign-in, not once at boot — see loadNotificationState's comment.
     loadNotificationState();
     // If this boot came from tapping the Sunday recap push, open that sheet
-    // now (after closeAllSheets, so it isn't immediately dismissed) and
-    // strip the ?view= param. The sheet fetches its own data, so it doesn't
-    // need to wait on loadAll().
-    maybeOpenRecapFromDeepLink();
+    // now (after closeAllSheets, so it isn't immediately dismissed). The
+    // sheet fetches its own data, so it doesn't need to wait on loadAll().
+    if (destination?.kind === "sheet") goToDestination(destination);
     // Perf audit Phase 2 — tutorial.js is dynamically imported here rather
     // than statically bundled; maybeAutoStartTutorial()'s own internal
     // check (localStorage — has this user already seen it?) decides

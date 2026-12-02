@@ -589,7 +589,22 @@ Options: recalculate only while calories is untouched, or show the derived value
       The e2e harness pages build only in `--mode e2e` (`dist-e2e/`), never into `dist/`.
       Verified: 160 unit tests, 26 browser tests (parity in three themes, sheet back/drag/
       Escape/focus; both mutation-checked).
-- [ ] **2.3** Router with hash history. Notification deep links (`?view=`) keep working.
+- [x] **2.3** Router with hash history. Notification deep links (`?view=`) keep working.
+      Status: done (`frontend/src/router/routes.ts`). Each screen has a URL (`#/progress`,
+      `#/pantry`, `#/discover`, `#/train`; home has none), so a reload or a shared link lands
+      on it. `?view=` accepts the recap sheet and every screen, from a cold launch and from
+      the service worker's in-place message. Deliberate deviation from the TanStack Router
+      row in section 6: a router library owns the history stack, and backButton.js already
+      does, by a design that keeps the Android back gesture inside the app. So the URL is
+      kept in sync by replacing the current entry, never pushing; the typed route table is
+      what TanStack Router takes over when the shell moves (3.8). Supabase's auth-redirect
+      hashes (`#access_token=…`) are never touched. Also fixed: backButton.js now never
+      pushes before the page has had a user gesture (a restored screen or a sheet opened at
+      boot used to, which lets Chrome skip the app on the next back); the first tap settles
+      it. Known gap, documented: a hash typed into an already-open page is not followed.
+      Verified: 167 unit tests, 32 browser tests (address bar, reload, direct link, `?view=`,
+      in-place notification, no errors opening each screen cold; gate and URL sync both
+      mutation-checked), and live on a real account (reload on Progress, back, recap link).
 - [ ] **2.4** Typed `t()` with the lazy dictionary chunks preserved.
 - [ ] **2.5** `GET /bootstrap` on the backend and one `useBootstrap` query replacing the
       six-request batch (P5).

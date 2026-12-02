@@ -41,10 +41,25 @@
 // surfaces have teardown attached to that control — cook mode releases a
 // screen wake lock and stops a timer, the scan sheet stops the camera, the
 // manual sheet clears its draft — and back must not skip it.
+//
+// THE ADDRESS BAR (Phase 2.3). The view on screen is mirrored into the URL
+// hash (src/router/routes.ts) by REPLACING the current entry after every
+// reconcile, never by pushing one, so this module stays the only thing that
+// adds history entries. Each entry therefore carries the URL of the screen
+// it stands for, and a reload lands back on it.
+//
+// NO PUSH BEFORE THE FIRST GESTURE. A reload or a notification can now put
+// the app on a non-home view, or a sheet can open by itself at boot, with no
+// tap behind it. Pushing then is exactly the push the rule above forbids, so
+// pushes wait until the page has had a user activation; the first tap or key
+// press settles them. Until then a back press leaves the app, the browser's
+// own behaviour, which is the least surprising thing it can do.
 
 const OVERLAY_SELECTOR = ".sheet-overlay, .fullscreen-view, #photo-lightbox, #ollie-help-overlay";
 // Close controls for surfaces that have no [data-close="<id>"] button.
 const OWN_CLOSE_SELECTOR = ".fullscreen-view-close, .cook-close, .photo-lightbox-close, #ollie-help-close";
+import { syncedUrl } from "../src/router/routes";
+
 const DEPTH_KEY = "ironlogBackDepth";
 const HOME_VIEW = "dashboard";
 
@@ -103,11 +118,37 @@ function layerCount() {
   return openOrder.length + (currentView() !== HOME_VIEW ? 1 : 0);
 }
 
+// navigator.userActivation is missing in older Safari/Firefox and in jsdom;
+// there the app behaves as it did before this check existed.
+function hasUserActivation() {
+  return navigator.userActivation ? navigator.userActivation.hasBeenActive : true;
+}
+
+let awaitingGesture = false;
+function settleOnFirstGesture() {
+  if (awaitingGesture) return;
+  awaitingGesture = true;
+  const settle = () => {
+    if (!hasUserActivation()) return;
+    awaitingGesture = false;
+    ["pointerup", "keydown", "click"].forEach((type) => window.removeEventListener(type, settle, true));
+    // After the tap's own handlers, so a tap that closes the layer pushes nothing.
+    setTimeout(reconcile, 0);
+  };
+  ["pointerup", "keydown", "click"].forEach((type) => window.addEventListener(type, settle, true));
+}
+
+function syncAddressBar() {
+  const url = syncedUrl(location, appIsShowing() ? currentView() : HOME_VIEW);
+  if (url !== null) history.replaceState(history.state, "", url);
+}
+
 function reconcile() {
   refreshOpenOrder();
   if (trimming) return; // settled by the popstate handler below
   const wanted = layerCount();
-  while (depth < wanted && performance.now() >= noPushUntil) {
+  if (depth < wanted && !hasUserActivation()) settleOnFirstGesture();
+  while (depth < wanted && performance.now() >= noPushUntil && hasUserActivation()) {
     depth += 1;
     history.pushState({ ...(history.state || {}), [DEPTH_KEY]: depth }, "");
   }
@@ -117,7 +158,9 @@ function reconcile() {
     // the next back does not land on a step that no longer exists.
     trimming = true;
     history.go(wanted - depth);
+    return; // the address bar is synced once the trim lands
   }
+  syncAddressBar();
 }
 
 function closeTopSurface() {

@@ -107,6 +107,89 @@ test.describe("system back", () => {
   });
 });
 
+test.describe("routes", () => {
+  const hash = (page: import("@playwright/test").Page) => page.evaluate(() => location.hash);
+
+  test("the address bar follows the screen, and back clears it", async ({ page, api: _api }) => {
+    await openApp(page);
+    await page.locator('.nav-btn[data-view="progress"]').click();
+    await expect(page.locator("#view-progress")).toBeVisible();
+    await expect.poll(() => hash(page)).toBe("#/progress");
+    await page.locator('.nav-btn[data-view="train"]').click();
+    await expect.poll(() => hash(page)).toBe("#/train");
+    await page.goBack();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await expect.poll(() => hash(page)).toBe("");
+  });
+
+  test("a reload stays on the same screen", async ({ page, api: _api }) => {
+    await openApp(page);
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect.poll(() => hash(page)).toBe("#/discover");
+    await page.reload();
+    await expect(page.locator("#view-discover")).toBeVisible();
+    await expect(page.locator('.nav-btn[data-view="discover"]')).toHaveClass(/active/);
+  });
+
+  test("a link straight to a screen opens it, and back after a tap goes home", async ({ page, api: _api }) => {
+    // Playwright's navigations count as user-activated; a real cold launch
+    // or reload does not. Model the real one: no activation until a tap.
+    await page.addInitScript(() => {
+      let active = false;
+      for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => (active = true), true);
+      Object.defineProperty(navigator, "userActivation", {
+        get: () => ({ hasBeenActive: active, isActive: active }),
+      });
+    });
+    await page.goto("/#/pantry");
+    await expect(page.locator("#view-saved")).toBeVisible();
+    // No tap yet, so nothing was pushed (a push without a gesture would make
+    // Chrome skip the app on the next back).
+    expect(await page.evaluate(() => history.state?.ironlogBackDepth ?? 0)).toBe(0);
+    await page.keyboard.press("Shift"); // any gesture that changes nothing
+    await expect.poll(() => page.evaluate(() => history.state?.ironlogBackDepth ?? 0)).toBe(1);
+    await page.goBack();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await expect.poll(() => hash(page)).toBe("");
+  });
+
+  test("?view= from a notification lands on the screen and is removed from the URL", async ({ page, api: _api }) => {
+    await page.goto("/?view=train");
+    await expect(page.locator("#view-train")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => location.search + location.hash)).toBe("#/train");
+  });
+
+  test("a notification tapped while the app is open switches screen in place", async ({ page, api: _api }) => {
+    await openApp(page);
+    await page.locator("#settings-btn").click();
+    await expect(page.locator("#settings-sheet")).toBeVisible();
+    await page.evaluate(() =>
+      navigator.serviceWorker.dispatchEvent(
+        new MessageEvent("message", { data: { type: "ironlog:notification-navigate", view: "progress" } }),
+      ),
+    );
+    await expect(page.locator("#view-progress")).toBeVisible();
+    await expect(page.locator("#settings-sheet")).toBeHidden();
+    await expect.poll(() => hash(page)).toBe("#/progress");
+  });
+
+  test("opening straight onto each screen, before its data, logs no errors", async ({ page, api: _api, consoleErrors }) => {
+    for (const [route, view] of [["progress", "progress"], ["discover", "discover"], ["train", "train"], ["pantry", "saved"]]) {
+      // A fresh query string forces a real load; a hash-only goto would not (see routes.ts).
+      await page.goto(`/?fresh=${route}#/${route}`);
+      await expect(page.locator(`#view-${view}`)).toBeVisible();
+      await page.waitForLoadState("networkidle");
+    }
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("an unknown route is just the dashboard", async ({ page, api: _api }) => {
+    await page.goto("/#/nope");
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await expect.poll(() => hash(page)).toBe(""); // route-shaped, so the router corrects it
+  });
+});
+
 for (const lang of ["en", "ro"] as const) {
   test.describe(`layout in ${lang}`, () => {
     test.use({ lang });
