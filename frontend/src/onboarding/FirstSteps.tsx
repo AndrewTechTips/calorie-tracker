@@ -14,12 +14,16 @@ type Schemas = components["schemas"];
 export interface FirstStepsProps {
   userId: string;
   actions: Record<FirstStep, () => void>;
+  /** The user tapped Hide (not the automatic close once all are done):
+   *  the host offers an undo. */
+  onHidden?: () => void;
   /** After it hides itself: the host unmounts. */
   onClosed: () => void;
 }
 
 const ALL_DONE_LINGER_MS = 4200;
-const COLLAPSE_MS = 420;
+// Fade, then fold away: the dashboard below slides up instead of jumping.
+const COLLAPSE_MS = 560;
 
 /** True once Ollie's sheet has been opened while this card is mounted. */
 function useCoachOpened(): boolean {
@@ -60,7 +64,7 @@ function MiniRing({ done }: { done: number }) {
   );
 }
 
-export function FirstSteps({ userId, actions, onClosed }: FirstStepsProps) {
+export function FirstSteps({ userId, actions, onHidden, onClosed }: FirstStepsProps) {
   const t = useChunkT("onboarding");
   const titleId = useId();
   const logs = useBootData<Schemas["DailyLogResponse"][]>("logs");
@@ -94,21 +98,30 @@ export function FirstSteps({ userId, actions, onClosed }: FirstStepsProps) {
   }, [allDone]);
   useEffect(() => {
     if (!closing) return;
-    const timer = window.setTimeout(onClosed, COLLAPSE_MS);
+    const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(onClosed, reduced ? 0 : COLLAPSE_MS);
     return () => window.clearTimeout(timer);
   }, [closing, onClosed]);
 
   if (!t) return null;
 
   return (
-    <section className={closing ? "fs glass is-closing" : "fs glass"} aria-labelledby={titleId}>
+    <div className={closing ? "fs-fold is-closing" : "fs-fold"}>
+    <section className="fs glass" aria-labelledby={titleId}>
       <div className="fs-head">
         <MiniRing done={done.length} />
         <h2 className="fs-title" id={titleId}>
           {t("firstSteps.title")}
         </h2>
         <span className="fs-count">{t("firstSteps.count", { done: done.length, total: FIRST_STEPS.length })}</span>
-        <button type="button" className="fs-hide" onClick={close}>
+        <button
+          type="button"
+          className="fs-hide"
+          onClick={() => {
+            close();
+            onHidden?.();
+          }}
+        >
           {t("firstSteps.hide")}
         </button>
       </div>
@@ -141,5 +154,6 @@ export function FirstSteps({ userId, actions, onClosed }: FirstStepsProps) {
         </ul>
       )}
     </section>
+    </div>
   );
 }

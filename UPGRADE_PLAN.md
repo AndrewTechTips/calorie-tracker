@@ -452,7 +452,7 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       `SIGNED_IN`. Reload: 19 requests, none duplicated (was 28 with 14 doubled), in both
       browsers. *Owed:* sign-out → sign-in, switching accounts, password recovery and
       returning from the background — they need a real sign-in, which only you can do.
-- [ ] **0.2** Back-button handling (B2): push a history entry when a sheet or full-screen view
+- [x] **0.2** Back-button handling (B2): push a history entry when a sheet or full-screen view
       opens, close the top one on `popstate`.
       Done when: on Android, back closes sheet → closes sheet → leaves the tab → exits, and a
       reload with a sheet open does not trap the user.
@@ -465,7 +465,8 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       sheet open, one request per endpoint after all of it. Also fixed four sheets missing
       from `SHEET_IDS`. *Why per layer:* a first version re-added a single guard entry after
       each back; that push has no user gesture, so Chrome's history-manipulation
-      intervention skipped the app and the second back closed it. *Owed:* an Android device.
+      intervention skipped the app and the second back closed it. Confirmed on a real
+      Android phone after the 2026-12-02 deploy.
 - [x] **0.3** Fix the 320 px water card (B3) and raise the tap targets in B6 to 44 px.
       Done when: section 13's overflow script reports nothing at 320, 360, 375 and 412 px in
       both languages.
@@ -671,6 +672,21 @@ Options: recalculate only while calories is untouched, or show the derived value
         sheet, cancel from the sheet, offline, resume after the payoff, blocked
         notifications, no push support, no tour, tab tips once + reset, none for old
         accounts), screenshots in dark, light, AMOLED, Romanian and at 320 px.
+  - [x] **2.6c** Existing accounts and the First steps hide, after the first deploy.
+        *Hide* folds the card away (rows, padding and margin together, about half a second;
+        instant under reduced motion) and the toast offers *Undo*, which brings it back with
+        its progress (`unhideFirstSteps`). *What's new*: an account onboarded before
+        `WHATS_NEW_CUTOFF` (the migration stamped existing accounts with their sign-up time)
+        is never walked through the onboarding; it gets one dashboard card instead.
+        "Recalculate my targets" opens the onboarding's flow from the goal with the profile
+        filled in and ends on a side-by-side of the current and new numbers; nothing is
+        saved unless the user picks "Use the new numbers", the water target is sent back
+        unchanged, a weigh-in is logged only if the weight differs from the last one, and
+        the account is not marked again. "Show me around" switches the tab tips on. The card
+        goes once both are done or after "No thanks", and never shows on a device that ran
+        the new onboarding. Verified: 7 new unit tests, 7 new browser tests (fold + undo,
+        keep mine sends nothing, use new numbers, tips + no thanks, never for a new account,
+        Romanian, light and AMOLED), screenshots reviewed.
 
 ### Phase 3 — Screen migration (L, one screen per step)
 

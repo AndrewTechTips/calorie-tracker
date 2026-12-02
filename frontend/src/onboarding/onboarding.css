@@ -641,22 +641,109 @@ html.ob-open body {
   }
 }
 
+/* ------------------------------------------- recalculating (existing accounts)
+
+   The payoff becomes a side-by-side: what the account has now, muted, and
+   the new figure in full weight. Nothing on it is an accent except the
+   macro colour each row is about. */
+.ob-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.ob-compare thead th {
+  padding: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+}
+.ob-compare tbody tr {
+  --macro: var(--c-calories);
+  border-top: 1px solid var(--card-border);
+  animation: ob-rise 0.5s var(--ease) both;
+  animation-delay: calc(0.35s + var(--i) * 0.12s);
+}
+.ob-compare tbody tr.is-protein { --macro: var(--c-protein); }
+.ob-compare tbody tr.is-carbs { --macro: var(--c-carbs); }
+.ob-compare tbody tr.is-fats { --macro: var(--c-fats); }
+.ob-compare tbody th {
+  padding: 13px 0;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  /* The macro names are the lower-case words the payoff sentence uses. */
+  text-transform: capitalize;
+}
+.ob-compare tbody th::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--macro);
+  vertical-align: 1px;
+}
+.ob-compare td {
+  padding: 13px 0 13px 12px;
+  color: var(--text-muted);
+  font-size: 15px;
+  text-align: right;
+  white-space: nowrap;
+}
+.ob-compare td:last-child {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+.ob-compare td.is-same {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.ob .ob-secondary {
+  min-height: 48px;
+  font-size: 15px;
+}
+
 /* ---------------------------------------------------------------- First steps
 
    A dashboard card (.glass gives it the card surface in every theme). Its
    ring is the onboarding ring in miniature: four segments, heated by doing
    the thing, never by ticking a box. */
 
-.fs {
+/* The card sits in a one-row grid so it can fold to zero height when
+   hidden: it fades first, then the row closes and the dashboard below
+   slides up into its place instead of jumping. */
+.fs-fold {
+  display: grid;
+  grid-template-rows: 1fr;
   margin-bottom: 16px;
+  transition:
+    grid-template-rows 0.4s var(--ease) 0.16s,
+    margin-bottom 0.4s var(--ease) 0.16s;
+}
+.fs-fold.is-closing {
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+}
+.fs {
+  min-height: 0;
+  overflow: hidden;
   padding: 16px 8px 8px 18px;
   border-radius: var(--radius-lg);
   animation: ob-rise 0.5s var(--ease) both;
   transition:
-    opacity 0.32s ease,
-    transform 0.42s var(--ease);
+    opacity 0.22s ease,
+    transform 0.3s var(--ease),
+    padding 0.4s var(--ease) 0.16s;
 }
-.fs.is-closing {
+/* The padding folds too, or it would hold the row 24px open. */
+.fs-fold.is-closing .fs {
+  padding-top: 0;
+  padding-bottom: 0;
   opacity: 0;
   transform: scale(0.98);
 }
@@ -996,7 +1083,51 @@ html.ob-open body {
   cursor: pointer;
 }
 
+
+/* The card an existing account sees instead of the onboarding (WhatsNew.tsx).
+   Same surface and fold as First steps; Ollie peeks in from the corner. */
+.wn {
+  padding-right: 14px;
+}
+.wn-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wn-ollie {
+  flex: none;
+  width: 30px;
+  height: 38px;
+  margin: -4px 0 -2px;
+}
+.wn-head .fs-title {
+  flex: 1;
+}
+.wn-body {
+  margin: 8px 0 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.wn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.wn-actions .btn {
+  min-height: 40px;
+}
+.wn-tips.is-on {
+  opacity: 1;
+  color: var(--text-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .fs-fold,
+  .fs-fold .fs {
+    transition: none;
+  }
   .ob-eyes-open,
   .ob-ollie-body.is-hopping,
   .ob-seg.is-hot,
@@ -1007,6 +1138,9 @@ html.ob-open body {
   .ob-macro,
   .ob-macro-row {
     animation-delay: 0s;
+  }
+  .ob-compare tbody tr {
+    animation: none;
   }
   .ob-eaten,
   .ob-notif {

@@ -136,7 +136,9 @@ import {
   enableTips,
   resetTips,
   showsFirstSteps,
+  showsWhatsNew,
   tipPending,
+  unhideFirstSteps,
 } from "../src/onboarding/firstStepsModel.ts";
 import { endCacheSession, startCacheSession } from "../src/data/persist.ts";
 import {
@@ -6318,7 +6320,8 @@ async function startFirstRun(userId, boot, signInRun) {
       resumable,
     });
   if (!isNew) {
-    showFirstSteps(userId, signInRun);
+    if (showsWhatsNew(userId, state.targets.onboarding_completed_at)) showWhatsNew(userId, signInRun);
+    else showFirstSteps(userId, signInRun);
     return;
   }
   const mod = await loadFirstRunModule();
@@ -6354,7 +6357,10 @@ async function startFirstRun(userId, boot, signInRun) {
 
 // Saves what the onboarding worked out. Throws if the targets could not be
 // saved, which keeps the onboarding on its payoff with a retry message.
-async function saveOnboardingTargets(targets, answers) {
+// `recalc` is an existing account choosing recalculated numbers: its water
+// target is left alone (the side-by-side never showed it), the weigh-in is
+// logged only if the weight was changed, and nothing is marked complete.
+async function saveOnboardingTargets(targets, answers, recalc = null) {
   const manual = answers.manualCalories !== undefined;
   const payload = {
     ...currentTargetsPayload(),
@@ -6370,13 +6376,19 @@ async function saveOnboardingTargets(targets, answers) {
     payload.biological_sex = answers.sex;
     payload.activity_level = answers.activity;
   }
-  const water = onboardingWaterFor(answers);
+  const water = recalc ? null : onboardingWaterFor(answers);
   if (water) payload.daily_water_ml = water;
   const updated = await api.updateTargets(payload);
 
   // The rest is best-effort: the targets are what the user came for.
   const weight = validOnboardingAnswer(answers, "weight");
-  if (weight !== null) api.addWeight(Math.round(weight * 10) / 10).catch(() => {});
+  const weighed = weight === null ? null : Math.round(weight * 10) / 10;
+  if (weighed !== null && weighed !== recalc?.weightBefore) api.addWeight(weighed).catch(() => {});
+  if (recalc) {
+    state.targets = { ...state.targets, ...updated };
+    render();
+    return;
+  }
   // Marked on the server now, so another device never asks again; this
   // device is marked when the flow ends (its draft still resumes until then).
   const marked = await api.completeOnboarding().catch(() => null);
@@ -6422,6 +6434,76 @@ function logOnboardingQuickFood(food, name) {
   return todaysLogs(state.logs).length > before;
 }
 
+// An account that predates the onboarding: one card offering what it added.
+async function showWhatsNew(userId, signInRun) {
+  const root = el("first-steps-root");
+  if (!root || removeFirstSteps) return;
+  const mod = await loadFirstRunModule();
+  if (signInRun !== firstRunGeneration || removeFirstSteps) return;
+  removeFirstSteps = mod.mountWhatsNew(root, {
+    userId,
+    onRecalc: () => startRecalc(userId, signInRun),
+    onTips: () => {
+      resetTips(userId);
+      showToast(t("tips.resetToast"), "success");
+    },
+    onClosed: () => {
+      removeFirstSteps = null;
+    },
+  });
+}
+
+// The onboarding's flow from the goal on, with this account's profile filled
+// in, ending on its current numbers beside the recalculated ones.
+async function startRecalc(userId, signInRun) {
+  if (removeOnboarding || !state.targets) return;
+  const tg = state.targets;
+  let weightBefore = null;
+  try {
+    const weights = await api.listWeight(30);
+    const latest = [...(weights || [])].sort((a, b) => String(b.logged_at).localeCompare(String(a.logged_at)))[0];
+    if (latest && Number.isFinite(Number(latest.weight_kg))) weightBefore = Math.round(Number(latest.weight_kg) * 10) / 10;
+  } catch {
+    /* no weigh-in to start from: the field starts empty */
+  }
+  const text = (v) => (v === null || v === undefined || v === "" ? undefined : String(v));
+  const answers = {
+    goal: ["cut", "maintain", "bulk"].includes(tg.goal_type) ? tg.goal_type : undefined,
+    sex: ["female", "male"].includes(tg.biological_sex) ? tg.biological_sex : undefined,
+    age: text(tg.age),
+    height: text(tg.height_cm),
+    weight: text(weightBefore),
+    activity: ["sedentary", "light", "moderate", "active", "very_active"].includes(tg.activity_level)
+      ? tg.activity_level
+      : undefined,
+  };
+  const mod = await loadFirstRunModule();
+  if (signInRun !== firstRunGeneration || removeOnboarding) return;
+  removeOnboarding = mod.mountOnboarding({
+    userId,
+    recalc: {
+      answers,
+      current: {
+        calories: Number(tg.daily_calories) || 0,
+        protein: Number(tg.daily_protein) || 0,
+        carbs: Number(tg.daily_carbs) || 0,
+        fats: Number(tg.daily_fats) || 0,
+      },
+    },
+    saveTargets: (targets, recalcAnswers) => saveOnboardingTargets(targets, recalcAnswers, { weightBefore }),
+    openScan: () => Promise.resolve(false),
+    logQuickFood: () => false,
+    today: () => ({ eaten: 0, target: 0 }),
+    remindersAvailable: false,
+    turnOnReminder: () => Promise.resolve("failed"),
+    onSkip: () => {},
+    onDone: () => showToast(t("tips.targetsUpdated"), "success"),
+    onClosed: () => {
+      removeOnboarding = null;
+    },
+  });
+}
+
 async function showFirstSteps(userId, signInRun) {
   const root = el("first-steps-root");
   if (!root || removeFirstSteps || !showsFirstSteps(userId)) return;
@@ -6434,6 +6516,19 @@ async function showFirstSteps(userId, signInRun) {
       water: () => el("water-add-btn")?.click(),
       favourite: () => switchView("saved"),
       ollie: () => el("ai-coach-btn")?.click(),
+    },
+    onHidden: () =>
+      showToast(t("tips.firstStepsHidden"), "default", {
+        label: t("common.undoAction"),
+        onClick: () => {
+          if (signInRun !== firstRunGeneration) return;
+          unhideFirstSteps(userId);
+          // The card's own fold may still be running; let it unmount first.
+          setTimeout(() => showFirstSteps(userId, signInRun), 600);
+        },
+      }),
+    onClosed: () => {
+      removeFirstSteps = null;
     },
   });
 }

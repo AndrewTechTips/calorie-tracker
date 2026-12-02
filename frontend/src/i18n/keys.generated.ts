@@ -832,10 +832,12 @@ export interface CoreKeys {
   "time.hoursAgo": "count";
   "time.justNow": never;
   "time.minutesAgo": "count";
+  "tips.firstStepsHidden": never;
   "tips.resetToast": never;
   "tips.settingsHint": never;
   "tips.settingsTitle": never;
   "tips.showAgain": never;
+  "tips.targetsUpdated": never;
   "toast.connectingServer": never;
   "toast.couldNotDeleteEntryRestored": never;
   "toast.couldNotDeleteMealRestored": never;
@@ -1205,6 +1207,7 @@ export interface Chunk_onboarding {
   "onboarding.age": never;
   "onboarding.ageRange": never;
   "onboarding.back": never;
+  "onboarding.cancel": never;
   "onboarding.carbs": never;
   "onboarding.done": never;
   "onboarding.fats": never;
@@ -1252,6 +1255,13 @@ export interface Chunk_onboarding {
   "onboarding.quickEggs": never;
   "onboarding.quickOats": never;
   "onboarding.quickYogurt": never;
+  "onboarding.recalcBody": never;
+  "onboarding.recalcCalories": never;
+  "onboarding.recalcKeep": never;
+  "onboarding.recalcNew": never;
+  "onboarding.recalcNow": never;
+  "onboarding.recalcTitle": never;
+  "onboarding.recalcUse": never;
   "onboarding.reminderBody": never;
   "onboarding.reminderDenied": never;
   "onboarding.reminderFailed": never;
@@ -1277,6 +1287,12 @@ export interface Chunk_onboarding {
   "onboarding.tipTrainTitle": never;
   "onboarding.weight": never;
   "onboarding.weightRange": never;
+  "onboarding.whatsNewBody": never;
+  "onboarding.whatsNewDismiss": never;
+  "onboarding.whatsNewRecalc": never;
+  "onboarding.whatsNewTips": never;
+  "onboarding.whatsNewTipsOn": never;
+  "onboarding.whatsNewTitle": never;
   "onboarding.years": never;
 }
 

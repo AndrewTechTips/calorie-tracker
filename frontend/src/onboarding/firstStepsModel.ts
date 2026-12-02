@@ -53,6 +53,12 @@ export function hideFirstSteps(userId: string): void {
   write(userId, { ...(readFirstSteps(userId) ?? { done: [] }), hidden: true });
 }
 
+/** The undo for a hide: the card comes back with what was already done. */
+export function unhideFirstSteps(userId: string): void {
+  const record = readFirstSteps(userId);
+  if (record) write(userId, { ...record, hidden: false });
+}
+
 export interface DashboardSignals {
   logCount: number;
   waterMl: number;
@@ -111,4 +117,53 @@ export function tipPending(userId: string, view: string): view is TipView {
 export function markTipSeen(userId: string, view: TipView): void {
   const seen = readTips(userId) ?? [];
   if (!seen.includes(view)) writeTips(userId, [...seen, view]);
+}
+
+// ------------------------------------------------------------ what's new
+// Accounts that predate the onboarding never see it (sql/onboarding_migration.sql
+// stamped them done). They get one card instead, offering what it added
+// without assuming anything: recalculate the targets (nothing changes unless
+// they pick the new numbers) or turn on the tab tips. Shown once per device.
+
+/** Accounts finished before this went live are the existing ones. The
+ *  migration stamped them with their sign-up time; anyone onboarded through
+ *  the new flow is stamped after it. */
+export const WHATS_NEW_CUTOFF = Date.parse("2026-12-02T15:00:00Z");
+const whatsNewKey = (userId: string) => `ironlog_whats_new:${userId}`;
+
+export interface WhatsNewRecord {
+  recalc: boolean;
+  tips: boolean;
+  closed: boolean;
+}
+
+export function readWhatsNew(userId: string): WhatsNewRecord {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(whatsNewKey(userId)) ?? "null") as Partial<WhatsNewRecord> | null;
+    return { recalc: raw?.recalc === true, tips: raw?.tips === true, closed: raw?.closed === true };
+  } catch {
+    return { recalc: false, tips: false, closed: false };
+  }
+}
+
+/** Records one of the card's actions; the card is done once both are, or
+ *  once dismissed. */
+export function rememberWhatsNew(userId: string, patch: Partial<WhatsNewRecord>): WhatsNewRecord {
+  const next = { ...readWhatsNew(userId), ...patch };
+  try {
+    window.localStorage.setItem(whatsNewKey(userId), JSON.stringify(next));
+  } catch {
+    /* private mode: shown again next visit, which is harmless */
+  }
+  return next;
+}
+
+export function showsWhatsNew(userId: string, onboardingCompletedAt: string | null | undefined): boolean {
+  const done = onboardingCompletedAt ? Date.parse(onboardingCompletedAt) : Number.NaN;
+  if (!Number.isFinite(done) || done >= WHATS_NEW_CUTOFF) return false;
+  // Came through the new flow on this device after all: it has already
+  // seen everything this card offers.
+  if (readFirstSteps(userId) !== null) return false;
+  const record = readWhatsNew(userId);
+  return !record.closed && !(record.recalc && record.tips);
 }

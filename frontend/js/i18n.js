@@ -739,7 +739,9 @@ const dict = {
       "settingsTitle": "Tips",
       "settingsHint": "Ollie explains Progress, Discover and Train again the next time you open each one.",
       "showAgain": "Show tips again",
-      "resetToast": "Tips will show again on Progress, Discover and Train."
+      "resetToast": "Tips will show again on Progress, Discover and Train.",
+      "firstStepsHidden": "First steps hidden",
+      "targetsUpdated": "Your new targets are set"
     },
     "install": {
       "sectionTitle": "Install app",
@@ -1846,7 +1848,9 @@ const dict = {
       "settingsTitle": "Sfaturi",
       "settingsHint": "Ollie îți explică din nou Progres, Descoperă și Antrenament data viitoare când le deschizi.",
       "showAgain": "Arată din nou sfaturile",
-      "resetToast": "Sfaturile vor apărea din nou la Progres, Descoperă și Antrenament."
+      "resetToast": "Sfaturile vor apărea din nou la Progres, Descoperă și Antrenament.",
+      "firstStepsHidden": "Primii pași au fost ascunși",
+      "targetsUpdated": "Noile ținte sunt setate"
     },
     "install": {
       "sectionTitle": "Instalează aplicația",

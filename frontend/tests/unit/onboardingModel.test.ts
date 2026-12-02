@@ -9,10 +9,15 @@ import {
   markTipSeen,
   provenSteps,
   readFirstSteps,
+  readWhatsNew,
   rememberDone,
+  rememberWhatsNew,
   resetTips,
   showsFirstSteps,
+  showsWhatsNew,
   tipPending,
+  unhideFirstSteps,
+  WHATS_NEW_CUTOFF,
 } from "../../src/onboarding/firstStepsModel";
 import {
   AFTER_SAVE,
@@ -204,5 +209,61 @@ describe("first steps", () => {
   test("a tampered record keeps only known steps", () => {
     localStorage.setItem("ironlog_first_steps:a", JSON.stringify({ done: ["meal", "<img>"], hidden: "yes" }));
     expect(readFirstSteps("a")).toEqual({ done: ["meal"], hidden: false });
+  });
+});
+
+describe("hide and undo", () => {
+  test("undo brings the card back with its progress", () => {
+    activateFirstSteps("a");
+    rememberDone("a", ["meal"]);
+    hideFirstSteps("a");
+    expect(showsFirstSteps("a")).toBe(false);
+    unhideFirstSteps("a");
+    expect(showsFirstSteps("a")).toBe(true);
+    expect(readFirstSteps("a")?.done).toEqual(["meal"]);
+  });
+
+  test("undo never creates a card that was not there", () => {
+    unhideFirstSteps("a");
+    expect(showsFirstSteps("a")).toBe(false);
+  });
+});
+
+describe("what's new", () => {
+  const before = new Date(WHATS_NEW_CUTOFF - 86_400_000).toISOString();
+  const after = new Date(WHATS_NEW_CUTOFF + 1000).toISOString();
+
+  test("only accounts onboarded before the cutoff see it", () => {
+    expect(showsWhatsNew("a", before)).toBe(true);
+    expect(showsWhatsNew("a", after)).toBe(false);
+    expect(showsWhatsNew("a", null)).toBe(false);
+    expect(showsWhatsNew("a", undefined)).toBe(false);
+    expect(showsWhatsNew("a", "not a date")).toBe(false);
+  });
+
+  test("not on a device that already ran the new onboarding", () => {
+    activateFirstSteps("a");
+    expect(showsWhatsNew("a", before)).toBe(false);
+  });
+
+  test("gone once dismissed, or once both offers are taken", () => {
+    rememberWhatsNew("a", { recalc: true });
+    expect(showsWhatsNew("a", before)).toBe(true);
+    rememberWhatsNew("a", { tips: true });
+    expect(showsWhatsNew("a", before)).toBe(false);
+    rememberWhatsNew("b", { closed: true });
+    expect(showsWhatsNew("b", before)).toBe(false);
+  });
+
+  test("per account", () => {
+    rememberWhatsNew("a", { closed: true });
+    expect(showsWhatsNew("b", before)).toBe(true);
+  });
+
+  test("a tampered record reads as untouched booleans", () => {
+    localStorage.setItem("ironlog_whats_new:a", JSON.stringify({ recalc: "yes", tips: 1, closed: null }));
+    expect(readWhatsNew("a")).toEqual({ recalc: false, tips: false, closed: false });
+    localStorage.setItem("ironlog_whats_new:a", "{broken");
+    expect(readWhatsNew("a")).toEqual({ recalc: false, tips: false, closed: false });
   });
 });

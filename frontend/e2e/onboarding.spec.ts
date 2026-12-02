@@ -497,12 +497,128 @@ test.describe("first steps", () => {
     await page.reload();
     await expect(page.locator(".fs")).toContainText("2 of 4");
 
+    // Hide folds the card away and offers an undo that brings it back.
+    await page.locator(".fs").getByRole("button", { name: "Hide" }).click();
+    await expect(page.locator(".fs-fold.is-closing")).toHaveCount(1);
+    await expect(page.locator(".fs")).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.locator(".fs")).toContainText("2 of 4");
+
     await page.locator(".fs").getByRole("button", { name: "Hide" }).click();
     await expect(page.locator(".fs")).toHaveCount(0);
     await page.reload();
     await expect(page.locator("#view-dashboard")).toBeVisible();
     await page.waitForTimeout(800);
     await expect(page.locator(".fs")).toHaveCount(0);
+  });
+});
+
+// An account onboarded before the new flow existed (the migration stamped it
+// with its sign-up time).
+function existingAccount(api: MockApi) {
+  api.targets.onboarding_completed_at = "2026-03-01T10:00:00Z";
+  Object.assign(api.targets, { biological_sex: "male", age: 30, height_cm: 180 });
+}
+
+const whatsNew = (page: Page) => page.locator(".wn");
+
+async function recalcToCompare(page: Page) {
+  await whatsNew(page).getByRole("button", { name: "Recalculate my targets" }).click();
+  // Starts at the goal with the profile filled in; no Back past it.
+  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+  await ob(page).getByRole("radio", { name: /^Lose\ fat/ }).click();
+  await expect(page.getByRole("heading", { name: "A little about you" })).toBeVisible();
+  await expect(ob(page).getByLabel("Age")).toHaveValue("30");
+  await expect(ob(page).getByLabel("Height")).toHaveValue("180");
+  await ob(page).getByLabel("Weight").fill("80");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "See my numbers" }).click();
+  await expect(page.getByRole("heading", { name: "Your numbers, recalculated" })).toBeVisible();
+}
+
+test.describe("what's new, for accounts that predate the onboarding", () => {
+  test("recalculating shows both sets of numbers and keeping mine changes nothing", async ({ page, api, consoleErrors }) => {
+    existingAccount(api);
+    await page.goto("/");
+    await expect(whatsNew(page)).toContainText("Ollie learned a few things");
+    await expect(dialog(page)).toHaveCount(0);
+    await shot(page, "wn-card");
+    await recalcToCompare(page);
+    const table = page.locator(".ob-compare");
+    await expect(table.getByRole("row", { name: /^Calories 2,200 kcal/ })).toBeVisible();
+    await shot(page, "wn-compare");
+    // Once the stage has settled, the last row sits clear of the pinned buttons.
+    const fat = table.getByRole("row", { name: /^fat /i });
+    const use = page.getByRole("button", { name: "Use the new numbers" });
+    await expect
+      .poll(async () => {
+        // To the very end, as a finger would: the footer is sticky.
+        await ob(page).evaluate((node) => node.scrollTo(0, node.scrollHeight));
+        const [row, button] = await Promise.all([fat.boundingBox(), use.boundingBox()]);
+        return row && button ? row.y + row.height <= button.y : false;
+      })
+      .toBe(true);
+    await page.getByRole("button", { name: "Keep mine" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(api.writes.filter((w) => w.key === "PUT /targets")).toEqual([]);
+    expect(api.calls).not.toContain("POST /targets/onboarding-complete");
+    // The recalculation was offered; the tips still are.
+    await page.reload();
+    await expect(whatsNew(page).getByRole("button", { name: "Show me around" })).toBeVisible();
+    await expect(whatsNew(page).getByRole("button", { name: "Recalculate my targets" })).toHaveCount(0);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("using the new numbers saves them but leaves the water target alone", async ({ page, api }) => {
+    existingAccount(api);
+    await page.goto("/");
+    await recalcToCompare(page);
+    await page.getByRole("button", { name: "Use the new numbers" }).click();
+    await expect(page.getByText("Your new targets are set")).toBeVisible();
+    await expect(dialog(page)).toHaveCount(0);
+    const puts = api.writes.filter((w) => w.key === "PUT /targets");
+    expect(puts).toHaveLength(1);
+    const body = puts[0]?.body as Record<string, unknown>;
+    expect(body.daily_calories).not.toBe(2200);
+    // The water target is sent back as it was, never recalculated.
+    expect(body.daily_water_ml).toBe(2500);
+    expect(api.writes.filter((w) => w.key === "POST /weight")).toHaveLength(1);
+    expect(api.calls).not.toContain("POST /targets/onboarding-complete");
+  });
+
+  test("show me around turns the tips on; no thanks puts the card away for good", async ({ page, api }) => {
+    existingAccount(api);
+    await page.goto("/");
+    await whatsNew(page).getByRole("button", { name: "Show me around" }).click();
+    await expect(whatsNew(page).getByRole("button", { name: "Tips are on" })).toBeDisabled();
+    await page.locator('.nav-btn[data-view="progress"]').click();
+    await expect(page.locator(".tab-tip")).toContainText("Your record lives here");
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await whatsNew(page).getByRole("button", { name: "No thanks" }).click();
+    await expect(whatsNew(page)).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(whatsNew(page)).toHaveCount(0);
+  });
+
+  test("a new account never sees it", async ({ page, api }) => {
+    newAccount(api);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.locator(".fs")).toBeVisible();
+    await expect(whatsNew(page)).toHaveCount(0);
+  });
+});
+
+test.describe("what's new in Romanian", () => {
+  test.use({ lang: "ro" });
+
+  test("speaks Romanian", async ({ page, api }) => {
+    existingAccount(api);
+    await page.goto("/");
+    await expect(whatsNew(page)).toContainText("Ollie a învățat câteva lucruri");
+    await shot(page, "ro-wn-card");
   });
 });
 
@@ -582,5 +698,18 @@ for (const theme of ["light", "amoled"] as const) {
     await shot(page, `${theme}-8-reminder`);
     await page.getByRole("button", { name: "Later" }).click();
     await shot(page, `${theme}-9-first-steps`);
+  });
+}
+
+for (const theme of ["light", "amoled"] as const) {
+  test(`what's new renders in the ${theme} theme`, async ({ page, api }) => {
+    await page.addInitScript((value) => localStorage.setItem("ironlog_theme", value), theme);
+    existingAccount(api);
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await whatsNew(page).scrollIntoViewIfNeeded();
+    await shot(page, `${theme}-wn-card`);
+    await recalcToCompare(page);
+    await shot(page, `${theme}-wn-compare`);
   });
 }

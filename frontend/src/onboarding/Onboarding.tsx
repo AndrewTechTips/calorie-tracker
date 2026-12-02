@@ -61,6 +61,11 @@ export interface OnboardingProps {
   onDone: () => void;
   /** After the exit animation: the host unmounts. */
   onClosed: () => void;
+  /** An existing account recalculating its targets: starts at the goal with
+   *  its profile filled in, ends on a side-by-side of `current` and the new
+   *  numbers, and saves only if the user picks the new ones. No first log,
+   *  no reminder, no draft. */
+  recalc?: { answers: Answers; current: Targets };
 }
 
 const EXIT_MS = 420;
@@ -352,9 +357,10 @@ export function Onboarding({
   onSkip,
   onDone,
   onClosed,
+  recalc,
 }: OnboardingProps) {
   const t = useChunkT("onboarding");
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(userId));
+  const [draft, setDraft] = useState<Draft>(() => (recalc ? { step: "goal", answers: recalc.answers } : loadDraft(userId)));
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [touched, setTouched] = useState<Set<NumberField>>(() => new Set());
   const [saving, setSaving] = useState(false);
@@ -381,7 +387,9 @@ export function Onboarding({
   const centreValue = showsEaten ? Math.max(Math.round(dayTarget - day.eaten), 0) : saved ? dayTarget || null : (targets?.calories ?? null);
   const shownCalories = useCountUp(centreValue);
 
-  useEffect(() => saveDraft(userId, draft), [userId, draft]);
+  useEffect(() => {
+    if (!recalc) saveDraft(userId, draft);
+  }, [userId, draft, recalc]);
   useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
   // Move focus to each step's heading, so a screen reader announces it and
@@ -431,7 +439,7 @@ export function Onboarding({
     if (answered({ ...answers, ...patch }).filter(Boolean).length > before) setHops((h) => h + 1);
     setDraft((d) => ({ ...d, answers: { ...d.answers, ...patch } }));
   };
-  const back = previousStep(step, answers);
+  const back = recalc && step === "goal" ? null : previousStep(step, answers);
 
   const leave = (then: () => void) => {
     if (leaving) return;
@@ -455,6 +463,19 @@ export function Onboarding({
       await saveTargets(targets, answers);
       setSaving(false);
       go("log");
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
+  };
+
+  const saveRecalc = async () => {
+    if (!targets || saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveTargets(targets, answers);
+      leave(onDone);
     } catch {
       setFailed(true);
       setSaving(false);
@@ -638,6 +659,57 @@ export function Onboarding({
       );
       break;
     case "payoff":
+      if (recalc) {
+        title = t("onboarding.recalcTitle");
+        body = t("onboarding.recalcBody");
+        content = targets && (
+          <table className="ob-compare">
+            <thead>
+              <tr>
+                <td />
+                <th scope="col">{t("onboarding.recalcNow")}</th>
+                <th scope="col">{t("onboarding.recalcNew")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(["calories", "protein", "carbs", "fats"] as const).map((key, i) => {
+                const now = Math.round(recalc.current[key]);
+                const next = targets[key];
+                const unit = key === "calories" ? " kcal" : " g";
+                return (
+                  <tr key={key} className={`is-${key}`} style={{ "--i": i } as CSSProperties}>
+                    <th scope="row">{key === "calories" ? t("onboarding.recalcCalories") : t(`onboarding.${key}`)}</th>
+                    <td>
+                      {number.format(now)}
+                      {unit}
+                    </td>
+                    <td className={next === now ? "is-same" : next > now ? "is-up" : "is-down"}>
+                      {number.format(next)}
+                      {unit}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        );
+        cta = (
+          <>
+            {failed && (
+              <p className="ob-error" role="alert">
+                {t("onboarding.saveFailed")}
+              </p>
+            )}
+            <Button block disabled={saving || !targets} aria-busy={saving || undefined} onClick={saveRecalc}>
+              {saving ? t("onboarding.saving") : t("onboarding.recalcUse")}
+            </Button>
+            <Button block variant="ghost" className="ob-secondary" disabled={saving} onClick={() => leave(onSkip)}>
+              {t("onboarding.recalcKeep")}
+            </Button>
+          </>
+        );
+        break;
+      }
       title = t("onboarding.payoffTitle");
       body = t("onboarding.payoffBody");
       content = targets && (
@@ -821,7 +893,7 @@ export function Onboarding({
           step !== "payoff" &&
           step !== "logged" && (
             <button type="button" className="ob-top-btn is-quiet" onClick={() => leave(onSkip)}>
-              {t("onboarding.skip")}
+              {recalc ? t("onboarding.cancel") : t("onboarding.skip")}
             </button>
           )
         )}

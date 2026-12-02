@@ -3,6 +3,7 @@
 import { mountIsland } from "../react/island";
 import { FirstSteps, type FirstStepsProps } from "./FirstSteps";
 import { Onboarding, type OnboardingProps } from "./Onboarding";
+import { WhatsNew, type WhatsNewProps } from "./WhatsNew";
 
 /** Puts the onboarding over the app. Returns a function that removes it. */
 export function mountOnboarding(props: Omit<OnboardingProps, "onClosed"> & { onClosed?: () => void }): () => void {
@@ -27,12 +28,41 @@ export function mountOnboarding(props: Omit<OnboardingProps, "onClosed"> & { onC
 }
 
 /** Renders the First steps card into `container`. Returns the unmount. */
-export function mountFirstSteps(container: Element, props: Omit<FirstStepsProps, "onClosed">): () => void {
+export function mountFirstSteps(
+  container: Element,
+  props: Omit<FirstStepsProps, "onClosed"> & { onClosed?: () => void },
+): () => void {
   let unmount: (() => void) | null = null;
   const remove = () => {
     unmount?.();
     unmount = null;
   };
-  unmount = mountIsland(container, FirstSteps, { ...props, onClosed: remove });
+  unmount = mountIsland(container, FirstSteps, {
+    ...props,
+    onClosed: () => {
+      remove();
+      props.onClosed?.();
+    },
+  });
+  return remove;
+}
+
+/** Renders the existing-account card into `container`. Returns the unmount. */
+export function mountWhatsNew(
+  container: Element,
+  props: Omit<WhatsNewProps, "onClosed"> & { onClosed?: () => void },
+): () => void {
+  let unmount: (() => void) | null = null;
+  const remove = () => {
+    unmount?.();
+    unmount = null;
+  };
+  unmount = mountIsland(container, WhatsNew, {
+    ...props,
+    onClosed: () => {
+      remove();
+      props.onClosed?.();
+    },
+  });
   return remove;
 }
