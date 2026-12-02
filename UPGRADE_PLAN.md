@@ -558,8 +558,21 @@ Options: recalculate only while calories is untouched, or show the derived value
 
 ### Phase 2 — React foundation (M)
 
-- [ ] **2.1** React 19 root mounted next to the legacy app. `QueryClient` with the persist
+- [x] **2.1** React 19 root mounted next to the legacy app. `QueryClient` with the persist
       plugin on IndexedDB. The bridge adapter from section 7.
+      *Done 2026-12-02.* React 19.3.1 + TanStack Query 5.108.4. The cache is query-core
+      (`src/data/`), shared by the legacy code and by React islands (`src/react/island.tsx`,
+      lazy, so React costs nothing until an island mounts). `loadAll()` fetches through it,
+      `render()` publishes `state` into it, and island writes come back through the bridge.
+      The offline cold start now renders each account's own persisted cache; it replaced a
+      device-wide snapshot that showed a second account signing in offline the previous
+      account's dashboard. Same class of bug fixed in the offline write queue: unsynced
+      writes were replayed into whichever account signed in next; they are now stamped with
+      their account. The PDF export (1,600 lines nobody needs at boot) moved to a lazy chunk,
+      which paid for the query layer: first-load JS 93.6 → 95.2 kB gz.
+      Verified: 144 unit tests, 19 browser tests (offline start, sign-out deletes the cache;
+      both mutation-checked), and live on a real account (one request per boot endpoint, PDF
+      export, offline start with the backend stopped).
 - [ ] **2.2** Design-system primitives rebuilt once on the existing tokens: Sheet, Button,
       Chip, Card, Ring, MacroBar, Toast, SegmentedControl. Light, dark and AMOLED checked by
       computed-style diff against the current build.

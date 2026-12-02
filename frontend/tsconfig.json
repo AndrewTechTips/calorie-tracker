@@ -26,6 +26,7 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
+    "jsx": "react-jsx",
     "skipLibCheck": true,
     "types": ["vite/client", "node"]
   },

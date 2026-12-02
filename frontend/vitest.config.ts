@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["tests/**/*.test.{ts,mjs,js}"],
+    include: ["tests/**/*.test.{ts,tsx,mjs,js}"],
     // e2e/ is Playwright's (npm run test:e2e), not Vitest's.
     exclude: ["e2e/**", "node_modules/**"],
     environment: "node",

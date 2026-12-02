@@ -28,7 +28,6 @@ const STORE_AI_RESPONSE_CACHE = "aiResponseCache";
 const STORE_SAVED_MEAL_STATS = "savedMealStats";
 const STORE_SAVED_MEAL_PHOTOS = "savedMealPhotos";
 const STORE_WORKOUT_SESSIONS = "workoutSessions";
-const SNAPSHOT_KEY = "latest";
 const WORKOUT_SESSIONS_KEY = "latest";
 const RECENT_SCANS_LIMIT = 30;
 const AI_RESPONSE_CACHE_LIMIT = 30;
@@ -47,7 +46,7 @@ function getDb() {
     req.onupgradeneeded = () => {
       const db = req.result;
       // Out-of-line key (no keyPath) — this store only ever holds one row,
-      // addressed by the fixed SNAPSHOT_KEY below, not a per-record id.
+      // (retired 2026-12; see clearDashboardSnapshot), not a per-record id.
       if (!db.objectStoreNames.contains(STORE_SNAPSHOT)) {
         db.createObjectStore(STORE_SNAPSHOT);
       }
@@ -170,39 +169,15 @@ function getDb() {
 }
 
 // ---------------------------------------------------------------------------
-// Dashboard snapshot — the last successfully-loaded targets/today's-logs/
-// water/dayState, written after every successful loadAll() (see app.js).
-// Read back only when a cold start's real API calls fail outright, so the
-// dashboard can show "last known" data instead of coming up blank offline.
+// Dashboard snapshot — RETIRED (UPGRADE_PLAN.md Phase 2.1). The offline cold
+// start now renders from each account's own persisted query cache
+// (src/data/persist.ts). This store had one key for the whole device, so a
+// second account signing in offline was shown the first one's dashboard.
+// The store itself stays in the schema (removing one needs a version bump
+// for no gain); this only deletes what earlier versions wrote into it.
 // ---------------------------------------------------------------------------
-export async function saveDashboardSnapshot(snapshot) {
-  try {
-    const db = await getDb();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_SNAPSHOT, "readwrite");
-      tx.objectStore(STORE_SNAPSHOT).put(snapshot, SNAPSHOT_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch (err) {
-    console.warn("[IndexedDB] Failed to save dashboard snapshot", err);
-  }
-}
-
-export async function getDashboardSnapshot() {
-  try {
-    const db = await getDb();
-    const snapshot = await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_SNAPSHOT, "readonly");
-      const req = tx.objectStore(STORE_SNAPSHOT).get(SNAPSHOT_KEY);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
-    return snapshot;
-  } catch (err) {
-    console.warn("[IndexedDB] Failed to read dashboard snapshot", err);
-    return null;
-  }
+export function clearDashboardSnapshot() {
+  return clearStore(STORE_SNAPSHOT);
 }
 
 // ---------------------------------------------------------------------------
@@ -211,12 +186,31 @@ export async function getDashboardSnapshot() {
 // reached the server" from a real business-logic rejection, which is never
 // queued). Drained in arrival order on reconnect.
 // ---------------------------------------------------------------------------
+// WHOSE writes these are. The queue is one store for the whole device, and a
+// replay is sent with whichever session is signed in at the time — so
+// before this, food logged offline by one account and still unsynced at
+// sign-out was posted into the NEXT account to sign in on that device. Each
+// item is now stamped with the account that made it, and only that
+// account's items are ever listed (so replayed, or counted in the banner).
+// Another account's items stay on disk until that account signs back in.
+// Items queued before the stamp existed have no owner; they go to whichever
+// account signs in first, which is what every item did until now.
+let queueOwner = null;
+
+/** Set at sign-in (the user id) and cleared at sign-out (null). While no
+ *  one is signed in, the queue lists as empty and nothing is replayed. */
+export function setQueueOwner(userId) {
+  queueOwner = userId || null;
+}
+
+const ownedByCurrentUser = (item) => queueOwner !== null && (item.ownerId ?? queueOwner) === queueOwner;
+
 export async function enqueueWrite(item) {
   try {
     const db = await getDb();
     const id = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_QUEUE, "readwrite");
-      const req = tx.objectStore(STORE_QUEUE).add({ ...item, createdAt: Date.now() });
+      const req = tx.objectStore(STORE_QUEUE).add({ ...item, ownerId: queueOwner, createdAt: Date.now() });
       req.onsuccess = () => resolve(req.result); // auto-generated id
       req.onerror = () => reject(req.error);
     });
@@ -233,7 +227,7 @@ export async function listQueuedWrites() {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_QUEUE, "readonly");
       const req = tx.objectStore(STORE_QUEUE).getAll();
-      req.onsuccess = () => resolve(req.result || []);
+      req.onsuccess = () => resolve((req.result || []).filter(ownedByCurrentUser));
       req.onerror = () => reject(req.error);
     });
   } catch {

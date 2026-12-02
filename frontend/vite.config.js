@@ -1,3 +1,4 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,10 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 // before; code-splitting by tab is a later phase, not this one.
 export default defineConfig({
   root,
+
+  // Phase 2.1: React islands (src/react/). The plugin adds Fast Refresh in
+  // dev; JSX itself is compiled by Vite's built-in transform.
+  plugins: [react()],
 
   // Relative, not "/" — this app has no fixed deployment domain (see
   // config.js's own API_BASE_URL comment on dev vs. Render). A relative

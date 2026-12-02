@@ -147,3 +147,55 @@ test("an unreachable server ends in an honest message with a working retry", asy
   await expect.poll(() => api.calls.filter((c) => c === "GET /targets").length).toBeGreaterThan(before);
   await expect(page.locator("#journal-empty-actions")).toBeVisible();
 });
+
+// Phase 2.1: the dashboard is cached per account in IndexedDB (src/data/
+// persist.ts), and that cache is what an offline cold start renders.
+const cachedAccounts = (page: import("@playwright/test").Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const open = indexedDB.open("ironlog-query");
+        open.onsuccess = () => {
+          const db = open.result;
+          if (!db.objectStoreNames.contains("cache")) return resolve([]);
+          const req = db.transaction("cache").objectStore("cache").getAllKeys();
+          req.onsuccess = () => resolve(req.result.map(String));
+        };
+        open.onerror = () => resolve([]);
+      }),
+  );
+
+test("an offline cold start shows this account's last dashboard", async ({ page, api }) => {
+  test.setTimeout(60_000);
+  api.logs.push({
+    id: "log-1",
+    food_name: "Cached oats",
+    weight_g: 80,
+    calories: 300,
+    protein: 10,
+    carbs: 54,
+    fats: 5,
+    fiber: 8,
+    source: "manual",
+    log_date: new Date().toISOString().slice(0, 10),
+    logged_at: new Date().toISOString(),
+  } as (typeof api.logs)[number]);
+  await openApp(page);
+  await expect(page.locator("#log-list")).toContainText("Cached oats");
+  await expect.poll(() => cachedAccounts(page)).toHaveLength(1);
+
+  api.down = true;
+  await page.reload();
+  // The reachability wait gives up after ~12 s, then the cache is rendered.
+  await expect(page.locator("#log-list")).toContainText("Cached oats", { timeout: 25_000 });
+  await expect(page.locator("#toast")).toContainText(/last synced data/i);
+});
+
+test("signing out deletes the account's cached dashboard", async ({ page, api: _api }) => {
+  await openApp(page);
+  await expect.poll(() => cachedAccounts(page)).toHaveLength(1);
+  await page.locator("#settings-btn").click();
+  await page.locator("#logout-btn").click();
+  await expect(page.locator("#auth-screen")).toBeVisible();
+  await expect.poll(() => cachedAccounts(page)).toEqual([]);
+});
