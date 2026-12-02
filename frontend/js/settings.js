@@ -9,7 +9,7 @@ import {
   showToast,
   vibrate,
 } from "./ui.js";
-import { getLanguage, onLanguageChange, t } from "./i18n.js";
+import { onLanguageChange, t } from "./i18n.js";
 import { calculateTargets } from "./nutritionMath.js";
 import { fileToAvatarDataUrl, isImageFile } from "./avatar.js";
 import {
@@ -164,7 +164,6 @@ export async function openSettingsSheet() {
   syncProfileUi(state.targets);
   updateProfileStats();
   updateAccordionHeaderStats();
-  resetPillTabs("export-lang-tabs", getLanguage());
   resetPillTabs("goal-type-tabs", state.targets.goal_type || "maintain");
   updateSettingsGoalSummary();
   resetSettingsAccordionDefaults();
@@ -178,7 +177,12 @@ export async function openSettingsSheet() {
   // the accordion header handler below instead — first expand per open,
   // via aiUsageLoadedForThisOpen.
   aiUsageLoadedForThisOpen = false;
-  sections.then((mod) => mod.mountSettingsSections()).catch(() => {});
+  sections
+    .then((mod) => {
+      mod.mountSettingsSections();
+      mod.noteSettingsOpened();
+    })
+    .catch(() => {});
   openSheet("settings-sheet");
   // Resets scroll position every open — otherwise this is the one piece of
   // "state" openSheet() itself never touches (it clears leftover inline

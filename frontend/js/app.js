@@ -82,7 +82,6 @@ import {
   deleteWithUndo,
   escapeHtml,
   fadeOutSkeleton,
-  formatFileSize,
   getActivePillType,
   initNumericInputGuards,
   initPullToRefresh,
@@ -94,7 +93,6 @@ import {
   renderDaySavedPickerList,
   renderJournal,
   renderNutritionSummary,
-  renderPdfArchive,
   renderRecipeIngredientList,
   renderWaterSummary,
   renderPantryList,
@@ -157,13 +155,7 @@ import { resolveAvatarUrl } from "./avatar.js";
 import { bannerSrc, resolveBanner } from "./profileBanner.js";
 import { initPhotoStore, purgeStalePhotos, removeHeroPhoto } from "./photoStore.js";
 import { initPhotoLightbox, openPhotoLightbox } from "./photoLightbox.js";
-import {
-  deleteArchivedReport,
-  getArchivedReportFile,
-  getArchiveUsageSummary,
-  initPdfArchiveStore,
-  listArchivedReports,
-} from "./pdfArchiveStore.js";
+import { initPdfArchiveStore } from "./pdfArchiveStore.js";
 
 const el = (id) => document.getElementById(id);
 
@@ -2988,7 +2980,6 @@ el("manual-sheet").addEventListener("click", (e) => {
 });
 wirePillTabs("manual-favorite-type");
 wirePillTabs("manual-workout-tag");
-wirePillTabs("export-lang-tabs");
 // The calculator's own live preview reads goal off these pills (see
 // readCalculatorInputs), and Settings shows a read-only reflection of the
 // same choice (updateSettingsGoalSummary) — both need to react immediately to
@@ -5634,277 +5625,7 @@ onLanguageChange(() => {
 // ---------------------------------------------------------------------------
 initInstallPrompt(() => showToast(t("install.installedToast"), "success"));
 
-// ---------------------------------------------------------------------------
-// Data export — the PDF builder lives in pdfExport.js, imported on the tap
-// (see the handler below), not at boot.
-// ---------------------------------------------------------------------------
-el("export-btn").addEventListener("click", async () => {
-  const days = Number(el("export-range").value);
-  const lang = getActivePillType("export-lang-tabs") === "ro" ? "ro" : "en";
-  const btn = el("export-btn");
-  btn.disabled = true;
-  try {
-    const pdf = await import("./pdfExport.js");
-    const [logs, water, weight, measurements, workouts] = await Promise.all([
-      pdf.ensurePdfLibsLoaded(),
-      api.listLogs(days),
-      api.listWaterHistory(days),
-      api.listWeight(days),
-      api.listMeasurements(),
-      api.listWorkoutSessions(),
-    ]).then(([, ...rest]) => rest);
-    await pdf.downloadExportPdf(logs, water, weight, measurements, workouts, days, lang, state.targets, {
-      onArchived: refreshPdfArchiveBadge,
-    });
-    showToast(t("export.exportSuccess"), "success");
-  } catch (err) {
-    showToast(err.message || t("export.exportFailed"), "error");
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// ---------------------------------------------------------------------------
-// PDF Archive — on-device history of every report Export Data (above) has
-// generated (see pdfArchiveStore.js). `pdfArchiveEntries` is this module's
-// own lazily-fetched cache of the sheet's current list (metadata only, no
-// PDF bytes — see listArchivedReports), the same "re-render from local
-// state, refetch on open" convention day-detail-saved-list etc. already use;
-// there's no reason to keep it live once the sheet is closed.
-// ---------------------------------------------------------------------------
-let pdfArchiveEntries = [];
-// Cached from the most recent real getArchiveUsageSummary() read — a fixed
-// constant in pdfArchiveStore.js, never derived from the current entries, so
-// paintPdfArchiveUsage (below) can keep showing it during a purely-local,
-// optimistic update without needing its own storage read.
-let pdfArchiveMaxCount = 20;
-
-// Paints the Settings row's count badge and (if the archive sheet happens to
-// be open) its own usage hint line from whatever {count, totalBytes} the
-// caller already has — never reads storage itself. Deliberately separate
-// from refreshPdfArchiveBadge below: during the 5s deleteWithUndo window
-// (see deleteArchivedReportWithUndo) the record hasn't actually been deleted
-// from storage yet, so a storage-truth read at that moment would show the
-// item as still present — visibly contradicting the list, which already
-// removed it optimistically. Reading count/size off pdfArchiveEntries
-// instead keeps both in lockstep, same "trust local state, not the network
-// round trip" convention this app's other optimistic updates already follow.
-function paintPdfArchiveUsage(count, totalBytes) {
-  const badge = el("pdf-archive-count-badge");
-  badge.textContent = String(count);
-  badge.hidden = count === 0;
-  el("pdf-archive-usage-hint").textContent = t("pdfArchive.usageHint", {
-    count,
-    max: pdfArchiveMaxCount,
-    size: formatFileSize(totalBytes),
-  });
-}
-
-function pdfArchiveEntriesUsage() {
-  return { count: pdfArchiveEntries.length, totalBytes: pdfArchiveEntries.reduce((sum, e) => sum + (e.sizeBytes || 0), 0) };
-}
-
-// The real, storage-backed refresh — used at boot and right after a fresh
-// export, where there's no reason to believe local state has drifted from
-// storage. Also refreshes the cached max values above.
-async function refreshPdfArchiveBadge() {
-  const usage = await getArchiveUsageSummary();
-  pdfArchiveMaxCount = usage.maxCount;
-  paintPdfArchiveUsage(usage.count, usage.totalBytes);
-}
-
-async function refreshPdfArchiveList() {
-  pdfArchiveEntries = await listArchivedReports();
-  // Ids never collide (see newArchiveId), but a stale sheet-open/close cycle
-  // is a fine point to drop any prefetches that never got tapped rather than
-  // let the cache grow for the life of the page.
-  pdfShareFilePrefetch.clear();
-  renderPdfArchive(pdfArchiveEntries);
-  refreshPdfArchiveBadge();
-}
-
-el("open-pdf-archive-btn").addEventListener("click", () => {
-  openSheet("pdf-archive-sheet");
-  refreshPdfArchiveList();
-});
-
-// Downloads the archived PDF's bytes straight to the device — deliberately
-// NOT "open in a new tab via a blob: URL" (an earlier version of this did
-// exactly that, via window.open). That approach is fundamentally incompatible
-// with this app's CSP, not just a popup-blocker/process-isolation quirk: a
-// blob: URL document inherits its Content-Security-Policy from the context
-// that created the blob (see the CSP spec's "inherit a policy" algorithm) —
-// so a PDF opened that way is still bound by THIS app's strict style-src
-// (no 'unsafe-inline', see index.html/CLAUDE.md's frontend security posture,
-// deliberately kept that way). The browser's own built-in PDF viewer injects
-// its layout/toolbar via inline styles to size itself to the tab — CSP blocks
-// every one of them, so the viewer collapses to whatever minimal box survives
-// (reported: "10% of a page, just a header, in a tiny scrollable rectangle").
-// This isn't fixable by changing how the tab is opened (tried removing
-// noopener first — that fixed a real but separate bug, the tab actually
-// navigating at all, but didn't touch this CSP-inheritance issue underneath
-// it) or by relaxing style-src (that would weaken the CSP for the whole app
-// to fix one rarely-used viewer). A real download is immune to all of this:
-// once the file lands on disk, it's opened by the OS/browser's own PDF
-// handling OUTSIDE this origin entirely, so nothing here constrains it — and
-// it's the exact same `<a download>`-plus-blob-URL technique jsPDF's own
-// `.save()` already uses for the main Export button, which is why that one
-// never had this problem. Works identically across Chrome/Edge/Firefox and
-// modern Safari, with no new dependency and no CSP change.
-async function downloadArchivedReport(id) {
-  const entry = pdfArchiveEntries.find((e) => e.id === id);
-  const file = await getArchivedReportFile(id);
-  if (!file) {
-    showToast(t("pdfArchive.openFailed"), "error");
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = entry?.filename || "report.pdf";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Safe to revoke right away (unlike a new-tab navigation, the browser reads
-  // the blob synchronously when the download starts — there's no async load
-  // race to protect against here).
-  URL.revokeObjectURL(url);
-}
-
-// Native share sheet when the platform actually supports sharing a file
-// (mobile Safari/Chrome/Samsung Internet); falls back to the download above
-// everywhere else, rather than a dead button — matches this app's
-// barcode-scanning convention of never leaving an unsupported action as a
-// silent no-op. Unaffected by the CSP issue above: the OS share sheet
-// renders the file itself, entirely outside this app's document/CSP.
-//
-// User-activation is the real constraint here, not feature support. Both
-// canShare({files}) and share() require a live "transient activation" token
-// from the tap that's still consuming it, and any real async I/O between the
-// tap and the share() call can burn through that window before share() ever
-// runs — most reliably reproduced on Android in an *installed* PWA (the
-// user-reported case: works in a normal browser tab, always falls back to
-// download once "installed" and launched standalone), where the OPFS/
-// IndexedDB read in getArchivedReportFile() is enough of a real macrotask
-// delay to invalidate the gesture every single time, not just flakily. iOS
-// Safari has the same underlying constraint, just a more forgiving window in
-// practice, which is why this previously read as iOS-only.
-//
-// The fix is to do that storage read *before* the tap needs it, not after:
-// prefetchArchivedShareFile() below is kicked off on pointerdown (fires
-// before click, same physical tap, not itself activation-gated) so by the
-// time this click handler runs, the read has almost always already resolved
-// — the `await` here then settles on a microtask instead of waiting on a
-// fresh IndexedDB/OPFS round trip, leaving the tap's activation window
-// intact for the share() call that immediately follows. If no prefetch was
-// in flight (e.g. a keyboard-triggered click with no preceding pointerdown),
-// it falls back to reading inline, same as before — strictly no worse than
-// the old behavior, just no longer the common case.
-//
-// The canShare() check AND the share() call itself are both wrapped in the
-// same try/catch, and any failure (not just an unsupported/absent API) falls
-// through to the download fallback. AbortError (user dismissed the native
-// share sheet) is the one case that intentionally does NOT fall back to
-// download — that's a deliberate cancel, not a failure.
-const pdfShareFilePrefetch = new Map();
-
-// Builds the exact File the OS share sheet will receive: real bytes wrapped
-// fresh with a filename that's guaranteed to end in `.pdf` (entry.filename
-// already does — see downloadExportPdf — but re-deriving it here means this
-// stays correct even if that ever changes) and an explicit
-// `type: "application/pdf"`, since neither the OPFS engine's File (its on-
-// disk name is the archive id, not the report filename, and OPFS doesn't
-// reliably preserve the blob's MIME type) nor the IndexedDB engine's raw
-// Blob (no name at all) is shareable as-is. Mobile share sheets are strict
-// about both fields — a missing/wrong extension or MIME type is enough for
-// canShare() to quietly return false.
-function buildShareableReportFile(entry, blob) {
-  if (!entry || !blob) return null;
-  const filename = entry.filename?.toLowerCase().endsWith(".pdf") ? entry.filename : `${entry.filename || "report"}.pdf`;
-  return new File([blob], filename, { type: "application/pdf" });
-}
-
-function prefetchArchivedShareFile(id) {
-  if (!id || pdfShareFilePrefetch.has(id)) return;
-  const entry = pdfArchiveEntries.find((e) => e.id === id);
-  const promise = getArchivedReportFile(id)
-    .then((blob) => buildShareableReportFile(entry, blob))
-    .catch(() => null);
-  pdfShareFilePrefetch.set(id, promise);
-}
-
-async function shareArchivedReport(id) {
-  const entry = pdfArchiveEntries.find((e) => e.id === id);
-  const pending = pdfShareFilePrefetch.get(id);
-  pdfShareFilePrefetch.delete(id);
-  const file = pending ? await pending : buildShareableReportFile(entry, await getArchivedReportFile(id));
-  if (!file) {
-    showToast(t("pdfArchive.openFailed"), "error");
-    return;
-  }
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: entry.filename });
-      return;
-    }
-  } catch (err) {
-    if (err?.name === "AbortError") return;
-  }
-  await downloadArchivedReport(id);
-}
-
-// Same toast-with-5s-undo convention as every other delete in this app (see
-// ui.js's deleteWithUndo) — deleteArchivedReport never throws (best-effort,
-// like every pdfArchiveStore export), so the revert branch only ever fires
-// via an actual Undo tap, not a failed delete.
-async function deleteArchivedReportWithUndo(id) {
-  await animateItemRemoval("pdf-archive-list", id);
-  vibrate(10);
-  const previousEntries = pdfArchiveEntries;
-  deleteWithUndo({
-    removeNow: () => {
-      pdfArchiveEntries = pdfArchiveEntries.filter((e) => e.id !== id);
-      renderPdfArchive(pdfArchiveEntries);
-      const { count, totalBytes } = pdfArchiveEntriesUsage();
-      paintPdfArchiveUsage(count, totalBytes);
-    },
-    restore: () => {
-      pdfArchiveEntries = previousEntries;
-      renderPdfArchive(pdfArchiveEntries);
-      const { count, totalBytes } = pdfArchiveEntriesUsage();
-      paintPdfArchiveUsage(count, totalBytes);
-    },
-    callDelete: () => deleteArchivedReport(id),
-    removedToastKey: "pdfArchive.deletedToast",
-    revertToastKey: "pdfArchive.deleteFailedToast",
-  });
-}
-
-// pointerdown fires (and completes hit-testing) before the click's own
-// activation-gated work runs, on the same physical tap — starting the
-// storage read here, instead of inside the click handler, is what gives
-// shareArchivedReport's prefetch cache above a real head start. Not
-// activation-gated itself, so kicking off async work here doesn't consume
-// anything the later share() call needs.
-el("pdf-archive-list").addEventListener("pointerdown", (e) => {
-  const btn = e.target.closest("button[data-action='share-report']");
-  if (!btn) return;
-  const id = btn.closest("[data-id]")?.dataset.id;
-  if (id) prefetchArchivedShareFile(id);
-});
-
-el("pdf-archive-list").addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  const id = btn.closest("[data-id]")?.dataset.id;
-  if (!id) return;
-  if (btn.dataset.action === "download-report") downloadArchivedReport(id);
-  else if (btn.dataset.action === "share-report") shareArchivedReport(id);
-  else if (btn.dataset.action === "delete-report") {
-    pdfShareFilePrefetch.delete(id);
-    deleteArchivedReportWithUndo(id);
-  }
-});
+// Data export and the PDF archive: src/settings/DataSettings.tsx.
 
 // ---------------------------------------------------------------------------
 // PWA — installable app shell caching (see sw.js). Registered after the
@@ -6061,7 +5782,7 @@ initTabSwipe();
 // network/auth involved, so there's no reason to gate this behind sign-in.
 initPhotoStore();
 initPhotoLightbox();
-initPdfArchiveStore().then(refreshPdfArchiveBadge);
+initPdfArchiveStore();
 // Same "zero backend dependency, wire up directly" reasoning as
 // initFastingTimer() above — this is a pure document-level event delegation
 // setup (see its own comment in ui.js), so it belongs in the boot sequence

@@ -540,3 +540,86 @@ test.describe("preferences", () => {
     await expect(page.locator("#theme-switcher-buttons .pref-toggle-btn.active")).toHaveAttribute("data-theme-choice", "dark");
   });
 });
+
+async function openYourData(page: Page) {
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  await page.locator("#accordion-data-btn").click();
+  await expect(page.locator("#export-btn")).toBeVisible();
+}
+
+test.describe("your data", () => {
+  test("exports the chosen days in the chosen language, then keeps the report in the archive", async ({ page, api, consoleErrors }) => {
+    test.slow(); // the PDF libraries come from the CDN on first use
+    await openYourData(page);
+    await expect(page.locator("#pdf-archive-count-badge")).toHaveCount(0);
+    await expect(page.locator(".export-lang-tabs .pill-tab.active")).toHaveText("English");
+    await page.locator('.export-lang-tabs [data-type="ro"]').click();
+    await page.locator("#export-range").selectOption("3");
+    const download = page.waitForEvent("download");
+    await page.locator("#export-btn").click();
+    await expect(page.locator("#export-btn")).toBeDisabled();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/\.pdf$/);
+    await expect(page.getByText("Export downloaded")).toBeVisible();
+    await expect(page.locator("#export-btn")).toBeEnabled();
+    for (const path of ["GET /logs?days=3", "GET /water/history?days=3", "GET /weight?days=3"]) {
+      expect(api.requests).toContain(path);
+    }
+    await expect(page.locator("#pdf-archive-count-badge")).toHaveText("1");
+
+    await page.locator("#open-pdf-archive-btn").click();
+    const archive = sheet(page, "PDF Archive");
+    await expect(archive).toBeVisible();
+    await expect(archive.locator("#pdf-archive-usage-hint")).toHaveText(/^1 of 20 reports saved · \d+ KB used on this device$/);
+    const row = archive.locator("#pdf-archive-list .log-item");
+    await expect(row).toHaveCount(1);
+    await expect(row.locator(".log-item-name")).toHaveText(file.suggestedFilename());
+    await expect(row.locator(".log-item-meta")).toContainText("Last 3 days");
+
+    const again = page.waitForEvent("download");
+    await row.getByRole("button", { name: "Download" }).click();
+    expect((await again).suggestedFilename()).toBe(file.suggestedFilename());
+
+    // Delete, undo, delete for good.
+    await row.getByRole("button", { name: "Delete" }).click();
+    await expect(row).toHaveCount(0);
+    await expect(archive.locator("#pdf-archive-empty")).toBeVisible();
+    await expect(page.locator("#pdf-archive-count-badge")).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(row).toHaveCount(1);
+    await expect(archive.locator("#pdf-archive-usage-hint")).toHaveText(/^1 of 20/);
+    await row.getByRole("button", { name: "Delete" }).click();
+    await expect(row).toHaveCount(0);
+    // Past the undo window (6 s, ui.js) the report is gone from storage too:
+    // a fresh open reads storage again.
+    await page.waitForTimeout(6000);
+    await expect(async () => {
+      await archive.getByRole("button", { name: "Close" }).click();
+      await expect(archive).toBeHidden();
+      await page.locator("#open-pdf-archive-btn").click();
+      await expect(archive.locator("#pdf-archive-empty")).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 8000 });
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a failed export says so and can be tried again", async ({ page, api }) => {
+    test.slow();
+    api.failing.add("GET /logs");
+    await openYourData(page);
+    await page.locator("#export-btn").click();
+    await expect(page.getByText("Something broke on our side")).toBeVisible();
+    await expect(page.locator("#export-btn")).toBeEnabled();
+    await page.locator("#open-pdf-archive-btn").click();
+    await expect(sheet(page, "PDF Archive").locator("#pdf-archive-empty")).toBeVisible();
+  });
+
+  test("each visit starts the report language from the app's", async ({ page, api: _api }) => {
+    await openYourData(page);
+    await page.locator('.export-lang-tabs [data-type="ro"]').click();
+    await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-data-btn").click();
+    await expect(page.locator(".export-lang-tabs .pill-tab.active")).toHaveText("English");
+  });
+});

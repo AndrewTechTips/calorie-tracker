@@ -6,9 +6,11 @@ import { mountIsland } from "../react/island";
 import { AccountSheets } from "./AccountSheets";
 import { AiLimits } from "./AiLimits";
 import { AppSettings } from "./AppSettings";
+import { DataSettings } from "./DataSettings";
 import { Preferences } from "./Preferences";
 
 export { refreshAiUsage } from "./aiUsageStore";
+export { noteSettingsOpened } from "./settingsSession";
 export { openDeleteAccount, openLegal, openResetProgress } from "./sheetStore";
 
 let mounted = false;
@@ -35,4 +37,5 @@ export function mountSettingsSections(): void {
   mountOnce(document.getElementById("preferences-root"), Preferences);
   mountOnce(document.getElementById("app-settings-root"), AppSettings);
   mountOnce(document.getElementById("ai-limits-root"), AiLimits);
+  mountOnce(document.getElementById("data-settings-root"), DataSettings);
 }

@@ -3592,41 +3592,8 @@
       </button>
       <div class="settings-accordion-panel" id="accordion-data-panel" role="region" aria-labelledby="accordion-data-btn" inert>
         <div class="settings-accordion-panel-inner">
-        <div class="settings-accordion-panel-content">
-          <div class="settings-subsection export-card">
-            <h3 data-i18n="export.sectionTitle">Export your data</h3>
-            <p class="settings-hint" data-i18n="export.hint">Download a clean, printable PDF report of your food, water, and weight logs.</p>
-            <!-- Independent of the app's own display language (lang-switcher-buttons
-                 above) — lets a report be generated in either language regardless
-                 of what the app UI is currently set to. Defaults to match the app
-                 language when this sheet opens (see app.js settings-btn handler). -->
-            <div class="pill-tabs" id="export-lang-tabs" role="tablist">
-              <button type="button" class="pill-tab" data-type="en">English</button>
-              <button type="button" class="pill-tab" data-type="ro">Română</button>
-            </div>
-            <div class="export-row">
-              <select id="export-range" class="export-select">
-                <option value="2" data-i18n="export.range2days">Last 2 days</option>
-                <option value="3" data-i18n="export.range3days">Last 3 days</option>
-                <option value="7" selected data-i18n="export.rangeAll">Whole week</option>
-              </select>
-              <button type="button" class="btn btn-primary" id="export-btn" data-i18n="export.exportBtn">Export data</button>
-            </div>
-          </div>
-          <!-- Every successful export above is also kept on-device (OPFS/
-               IndexedDB — see pdfArchiveStore.js); this row opens that
-               archive. Same settings-link-row "navigates to a sub-view"
-               pattern as the About & Legal rows further down, stacked on top
-               of settings-sheet the same way (see app.js's open-pdf-archive-btn
-               handler). -->
-          <button type="button" class="settings-link-row" id="open-pdf-archive-btn">
-            <span class="settings-link-row-label">
-              <svg class="settings-link-row-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 01-1 1H7a1 1 0 01-1-1V4.5a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 12.5h5M9.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-              <span data-i18n="pdfArchive.linkLabel">PDF Archive</span>
-              <span class="settings-link-row-badge" id="pdf-archive-count-badge" hidden>0</span>
-            </span>
-            <svg class="settings-link-row-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+        <div class="settings-accordion-panel-content" id="data-settings-root">
+          <!-- React (src/settings/DataSettings.tsx): export and the PDF archive sheet. -->
         </div>
         </div>
       </div>
@@ -3781,25 +3748,7 @@
   </div>
 </div>
 
-<!-- ======================= PDF ARCHIVE SHEET ======================= -->
-<!-- Opened from the open-pdf-archive-btn row inside settings-sheet's "Your
-     data" group, stacked over Settings. Lists every report pdfArchiveStore.js has kept
-     on-device from a past Export Data action; populated by app.js's
-     refreshPdfArchiveList() each time this sheet opens, not kept live. -->
-<div id="pdf-archive-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="pdfArchive.title">PDF Archive</h2>
-    <p class="settings-hint" id="pdf-archive-usage-hint"></p>
-    <ul id="pdf-archive-list" class="log-list">
-      <li class="empty-state" id="pdf-archive-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3.5h7l4 4V20a1 1 0 01-1 1H7a1 1 0 01-1-1V4.5a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 12.5h5M9.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-        <span data-i18n="pdfArchive.empty">No archived reports yet. Reports you export are saved here automatically.</span>
-      </li>
-    </ul>
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="pdf-archive-sheet" data-i18n="common.close">Close</button>
-  </div>
-</div>
+<!-- The PDF archive sheet is React (src/settings/DataSettings.tsx). -->
 
 <!-- The legal sheet and the Reset progress / Delete account confirmations
      are React (src/settings/AccountSheets.tsx), mounted on first open. -->

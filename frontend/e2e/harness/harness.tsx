@@ -54,12 +54,14 @@ const PAIRS: Pair[] = [
   },
   {
     name: "segmented",
-    legacy: "#export-lang-tabs",
-    prepare: (l) => l.querySelector(".pill-tab")?.classList.add("active"),
+    legacy: "#manual-favorite-type",
+    prepare: (l) => {
+      (l as HTMLElement).hidden = false;
+    },
     react: (l) => (
       <SegmentedControl
-        label="Language"
-        value="en"
+        label="Type"
+        value="meal"
         onChange={() => {}}
         options={[...l.querySelectorAll<HTMLElement>(".pill-tab")].map((b) => ({
           value: b.dataset.type ?? "",

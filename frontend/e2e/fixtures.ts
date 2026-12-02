@@ -73,6 +73,8 @@ export interface MockApi {
   down: boolean;
   /** Every API request, as "METHOD /path". */
   calls: string[];
+  /** Every API request with its query string, as "METHOD /path?query". */
+  requests: string[];
   /** Requests that had no handler. Asserted empty after each test. */
   unhandled: string[];
   logs: Schemas["DailyLogResponse"][];
@@ -102,6 +104,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
   const api: MockApi = {
     down: false,
     calls: [],
+    requests: [],
     unhandled: [],
     logs: [],
     bootstrapMissing: false,
@@ -164,6 +167,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /discover/workout-plans": () => [],
     "GET /trends": () => fixtures.trends,
     "GET /weight": () => [],
+    "GET /water/history": () => [],
     "GET /measurements": () => [],
     "GET /analytics/insights": () => fixtures.insights,
     "GET /workouts/sessions": () => [],
@@ -247,6 +251,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     }
     const key = routeKey(request.method(), url);
     api.calls.push(key);
+    api.requests.push(`${key}${url.search}`);
     if (api.down) return route.abort("connectionrefused");
     if (key === "PUT /targets" && api.targetsWriteFails) {
       return route.fulfill({ status: 500, body: '{"detail":"boom"}', headers: { "Access-Control-Allow-Origin": "*" } });

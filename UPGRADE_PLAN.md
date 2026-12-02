@@ -765,7 +765,30 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
           the glance; the lamp and Settings share one theme. Deliberate change: the buttons
           carry `aria-pressed`. Verified: 204 unit, 89 browser tests (3 new), four deliberate
           breakages each caught, screenshots identical to the legacy sheet in dark and light.
-    - [ ] **3.1c-3** Your data: export and the PDF archive sheet.
+    - [x] **3.1c-3** Your data → `src/settings/DataSettings.tsx`: the PDF export card (report
+          language through the existing `SegmentedControl` primitive, range, export) and the
+          PDF Archive sheet (a React `Sheet`). The archive's list and badge are
+          `archiveStore.ts`; download and share (with the pointerdown prefetch that keeps the
+          tap's activation for `navigator.share`) are `archiveFiles.ts`; the files stay in
+          `js/pdfArchiveStore.js`. Removed from app.js/ui.js: the export handler, the archive
+          list, badge and sheet, `renderPdfArchive` and its icons; the parity harness now
+          compares the segmented primitive with `#manual-favorite-type`. A new
+          `settingsSession.ts` counts Settings opens for what the legacy sheet reset on each
+          open (the report language follows the app's again). Parity checklist, each row in
+          `e2e/settings.spec.ts` (the real PDF, libraries from the CDN): the chosen range
+          reaches every request, the download happens, the success toast, the button is
+          disabled while working; the badge appears after an export; the archive lists the
+          report with its date, range and size and the usage line; Download downloads it
+          again; Delete removes it at once, Undo restores it, and past the 6 s window it is
+          gone from storage; a failed export toasts the server's message and archives
+          nothing; each visit starts the report language from the app's. **Bug found and
+          fixed:** reopening the archive showed the previous list until storage answered, so
+          an empty archive could briefly claim to be empty when it was not (and the reverse);
+          the list is now marked unread until the fresh read lands. A test that waited 5.5 s
+          for a 6 s undo window passed alone and failed under load; it now waits for the
+          window. Verified: 204 unit, 92 browser tests (3 new, 8 runs in parallel stable),
+          five deliberate breakages each caught (one only after the bug above was fixed),
+          screenshots in dark and light.
     - [ ] **3.1c-4** Daily targets and the calculator sheet.
     - [ ] **3.1c-5** Profile card (avatar, cover picker, name, stats, logout), the accordion and
           the sheet shell; then `js/settings.js` is deleted.
