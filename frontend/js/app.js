@@ -117,6 +117,14 @@ import {
   updateQueuedWrite,
 } from "./db.js";
 import { queryClient } from "../src/data/queryClient.ts";
+import {
+  doneOnDevice as onboardingDoneOnDevice,
+  markDoneOnDevice as markOnboardingDoneOnDevice,
+  needsOnboarding,
+  valid as validOnboardingAnswer,
+  waterFor as onboardingWaterFor,
+} from "../src/onboarding/model.ts";
+import { activateFirstSteps, showsFirstSteps } from "../src/onboarding/firstStepsModel.ts";
 import { endCacheSession, startCacheSession } from "../src/data/persist.ts";
 import {
   adoptCachedSlice,
@@ -989,6 +997,10 @@ async function loadAll() {
   // the query cache, which persists itself (src/data/persist.ts), and a
   // slice that failed keeps its previous cached value rather than being
   // overwritten by a partial load.
+
+  // Whether this load heard from the server about the account itself (and
+  // not only from the offline cache): the first-run check needs that.
+  return { fresh: targetsR.status === "fulfilled" && logsR.status === "fulfilled" };
 }
 
 // Resolves once this account's cached dashboard has been restored from disk
@@ -6307,17 +6319,124 @@ setInterval(() => {
   if (navigator.onLine) drainWriteQueue();
 }, 30000);
 
+// ---------------------------------------------------------------------------
+// First run (UPGRADE_PLAN.md Phase 2.6a, src/onboarding/). A new account sees
+// the onboarding: goal, body, activity, then the day's numbers, saved as its
+// targets. Afterwards, and after a skip, the dashboard shows the "First
+// steps" card until its four steps are done or it is hidden. Both are React
+// islands loaded on demand: a returning user downloads neither.
+// ---------------------------------------------------------------------------
+
+let firstRunGeneration = 0;
+let removeOnboarding = null;
+let removeFirstSteps = null;
+
+function loadFirstRunModule() {
+  return import("../src/onboarding/mount.tsx");
+}
+
+// After a sign-in's first load. `signInRun` drops a check that finished
+// after a sign-out or a different sign-in.
+async function startFirstRun(userId, boot, signInRun) {
+  if (!userId || !state.targets || signInRun !== firstRunGeneration) return;
+  const isNew =
+    boot?.fresh === true &&
+    needsOnboarding({
+      onboardingCompletedAt: state.targets.onboarding_completed_at,
+      daysLogged: state.targets.days_logged ?? 0,
+      hasLogs: state.logs.length > 0,
+      completedOnDevice: onboardingDoneOnDevice(userId),
+    });
+  if (!isNew) {
+    showFirstSteps(userId, signInRun);
+    return;
+  }
+  const mod = await loadFirstRunModule();
+  if (signInRun !== firstRunGeneration || removeOnboarding) return;
+  removeOnboarding = mod.mountOnboarding({
+    userId,
+    onFinish: (targets, answers) => finishOnboarding(userId, targets, answers),
+    onSkip: () => {
+      markOnboardingDoneOnDevice(userId);
+      api.completeOnboarding().catch(() => {});
+      activateFirstSteps(userId);
+    },
+    onClosed: () => {
+      removeOnboarding = null;
+      if (signInRun === firstRunGeneration) showFirstSteps(userId, signInRun);
+    },
+  });
+}
+
+// Saves what the onboarding worked out. Throws if the targets could not be
+// saved, which keeps the onboarding open with its retry message.
+async function finishOnboarding(userId, targets, answers) {
+  const manual = answers.manualCalories !== undefined;
+  const payload = {
+    ...currentTargetsPayload(),
+    daily_calories: targets.calories,
+    daily_protein: targets.protein,
+    daily_carbs: targets.carbs,
+    daily_fats: targets.fats,
+    goal_type: answers.goal ?? state.targets.goal_type ?? "maintain",
+  };
+  if (!manual) {
+    payload.age = Math.round(validOnboardingAnswer(answers, "age"));
+    payload.height_cm = validOnboardingAnswer(answers, "height");
+    payload.biological_sex = answers.sex;
+    payload.activity_level = answers.activity;
+  }
+  const water = onboardingWaterFor(answers);
+  if (water) payload.daily_water_ml = water;
+  const updated = await api.updateTargets(payload);
+
+  // The rest is best-effort: the targets are what the user came for.
+  const weight = validOnboardingAnswer(answers, "weight");
+  if (weight !== null) api.addWeight(Math.round(weight * 10) / 10).catch(() => {});
+  const marked = await api.completeOnboarding().catch(() => null);
+  markOnboardingDoneOnDevice(userId);
+  activateFirstSteps(userId);
+  state.targets = { ...updated, onboarding_completed_at: marked?.onboarding_completed_at ?? null };
+  render();
+}
+
+async function showFirstSteps(userId, signInRun) {
+  const root = el("first-steps-root");
+  if (!root || removeFirstSteps || !showsFirstSteps(userId)) return;
+  const mod = await loadFirstRunModule();
+  if (signInRun !== firstRunGeneration || removeFirstSteps) return;
+  removeFirstSteps = mod.mountFirstSteps(root, {
+    userId,
+    actions: {
+      meal: () => el("fab-add")?.click(),
+      water: () => el("water-add-btn")?.click(),
+      favourite: () => switchView("saved"),
+      ollie: () => el("ai-coach-btn")?.click(),
+    },
+  });
+}
+
+function endFirstRun() {
+  firstRunGeneration += 1;
+  removeOnboarding?.();
+  removeOnboarding = null;
+  removeFirstSteps?.();
+  removeFirstSteps = null;
+}
+
 initAuth({
   onSignedIn: (session) => {
     // Restore this account's cached dashboard before loadAll() needs it.
     // The recovery-link path signs in without handing over a session, so
     // fall back to asking the client for it.
     resetBridge();
-    cacheReady = (
+    const signInRun = ++firstRunGeneration;
+    const userIdReady = (
       session?.user?.id
         ? Promise.resolve(session.user.id)
         : supabaseClient.auth.getSession().then(({ data }) => data.session?.user?.id)
-    )
+    ).catch(() => null);
+    cacheReady = userIdReady
       .then((userId) => {
         // Offline writes are replayed only for the account that made them
         // (see db.js's setQueueOwner).
@@ -6338,20 +6457,22 @@ initAuth({
     const destination = bootDestination;
     bootDestination = null;
     switchView(destination?.kind === "view" ? destination.view : "dashboard");
-    loadAll();
+    // A brand-new account is shown the first-run onboarding once its data
+    // has loaded (startFirstRun decides who that is).
+    Promise.all([loadAll(), userIdReady])
+      .then(([boot, userId]) => startFirstRun(userId, boot, signInRun))
+      .catch(() => {});
     // Per sign-in, not once at boot — see loadNotificationState's comment.
     loadNotificationState();
     // If this boot came from tapping the Sunday recap push, open that sheet
     // now (after closeAllSheets, so it isn't immediately dismissed). The
     // sheet fetches its own data, so it doesn't need to wait on loadAll().
     if (destination?.kind === "sheet") goToDestination(destination);
-    // Perf audit Phase 2 — tutorial.js is dynamically imported here rather
-    // than statically bundled; maybeAutoStartTutorial()'s own internal
-    // check (localStorage — has this user already seen it?) decides
-    // whether anything visible actually happens. See loadTutorialModule()'s
-    // own comment for why this is the one loader triggered from sign-in
-    // rather than a tab click.
-    loadTutorialModule().then((mod) => mod.maybeAutoStartTutorial());
+    // The old guided tour no longer starts by itself: a new account gets the
+    // first-run onboarding instead (startFirstRun). The module is still
+    // loaded because it wires Settings' "replay the tour" button; Phase 2.6b
+    // replaces both.
+    loadTutorialModule();
     // Catches a queue left over from a previous offline session immediately
     // on sign-in, rather than waiting for the next 'online' event or the
     // 30s safety-net poll (see below) to notice it.
@@ -6385,6 +6506,7 @@ initAuth({
       .catch(() => {});
   },
   onSignedOut: () => {
+    endFirstRun();
     resetNotificationState();
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.

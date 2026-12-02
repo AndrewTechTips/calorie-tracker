@@ -28,11 +28,17 @@ export const fixtures = {
     daily_protein: 150,
     daily_carbs: 240,
     daily_fats: 70,
+    daily_fiber: 30,
     daily_water_ml: 2500,
     display_name: "Test User",
     goal_type: "maintain",
     activity_level: "moderate",
     timezone: "Europe/Bucharest",
+    // An account that has been through the first-run onboarding, so every
+    // test lands on the dashboard. A test of the onboarding itself sets
+    // api.targets.onboarding_completed_at = null before opening the app.
+    onboarding_completed_at: NOW,
+    days_logged: 3,
   } as Schemas["TargetsResponse"],
   water: { total_ml: 0, target_ml: 2500, entries: [] } as Schemas["WaterSummaryResponse"],
   day: { date: TODAY, ended: false } as Schemas["DayStateResponse"],
@@ -71,6 +77,12 @@ export interface MockApi {
   /** While true, GET /bootstrap answers 404, as a backend deployed before
    *  that route existed would. */
   bootstrapMissing: boolean;
+  /** This test's copy of the profile; PUT /targets writes into it. */
+  targets: Schemas["TargetsResponse"];
+  /** Bodies of every PUT /targets and POST /weight, in order. */
+  writes: { key: string; body: unknown }[];
+  /** While true, PUT /targets fails with a 500. */
+  targetsWriteFails: boolean;
 }
 
 function routeKey(method: string, url: URL) {
@@ -78,14 +90,23 @@ function routeKey(method: string, url: URL) {
 }
 
 async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
-  const api: MockApi = { down: false, calls: [], unhandled: [], logs: [], bootstrapMissing: false };
+  const api: MockApi = {
+    down: false,
+    calls: [],
+    unhandled: [],
+    logs: [],
+    bootstrapMissing: false,
+    targets: { ...fixtures.targets },
+    writes: [],
+    targetsWriteFails: false,
+  };
   let waterTotal = 0;
 
   const handlers: Record<string, Handler> = {
     "GET /": () => ({ status: "ok" }),
     "GET /bootstrap": () =>
       ({
-        targets: fixtures.targets,
+        targets: api.targets,
         logs: api.logs,
         water: { ...fixtures.water, total_ml: waterTotal },
         saved_meals: [],
@@ -94,7 +115,20 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         weekly_plan: [],
         failed: [],
       }) satisfies Schemas["BootstrapResponse"],
-    "GET /targets": () => fixtures.targets,
+    "GET /targets": () => api.targets,
+    "PUT /targets": (_route, body) => {
+      api.writes.push({ key: "PUT /targets", body });
+      api.targets = { ...api.targets, ...(body as Partial<Schemas["TargetsResponse"]>) };
+      return api.targets;
+    },
+    "POST /targets/onboarding-complete": () => {
+      api.targets.onboarding_completed_at ??= NOW;
+      return { stored: true, onboarding_completed_at: api.targets.onboarding_completed_at } satisfies Schemas["OnboardingCompleteResponse"];
+    },
+    "POST /weight": (_route, body) => {
+      api.writes.push({ key: "POST /weight", body });
+      return { id: "w1", weight_kg: (body as { weight_kg: number }).weight_kg, logged_at: NOW } satisfies Schemas["WeightLogResponse"];
+    },
     "GET /logs": () => api.logs,
     "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
     "GET /meals": () => [],
@@ -159,6 +193,9 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     const key = routeKey(request.method(), url);
     api.calls.push(key);
     if (api.down) return route.abort("connectionrefused");
+    if (key === "PUT /targets" && api.targetsWriteFails) {
+      return route.fulfill({ status: 500, body: '{"detail":"boom"}', headers: { "Access-Control-Allow-Origin": "*" } });
+    }
     if (key === "GET /bootstrap" && api.bootstrapMissing) {
       return route.fulfill({ status: 404, body: '{"detail":"Not Found"}', headers: { "Access-Control-Allow-Origin": "*" } });
     }

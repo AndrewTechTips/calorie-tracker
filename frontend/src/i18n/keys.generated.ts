@@ -1173,6 +1173,73 @@ export interface Chunk_mealSuggester {
   "mealSuggester.weightAriaLabel": "name";
 }
 
+export interface Chunk_onboarding {
+  "firstSteps.allDone": never;
+  "firstSteps.count": "done" | "total";
+  "firstSteps.doneAria": "item";
+  "firstSteps.favourite": never;
+  "firstSteps.hide": never;
+  "firstSteps.meal": never;
+  "firstSteps.ollie": never;
+  "firstSteps.title": never;
+  "firstSteps.water": never;
+  "onboarding.aboutBody": never;
+  "onboarding.aboutCta": never;
+  "onboarding.aboutTitle": never;
+  "onboarding.activity": never;
+  "onboarding.activityActive": never;
+  "onboarding.activityActiveHint": never;
+  "onboarding.activityBody": never;
+  "onboarding.activityLight": never;
+  "onboarding.activityLightHint": never;
+  "onboarding.activityModerate": never;
+  "onboarding.activityModerateHint": never;
+  "onboarding.activitySedentary": never;
+  "onboarding.activitySedentaryHint": never;
+  "onboarding.activityVeryActive": never;
+  "onboarding.activityVeryActiveHint": never;
+  "onboarding.age": never;
+  "onboarding.ageRange": never;
+  "onboarding.back": never;
+  "onboarding.carbs": never;
+  "onboarding.fats": never;
+  "onboarding.female": never;
+  "onboarding.goalBody": never;
+  "onboarding.goalBulk": never;
+  "onboarding.goalBulkHint": never;
+  "onboarding.goalCut": never;
+  "onboarding.goalCutHint": never;
+  "onboarding.goalMaintain": never;
+  "onboarding.goalMaintainHint": never;
+  "onboarding.goalTitle": never;
+  "onboarding.height": never;
+  "onboarding.heightRange": never;
+  "onboarding.helloBody": never;
+  "onboarding.helloCta": never;
+  "onboarding.helloTitle": never;
+  "onboarding.male": never;
+  "onboarding.manualBack": never;
+  "onboarding.manualLabel": never;
+  "onboarding.manualRange": never;
+  "onboarding.manualToggle": never;
+  "onboarding.next": never;
+  "onboarding.payoffBody": never;
+  "onboarding.payoffCta": never;
+  "onboarding.payoffRingAria": "calories" | "carbs" | "fats" | "protein";
+  "onboarding.payoffTitle": never;
+  "onboarding.protein": never;
+  "onboarding.ringProgressAria": "done" | "total";
+  "onboarding.ringUnit": never;
+  "onboarding.ringWaiting": never;
+  "onboarding.saveFailed": never;
+  "onboarding.saving": never;
+  "onboarding.sex": never;
+  "onboarding.skip": never;
+  "onboarding.weight": never;
+  "onboarding.weightRange": never;
+  "onboarding.years": never;
+}
+
 export interface Chunk_progress {
   "cardInfo.achievements.body": never;
   "cardInfo.achievements.title": never;
@@ -1441,8 +1508,9 @@ export interface ChunkKeys {
   "analytics": Chunk_analytics;
   "discover": Chunk_discover;
   "mealSuggester": Chunk_mealSuggester;
+  "onboarding": Chunk_onboarding;
   "progress": Chunk_progress;
   "tutorial": Chunk_tutorial;
 }
 
-export const CHUNK_NAMES = ["analytics","discover","mealSuggester","progress","tutorial"] as const;
+export const CHUNK_NAMES = ["analytics","discover","mealSuggester","onboarding","progress","tutorial"] as const;

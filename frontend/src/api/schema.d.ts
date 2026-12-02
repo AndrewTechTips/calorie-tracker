@@ -1206,6 +1206,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/targets/onboarding-complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Onboarding
+         * @description Marks the first-run onboarding as done for this account, on every
+         *     device (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the
+         *     first timestamp, so finishing on two devices at once cannot move it.
+         *
+         *     Before sql/onboarding_migration.sql has been run the column does not
+         *     exist; that is reported as stored=False rather than an error, and the
+         *     frontend falls back to remembering it on the device.
+         */
+        post: operations["complete_onboarding_targets_onboarding_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trends": {
         parameters: {
             query?: never;
@@ -2488,6 +2514,13 @@ export interface components {
              */
             weekly_recap_enabled: boolean;
         };
+        /** OnboardingCompleteResponse */
+        OnboardingCompleteResponse: {
+            /** Onboarding Completed At */
+            onboarding_completed_at?: string | null;
+            /** Stored */
+            stored: boolean;
+        };
         /** PetStateResponse */
         PetStateResponse: {
             /** Hearts */
@@ -2904,6 +2937,8 @@ export interface components {
             id: string;
             /** Locked Macro */
             locked_macro?: ("protein" | "carbs" | "fats") | null;
+            /** Onboarding Completed At */
+            onboarding_completed_at?: string | null;
             /** Profile Banner */
             profile_banner?: string | null;
             /** Temp Calorie Override */
@@ -5182,6 +5217,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TargetsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_onboarding_targets_onboarding_complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingCompleteResponse"];
                 };
             };
             /** @description Validation Error */

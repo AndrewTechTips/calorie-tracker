@@ -72,6 +72,7 @@ const CHUNK_LOADERS: Record<ChunkName, () => Promise<{ en: object; ro: object }>
   analytics: () => import("../../js/i18n-chunks/analytics-strings.js"),
   discover: () => import("../../js/i18n-chunks/discover-strings.js"),
   mealSuggester: () => import("../../js/i18n-chunks/mealSuggester-strings.js"),
+  onboarding: () => import("../../js/i18n-chunks/onboarding-strings.js"),
   progress: () => import("../../js/i18n-chunks/progress-strings.js"),
   tutorial: () => import("../../js/i18n-chunks/tutorial-strings.js"),
 };

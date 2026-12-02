@@ -631,10 +631,26 @@ Options: recalculate only while calories is untouched, or show the derived value
       falls back to one request per slice. Measured honestly: on localhost the two take the
       same time (469 vs 459 ms); the gain is on high-latency phone networks, and in Supabase
       Auth calls, since every request verifies its token there: 7 per boot became 1.
-      Verified: 1382 backend tests, 172 unit tests, 34 browser tests (one boot request, the
+      Verified: 1376 backend tests, 172 unit tests, 34 browser tests (one boot request, the
       404 fallback — mutation-checked — and the offline cold start).
 - [ ] **2.6** First island: **the new onboarding** (section 10). It is new code with nothing to
-      port, and it is the biggest retention lever.
+      port, and it is the biggest retention lever. Split in two commits.
+  - [x] **2.6a** Steps 1-3 and the payoff, plus the dashboard's First steps card
+        (`src/onboarding/`). The calorie ring is on screen from the first step, cold, with
+        Ollie perched on it; each of the six answers heats one segment, and the payoff turns
+        them into the day's three macro arcs. Goal, then sex/age/height/weight (or a calorie
+        target the user already knows), then activity; Mifflin-St Jeor through the existing
+        `calculateTargets`. Saved as one PUT /targets (plus a weigh-in and a water target from
+        bodyweight); a failed save keeps the numbers on screen with a retry. Resumes from a
+        per-account draft after a reload. Who sees it: `profiles.onboarding_completed_at`
+        (new column, `POST /targets/onboarding-complete`, idempotent, `stored: false` before
+        `sql/onboarding_migration.sql` is applied); without it, any account that has logged
+        food counts as onboarded, plus a per-device record. The old tour no longer starts by
+        itself. Verified: 1380 backend tests, 13 new unit tests, 12 new browser tests
+        (full flow, failed save, resume, keyboard, typed target, skip, 320 px, Romanian,
+        light and AMOLED, First steps), 47 browser tests in all.
+  - [ ] **2.6b** Step 4 (first real AI log), step 6 (notifications), per-tab tips; delete
+        `tutorial.js` and rename the Settings entry to "Show tips again".
 
 ### Phase 3 — Screen migration (L, one screen per step)
 

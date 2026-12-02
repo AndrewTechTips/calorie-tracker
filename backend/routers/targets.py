@@ -1,12 +1,14 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from postgrest.exceptions import APIError
 
 from auth import get_current_user
 from database import get_supabase
-from models import TargetsResponse, TargetsUpdate, is_valid_profile_banner
+from models import OnboardingCompleteResponse, TargetsResponse, TargetsUpdate, is_valid_profile_banner
 from services.daytime_service import local_today
-from services.db_tolerance import write_tolerant
+from services.db_tolerance import UNDEFINED_COLUMN_CODES, write_tolerant
 from services.effective_targets import effective_calorie_target
 
 router = APIRouter(prefix="/targets", tags=["targets"])
@@ -121,3 +123,37 @@ async def update_targets(payload: TargetsUpdate, user=Depends(get_current_user))
     # since" badge blanks) and effective_daily_calories (else the dashboard
     # ring loses a live "Trim tomorrow" override until the next full reload).
     return await _decorate(result.data[0], user)
+
+
+@router.post("/onboarding-complete", response_model=OnboardingCompleteResponse)
+async def complete_onboarding(user=Depends(get_current_user)):
+    """Marks the first-run onboarding as done for this account, on every
+    device (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the
+    first timestamp, so finishing on two devices at once cannot move it.
+
+    Before sql/onboarding_migration.sql has been run the column does not
+    exist; that is reported as stored=False rather than an error, and the
+    frontend falls back to remembering it on the device."""
+    supabase = get_supabase()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        await run_in_threadpool(
+            lambda: supabase.table("profiles")
+            .update({"onboarding_completed_at": now})
+            .eq("id", user.id)
+            .is_("onboarding_completed_at", "null")
+            .execute()
+        )
+        result = await run_in_threadpool(
+            lambda: supabase.table("profiles")
+            .select("onboarding_completed_at")
+            .eq("id", user.id)
+            .maybe_single()
+            .execute()
+        )
+    except APIError as exc:
+        if exc.code in UNDEFINED_COLUMN_CODES:
+            return {"stored": False, "onboarding_completed_at": None}
+        raise
+    stored_at = ((result.data if result else None) or {}).get("onboarding_completed_at")
+    return {"stored": stored_at is not None, "onboarding_completed_at": stored_at}

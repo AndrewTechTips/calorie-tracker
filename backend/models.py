@@ -135,11 +135,23 @@ class TargetsResponse(TargetsUpdate):
     # created_at is, off a cheap indexed COUNT (user_id is part of that
     # table's primary key).
     days_logged: int = 0
+    # When this account finished the first-run onboarding (sql/
+    # onboarding_migration.sql). None both for "not yet" and for a project
+    # that has not run that migration; the frontend tells the two apart with
+    # days_logged and its own per-device record.
+    onboarding_completed_at: Optional[datetime] = None
 
 
 # ---------------------------------------------------------------------------
 # Day/date tracking — see backend/services/daytime_service.py
 # ---------------------------------------------------------------------------
+class OnboardingCompleteResponse(BaseModel):
+    # False when the column does not exist yet on this project, so the
+    # frontend knows to remember completion on the device instead.
+    stored: bool
+    onboarding_completed_at: Optional[datetime] = None
+
+
 class DayStateResponse(BaseModel):
     date: str  # YYYY-MM-DD, the user's local calendar date
     ended: bool

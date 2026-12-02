@@ -49,6 +49,11 @@ create table if not exists public.profiles (
   -- there's no persisted counter or lazy-advance step needed, unlike the
   -- current_day_number/day_boundary model this replaces.
   day_ended_date       date,
+  -- When this account finished (or skipped) the first-run onboarding; null
+  -- means the next sign-in, on any device, shows it. See
+  -- sql/onboarding_migration.sql, which also marks every account that existed
+  -- before the onboarding shipped as done.
+  onboarding_completed_at timestamptz,
   created_at           timestamptz  not null default now(),
   updated_at           timestamptz  not null default now()
 );
@@ -66,6 +71,7 @@ alter table public.profiles drop column if exists day_boundary;
 alter table public.profiles add column if not exists display_name text;
 alter table public.profiles add column if not exists avatar_url text;
 alter table public.profiles add column if not exists profile_banner text;
+alter table public.profiles add column if not exists onboarding_completed_at timestamptz;
 alter table public.profiles add column if not exists daily_fiber numeric not null default 30;
 -- User's stated goal (cut/maintain/bulk) — lets the dashboard's coaching
 -- copy (backend/models.py's TargetsUpdate.goal_type, frontend/js/coach.js)

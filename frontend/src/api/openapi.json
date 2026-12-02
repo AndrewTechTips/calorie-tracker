@@ -2150,6 +2150,31 @@
         "title": "NotificationPreferencesResponse",
         "type": "object"
       },
+      "OnboardingCompleteResponse": {
+        "properties": {
+          "onboarding_completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onboarding Completed At"
+          },
+          "stored": {
+            "title": "Stored",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stored"
+        ],
+        "title": "OnboardingCompleteResponse",
+        "type": "object"
+      },
       "PetStateResponse": {
         "properties": {
           "hearts": {
@@ -3320,6 +3345,18 @@
               }
             ],
             "title": "Locked Macro"
+          },
+          "onboarding_completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onboarding Completed At"
           },
           "profile_banner": {
             "anyOf": [
@@ -7834,6 +7871,56 @@
           }
         },
         "summary": "Update Targets",
+        "tags": [
+          "targets"
+        ]
+      }
+    },
+    "/targets/onboarding-complete": {
+      "post": {
+        "description": "Marks the first-run onboarding as done for this account, on every\ndevice (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the\nfirst timestamp, so finishing on two devices at once cannot move it.\n\nBefore sql/onboarding_migration.sql has been run the column does not\nexist; that is reported as stored=False rather than an error, and the\nfrontend falls back to remembering it on the device.",
+        "operationId": "complete_onboarding_targets_onboarding_complete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingCompleteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Onboarding",
         "tags": [
           "targets"
         ]

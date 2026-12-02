@@ -182,6 +182,9 @@ export const api = {
   // The whole boot batch in one request (backend/routers/bootstrap.py).
   getBootstrap: () => request("/bootstrap"),
   updateTargets: (payload) => request("/targets", { method: "PUT", json: payload }),
+  // First-run onboarding finished or skipped (src/onboarding/). Idempotent;
+  // answers {stored: false} on a project without the column yet.
+  completeOnboarding: () => request("/targets/onboarding-complete", { method: "POST" }),
 
   // Account management (Settings → Account → danger zone) — both require an
   // explicit {confirm: true} body; the backend rejects anything else with a
