@@ -858,7 +858,29 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         (5 new), 117 browser tests (8 new); six deliberate breakages each caught (the
         signal, the mirroring, the tint, the selection reset, `pointer-events: all`, an arm
         drawn over the shoulder); screenshots in dark and light.
-  - [ ] **3.2b** The month calendar and day detail (`calendar.js`, the diary view)
+  - [x] **3.2b** The Workout Diary (month calendar and the selected day) →
+        `src/train/WorkoutDiary.tsx`, mounted into `#workout-diary-root` on first open (same
+        DOM position, so the session view still stacks above it). Open state and the month
+        on screen live in `src/train/diaryStore.ts` (no React; `sessionView.js` reads
+        `isDiaryOpen()` to decide whether closing a session releases the page); the
+        selected date stays in `workoutState.state.selectedDate`, which starting a session
+        reads. Month arithmetic in `src/train/calendarModel.ts` (unit-tested). Every
+        `renderDayDetail()` + `updateCalendarDots()` pair became `notifyTrainChanged()`.
+        Parity checklist, each row in `e2e/train.spec.ts`: opens on this month, today
+        marked and selected, Monday first, a dot per trained day, the day's sessions with
+        set count, page held; picking a day moves the selection without rebuilding the
+        grid (the old flash fix); arrows page months, an outside day jumps to its month;
+        a row opens the logger over the diary and closing it keeps the page held; delete
+        removes row and dot, undo restores both, nothing sent; Start workout creates a
+        session on the selected day; Close and system Back release the page; reopening
+        starts on the selected day's month; Romanian. Deliberate changes: day buttons
+        carry `aria-pressed`, and the diary follows a language switch while open. New rows
+        no longer play the `.is-inserted` entrance. `js/workouts/calendar.js` and the
+        diary markup deleted; `main.js` 95.6 → 79.8 kB gz (first load 252.3 kB).
+        Verified: 212 unit (3 new), 126 browser tests (9 new); deliberate breakages
+        caught (grid rebuild on select, the page lock under the logger, month jump,
+        Sunday-first weekdays, the open-on-selected-month reset, the grid's sixth row);
+        screenshots in dark and light.
   - [ ] **3.2c** Cardio: the sheet and the logger's list (`cardio.js`, `cardioList.js`)
   - [ ] **3.2d** Routines and the weekly plan (`routines.js`)
   - [ ] **3.2e** The session logger: exercise search, set entry, rest timer, steppers,

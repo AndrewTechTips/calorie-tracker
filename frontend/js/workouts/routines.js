@@ -35,7 +35,7 @@ const el = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------------------
 // Weekday helpers — 0=Monday..6=Sunday, the exact convention
-// workouts/calendar.js already uses. 2024-01-01 is a real Monday,
+// Workout Diary calendar uses. 2024-01-01 is a real Monday,
 // so `new Date(2024, 0, 1 + weekday)` gives every weekday a stable date to
 // pull a locale-formatted name off, the same trick renderWeekdayHeader()
 // uses there — this module deliberately doesn't import that helper (a

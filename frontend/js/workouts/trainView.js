@@ -33,7 +33,7 @@ const RECENT_SESSION_LIMIT = 6;
 
 // Injected by index.js so this module never imports the things it triggers
 // (routines.js imports workouts/index.js already, so reaching back for
-// startRoutineToday here would close a cycle — the same seam calendar.js
+// startRoutineToday here would close a cycle — the same seam the old calendar.js
 // uses for onDateSelected, and for the same reason).
 let actions = {
   startPlanned: null, // (plan) => void  — start today's planned routine

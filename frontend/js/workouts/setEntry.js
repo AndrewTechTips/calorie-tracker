@@ -13,12 +13,11 @@ import { bestOneRepMax, estimateOneRepMax } from "../oneRepMax.js";
 import { allSetsFlat, removeSessionFromCache, replaceSession, state } from "./workoutState.js";
 import {
   closeActiveSession,
-  renderDayDetail,
   renderExerciseRail,
   renderSessionSummary,
   renderSetList,
 } from "./sessionView.js";
-import { updateCalendarDots } from "./calendar.js";
+import { notifyTrainChanged } from "../../src/train/sessionsSignal";
 import { renderTrain } from "./trainView.js";
 import { renderCard } from "./card.js";
 import { applyGhostValues } from "./ghostValues.js";
@@ -42,8 +41,7 @@ function renderAfterSetChange() {
   renderSessionSummary(findSession(state.activeSessionId));
   renderSetList();
   renderExerciseRail();
-  renderDayDetail();
-  updateCalendarDots();
+  notifyTrainChanged(); // the diary's calendar dots and day list
   renderCard();
   renderTrain();
 }
@@ -241,8 +239,7 @@ export async function finishSession() {
   try {
     const session = await api.finishWorkoutSession(state.activeSessionId);
     replaceSession(session);
-    renderDayDetail();
-    updateCalendarDots();
+    notifyTrainChanged(); // the diary's calendar dots and day list
     renderCard();
     renderTrain();
     showToast(t("workoutDiary.toastSessionFinished"), "success");
@@ -263,15 +260,13 @@ export function deleteSession(id) {
     removeNow: () => {
       removeSessionFromCache(id);
       if (state.activeSessionId === id) closeActiveSession();
-      renderDayDetail();
-      updateCalendarDots();
+      notifyTrainChanged(); // the diary's calendar dots and day list
       renderCard();
       renderTrain();
     },
     restore: () => {
       state.sessions = previous;
-      renderDayDetail();
-      updateCalendarDots();
+      notifyTrainChanged(); // the diary's calendar dots and day list
       renderCard();
       renderTrain();
     },

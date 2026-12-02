@@ -5,11 +5,12 @@
 // instance, which index.js still owns, and clearSelectedRpe() replacing a
 // direct assignment to what is now rpeScale.js's private variable).
 import { api, isConnectivityError } from "../api.js";
-import { escapeHtml, lockAppScroll, reconcileList, showToast, unlockAppScroll } from "../ui.js";
+import { escapeHtml, lockAppScroll, showToast, unlockAppScroll } from "../ui.js";
 import { getLanguage, getLocale, t } from "../i18n.js";
 import { translateExerciseName } from "../exerciseI18n.js";
-import { findSession, replaceSession, sessionsForDate, state, parseIsoDate } from "./workoutState.js";
-import { updateCalendarDots } from "./calendar.js";
+import { findSession, replaceSession, sessionsForDate, state } from "./workoutState.js";
+import { notifyTrainChanged } from "../../src/train/sessionsSignal";
+import { isDiaryOpen } from "../../src/train/diaryStore";
 import { renderTrain } from "./trainView.js";
 import { renderCard } from "./card.js";
 import { applyGhostValues, clearGhostValues } from "./ghostValues.js";
@@ -32,45 +33,13 @@ export function setExerciseSearch(instance) {
 }
 
 // ---------------------------------------------------------------------------
-// Day detail — sessions logged on `state.selectedDate`
+// Day detail — the list itself is React now (src/train/WorkoutDiary.tsx);
+// this formatting is shared with it.
 // ---------------------------------------------------------------------------
 export function formatSessionMeta(session) {
   const setCount = (session.sets || []).length;
   const time = new Date(session.started_at).toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
   return `${t("workoutDiary.sessionSetsCount", { count: setCount })} · ${time}`;
-}
-
-export function renderDayDetail() {
-  el("wd-day-detail-date").textContent = parseIsoDate(state.selectedDate).toLocaleDateString(getLocale(), {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-
-  const sessions = sessionsForDate(state.selectedDate);
-  const list = el("wd-session-list");
-  const empty = el("wd-day-detail-empty");
-
-  if (!sessions.length) {
-    empty.hidden = false;
-    list.querySelectorAll(".log-item").forEach((n) => n.remove());
-    return;
-  }
-  empty.hidden = true;
-
-  reconcileList(list, sessions, {
-    getId: (s) => s.id,
-    buildHtml: (s) => `
-      <div class="log-item-body">
-        <div class="log-item-name">${escapeHtml(s.name || t("workoutDiary.sessionUntitled"))}</div>
-        <div class="log-item-meta">${escapeHtml(formatSessionMeta(s))}</div>
-      </div>
-      <div class="log-item-cal">${s.calories_burned ? Math.round(s.calories_burned) + " kcal" : ""}</div>
-      <div class="log-item-actions">
-        <button data-action="delete-session" aria-label="${t("workoutDiary.deleteSessionAriaLabel")}"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      </div>
-    `,
-  });
 }
 
 export async function startOrOpenTodaysSession() {
@@ -83,8 +52,7 @@ export async function startOrOpenTodaysSession() {
   try {
     const session = await api.createWorkoutSession(payload);
     replaceSession(session);
-    renderDayDetail();
-    updateCalendarDots();
+    notifyTrainChanged(); // the diary's calendar dots and day list
     renderCard();
     renderTrain();
     cacheSessions();
@@ -118,8 +86,7 @@ export async function startOrOpenTodaysSession() {
     };
     replaceSession(local);
     enqueueWrite({ type: "createWorkoutSession", payload, tempId: local.id });
-    renderDayDetail();
-    updateCalendarDots();
+    notifyTrainChanged(); // the diary's calendar dots and day list
     renderCard();
     renderTrain();
     showToast(t("toast.queuedOffline"), "default");
@@ -179,7 +146,7 @@ export function closeActiveSession() {
   // the diary's own day list leaves the calendar showing underneath, and
   // unlocking here would let that page scroll behind a surface the user has not
   // left yet.
-  if (el("workout-diary-view").hidden) unlockAppScroll();
+  if (!isDiaryOpen()) unlockAppScroll();
   state.activeSessionId = null;
   state.activeExerciseName = null;
   state.activeExerciseCategory = null;

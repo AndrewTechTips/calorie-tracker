@@ -78,8 +78,7 @@ export function allSetsFlat() {
 }
 
 // The one thing in the grid that depends on logged data: which dates have at
-// least one session. Shared by calendar.js's full rebuild and its targeted
-// dot sync so the two can never disagree about what a dot means.
+// least one session. The Workout Diary's calendar dots (src/train/WorkoutDiary.tsx).
 export function sessionDateSet() {
   return new Set(state.sessions.map((s) => s.session_date));
 }

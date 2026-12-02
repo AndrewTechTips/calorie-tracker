@@ -2882,38 +2882,10 @@
      js/workoutDiary.js and style.css's ".fullscreen-view" section for why.
      Opened from #workout-diary-open-btn (Progress tab), never via
      switchView(), so the bottom-nav's own active-tab state is untouched. -->
-<div id="workout-diary-view" class="fullscreen-view" hidden>
-  <div class="fullscreen-view-header">
-    <button type="button" class="fullscreen-view-close" id="workout-diary-close-btn" aria-label="Close Workout Diary" data-i18n-aria-label="workoutDiary.closeAriaLabel">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-    </button>
-    <h2 data-i18n="workoutDiary.title">Workout Diary</h2>
-  </div>
-  <div class="fullscreen-view-body" id="workout-diary-body">
-
-    <section class="wd-calendar wk-card" data-accent="workout">
-      <div class="wd-calendar-nav">
-        <button type="button" class="wd-calendar-nav-btn" id="wd-cal-prev" aria-label="Previous month" data-i18n-aria-label="workoutDiary.calendarPrevAriaLabel">‹</button>
-        <span class="wd-calendar-title mono" id="wd-cal-title"></span>
-        <button type="button" class="wd-calendar-nav-btn" id="wd-cal-next" aria-label="Next month" data-i18n-aria-label="workoutDiary.calendarNextAriaLabel">›</button>
-      </div>
-      <div class="wd-calendar-weekdays" id="wd-cal-weekdays"></div>
-      <div class="wd-calendar-grid" id="wd-cal-grid"></div>
-    </section>
-
-    <section class="wk-card" id="wd-day-detail" data-accent="workout">
-      <div class="section-heading">
-        <h2 class="mono" id="wd-day-detail-date"></h2>
-        <button type="button" class="section-action-btn wd-start-btn" id="wd-start-workout-btn" data-i18n="workoutDiary.startWorkoutBtn">Start workout</button>
-      </div>
-      <p class="empty-state" id="wd-day-detail-empty">
-        <span data-i18n="workoutDiary.dayDetailEmpty">No workouts logged this day.</span>
-      </p>
-      <ul class="log-list" id="wd-session-list"></ul>
-    </section>
-
-  </div>
-</div>
+<!-- The Workout Diary (month calendar + the selected day) is rendered here
+     by src/train/WorkoutDiary.tsx (Phase 3.2b), the first time it opens. It
+     stays at this position so the session view below still stacks above it. -->
+<div id="workout-diary-root"></div>
 
 <!-- ======================= WORKOUT SESSION (fullscreen) =======================
      Phase 2.1 — the logger is its own surface now, not a card inside the

@@ -6,12 +6,11 @@
 // (Phase 0.3) — fullscreen open/close, the two deep-link entry points, the
 // boot/cache exports, and initWorkoutDiary()'s listener wiring — moved as-is.
 //
-// It is also the one place that knows how the pieces fit together: it injects
-// calendar.js's onDateSelected callback and hands sessionView.js the
-// exerciseSearch instance it creates, which is what keeps the folder's import
-// graph acyclic. See calendar.js's own header for why that seam exists.
+// It is also the one place that knows how the pieces fit together: it hands
+// sessionView.js the exerciseSearch instance it creates, which is what keeps
+// the folder's import graph acyclic. The month calendar and day detail are
+// React since Phase 3.2b (src/train/WorkoutDiary.tsx).
 import { api } from "../api.js";
-import { lockAppScroll, unlockAppScroll } from "../ui.js";
 import { getLanguage, onLanguageChange } from "../i18n.js";
 import { translateExerciseName } from "../exerciseI18n.js";
 import { createExerciseSearch } from "./exerciseSearch.js";
@@ -24,14 +23,15 @@ import { createExerciseSearch } from "./exerciseSearch.js";
 // alternative — routing these through setTrainActions too — would have meant
 // app.js wiring two modules together that already know about each other.
 import { getTodayPlan, openRoutinesSheet, renderPlanWeek } from "./routines.js";
-import { allSetsFlat, parseIsoDate, removeSessionFromCache, replaceSession, state, todayIso } from "./workoutState.js";
+import { allSetsFlat, removeSessionFromCache, replaceSession, state, todayIso } from "./workoutState.js";
 import { cacheSessions, hydrateSessionsFromCache } from "./offline.js";
-import { renderCalendar, setOnDateSelected, updateCalendarDots } from "./calendar.js";
+import { notifyTrainChanged } from "../../src/train/sessionsSignal";
+import { showToast } from "../ui.js";
+import { t as tr } from "../i18n.js";
 import { renderCard } from "./card.js";
 import {
   closeActiveSession,
   openActiveSession,
-  renderDayDetail,
   renderSessionSummary,
   selectExercise,
   setExerciseSearch,
@@ -55,20 +55,12 @@ const el = (id) => document.getElementById(id);
 // ---------------------------------------------------------------------------
 // Fullscreen open/close
 // ---------------------------------------------------------------------------
+// The diary is a React island (src/train/WorkoutDiary.tsx), loaded the first
+// time it is opened; it closes itself.
 function openView() {
-  el("workout-diary-view").hidden = false;
-  lockAppScroll();
-  state.calendarCursor = parseIsoDate(state.selectedDate);
-  renderCalendar();
-  renderDayDetail();
-}
-function closeView() {
-  el("workout-diary-view").hidden = true;
-  unlockAppScroll();
-  closeActiveSession();
-  // The diary overlays whatever view was underneath — usually Train, whose
-  // Today card and week strip may both have changed while it was open.
-  renderTrain();
+  import("../../src/train/mount.tsx")
+    .then((m) => m.openWorkoutDiaryView())
+    .catch(() => showToast(tr("common.openFailed"), "error"));
 }
 
 // `prefillExerciseName`/`prefillReps`: from suggestions.js's "log this
@@ -134,8 +126,7 @@ export async function loadWorkoutSessions() {
 // WHEN a replay happens, this decides what it means to the diary.
 // ---------------------------------------------------------------------------
 function rerenderAfterSync() {
-  renderDayDetail();
-  updateCalendarDots();
+  notifyTrainChanged(); // the diary's calendar dots and day list
   renderCard();
   renderTrain();
   cacheSessions();
@@ -188,8 +179,7 @@ export function initWorkoutDiary() {
       // The response is the whole session, so this is the same reconcile a set
       // write does — one path, not a second one for cardio.
       replaceSession(saved);
-      renderDayDetail();
-      updateCalendarDots();
+      notifyTrainChanged(); // the diary's calendar dots and day list
       renderCard();
       renderTrain();
       renderCardioList();
@@ -197,14 +187,14 @@ export function initWorkoutDiary() {
     },
     onSession: (session) => {
       replaceSession(session);
-      updateCalendarDots();
+      notifyTrainChanged();
       renderTrain();
     },
   });
 
   // The Train tab composes this folder rather than reaching into it: every
   // action it offers is a function that already existed here, injected once.
-  // Same seam as calendar.js's onDateSelected, and for the same reason — the
+  // Injected rather than imported: the
   // tab sits ABOVE these modules, so importing downward would close a cycle.
   setTrainActions({
     startPlanned: (plan) => startRoutineToday(plan),
@@ -235,20 +225,11 @@ export function initWorkoutDiary() {
       replaceSession(session);
       renderSessionSummary(session);
       renderCardioList();
-      renderDayDetail();
-      updateCalendarDots();
+      notifyTrainChanged(); // the diary's calendar dots and day list
       renderCard();
       renderTrain();
       cacheSessions();
     },
-  });
-
-  // The two things selectDate() used to call directly, before the calendar
-  // moved into its own module — see calendar.js's header for why they are
-  // injected rather than imported. Same functions, same order, same moment.
-  setOnDateSelected(() => {
-    renderDayDetail();
-    closeActiveSession();
   });
 
   // Progress tab -> Train tab. It used to open the month-calendar diary
@@ -256,31 +237,7 @@ export function initWorkoutDiary() {
   // destination, sending a user there instead lands them on the Today card
   // rather than three zones deeper than they asked for.
   el("workout-diary-open-btn").addEventListener("click", () => onOpenTrainTab?.());
-  el("workout-diary-close-btn").addEventListener("click", closeView);
   el("ws-close-btn").addEventListener("click", closeActiveSession);
-
-  el("wd-cal-prev").addEventListener("click", () => {
-    state.calendarCursor = new Date(state.calendarCursor.getFullYear(), state.calendarCursor.getMonth() - 1, 1);
-    renderCalendar();
-  });
-  el("wd-cal-next").addEventListener("click", () => {
-    state.calendarCursor = new Date(state.calendarCursor.getFullYear(), state.calendarCursor.getMonth() + 1, 1);
-    renderCalendar();
-  });
-
-  el("wd-start-workout-btn").addEventListener("click", startOrOpenTodaysSession);
-
-  el("wd-session-list").addEventListener("click", (e) => {
-    const deleteBtn = e.target.closest("button[data-action='delete-session']");
-    const item = e.target.closest(".log-item");
-    if (!item) return;
-    const id = item.dataset.id;
-    if (deleteBtn) {
-      deleteSession(id);
-      return;
-    }
-    openActiveSession(id);
-  });
 
   el("wd-delete-session-btn").addEventListener("click", () => {
     if (state.activeSessionId) deleteSession(state.activeSessionId);
@@ -309,10 +266,7 @@ export function initWorkoutDiary() {
 
   onLanguageChange(() => {
     renderCard();
-    if (!el("workout-diary-view").hidden) {
-      renderCalendar();
-      renderDayDetail();
-      if (state.activeExerciseName) el("wd-current-exercise-name").textContent = translateExerciseName(state.activeExerciseName, getLanguage());
-    }
+    // The diary follows the language by itself (React).
+    if (state.activeExerciseName) el("wd-current-exercise-name").textContent = translateExerciseName(state.activeExerciseName, getLanguage());
   });
 }

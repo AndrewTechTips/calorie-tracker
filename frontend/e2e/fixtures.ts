@@ -174,6 +174,22 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /measurements": () => [],
     "GET /analytics/insights": () => fixtures.insights,
     "GET /workouts/sessions": () => api.sessions,
+    "POST /workouts/sessions": (_route, body) => {
+      api.writes.push({ key: "POST /workouts/sessions", body });
+      const session = {
+        id: `s-new-${api.sessions.length + 1}`,
+        session_date: (body as { session_date?: string }).session_date ?? TODAY,
+        started_at: NOW,
+        created_at: NOW,
+        ended_at: null,
+        name: null,
+        calories_burned: null,
+        cardio: [],
+        sets: [],
+      } satisfies Schemas["WorkoutSessionResponse"];
+      api.sessions.push(session);
+      return session;
+    },
     "GET /routines": () => [],
     "GET /ai-usage": () => api.aiUsage,
     "GET /foods/custom": () => [],
