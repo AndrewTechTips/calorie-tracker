@@ -605,7 +605,18 @@ Options: recalculate only while calories is untouched, or show the derived value
       Verified: 167 unit tests, 32 browser tests (address bar, reload, direct link, `?view=`,
       in-place notification, no errors opening each screen cold; gate and URL sync both
       mutation-checked), and live on a real account (reload on Progress, back, recap link).
-- [ ] **2.4** Typed `t()` with the lazy dictionary chunks preserved.
+- [x] **2.4** Typed `t()` with the lazy dictionary chunks preserved.
+      Status: done (`frontend/src/i18n/`). `scripts/i18n-types.mjs` generates every key, the
+      dictionary it lives in and its `{{placeholders}}` from the same dictionaries the legacy
+      app uses (`npm run i18n:types`; `npm run check` fails when the file is stale). In
+      TypeScript a misspelled key, a missing or an extra placeholder is a compile error, and
+      so is using a lazy-chunk key through the core `t()` — the "raw key until the chunk
+      loads" bug the muscle map hit. Chunk keys go through `useChunkT()` / `chunkT()`, which
+      load the chunk first; the chunks stay separate files, loaded on demand. `useT()` and
+      `useLanguage()` re-render an island when the language changes (`onLanguageChange` now
+      returns an unsubscribe). The runtime checks in `tests/i18n.test.mjs` still cover the
+      legacy JavaScript. Verified: 172 unit tests, 32 browser tests; weakening the types and
+      editing a dictionary without regenerating were both caught.
 - [ ] **2.5** `GET /bootstrap` on the backend and one `useBootstrap` query replacing the
       six-request batch (P5).
       Done when: cold open shows one data request on the critical path and the offline

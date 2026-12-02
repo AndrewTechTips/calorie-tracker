@@ -14,7 +14,9 @@
     "size": "node scripts/check-bundle-size.mjs",
     "api:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts",
     "api:check": "node scripts/check-api-types.mjs",
-    "check": "npm run api:check && npm run typecheck && npm run lint && npm test && npm run build && npm run size"
+    "i18n:types": "node scripts/i18n-types.mjs",
+    "i18n:check": "node scripts/i18n-types.mjs --check",
+    "check": "npm run api:check && npm run i18n:check && npm run typecheck && npm run lint && npm test && npm run build && npm run size"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

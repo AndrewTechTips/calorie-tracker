@@ -2359,8 +2359,18 @@ export function setLanguage(lang) {
   listeners.forEach((fn) => fn(lang));
 }
 
+// Returns an unsubscribe function. The legacy callers register once for the
+// app's lifetime and ignore it; a React island (src/i18n) unsubscribes when
+// it unmounts.
 export function onLanguageChange(fn) {
   listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+// The live dictionary for one language, core plus every chunk registered so
+// far. For tooling (scripts/i18n-types.mjs) and tests; the app reads through t().
+export function dictionaryFor(lang) {
+  return dict[lang];
 }
 
 // Applies translations to every element in the DOM carrying a data-i18n*
