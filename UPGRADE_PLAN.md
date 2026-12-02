@@ -728,8 +728,32 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         second tap used to race the first), the unsupported hint shows up front instead of
         after a failed tap, and a half-typed time is not saved. Verified: 80 browser tests
         (9 new; two deliberate breakages each caught), screenshots in dark and light.
-  - [ ] **3.1c** The Settings sheet itself: profile and cover, preferences, app, AI limits,
-        data export and PDF archive, targets and the calculator.
+  - [ ] **3.1c** The Settings sheet itself, in parts:
+    - [x] **3.1c-1** App and AI Limits → `src/settings/AppSettings.tsx` (notifications, ring
+          pacing, install, tips) and `src/settings/AiLimits.tsx`, mounted onto their accordion
+          panels' content elements (`#app-settings-root`, `#ai-limits-root`) so the panels'
+          flex gap still spaces the cards. `js/aiUsage.js` deleted; the arithmetic is
+          `aiUsageModel.ts` (6 unit tests) and the stale-while-revalidate fetch is
+          `aiUsageStore.ts`. The install offer is `installPrompt.ts`, started from app.js at
+          boot because the browser fires `beforeinstallprompt` once, early. Parity checklist,
+          each row in `e2e/settings.spec.ts`: the pace tick hides and returns at once and the
+          choice survives a reload; install appears only after the browser offers it, replays
+          the native prompt, and goes away with it; AI Limits fetches on the first expand of
+          each visit only, in a fixed order, with daily and monthly counts, at-capacity and
+          80% warning tones, the description hints; a later visit paints the last numbers and
+          refreshes them, a failed refresh keeps them, a failed first load says why in place;
+          Romanian; "Show tips again" (already in `e2e/onboarding.spec.ts`). **Rule learned:**
+          a lazy React chunk must never import `js/app.js`. Doing it made Rollup fold the
+          shared `ui`/`db`/`nutritionMath` chunks into `main.js` (83 → 99.3 kB gz, first load
+          +15 kB); the tips reset goes through a tiny registry (`tipsReset.ts`) instead.
+          Verified: 204 unit, 86 browser tests (7 new), four deliberate breakages each caught
+          (one only after the test was made to wait for the failed refresh), screenshots in
+          dark and light.
+    - [ ] **3.1c-2** Preferences: language and theme switchers, header stats, timezone note.
+    - [ ] **3.1c-3** Your data: export and the PDF archive sheet.
+    - [ ] **3.1c-4** Daily targets and the calculator sheet.
+    - [ ] **3.1c-5** Profile card (avatar, cover picker, name, stats, logout), the accordion and
+          the sheet shell; then `js/settings.js` is deleted.
 - [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular)
 - [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics

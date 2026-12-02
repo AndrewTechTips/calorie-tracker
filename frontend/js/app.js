@@ -123,6 +123,8 @@ import {
   updateQueuedWrite,
 } from "./db.js";
 import { queryClient } from "../src/data/queryClient.ts";
+import { initInstallPrompt } from "../src/settings/installPrompt.ts";
+import { registerTipsReset } from "../src/settings/tipsReset.ts";
 import {
   doneOnDevice as onboardingDoneOnDevice,
   markDoneOnDevice as markOnboardingDoneOnDevice,
@@ -5732,39 +5734,7 @@ onLanguageChange(() => {
 // Hidden entirely once already running standalone (installed), on either
 // platform, since there's nothing left to offer at that point.
 // ---------------------------------------------------------------------------
-let deferredInstallPrompt = null;
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-
-function updateInstallUi() {
-  const section = el("install-app-section");
-  section.hidden = isStandalone() ? true : !(deferredInstallPrompt || isIOS());
-}
-
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault(); // stop Chrome's own mini-infobar; we drive the prompt from our own button instead
-  deferredInstallPrompt = e;
-  updateInstallUi();
-});
-
-window.addEventListener("appinstalled", () => {
-  deferredInstallPrompt = null;
-  updateInstallUi();
-  showToast(t("install.installedToast"), "success");
-});
-
-el("install-app-btn").addEventListener("click", async () => {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice; // one-shot — Chrome invalidates the event either way
-    deferredInstallPrompt = null;
-    updateInstallUi();
-    return;
-  }
-  if (isIOS()) showToast(t("install.iosInstructions"), "default");
-});
-
-updateInstallUi(); // covers desktop/Android browsers that never fire beforeinstallprompt (already installed, unsupported, etc.)
+initInstallPrompt(() => showToast(t("install.installedToast"), "success"));
 
 // ---------------------------------------------------------------------------
 // Data export — the PDF builder lives in pdfExport.js, imported on the tap
@@ -6522,11 +6492,12 @@ function maybeShowTabTip(view) {
     .catch(() => {});
 }
 
-// Settings → "Show tips again": each tab explains itself once more.
-el("tips-reset-btn")?.addEventListener("click", () => {
-  if (!firstRunUserId) return;
+// Settings → "Show tips again" (src/settings/AppSettings.tsx): each tab
+// explains itself once more. False when nobody is signed in.
+registerTipsReset(() => {
+  if (!firstRunUserId) return false;
   resetTips(firstRunUserId);
-  showToast(t("tips.resetToast"), "success");
+  return true;
 });
 
 function endFirstRun() {

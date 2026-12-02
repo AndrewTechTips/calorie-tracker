@@ -308,3 +308,161 @@ test.describe("notifications in Romanian", () => {
     expect(prefsWrites(api)[0]?.body).toMatchObject({ language: "ro" });
   });
 });
+
+async function openAppSection(page: Page) {
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  await page.locator("#accordion-app-btn").click();
+  await expect(page.locator("#ring-pace-toggle")).toBeVisible();
+}
+
+test.describe("app section", () => {
+  test("the ring's pace tick turns off and on, at once and for good", async ({ page, api: _api, consoleErrors }) => {
+    await openAppSection(page);
+    const tick = page.locator("#ring-pace-marker");
+    const toggle = page.locator("#ring-pace-toggle");
+    await expect(toggle).toBeChecked();
+    await toggle.uncheck();
+    await expect(tick).toHaveAttribute("hidden", "");
+    expect(await page.evaluate(() => localStorage.getItem("ironlog_ring_pace_enabled"))).toBe("0");
+    await page.reload();
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-app-btn").click();
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(tick).not.toHaveAttribute("hidden", "");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("install is offered only once the browser allows it, and replays its prompt", async ({ page, api: _api }) => {
+    await openAppSection(page);
+    await expect(page.locator("#install-app-section")).toHaveCount(0);
+    await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true }) as Event & Record<string, unknown>;
+      event.prompt = () => {
+        (window as unknown as { prompted: number }).prompted = 1;
+        return Promise.resolve();
+      };
+      event.userChoice = Promise.resolve({ outcome: "accepted" });
+      window.dispatchEvent(event);
+    });
+    const button = page.locator("#install-app-btn");
+    await expect(button).toHaveText("Install app");
+    await button.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { prompted?: number }).prompted)).toBe(1);
+    // The prompt is one-shot, so the offer goes with it.
+    await expect(page.locator("#install-app-section")).toHaveCount(0);
+  });
+});
+
+async function openAiLimits(page: Page) {
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  await expect(page.locator("#settings-sheet")).toBeVisible();
+}
+
+/** One GET /ai-usage row, shaped as the backend sends it. */
+function usage(feature: string, used: number, limit: number, monthly?: [used: number, limit: number]) {
+  return {
+    feature,
+    used,
+    limit,
+    remaining: Math.max(0, limit - used),
+    ...(monthly ? { monthly_used: monthly[0], monthly_limit: monthly[1], monthly_remaining: Math.max(0, monthly[1] - monthly[0]) } : {}),
+  };
+}
+
+const USAGE = {
+  features: [
+    usage("suggest_meals", 0, 8),
+    usage("weekly_recap", 1, 2, [8, 8]),
+    usage("scan", 8, 8),
+    usage("scan_describe", 7, 8),
+    usage("coach_chat", 2, 10),
+    usage("log_correction", 0, 5),
+  ],
+};
+
+test.describe("AI limits", () => {
+  test("loads on the first expand only, in a fixed order, with what is left", async ({ page, api, consoleErrors }) => {
+    api.aiUsage = USAGE;
+    await openAiLimits(page);
+    expect(api.calls).not.toContain("GET /ai-usage");
+    await page.locator("#accordion-ai-limits-btn").click();
+    const rows = page.locator("#ai-usage-list .ai-usage-row");
+    await expect(rows).toHaveCount(6);
+    await expect(rows.locator(".ai-usage-row-name")).toHaveText([
+      "AI Meal Scan",
+      "Describe a Meal",
+      "Food Corrections",
+      "Coach Chat",
+      "Weekly Recap",
+      "Meal Suggester",
+    ]);
+    const scan = rows.nth(0);
+    await expect(scan.locator(".ai-usage-row-count")).toHaveText("Used up for today");
+    await expect(scan.locator(".ai-usage-row-count")).toHaveClass(/at-capacity/);
+    await expect(scan.locator(".quota-bar-fill")).toHaveClass(/danger/);
+    await expect(rows.nth(1).locator(".quota-bar-fill")).toHaveClass(/warning/);
+    await expect(rows.nth(1).locator(".ai-usage-row-hint")).toBeVisible();
+    await expect(rows.nth(3).locator(".ai-usage-row-count")).toHaveText("8 left today");
+    await expect(rows.nth(3).locator(".quota-bar-fill")).not.toHaveClass(/warning|danger/);
+    await expect(rows.nth(4).locator(".ai-usage-row-count")).toHaveText("1 left today · used up this month");
+    await expect(rows.nth(4).locator(".ai-usage-row-count")).toHaveClass(/at-capacity/);
+
+    // Collapsing and expanding again in the same visit does not refetch.
+    await page.locator("#accordion-ai-limits-btn").click();
+    await page.locator("#accordion-ai-limits-btn").click();
+    expect(api.calls.filter((c) => c === "GET /ai-usage")).toHaveLength(1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a later visit shows the last numbers at once and refreshes them", async ({ page, api }) => {
+    api.aiUsage = USAGE;
+    await openAiLimits(page);
+    await page.locator("#accordion-ai-limits-btn").click();
+    await expect(page.locator("#ai-usage-list .ai-usage-row")).toHaveCount(6);
+    await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
+    await expect(page.locator("#settings-sheet")).toBeHidden();
+
+    api.aiUsage = { features: [usage("scan", 1, 8)] };
+    api.failing.add("GET /ai-usage");
+    await page.locator("#settings-btn").click();
+    const refreshed = page.waitForResponse((response) => response.url().endsWith("/ai-usage"));
+    await page.locator("#accordion-ai-limits-btn").click();
+    await refreshed;
+    // Let the failure land, then: the refresh failed, so the last numbers stay.
+    await page.waitForTimeout(250);
+    await expect(page.locator("#ai-usage-list .ai-usage-empty")).toHaveCount(0);
+    await expect(page.locator("#ai-usage-list .ai-usage-row")).toHaveCount(6);
+    expect(api.calls.filter((c) => c === "GET /ai-usage")).toHaveLength(2);
+
+    api.failing.delete("GET /ai-usage");
+    await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-ai-limits-btn").click();
+    await expect(page.locator("#ai-usage-list .ai-usage-row")).toHaveCount(1);
+    await expect(page.locator("#ai-usage-list .ai-usage-row-count")).toHaveText("7 left today");
+  });
+
+  test("a first load that fails says so in place", async ({ page, api }) => {
+    api.failing.add("GET /ai-usage");
+    await openAiLimits(page);
+    await page.locator("#accordion-ai-limits-btn").click();
+    await expect(page.locator("#ai-usage-list .ai-usage-empty")).toHaveText("Something broke on our side");
+  });
+});
+
+test.describe("app section and AI limits in Romanian", () => {
+  test.use({ lang: "ro" });
+
+  test("speak Romanian", async ({ page, api }) => {
+    api.aiUsage = { features: [usage("weekly_recap", 0, 2, [1, 8])] };
+    await openAiLimits(page);
+    await page.locator("#accordion-app-btn").click();
+    await expect(page.locator("#tips-reset-btn")).toContainText("Arată din nou");
+    await page.locator("#accordion-ai-limits-btn").click();
+    await expect(page.locator("#ai-usage-list .ai-usage-row-name")).toHaveText("Rezumat săptămânal");
+    await expect(page.locator("#ai-usage-list .ai-usage-row-count")).toHaveText("2 rămase azi · 7 rămase luna aceasta");
+  });
+});

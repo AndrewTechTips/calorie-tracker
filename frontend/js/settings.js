@@ -3,11 +3,9 @@ import { logOut } from "./auth.js";
 import {
   closeSheet,
   getActivePillType,
-  isRingPaceEnabled,
   openSheet,
   resetPillTabs,
   setGreeting,
-  setRingPaceEnabled,
   showToast,
   vibrate,
 } from "./ui.js";
@@ -23,7 +21,6 @@ import {
   resolveBanner,
   writeLocalBanner,
 } from "./profileBanner.js";
-import { renderAIUsage } from "./aiUsage.js";
 // Circular on paper (app.js is the one that dynamically import()s this file
 // in the first place), but safe in practice: nothing below reads any of
 // these at module-evaluation time, only from inside functions that can't
@@ -157,7 +154,6 @@ export async function openSettingsSheet() {
   el("target-fiber").value = state.targets.daily_fiber;
   el("target-water").value = state.targets.daily_water_ml;
   el("target-auto-balance-toggle").checked = isAutoBalanceEnabled();
-  el("ring-pace-toggle").checked = isRingPaceEnabled();
   // Seeds both the calculator's own inputs (so a returning user isn't
   // retyping height/age/sex/activity every time) and the payload the
   // settings-form submit below sends — see lastCalculatorBiometrics' own
@@ -184,7 +180,7 @@ export async function openSettingsSheet() {
   resetSettingsAccordionDefaults();
   // NOT fetched here — GET /ai-usage + building its 6 rows is real work
   // (network round trip, DOM node creation with its own stagger animation,
-  // see aiUsage.js) that only ever pays off if the user actually opens the
+  // see src/settings/AiLimits.tsx) that only ever pays off if the user actually opens the
   // "AI Limits" accordion, which resetSettingsAccordionDefaults() above just
   // collapsed. Most Settings visits never touch that section, so eagerly
   // running it on every single open was pure wasted work landing in the
@@ -494,16 +490,15 @@ function updateLangButtons() {
 // other feature module in this app already uses (initNotifications,
 // initWorkoutDiary, initPhotoStore, ...).
 export function initSettings() {
-  // Settings → Notifications is a React island; it loads with the account
-  // sheets' chunk while the sheet opens (the App section starts collapsed).
-  const notificationRoot = el("notification-settings-root");
-  if (notificationRoot) {
-    import("../src/settings/mount.tsx")
-      .then((mod) => mod.mountNotificationSettings(notificationRoot))
-      .catch(() => {
-        /* offline before the chunk was ever cached: the section stays empty */
-      });
-  }
+  // Settings → App and AI Limits are React; they load while the sheet opens
+  // (both sections start collapsed).
+  const sections = import("../src/settings/mount.tsx").then((mod) => {
+    mod.mountSettingsSections();
+    return mod;
+  });
+  sections.catch(() => {
+    /* offline before the chunk was ever cached: those sections stay empty */
+  });
   // ---------------------------------------------------------------------------
   // Settings accordion — Preferences/App/Your data/Daily targets/Danger zone
   // each collapse behind their own header tap. Pure CSS drives the animation
@@ -539,7 +534,7 @@ export function initSettings() {
     vibrate(8);
     if (expanding && group.id === "accordion-ai-limits" && !aiUsageLoadedForThisOpen) {
       aiUsageLoadedForThisOpen = true;
-      renderAIUsage();
+      sections.then((mod) => mod.refreshAiUsage()).catch(() => {});
     }
   });
 
@@ -754,11 +749,6 @@ export function initSettings() {
     if (enabled) recalculateCaloriesFromMacros();
   });
 
-  el("ring-pace-toggle").addEventListener("change", () => {
-    // setRingPaceEnabled re-renders just the marker itself (ui.js) — no need
-    // to wait for the next full render() to see the change take effect.
-    setRingPaceEnabled(el("ring-pace-toggle").checked);
-  });
 
   el("settings-form").addEventListener("input", (e) => {
     if (isAutoBalanceEnabled() && AUTO_BALANCE_FIELD_IDS.has(e.target.id)) recalculateCaloriesFromMacros();

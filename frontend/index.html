@@ -3612,77 +3612,16 @@
       </button>
       <div class="settings-accordion-panel" id="accordion-app-panel" role="region" aria-labelledby="accordion-app-btn" inert>
         <div class="settings-accordion-panel-inner">
-        <div class="settings-accordion-panel-content">
-          <!-- List-tile layout: each subsection is its own tinted sub-card
-               with a small colored icon badge next to its heading (instant
-               visual scanning — a user recognizes "the bell one" without
-               reading), and every individual toggle row gets its own small
-               leading glyph too. Ordered frequent → occasional → setup →
-               help (the same shape Apple Health/Spotify Settings use)
-               instead of leading with the least-visited item. -->
-          <!-- Notifications: React (src/settings/NotificationSettings.tsx),
-               mounted here when Settings first loads. Its state lives in
-               js/notifications.js. -->
-          <div id="notification-settings-root"></div>
-
-          <!-- The small diagonal tick inside the dashboard's calorie ring (see
-               renderPaceMarker in ui.js) — an optional "am I ahead or behind pace
-               today" indicator some users find useful and others find distracting.
-               Off just hides the tick; the ring/macros themselves are unaffected
-               either way. -->
-          <div class="settings-subsection subsection-card badge-carbs">
-            <div class="settings-subsection-header">
-              <span class="subsection-icon-badge"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.3 16.5a8 8 0 0115.4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 16.5l3.6-4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.3" fill="currentColor"/></svg></span>
-              <h3 data-i18n="settings.ringPaceTitle">Daily ring pacing</h3>
-            </div>
-            <label class="checkbox-row">
-              <span class="checkbox-row-label"><svg class="checkbox-row-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-i18n="settings.ringPaceLabel">Show pace tick on the calorie ring</span></span>
-              <input type="checkbox" id="ring-pace-toggle" />
-            </label>
-            <p class="settings-hint" data-i18n="settings.ringPaceHint">A small tick marking roughly where you "should" be by now, spread evenly across a typical waking day (7:00–23:00) — inside it means you're under pace, outside means over.</p>
-          </div>
-
-          <!-- Install/Tips are actions, not toggles — premium CTA blocks
-               (icon badge + heading + a full-width feature button) rather
-               than list-tile rows, so they read as "something to do" instead
-               of "something to configure". -->
-          <div class="settings-subsection subsection-card cta-card install-card" id="install-app-section" hidden>
-            <div class="settings-subsection-header">
-              <span class="subsection-icon-badge"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M10 19h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-              <h3 data-i18n="install.sectionTitle">Install app</h3>
-            </div>
-            <p class="settings-hint" data-i18n="install.hint">Get Iron Log on your home screen — launches instantly, feels like a native app.</p>
-            <button type="button" class="btn btn-primary btn-block" id="install-app-btn" data-i18n="install.button">Install app</button>
-          </div>
-
-          <!-- Brings back the one-time tips on Progress, Discover and Train
-               (src/onboarding/tabTips.ts). The last item in the card, and the
-               one neutral-toned badge here: a help entry reads as lower
-               priority than the settings above it. -->
-          <div class="settings-subsection subsection-card cta-card badge-muted">
-            <div class="settings-subsection-header">
-              <span class="subsection-icon-badge"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <h3 data-i18n="tips.settingsTitle">Tips</h3>
-            </div>
-            <p class="settings-hint" data-i18n="tips.settingsHint">Ollie explains Progress, Discover and Train again the next time you open each one.</p>
-            <button type="button" class="btn btn-feature btn-block" id="tips-reset-btn">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span data-i18n="tips.showAgain">Show tips again</span>
-            </button>
-          </div>
+        <div class="settings-accordion-panel-content" id="app-settings-root">
+          <!-- React (src/settings/AppSettings.tsx): notifications, ring pacing, install, tips. Mounted when Settings first loads. -->
         </div>
         </div>
       </div>
     </div>
 
     <!-- AI Limits — per-user, per-feature daily quota transparency (backend/
-         services/ai_usage_service.py, GET /ai-usage). Rendered by
-         frontend/js/aiUsage.js: renderAIUsage() populates #ai-usage-list
-         with one row per feature every time this sheet opens (see
-         openSettingsSheet in app.js), each a name + used/limit count + the
-         same .quota-bar fill/warning/danger classes routers/scan.py's own
-         quota bar already uses, so this reads as one consistent visual
-         language rather than a second, differently-styled meter. -->
+         services/ai_usage_service.py, GET /ai-usage), in the same .quota-bar
+         language as the scan sheet's meter. -->
     <div class="settings-group settings-accordion" id="accordion-ai-limits">
       <button type="button" class="settings-accordion-header" id="accordion-ai-limits-btn" aria-expanded="false" aria-controls="accordion-ai-limits-panel">
         <span class="settings-group-label"><svg class="group-label-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5l2.1 5.9 5.9 2.1-5.9 2.1L12 18.5l-2.1-5.9L4 10.5l5.9-2.1L12 2.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M19 15.5l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9.9-2.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span data-i18n="settings.groupAiLimits">AI Limits</span></span>
@@ -3690,15 +3629,8 @@
       </button>
       <div class="settings-accordion-panel" id="accordion-ai-limits-panel" role="region" aria-labelledby="accordion-ai-limits-btn" inert>
         <div class="settings-accordion-panel-inner">
-        <div class="settings-accordion-panel-content">
-          <div class="settings-subsection subsection-card badge-protein">
-            <div class="settings-subsection-header">
-              <span class="subsection-icon-badge"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5l2.1 5.9 5.9 2.1-5.9 2.1L12 18.5l-2.1-5.9L4 10.5l5.9-2.1L12 2.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-              <h3 data-i18n="aiUsage.sectionTitle">AI Limits</h3>
-            </div>
-            <p class="settings-hint" data-i18n="aiUsage.hint">Daily allowances for each AI-powered feature, so everyone gets a fair share of the shared AI keys. Resets at midnight UTC.</p>
-            <div class="ai-usage-list" id="ai-usage-list" aria-live="polite"></div>
-          </div>
+        <div class="settings-accordion-panel-content" id="ai-limits-root">
+          <!-- React (src/settings/AiLimits.tsx), fetched on the first expand per Settings open. -->
         </div>
         </div>
       </div>

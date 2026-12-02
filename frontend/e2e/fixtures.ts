@@ -90,6 +90,8 @@ export interface MockApi {
   /** This test's stored notification preferences (GET answers with them,
    *  PUT writes into them). */
   notificationPrefs: Schemas["NotificationPreferencesResponse"];
+  /** What GET /ai-usage answers (Settings → AI Limits). */
+  aiUsage: Schemas["AIUsageSummary"];
 }
 
 function routeKey(method: string, url: URL) {
@@ -108,6 +110,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     targetsWriteFails: false,
     failing: new Set(),
     notificationPrefs: { ...fixtures.notificationPrefs },
+    aiUsage: { features: [] },
   };
   let waterTotal = 0;
 
@@ -165,7 +168,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /analytics/insights": () => fixtures.insights,
     "GET /workouts/sessions": () => [],
     "GET /routines": () => [],
-    "GET /ai-usage": () => ({ features: [] }),
+    "GET /ai-usage": () => api.aiUsage,
     "GET /foods/custom": () => [],
     "PUT /day/timezone": () => fixtures.day,
     "POST /logs": (_route, body) => {

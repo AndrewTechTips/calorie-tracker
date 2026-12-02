@@ -360,7 +360,7 @@ export const api = {
     }),
 
   // Per-user, per-feature AI quota snapshot for today (Settings → AI Limits,
-  // see aiUsage.js). backend/services/ai_usage_service.py.
+  // see src/settings/AiLimits.tsx). backend/services/ai_usage_service.py.
   getAIUsage: () => request("/ai-usage"),
 
   // Discover — recipes/workout-plans are the curated static catalog
