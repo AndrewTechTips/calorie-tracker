@@ -2137,8 +2137,6 @@ const SHEET_IDS = [
   "pantry-item-sheet",
   "recipe-sheet",
   "recipe-detail-sheet",
-  "workout-plan-detail-sheet",
-  "exercise-detail-sheet",
   "milestone-detail-sheet",
   "progress-detail-sheet",
   "card-info-sheet-overlay",

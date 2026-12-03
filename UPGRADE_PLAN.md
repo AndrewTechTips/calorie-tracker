@@ -1032,7 +1032,51 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         unit test lacked, and three only visible without a reload or behind the drain's
         refetch, now pinned in `tests/unit/trainIndex.test.ts`); screenshots in dark and
         light.
-- [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge
+- [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge. Split
+      like 3.2, one commit each, the rest of `js/discover.js` working throughout:
+  - [x] **3.3a** The Workouts and Products panels → `src/discover/` (`WorkoutsPanel.tsx`,
+        `ProductsPanel.tsx`, `DetailSheets.tsx`, mounted by `mount.tsx` into
+        `#discover-panel-workouts`, `#discover-panel-products` and `#discover-sheets-root`;
+        same ids and classes, the panels' and both sheets' markup is gone from
+        `index.html` and the sheets from `SHEET_IDS`). Shared with the parts still in
+        `discover.js`: the card (`DiscoverCard.tsx`, with the photo's loading / broken
+        states and the icon fallback), the icons and Commons thumbnail widths (`art.ts`)
+        and the labels (`labels.ts`, unit-tested). `discoverStore.ts` holds the active
+        type tab (driven by `discover.js` until 3.3e) and the open plan or exercise; the
+        strings stay in the lazy `discover` chunk (`src/discover/i18n.ts`, loaded before
+        the islands mount). `Sheet` gained a `header` slot for the detail hero. Parity
+        checklist, each row in `e2e/discover.spec.ts` (21 tests): nothing loads until the
+        tab is shown and a second visit does not refetch; plan cards show split, level and
+        two tags; Commons photos at card width, a broken one falls back to the icon; goal
+        filters narrow and clear; the device's copy paints while the server is down, with
+        no toast, and an empty grid's failure says so; a plan sheet's days, schemes and
+        how-tos; + opens today's logger on that exercise with the scheme's reps (blank for
+        AMRAP); the exercise search waits for a pause, says when nothing matched, returns
+        to the popular list, and keeps its results on a failure; an exercise sheet's
+        muscles, equipment, how-to and credit, and "Add to my log" logs its category; the
+        product search's prompt, pause, Romania / any country, no match, failure, and the
+        scan sheet's review form on a result; Romanian, and a language switch refetches
+        the catalog and re-runs the search. Deliberate changes: the product prompt shows
+        before the first search (it was blank); an answer to a filter tapped earlier can
+        no longer replace a later one; an open exercise sheet's muscles follow a language
+        switch; the goal chips are the shared `Chip` (with `aria-pressed`), so the
+        harness's chip parity pair is retired. Fixed: the detail sheet now closes before
+        the logger opens — closing it a render later released the page's scroll lock that
+        the logger had just taken, when today's session already existed (tested).
+        Fixed on the way, in onboarding: the first key press after load was taken for a
+        pointer tap because the last-pointer time started at 0. Verified: 255 unit
+        (7 new), 218 browser tests (21 new, 3 parity runs retired); 30 deliberate
+        breakages each caught (two first survived: a retrying `not.toHaveClass` that just
+        waited for the toast to fade, and a missing "the sheet is closed" assertion — both
+        tightened, plus a mutation for the late-close race itself); first load 233.7 kB
+        gz; screenshots in dark and light.
+  - [ ] **3.3b** Recipes: the grid, search, shelves and collections, the recipe detail
+        sheet with portions and logging.
+  - [ ] **3.3c** Tonight's pick and "More that fit" (the fit ranking moves to a pure,
+        unit-tested module first).
+  - [ ] **3.3d** Activity: the rotation (re-log) and the weekly challenge.
+  - [ ] **3.3e** Cook mode (steps, timers, wake lock) and the tab shell (type tabs, warm
+        media cache); `js/discover.js` deleted.
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting

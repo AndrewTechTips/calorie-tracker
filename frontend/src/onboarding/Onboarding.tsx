@@ -284,8 +284,10 @@ interface ChoiceProps<V extends string> {
 function Choices<V extends string>({ name, legend, value, options, onChange, compact, legendHidden }: ChoiceProps<V>) {
   // A tap may move on by itself; an arrow key must not, or a keyboard user
   // could never get past the first option. Browsers fire the same change
-  // event for both, so remember whether a pointer started it.
-  const lastPointer = useRef(0);
+  // event for both, so remember whether a pointer started it. "Never" is
+  // -Infinity, not 0: performance.now() counts from page load, so a 0 made
+  // a key pressed in the page's first 800 ms look like a tap.
+  const lastPointer = useRef(Number.NEGATIVE_INFINITY);
   return (
     <fieldset className={compact ? "ob-choices is-compact" : "ob-choices"}>
       <legend className={legendHidden ? "ob-visually-hidden" : "ob-legend"}>{legend}</legend>

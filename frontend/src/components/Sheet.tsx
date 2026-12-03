@@ -34,6 +34,8 @@ export interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
+  /** Shown above the title (a detail sheet's photo). */
+  header?: ReactNode;
   children?: ReactNode;
 }
 
@@ -42,7 +44,7 @@ function isTopSheet(overlay: HTMLElement): boolean {
   return open[open.length - 1] === overlay;
 }
 
-export function Sheet({ id, open, onClose, title, children }: SheetProps) {
+export function Sheet({ id, open, onClose, title, header, children }: SheetProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -144,6 +146,7 @@ export function Sheet({ id, open, onClose, title, children }: SheetProps) {
     >
       <div ref={sheetRef} className="sheet glass" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="sheet-handle" />
+        {header}
         <h2 id={titleId}>{title}</h2>
         <SheetContext.Provider value={{ id, close: onClose }}>{children}</SheetContext.Provider>
       </div>

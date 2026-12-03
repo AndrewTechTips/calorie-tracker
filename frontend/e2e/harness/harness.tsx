@@ -8,7 +8,7 @@
 // markup, so a change to index.html or style.css is compared as shipped.
 import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Chip, MacroBar, Ring, SegmentedControl } from "../../src/components/primitives";
+import { Button, MacroBar, Ring, SegmentedControl } from "../../src/components/primitives";
 import { Sheet, SheetClose } from "../../src/components/Sheet";
 
 interface Pair {
@@ -17,11 +17,6 @@ interface Pair {
   react: (legacy: Element) => ReactNode;
   /** Prepare the legacy clone (e.g. un-hide it). */
   prepare?: (legacy: HTMLElement) => void;
-}
-
-function plainChip(chip: HTMLElement) {
-  chip.classList.remove("discover-chip-goal");
-  chip.removeAttribute("data-tag");
 }
 
 const text = (el: ParentNode, selector: string) => el.querySelector(selector)?.textContent?.trim() ?? "";
@@ -34,24 +29,9 @@ const PAIRS: Pair[] = [
     legacy: "#target-review-dismiss-btn",
     react: (l) => <Button variant="ghost">{l.textContent}</Button>,
   },
-  // The only chips in the markup are Discover's goal chips, which add a
-  // per-goal tint to the base .discover-chip when active. The primitive is
-  // the base chip, so the goal class and tag are removed from the reference.
-  {
-    name: "chip",
-    legacy: "#discover-plans-goal-filters .discover-chip",
-    prepare: plainChip,
-    react: (l) => <Chip selected={false}>{l.textContent}</Chip>,
-  },
-  {
-    name: "chip-active",
-    legacy: "#discover-plans-goal-filters .discover-chip",
-    prepare: (l) => {
-      plainChip(l);
-      l.classList.add("active");
-    },
-    react: (l) => <Chip selected>{l.textContent}</Chip>,
-  },
+  // No chip pair since Phase 3.3a: the only legacy chips were Discover's
+  // plan filters, which are now rendered BY the Chip primitive, so there is
+  // nothing legacy left to compare it with.
   {
     name: "segmented",
     legacy: "#manual-favorite-type",

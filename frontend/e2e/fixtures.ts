@@ -104,6 +104,11 @@ export interface MockApi {
   plan: Schemas["WeeklyPlanDayResponse"][];
   /** What GET /discover/exercises/search answers. */
   exercises: Schemas["ExerciseResult"][];
+  /** The workout-plan catalog (GET /discover/workout-plans filters it by
+   *  ?tag=, and "localizes" it: in Romanian each name gains " (ro)"). */
+  plans: Schemas["WorkoutPlanResult"][];
+  /** What GET /discover/products/search answers. */
+  products: Schemas["ScanResult"][];
 }
 
 function routeKey(method: string, url: URL) {
@@ -129,6 +134,8 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     routines: [],
     plan: [],
     exercises: [],
+    plans: [],
+    products: [],
   };
   let waterTotal = 0;
 
@@ -179,7 +186,13 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /discover/activity": () => fixtures.activity,
     "GET /discover/challenge": () => fixtures.challenge,
     "GET /discover/exercises/search": () => api.exercises,
-    "GET /discover/workout-plans": () => [],
+    "GET /discover/workout-plans": (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      const tag = query.get("tag");
+      const ro = query.get("language") === "ro";
+      return api.plans.filter((p) => !tag || p.tags.includes(tag)).map((p) => (ro ? { ...p, name: `${p.name} (ro)` } : p));
+    },
+    "GET /discover/products/search": () => api.products,
     "GET /trends": () => fixtures.trends,
     "GET /weight": () => api.weights,
     "GET /water/history": () => [],
