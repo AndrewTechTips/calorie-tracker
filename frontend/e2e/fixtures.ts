@@ -109,6 +109,11 @@ export interface MockApi {
   plans: Schemas["WorkoutPlanResult"][];
   /** What GET /discover/products/search answers. */
   products: Schemas["ScanResult"][];
+  /** The recipe catalog (GET /discover/recipes filters it by ?search= on the
+   *  name, and in Romanian each name gains " (ro)"). */
+  recipes: Schemas["RecipeResult"][];
+  /** What GET /discover/activity answers. */
+  activity: Schemas["DiscoverActivityResponse"];
 }
 
 function routeKey(method: string, url: URL) {
@@ -136,6 +141,8 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     exercises: [],
     plans: [],
     products: [],
+    recipes: [],
+    activity: { ...fixtures.activity },
   };
   let waterTotal = 0;
 
@@ -182,8 +189,17 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /routines/weekly-plan": () => api.plan,
     "GET /notifications/preferences": () => api.notificationPrefs,
     "GET /foods/popular": () => ({ names: [] }),
-    "GET /discover/recipes": () => [],
-    "GET /discover/activity": () => fixtures.activity,
+    "GET /discover/recipes": (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      const search = query.get("search")?.toLowerCase();
+      const ro = query.get("language") === "ro";
+      return api.recipes.filter((r) => !search || r.name.toLowerCase().includes(search)).map((r) => (ro ? { ...r, name: `${r.name} (ro)` } : r));
+    },
+    "GET /discover/activity": () => api.activity,
+    "POST /meals": (_route, body) => {
+      api.writes.push({ key: "POST /meals", body });
+      return { id: `meal-${api.writes.filter((w) => w.key === "POST /meals").length}`, servings: 1, created_at: NOW, ...(body as object) };
+    },
     "GET /discover/challenge": () => fixtures.challenge,
     "GET /discover/exercises/search": () => api.exercises,
     "GET /discover/workout-plans": (route) => {
@@ -317,6 +333,28 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
   const planDay = (weekday: number, routine: Schemas["RoutineResponse"]) =>
     ({ weekday, routine_id: routine.id, routine_name: routine.name, exercises: routine.exercises }) satisfies Schemas["WeeklyPlanDayResponse"];
   const patterns: [RegExp, (match: RegExpMatchArray, body: unknown) => unknown][] = [
+    [
+      /^POST \/meals\/([^/]+)\/log$/,
+      ([, id = ""], body) => {
+        api.writes.push({ key: "POST /meals/:id/log", body: { meal: id, ...((body as object) ?? {}) } });
+        const meal = api.writes.filter((w) => w.key === "POST /meals")[Number(id.split("-")[1]) - 1]?.body as Partial<Schemas["DailyLogResponse"]> & { name?: string };
+        const row = {
+          id: `log-${api.logs.length + 1}`,
+          food_name: meal?.name ?? "Meal",
+          weight_g: meal?.weight_g ?? 0,
+          calories: meal?.calories ?? 0,
+          protein: meal?.protein ?? 0,
+          carbs: meal?.carbs ?? 0,
+          fats: meal?.fats ?? 0,
+          fiber: meal?.fiber ?? 0,
+          source: "saved_meal",
+          log_date: TODAY,
+          logged_at: NOW,
+        } as Schemas["DailyLogResponse"];
+        api.logs.push(row);
+        return row;
+      },
+    ],
     [
       /^PUT \/routines\/weekly-plan\/(\d)$/,
       ([, day], body) => {

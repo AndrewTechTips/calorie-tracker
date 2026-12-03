@@ -2136,7 +2136,6 @@ const SHEET_IDS = [
   "save-favorite-choice-sheet",
   "pantry-item-sheet",
   "recipe-sheet",
-  "recipe-detail-sheet",
   "milestone-detail-sheet",
   "progress-detail-sheet",
   "card-info-sheet-overlay",

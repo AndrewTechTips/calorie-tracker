@@ -3,10 +3,11 @@
 // here is in the first-load bundle. Never imports js/app.js.
 import type { ComponentType } from "react";
 import { mountIsland } from "../react/island";
-import { ExerciseDetailSheet, PlanDetailSheet } from "./DetailSheets";
-import { type DiscoverPanel, showPanel } from "./discoverStore";
+import { ExerciseDetailSheet, PlanDetailSheet, RecipeDetailSheet } from "./DetailSheets";
+import { type DiscoverPanel, noteTabOpened, showPanel } from "./discoverStore";
 import { ensureDiscoverStrings } from "./i18n";
 import { ProductsPanel } from "./ProductsPanel";
+import { RecipesPanel } from "./RecipesPanel";
 import { WorkoutsPanel } from "./WorkoutsPanel";
 
 const mounted = new Set<string>();
@@ -30,15 +31,17 @@ function DiscoverSheets() {
     <>
       <PlanDetailSheet />
       <ExerciseDetailSheet />
+      <RecipeDetailSheet />
     </>
   );
 }
 
-/** The Workouts and Products panels and their detail sheets. Their strings
+/** The Recipes, Workouts and Products panels and the detail sheets. Their strings
  *  are in the lazy `discover` chunk, loaded first so nothing renders a raw
  *  key. */
 export async function mountDiscover(): Promise<void> {
   await ensureDiscoverStrings();
+  mountOnce("discover-recipes-root", RecipesPanel);
   mountOnce("discover-panel-workouts", WorkoutsPanel);
   mountOnce("discover-panel-products", ProductsPanel);
   mountOnce("discover-sheets-root", DiscoverSheets);
@@ -47,4 +50,9 @@ export async function mountDiscover(): Promise<void> {
 /** The type tab became `panel` (the panels load on their first visit). */
 export function showDiscoverPanel(panel: DiscoverPanel): void {
   showPanel(panel);
+}
+
+/** The Discover tab was opened (the recipes load on the first time). */
+export function discoverTabOpened(): void {
+  noteTabOpened();
 }

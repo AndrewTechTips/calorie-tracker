@@ -2,15 +2,14 @@
 // (curated static catalog) + a live exercise-library search (wger.de), and
 // a live product search (Open Food Facts). See backend/routers/discover.py
 // and backend/data/discover_data.py for the server side of all four.
-// The Workouts and Products panels and their detail sheets are React since
-// UPGRADE_PLAN.md Phase 3.3a (src/discover/); the rest moves in 3.3b-e.
+// React since UPGRADE_PLAN.md Phase 3.3a-b (src/discover/): the Workouts and
+// Products panels, the recipe search / shelves / collections, and the recipe,
+// plan and exercise detail sheets. Still here until 3.3c-e: Tonight's pick
+// and the rail, the cooked counter and rotation, the weekly challenge, cook
+// mode and the type tabs.
 import { api } from "./api.js";
 import { closeSheet, escapeHtml, openSheet, runOrDeferDuringSwipe, showToast, wirePillTabs } from "./ui.js";
 import { getLanguage, onLanguageChange, t } from "./i18n.js";
-import { cacheDiscoverList, getCachedDiscoverList } from "./db.js";
-import { asImplicitIngredient, createIngredientsEditor } from "./ingredientsList.js";
-import { roundTo1 } from "./nutritionMath.js";
-import { PetHud } from "./petHud.js";
 import {
   CARD_IMAGE_WIDTH,
   DEFAULT_RECIPE_ICON,
@@ -19,39 +18,12 @@ import {
   ICONS,
   wikimediaThumb,
 } from "../src/discover/art";
-import { mountDiscover, showDiscoverPanel } from "../src/discover/mount";
+import { openRecipe as openRecipeDetail, setGoalType } from "../src/discover/discoverStore";
+import { tagLabel } from "../src/discover/labels";
+import { discoverTabOpened, mountDiscover, showDiscoverPanel } from "../src/discover/mount";
+import { getBaselineRecipes, persistRecipeLog, scaleServing, setRecipeHooks } from "../src/discover/recipes";
 
 const el = (id) => document.getElementById(id);
-
-// Shared by every detail-sheet hero image (recipe/workout-plan/exercise) —
-// swaps in the same branded icon+color placeholder buildCard's grid cards
-// already fall back to (never the browser's default broken-image glyph),
-// whether there's no photo at all or the hotlinked third-party photo 404s/
-// times out (e.g. offline and not yet in the service worker's media cache —
-// see sw.js's handleMediaRequest, which deliberately resolves offline misses
-// as a failing Response so this same onerror path fires either way).
-function setDetailImage(img, placeholder, url, iconKey) {
-  img.onerror = null;
-  img.onload = null;
-  const showPlaceholder = () => {
-    img.hidden = true;
-    if (!placeholder) return;
-    const key = iconKey && ICONS[iconKey] ? iconKey : DEFAULT_RECIPE_ICON;
-    placeholder.className = `discover-detail-image-placeholder discover-icon-${ICON_COLOR[key] || "protein"}`;
-    placeholder.innerHTML = ICONS[key];
-    placeholder.hidden = false;
-  };
-  if (!url) {
-    showPlaceholder();
-    return;
-  }
-  if (placeholder) placeholder.hidden = true;
-  img.hidden = false;
-  img.classList.add("discover-card-image-loading");
-  img.onload = () => img.classList.remove("discover-card-image-loading");
-  img.onerror = showPlaceholder;
-  img.src = url;
-}
 
 // Recipes have no goal filter any more: the Bulk/Cut/Maintain chips above
 // the recipe grid were removed in the Cook Mode redesign (2026-08-31), and
@@ -234,6 +206,8 @@ function fitReason({ recipe, fit }, ctx) {
 // tolerate a bare remaining-macros object too (older call shape / tests).
 export function setDiscoverContext(ctx) {
   discoverCtx = ctx && "remaining" in ctx ? { ...discoverCtx, ...ctx } : { ...discoverCtx, remaining: ctx };
+  // The recipe shelves lead with the goal's own collection.
+  setGoalType(discoverCtx.goalType);
   if (!el("view-discover").hidden) {
     renderTonightsPick();
     renderMoreThatFit();
@@ -460,8 +434,8 @@ async function renderMoreThatFit() {
 }
 
 // ---------------------------------------------------------------------------
-// Shared card builder (the recipe cards; src/discover/DiscoverCard.tsx is the
-// React twin the other panels use) — the real photo when there is one,
+// Shared card builder (the rail and rotation cards; src/discover/
+// DiscoverCard.tsx is the React twin) — the real photo when there is one,
 // falling back to the category's icon when there is none or it fails.
 // ---------------------------------------------------------------------------
 function placeholderHtml(iconKey) {
@@ -516,355 +490,6 @@ function buildCard({ imageUrl, icon, name, meta, tags, badge, onClick }) {
   }
   card.addEventListener("click", onClick);
   return card;
-}
-
-// Tags/levels are stored as fixed English filter keys (see discover_data.py)
-// so filtering logic never depends on the current UI language — only the
-// *displayed* label is translated, via a lookup that falls back to the raw
-// key for anything not in the dictionary (t() itself returns the key
-// unchanged on a miss, so comparing against the key is how a miss is
-// detected here).
-function tagLabel(tagKey) {
-  const translated = t(`discover.tag.${tagKey}`);
-  return translated === `discover.tag.${tagKey}` ? tagKey : translated;
-}
-
-function tagPill(tagText) {
-  const span = document.createElement("span");
-  span.className = "discover-card-tag";
-  span.textContent = tagLabel(tagText);
-  return span;
-}
-
-// ---------------------------------------------------------------------------
-// Language-aware fetch + local cache — every recipe/workout-plan request
-// carries the current UI language (backend/routers/discover.py localizes
-// server-side, see its module docstring), and the unfiltered baseline list
-// per (type, language) is mirrored into IndexedDB (js/db.js) so reopening
-// Discover — including offline or on a slow connection — can paint instantly
-// from the last known copy while a fresh network fetch runs underneath.
-// ---------------------------------------------------------------------------
-async function fetchRecipes(params = {}, signal) {
-  const language = getLanguage();
-  const list = await api.getRecipes({ ...params, language }, { signal });
-  if (!params.tag && !params.search) cacheDiscoverList("recipes", language, list);
-  return list;
-}
-
-// ---------------------------------------------------------------------------
-// In-memory dedupe for the unfiltered baseline recipe list specifically —
-// separate from the IndexedDB cache above, which persists across sessions
-// but still means a real network round-trip on first touch each session.
-// renderTonightsPick()/renderMoreThatFit() (called from setDiscoverContext,
-// which fires on every dashboard state change while Discover is open) and
-// loadRecipes()'s own baseline path all want this exact same list; without
-// this they'd each fire their own independent GET /discover/recipes. A
-// single in-flight promise, keyed by language, means every caller within
-// the same language session shares one real request.
-// ---------------------------------------------------------------------------
-let baselineRecipesLanguage = null;
-let baselineRecipesPromise = null;
-
-function getBaselineRecipes() {
-  const language = getLanguage();
-  if (language !== baselineRecipesLanguage) {
-    baselineRecipesLanguage = language;
-    baselineRecipesPromise = null;
-  }
-  if (!baselineRecipesPromise) {
-    baselineRecipesPromise = fetchRecipes({}).catch((err) => {
-      // Don't cache a failure — the next caller should get a fresh attempt.
-      baselineRecipesPromise = null;
-      throw err;
-    });
-  }
-  return baselineRecipesPromise;
-}
-
-function renderRecipeGrid(recipes) {
-  const grid = el("discover-recipes-grid");
-  const empty = el("discover-recipes-empty");
-  if (!recipes.length) {
-    grid.replaceChildren();
-    empty.hidden = false;
-    return;
-  }
-  empty.hidden = true;
-  grid.replaceChildren(
-    ...recipes.map((r) =>
-      buildCard({
-        imageUrl: wikimediaThumb(r.image_url, CARD_IMAGE_WIDTH),
-        icon: r.icon,
-        name: r.name,
-        meta: t("discover.recipeMeta", { calories: Math.round(r.calories), minutes: r.prep_minutes }),
-        badge: t("discover.kcalBadge", { calories: Math.round(r.calories) }),
-        tags: r.tags,
-        onClick: () => openRecipeDetail(r),
-      }),
-    ),
-  );
-}
-
-// ---------------------------------------------------------------------------
-// M3 — "The Iron Log Table": editorial collections in place of filter chips.
-// Membership is derived client-side from the catalogue's own fields (tags +
-// a couple of computed predicates), so shelves need no backend change and
-// render straight off the IndexedDB-cached list, offline included. The three
-// recipe-panel views are: the shelves (default), one collection drilled
-// into (a full grid), and a text search (also a full grid, backend-backed).
-// ---------------------------------------------------------------------------
-let activeCollectionId = null;
-let lastShelvesKey = null;
-
-const COLLECTIONS = [
-  { id: "bunicas-kitchen", icon: "stew", match: (r) => r.tags.includes("romanian") },
-  { id: "fast-protein", icon: "stirfry", match: (r) => r.prep_minutes <= 20 && r.protein >= 28 },
-  { id: "cutting-board", icon: "salad", match: (r) => r.tags.includes("cut") || (r.calories <= 330 && r.protein >= 22) },
-  { id: "big-plates", icon: "bowl", match: (r) => r.tags.includes("bulk") },
-  { id: "no-cook", icon: "parfait", match: (r) => r.prep_minutes <= 8 },
-  { id: "one-pan", icon: "curry", match: (r) => ["stew", "stirfry", "curry", "soup"].includes(r.icon) },
-];
-const MIN_SHELF_RECIPES = 3;
-const SHELF_STRIP_MAX = 8;
-const GOAL_LEAD_COLLECTION = { cut: "cutting-board", bulk: "big-plates", maintain: "bunicas-kitchen" };
-
-const collectionTitle = (id) => t(`discover.collection.${id}.title`);
-const collectionBlurb = (id) => t(`discover.collection.${id}.blurb`);
-
-// The goal-matched shelf leads; the rest rotate by ISO week so the page
-// reorders itself over time without any shelf ever disappearing.
-function orderedCollections(goalType) {
-  const leadId = GOAL_LEAD_COLLECTION[goalType] || GOAL_LEAD_COLLECTION.maintain;
-  const lead = COLLECTIONS.filter((c) => c.id === leadId);
-  const rest = COLLECTIONS.filter((c) => c.id !== leadId);
-  const week = rest.length ? Math.floor(Date.now() / (7 * 864e5)) % rest.length : 0;
-  return [...lead, ...rest.slice(week), ...rest.slice(0, week)];
-}
-
-function shelfCard(recipe) {
-  return buildCard({
-    imageUrl: wikimediaThumb(recipe.image_url, CARD_IMAGE_WIDTH),
-    icon: recipe.icon,
-    name: recipe.name,
-    meta: t("discover.recipeMeta", { calories: Math.round(recipe.calories), minutes: recipe.prep_minutes }),
-    badge: t("discover.kcalBadge", { calories: Math.round(recipe.calories) }),
-    onClick: () => openRecipeDetail(recipe),
-  });
-}
-
-async function renderShelves() {
-  const host = el("discover-recipes-shelves");
-  let recipes;
-  try {
-    recipes = await getBaselineRecipes();
-  } catch {
-    return; // no catalogue yet (offline first-run) — a later load fills it in
-  }
-  const goalType = discoverCtx.goalType || "maintain";
-  const key = `${goalType}|${getLanguage()}|${Math.floor(Date.now() / 864e5 / 7)}`;
-  if (key === lastShelvesKey && host.children.length) return;
-  lastShelvesKey = key;
-
-  const shelves = orderedCollections(goalType)
-    .map((c) => ({ c, items: recipes.filter(c.match) }))
-    .filter((s) => s.items.length >= MIN_SHELF_RECIPES);
-
-  runOrDeferDuringSwipe(() => {
-    host.replaceChildren(
-      ...shelves.map(({ c, items }) => {
-        const shelf = document.createElement("section");
-        shelf.className = "discover-shelf";
-        const head = document.createElement("button");
-        head.type = "button";
-        head.className = "discover-shelf-head";
-        head.innerHTML = `
-          <span class="discover-shelf-icon discover-icon-${ICON_COLOR[c.icon] || "protein"}">${ICONS[c.icon] || ICONS[DEFAULT_RECIPE_ICON]}</span>
-          <span class="discover-shelf-text">
-            <span class="discover-shelf-title">${escapeHtml(collectionTitle(c.id))}</span>
-            <span class="discover-shelf-blurb">${escapeHtml(collectionBlurb(c.id))}</span>
-          </span>
-          <span class="discover-shelf-see">${escapeHtml(t("discover.collectionSeeAll", { count: items.length }))}<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
-        head.addEventListener("click", () => openCollectionView(c.id));
-        const strip = document.createElement("div");
-        strip.className = "discover-shelf-strip";
-        strip.append(...items.slice(0, SHELF_STRIP_MAX).map(shelfCard));
-        shelf.append(head, strip);
-        return shelf;
-      }),
-    );
-  });
-}
-
-function showShelvesView() {
-  activeCollectionId = null;
-  el("discover-recipes-collection-bar").hidden = true;
-  el("discover-recipes-grid").hidden = true;
-  el("discover-recipes-empty").hidden = true;
-  el("discover-recipes-shelves").hidden = false;
-  renderShelves();
-}
-
-async function openCollectionView(id) {
-  const collection = COLLECTIONS.find((c) => c.id === id);
-  if (!collection) return;
-  activeCollectionId = id;
-  el("discover-recipes-search").value = "";
-  el("discover-recipes-shelves").hidden = true;
-  el("discover-recipes-collection-title").textContent = collectionTitle(id);
-  el("discover-recipes-collection-bar").hidden = false;
-  el("discover-recipes-grid").hidden = false;
-  try {
-    const recipes = await getBaselineRecipes();
-    runOrDeferDuringSwipe(() => renderRecipeGrid(recipes.filter(collection.match)));
-  } catch (err) {
-    showToast(err.message || t("discover.loadFailed"), "error");
-  }
-}
-
-function showSearchGridView() {
-  activeCollectionId = null;
-  el("discover-recipes-shelves").hidden = true;
-  el("discover-recipes-collection-bar").hidden = true;
-  el("discover-recipes-grid").hidden = false;
-  loadRecipes();
-}
-
-// ---------------------------------------------------------------------------
-// Recipes (search — the shelves above are the default browse surface)
-// ---------------------------------------------------------------------------
-let recipeSearchTimeout = null;
-// Debounced the same way products/exercises search already are — an
-// un-throttled per-keystroke fetch was enough on its own to trip the
-// backend's 10-request/10-second burst limit during normal fast typing.
-// Clearing the field drops straight back to the editorial shelves.
-function onRecipeSearchInput() {
-  clearTimeout(recipeSearchTimeout);
-  recipeSearchTimeout = setTimeout(() => {
-    if (el("discover-recipes-search").value.trim()) showSearchGridView();
-    else showShelvesView();
-  }, 300);
-}
-
-let recipesAbortController = null;
-
-async function loadRecipes() {
-  const search = el("discover-recipes-search").value.trim();
-  const params = {};
-  if (search) params.search = search;
-
-  // Cache-first instant paint, baseline (unfiltered) view only — a filtered
-  // query always goes straight to the network below, same as any other
-  // search box in this app. Both this and the network-resolved paint below
-  // are past an `await`, so — unlike a plain synchronous call — nothing
-  // guarantees either one lands before app.js's initTabSwipe has already
-  // unhidden and started transforming this view mid-drag (see
-  // runOrDeferDuringSwipe's own comment in ui.js); wrapping the actual DOM
-  // mutation is what lets onDiscoverTabOpened() below be safely triggered
-  // the instant a drag arms toward this tab instead of only once it commits.
-  if (!search) {
-    const cached = await getCachedDiscoverList("recipes", getLanguage());
-    if (cached?.length) runOrDeferDuringSwipe(() => renderRecipeGrid(cached));
-  }
-
-  // Cancel a still-in-flight previous call so a slow response to an older
-  // keystroke can't land after (and overwrite) a newer one's results. Not
-  // applicable to the shared baseline request below — there's only ever one
-  // "no tag, no search" query, so there's nothing for a newer one to race.
-  recipesAbortController?.abort();
-  recipesAbortController = new AbortController();
-  try {
-    const list = !search ? await getBaselineRecipes() : await fetchRecipes(params, recipesAbortController.signal);
-    runOrDeferDuringSwipe(() => renderRecipeGrid(list));
-  } catch (err) {
-    if (err.name === "AbortError") return; // superseded by a newer search — not a real failure
-    // A cached render above already gave the user something to look at —
-    // only surface the error toast if this was a genuinely empty grid.
-    if (!el("discover-recipes-grid").children.length) showToast(err.message || t("discover.loadFailed"), "error");
-  }
-}
-
-// Recipes are one fixed nutritional total (not a per-ingredient breakdown
-// like an AI scan/product result), so this mounts the same shared ingredient
-// editor (js/ingredientsList.js, otherwise used for scan/barcode/manual
-// entry) seeded with exactly one row — "the whole recipe as logged" — rather
-// than a full multi-row editor. That single row's weight_g/calories/protein/
-// carbs/fats stay fully editable (weight changes auto-rescale the rest, same
-// convenience as everywhere else this editor is mounted), so "I ate more/less
-// than a standard serving" is a real edit, not a fixed one-click log.
-const recipePortionEditor = createIngredientsEditor({
-  listEl: el("recipe-detail-portion-list"),
-  totalsEl: el("recipe-detail-totals"),
-});
-
-function openRecipeDetail(recipe) {
-  setDetailImage(el("recipe-detail-image"), el("recipe-detail-image-placeholder"), wikimediaThumb(recipe.image_url, DETAIL_IMAGE_WIDTH), recipe.icon);
-  const taglineEl = el("recipe-detail-tagline");
-  taglineEl.textContent = recipe.tagline || "";
-  taglineEl.hidden = !recipe.tagline;
-  el("recipe-detail-name").textContent = recipe.name;
-  el("recipe-detail-tags").replaceChildren(...recipe.tags.map(tagPill));
-  recipePortionEditor.setIngredients([asImplicitIngredient({ ...recipe, food_name: recipe.name })]);
-  el("recipe-detail-ingredients").replaceChildren(
-    ...recipe.ingredients.map((line) => {
-      const li = document.createElement("li");
-      li.textContent = line;
-      return li;
-    }),
-  );
-  el("recipe-detail-instructions").replaceChildren(
-    ...recipe.instructions.map((line) => {
-      const li = document.createElement("li");
-      li.textContent = line;
-      return li;
-    }),
-  );
-  el("recipe-detail-log-btn").onclick = () => logRecipe(recipe);
-  el("recipe-detail-cook-btn").onclick = () => openCookMode(recipe);
-  openSheet("recipe-detail-sheet");
-}
-
-// A recipe's stored calories/protein/carbs/fats/fiber/weight_g are all for
-// ONE standard serving (see backend/models.py's RecipeResult.weight_g
-// comment) — this is the "what I'll log" portion at `servings` of them.
-function scaleServing(recipe, servings) {
-  return {
-    weight_g: Math.round((recipe.weight_g || 0) * servings),
-    calories: Math.round(recipe.calories * servings),
-    protein: roundTo1(recipe.protein * servings),
-    carbs: roundTo1(recipe.carbs * servings),
-    fats: roundTo1(recipe.fats * servings),
-    fiber: roundTo1((recipe.fiber || 0) * servings),
-  };
-}
-
-// The one write path both the detail-sheet "Log this" and Cook Mode's
-// finish screen funnel through (plus the "Your rotation" rail's 1-tap
-// re-log): create a SavedMeal from the recipe (so it also lands in the
-// user's favourites, same as before) then log it — tagged with the recipe
-// id so it counts toward Discover activity — then let Ollie react and
-// app.js refresh. Callers own their own button/loading state.
-async function persistRecipeLog(recipe, portion) {
-  const saved = await api.saveMeal({
-    name: recipe.name,
-    weight_g: portion.weight_g,
-    calories: portion.calories,
-    protein: portion.protein,
-    carbs: portion.carbs,
-    fats: portion.fats,
-    fiber: portion.fiber,
-  });
-  await api.logSavedMeal(saved.id, recipe.id);
-  // M7 — Ollie reacts to the cook with a one-shot, dish-specific line.
-  // Deliberately reaction-only: pulseRecipe never touches hearts or the
-  // adherence streak (that stays judged purely by real daily adherence,
-  // server-side) — a Discover log earns a celebration, not a heart move.
-  PetHud.pulseRecipe(recipe.name);
-  await onDataChanged?.();
-  // Refresh the "X of N cooked" counter + rotation rail off the new row, and
-  // the weekly-challenge bar (this cook may have just advanced or completed
-  // it — GET /discover/challenge recomputes progress live).
-  renderActivity({ force: true });
-  renderChallenge({ force: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -977,8 +602,9 @@ async function relogRotationRecipe(recipe, card) {
   card.dataset.busy = "1";
   card.classList.add("is-logging");
   try {
-    // persistRecipeLog already fires Ollie's reaction, refreshes the
-    // dashboard (onDataChanged) and re-renders this rail (renderActivity).
+    // persistRecipeLog already fires Ollie's reaction and, through the
+    // after-log hook set in initDiscover, refreshes the dashboard and
+    // re-renders this rail.
     await persistRecipeLog(recipe, scaleServing(recipe, 1));
     showToast(t("discover.rotationRelogged"), "success");
   } catch (err) {
@@ -1091,23 +717,6 @@ function paintChallenge() {
     }
     host.querySelector(".discover-challenge-fill").style.transform = `scaleX(${ratio})`;
   });
-}
-
-async function logRecipe(recipe) {
-  const btn = el("recipe-detail-log-btn");
-  const original = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = t("discover.loggingRecipe");
-  try {
-    await persistRecipeLog(recipe, recipePortionEditor.getAggregate());
-    showToast(t("discover.recipeLogged"), "success");
-    closeSheet("recipe-detail-sheet");
-  } catch (err) {
-    showToast(err.message || t("discover.recipeLogFailed"), "error");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = original;
-  }
 }
 
 // ===========================================================================
@@ -1448,19 +1057,25 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
   onDataChanged = onChanged;
   warmDiscoverMediaCache();
 
-  // The Workouts and Products panels and their detail sheets are React
-  // (src/discover/, Phase 3.3a); they load their lists on their first visit.
+  // A recipe log from React (the detail sheet) or from here (cook mode, the
+  // rotation) refreshes the dashboard, then the cooked counter, the rotation
+  // and the challenge bar (the cook may have advanced it; the server
+  // recomputes it live).
+  setRecipeHooks({
+    afterLog: async () => {
+      await onDataChanged?.();
+      renderActivity({ force: true });
+      renderChallenge({ force: true });
+    },
+    openCookMode,
+  });
+
+  // The React parts (src/discover/) load their lists on their first visit.
   mountDiscover().catch(() => showToast(t("common.openFailed"), "error"));
   wirePillTabs("discover-type-tabs", (type) => {
     ["recipes", "workouts", "products"].forEach((t) => (el(`discover-panel-${t}`).hidden = t !== type));
     showDiscoverPanel(type);
-    if (type === "recipes" && !el("discover-recipes-shelves").children.length) renderShelves();
   });
-
-  el("discover-recipes-search").addEventListener("input", onRecipeSearchInput);
-  // The collection drill-in header doubles as a "back to all collections"
-  // control (a left chevron + the collection's name).
-  el("discover-recipes-collection-bar").addEventListener("click", showShelvesView);
 
   // "Tonight's Pick" hero: the card (or its CTA) opens the recipe detail;
   // the chevron advances to the next-ranked candidate with no reload.
@@ -1501,14 +1116,14 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
   });
   document.addEventListener("visibilitychange", onCookVisibility);
 
-  // Recipes are localized server-side (see fetchRecipes) — a language switch
-  // means whatever's already rendered is now in the wrong language, so force
-  // a re-fetch rather than relying on the usual "only load if empty"
-  // lazy-load check. The React panels follow the language themselves.
+  // Recipes are localized server-side (src/discover/recipes.ts) — a language
+  // switch means whatever's already rendered is now in the wrong language, so
+  // force a re-fetch rather than relying on the usual "only load if empty"
+  // lazy-load check. The React parts follow the language themselves.
   onLanguageChange(() => {
-    // Hero, rail and shelves all carry server-localized names / translated
-    // copy — clear their anti-flash guards so a language switch repaints.
-    lastPickPaintKey = lastRankingKey = lastMoreKey = lastShelvesKey = null;
+    // Hero and rail carry server-localized names / translated copy — clear
+    // their anti-flash guards so a language switch repaints.
+    lastPickPaintKey = lastRankingKey = lastMoreKey = null;
     if (!el("discover-pick").hidden) renderTonightsPick();
     if (!el("discover-recommended").hidden) renderMoreThatFit();
     // Repaint the cooked counter / rotation rail against the cached summary
@@ -1517,9 +1132,6 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
     // The challenge title/description are localized server-side, so a
     // language switch needs a real refetch, not just a repaint.
     if (!el("discover-challenge").hidden) renderChallenge({ force: true });
-    if (!el("discover-recipes-shelves").hidden) renderShelves();
-    else if (activeCollectionId) openCollectionView(activeCollectionId);
-    else if (el("discover-recipes-search").value.trim()) loadRecipes();
     if (cookRecipe && !el("cook-mode-sheet").hidden) renderCookPanel();
   });
 
@@ -1530,12 +1142,9 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
 }
 
 export function onDiscoverTabOpened() {
-  // Restore whichever recipe view was last active (shelves / a collection /
-  // a search); renderShelves() has its own key-guard so a repeat open is
-  // cheap and never re-flashes.
-  if (activeCollectionId) openCollectionView(activeCollectionId);
-  else if (el("discover-recipes-search").value.trim()) showSearchGridView();
-  else showShelvesView();
+  // The recipe shelves (React) load on the first open; a later one only
+  // retries a catalog that never arrived.
+  discoverTabOpened();
   renderTonightsPick();
   renderMoreThatFit();
   // "X of N cooked" + "Your rotation" — session-cached, so this repaints

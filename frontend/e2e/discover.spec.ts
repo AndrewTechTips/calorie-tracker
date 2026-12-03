@@ -16,6 +16,20 @@ async function openDiscover(page: Page, tab?: "Workouts" | "Products" | "Antrena
 
 const requestsTo = (api: MockApi, path: string) => api.requests.filter((r) => r.startsWith(`GET ${path}`));
 
+/** Records every toast shown from now on. "No toast" has to be checked this
+ *  way: a retrying not.toHaveClass(/show/) just waits for one to fade out. */
+async function recordToasts(page: Page) {
+  await page.evaluate(() => {
+    const toast = document.getElementById("toast") as HTMLElement;
+    const seen: string[] = [];
+    (window as unknown as { __toasts: string[] }).__toasts = seen;
+    new MutationObserver(() => {
+      if (toast.classList.contains("show")) seen.push(toast.textContent?.trim() ?? "");
+    }).observe(toast, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+  });
+}
+const toastsShown = (page: Page) => page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts);
+
 // ---------------------------------------------------------------------------
 // Phase 3.3a: the Workouts and Products panels and their detail sheets.
 // ---------------------------------------------------------------------------
@@ -171,22 +185,13 @@ test.describe("Discover → Workouts", () => {
     api.failing.add("GET /discover/workout-plans");
     await page.reload();
     await expect(page.locator("#app")).toBeVisible();
-    // Every toast shown is recorded: a retrying not.toHaveClass would only
-    // wait for one to fade out and then pass.
-    await page.evaluate(() => {
-      const toast = document.getElementById("toast") as HTMLElement;
-      const seen: string[] = [];
-      (window as unknown as { __toasts: string[] }).__toasts = seen;
-      new MutationObserver(() => {
-        if (toast.classList.contains("show")) seen.push(toast.textContent?.trim() ?? "");
-      }).observe(toast, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
-    });
+    await recordToasts(page);
     await page.locator('.nav-btn[data-view="discover"]').click();
     await page.locator("#discover-type-tabs button", { hasText: "Workouts" }).click();
     await expect(planCards(page).locator(".discover-card-name")).toHaveText("Push Pull Legs");
     await expect.poll(() => requestsTo(api, "/discover/workout-plans")).toHaveLength(2);
     await page.waitForTimeout(400);
-    expect(await page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts)).toEqual([]);
+    expect(await toastsShown(page)).toEqual([]);
   });
 
   test("with nothing to show, a failed catalog says so", async ({ page, api }) => {
@@ -411,5 +416,351 @@ test.describe("Discover → Workouts and Products in Romanian", () => {
     await page.locator("#discover-type-tabs button", { hasText: "Workouts" }).click();
     await expect(planCards(page).locator(".discover-card-name")).toHaveText("Push Pull Legs");
     expect(requestsTo(api, "/discover/workout-plans")).toEqual(["GET /discover/workout-plans?language=ro", "GET /discover/workout-plans?language=en"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Phase 3.3b: the recipe search, shelves and collections, and the recipe
+// detail sheet.
+// ---------------------------------------------------------------------------
+function recipe(id: string, name: string, extra: Partial<Schemas["RecipeResult"]> = {}): Schemas["RecipeResult"] {
+  return {
+    id,
+    name,
+    icon: "bowl",
+    tags: [],
+    calories: 500,
+    protein: 20,
+    carbs: 50,
+    fats: 15,
+    fiber: 5,
+    prep_minutes: 30,
+    weight_g: 350,
+    servings: 1,
+    image_url: null,
+    tagline: null,
+    ingredients: [],
+    instructions: [],
+    ...extra,
+  };
+}
+
+const SARMALE = recipe("sarmale", "Sarmale", {
+  icon: "stew",
+  tags: ["romanian", "maintain", "comfort-food"],
+  calories: 420,
+  protein: 24,
+  carbs: 30,
+  fats: 22,
+  fiber: 4,
+  prep_minutes: 90,
+  weight_g: 300,
+  tagline: "Grandma's Sunday rolls.",
+  ingredients: ["500 g minced pork", "1 sour cabbage"],
+  instructions: ["Roll the filling in the leaves.", "Simmer for 2 hours."],
+});
+const CIORBA = recipe("ciorba", "Ciorbă de perișoare", { icon: "soup", tags: ["romanian"], calories: 300, protein: 18, prep_minutes: 60 });
+const TOCANA = recipe("tocana", "Tocană", { icon: "stew", tags: ["romanian"], calories: 380, protein: 26, prep_minutes: 50 });
+const CHICKEN_SALAD = recipe("chicken-salad", "Chicken salad", { icon: "salad", tags: ["cut"], calories: 280, protein: 35, prep_minutes: 15 });
+const TUNA_SALAD = recipe("tuna-salad", "Tuna salad", { icon: "salad", tags: ["cut"], calories: 250, protein: 30, prep_minutes: 10 });
+const EGG_WHITES = recipe("egg-whites", "Egg-white omelette", { icon: "omelette", tags: ["cut"], calories: 200, protein: 26, prep_minutes: 10 });
+const BURRITO = recipe("burrito", "Big burrito", { tags: ["bulk"], calories: 850, protein: 45 });
+const CATALOG = [SARMALE, CIORBA, TOCANA, CHICKEN_SALAD, TUNA_SALAD, EGG_WHITES, BURRITO];
+
+const shelves = (page: Page) => page.locator("#discover-recipes-shelves .discover-shelf:not(.discover-shelf-skeleton)");
+const shelf = (page: Page, id: string) => page.locator(`#discover-recipes-shelves .discover-shelf[data-collection="${id}"]`);
+const recipeCards = (page: Page) => page.locator("#discover-recipes-grid .discover-card");
+const recipeSheet = (page: Page, name = "Sarmale") => page.getByRole("dialog", { name });
+const portionField = (page: Page, field: string) => page.locator(`#recipe-detail-portion-list .ingredient-input[data-field="${field}"]`).first();
+
+test.describe("Discover → Recipes", () => {
+  test("the boot warm-up asks for the catalog once; skeletons until it answers, and no request after that", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let asked = 0;
+    await page.route(/discover\/recipes/, async (route) => {
+      asked++;
+      await held;
+      await route.fallback();
+    });
+    // app.js warms the tab at boot, so the shelves are ready by the first visit.
+    await openApp(page);
+    await expect.poll(() => asked).toBe(1);
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(page.locator("#discover-recipes-shelves .discover-shelf-skeleton")).toHaveCount(2);
+    release();
+    await expect(shelves(page)).toHaveCount(3);
+    await expect(page.locator("#discover-recipes-shelves .discover-shelf-skeleton")).toHaveCount(0);
+    // Tonight's pick and the shelves share the one request.
+    expect(requestsTo(api, "/discover/recipes")).toEqual(["GET /discover/recipes?language=en"]);
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(shelves(page)).toHaveCount(3);
+    await page.waitForTimeout(300);
+    expect(requestsTo(api, "/discover/recipes")).toHaveLength(1);
+  });
+
+  test("shelves: the goal's collection leads, a collection with too few recipes is left out, and a shelf shows its cards", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    await expect(shelves(page)).toHaveCount(3);
+    // Maintain leads with Bunica's kitchen; Big plates has one recipe, so no shelf.
+    await expect(shelves(page).first()).toHaveAttribute("data-collection", "bunicas-kitchen");
+    await expect(shelf(page, "big-plates")).toHaveCount(0);
+    const bunica = shelf(page, "bunicas-kitchen");
+    await expect(bunica.locator(".discover-shelf-title")).toHaveText("Bunica's kitchen, macro'd");
+    await expect(bunica.locator(".discover-shelf-blurb")).toHaveText("Real ciorbă, sarmale and tocană — counted honestly.");
+    await expect(bunica.locator(".discover-shelf-see")).toHaveText("See all 3");
+    await expect(bunica.locator(".discover-card-name")).toHaveText(["Sarmale", "Ciorbă de perișoare", "Tocană"]);
+    const card = bunica.locator(".discover-card").first();
+    await expect(card.locator(".discover-card-meta")).toHaveText("420 kcal · 90 min");
+    await expect(card.locator(".discover-card-badge")).toHaveText("420 kcal");
+    // Shelf cards carry no tags (the grid's do).
+    await expect(card.locator(".discover-card-tag")).toHaveCount(0);
+  });
+
+  test("on a cut, the cutting board leads", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.targets = { ...api.targets, goal_type: "cut" };
+    await openDiscover(page);
+    await expect(shelves(page).first()).toHaveAttribute("data-collection", "cutting-board");
+    await expect(shelf(page, "cutting-board").locator(".discover-card-name")).toHaveText(["Chicken salad", "Tuna salad", "Egg-white omelette"]);
+  });
+
+  test("a shelf shows eight; See all opens the whole collection with tags, and its bar goes back", async ({ page, api }) => {
+    api.recipes = Array.from({ length: 10 }, (_, i) => recipe(`r${i}`, `Romanian ${i}`, { tags: ["romanian", "comfort-food"] }));
+    await openDiscover(page);
+    const bunica = shelf(page, "bunicas-kitchen");
+    await expect(bunica.locator(".discover-card")).toHaveCount(8);
+    await expect(bunica.locator(".discover-shelf-see")).toHaveText("See all 10");
+    await bunica.locator(".discover-shelf-head").click();
+    await expect(page.locator("#discover-recipes-collection-title")).toHaveText("Bunica's kitchen, macro'd");
+    await expect(recipeCards(page)).toHaveCount(10);
+    await expect(recipeCards(page).first().locator(".discover-card-tag")).toHaveText(["Romanian", "Comfort food"]);
+    await expect(page.locator("#discover-recipes-shelves")).toHaveCount(0);
+    await page.locator("#discover-recipes-collection-bar").click();
+    await expect(shelves(page)).toHaveCount(1);
+    await expect(page.locator("#discover-recipes-collection-bar")).toHaveCount(0);
+    expect(requestsTo(api, "/discover/recipes")).toHaveLength(1);
+  });
+
+  test("the search waits for a pause, says when nothing matched, and clearing it goes back to the shelves", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    await expect(shelves(page)).toHaveCount(3);
+    const search = page.locator("#discover-recipes-search");
+    await search.pressSequentially("salad", { delay: 40 });
+    await expect(recipeCards(page).locator(".discover-card-name")).toHaveText(["Chicken salad", "Tuna salad"]);
+    expect(requestsTo(api, "/discover/recipes?search")).toEqual(["GET /discover/recipes?search=salad&language=en"]);
+    await expect(page.locator("#discover-recipes-shelves")).toHaveCount(0);
+    await search.fill("pizza");
+    await expect(page.locator("#discover-recipes-empty")).toHaveText("No recipes match that search/filter.");
+    await expect(page.locator("#discover-recipes-empty")).toBeVisible();
+    await search.fill("");
+    await expect(shelves(page)).toHaveCount(3);
+    await expect(page.locator("#discover-recipes-empty")).toHaveCount(0);
+  });
+
+  test("typing inside a collection searches the whole catalog", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    await shelf(page, "cutting-board").locator(".discover-shelf-head").click();
+    await expect(recipeCards(page)).toHaveCount(3);
+    await page.locator("#discover-recipes-search").fill("sarmale");
+    await expect(recipeCards(page).locator(".discover-card-name")).toHaveText(["Sarmale"]);
+    await expect(page.locator("#discover-recipes-collection-bar")).toHaveCount(0);
+    await page.locator("#discover-recipes-search").fill("");
+    await expect(shelves(page)).toHaveCount(3);
+  });
+
+  test("a failed search says so over an empty grid, and keeps earlier results", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    await expect(shelves(page)).toHaveCount(3);
+    await page.route(/discover\/recipes\?search=pizza/, (route) =>
+      route.fulfill({ status: 500, contentType: "application/json", body: '{"detail":"Search is down"}', headers: { "Access-Control-Allow-Origin": "*" } }),
+    );
+    let tunaSearches = 0;
+    await page.route(/discover\/recipes\?search=tuna/, (route) =>
+      ++tunaSearches && route.fulfill({ status: 500, contentType: "application/json", body: '{"detail":"Search is down"}', headers: { "Access-Control-Allow-Origin": "*" } }),
+    );
+    await page.locator("#discover-recipes-search").fill("pizza");
+    await expect(page.locator("#toast-message")).toHaveText("Search is down");
+    await expect(recipeCards(page)).toHaveCount(0);
+    await page.locator("#discover-recipes-search").fill("salad");
+    await expect(recipeCards(page)).toHaveCount(2);
+    await expect(page.locator("#toast")).not.toHaveClass(/show/, { timeout: 8000 });
+    await recordToasts(page);
+    await page.locator("#discover-recipes-search").fill("tuna");
+    await expect.poll(() => tunaSearches).toBe(1);
+    await page.waitForTimeout(400);
+    await expect(recipeCards(page)).toHaveCount(2);
+    expect(await toastsShown(page)).toEqual([]);
+  });
+
+  test("offline, the shelves come from the device's copy; with none, they wait quietly and a later visit tries again", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.failing.add("GET /discover/recipes");
+    await openApp(page);
+    await recordToasts(page);
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    // A failure is never kept, so the warm-up, the visit and Tonight's pick
+    // may each try; how many depends on timing.
+    await expect.poll(() => requestsTo(api, "/discover/recipes").length).toBeGreaterThanOrEqual(2);
+    await page.waitForTimeout(400);
+    await expect(page.locator("#discover-recipes-shelves .discover-shelf-skeleton")).toHaveCount(2);
+    expect(await toastsShown(page)).toEqual([]);
+    api.failing.delete("GET /discover/recipes");
+    const before = requestsTo(api, "/discover/recipes").length;
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(shelves(page)).toHaveCount(3);
+    // Everyone asking on that visit shares the one request.
+    expect(requestsTo(api, "/discover/recipes")).toHaveLength(before + 1);
+    // Now the device has a copy: a reload with the server down paints it.
+    api.failing.add("GET /discover/recipes");
+    await page.reload();
+    await expect(page.locator("#app")).toBeVisible();
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(shelves(page)).toHaveCount(3);
+    await expect(shelf(page, "bunicas-kitchen").locator(".discover-card-name").first()).toHaveText("Sarmale");
+  });
+
+  test("a recipe opens on its photo, tagline, tags, one serving, ingredients and steps; Escape returns to the card", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    const card = shelf(page, "bunicas-kitchen").locator(".discover-card").first();
+    await card.click();
+    const sheet = recipeSheet(page);
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator(".discover-detail-image-placeholder")).toBeVisible();
+    await expect(sheet.locator(".discover-detail-tagline")).toHaveText("Grandma's Sunday rolls.");
+    await expect(sheet.locator(".discover-detail-tags .discover-card-tag")).toHaveText(["Romanian", "Maintain", "Comfort food"]);
+    await expect(portionField(page, "weight_g")).toHaveValue("300");
+    await expect(portionField(page, "calories")).toHaveValue("420");
+    await expect(sheet.locator("#recipe-detail-ingredients li")).toHaveText(["500 g minced pork", "1 sour cabbage"]);
+    await expect(sheet.locator("#recipe-detail-instructions li")).toHaveText(["Roll the filling in the leaves.", "Simmer for 2 hours."]);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(card).toBeFocused();
+    // A recipe with no tagline shows none.
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").nth(1).click();
+    await expect(recipeSheet(page, "Ciorbă de perișoare")).toBeVisible();
+    await expect(recipeSheet(page, "Ciorbă de perișoare").locator(".discover-detail-tagline")).toHaveCount(0);
+  });
+
+  test("Log this saves the edited portion as a meal and logs it as this recipe's cook", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").first().click();
+    // Half again a serving: the weight rescales the rest.
+    await portionField(page, "weight_g").fill("450");
+    await expect(portionField(page, "calories")).toHaveValue("630");
+    const activityBefore = requestsTo(api, "/discover/activity").length;
+    await recipeSheet(page).getByRole("button", { name: "Log this" }).click();
+    await expect(page.locator("#toast-message")).toHaveText("Logged! Also saved to your favorites.");
+    await expect(recipeSheet(page)).toBeHidden();
+    expect(api.writes.filter((w) => w.key === "POST /meals").map((w) => w.body)).toEqual([
+      { name: "Sarmale", weight_g: 450, calories: 630, protein: 36, carbs: 45, fats: 33, fiber: 6 },
+    ]);
+    expect(api.writes.filter((w) => w.key === "POST /meals/:id/log").map((w) => w.body)).toEqual([{ meal: "meal-1", discover_recipe_id: "sarmale" }]);
+    // The dashboard, the cooked counter and the challenge refresh.
+    await expect.poll(() => requestsTo(api, "/discover/activity").length).toBeGreaterThan(activityBefore);
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await expect(page.locator("#log-list")).toContainText("Sarmale");
+  });
+
+  test("a failed log says so, keeps the sheet open and the button usable; a reopened recipe starts from one serving", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.failing.add("POST /meals");
+    await openDiscover(page);
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").first().click();
+    await portionField(page, "weight_g").fill("600");
+    const log = recipeSheet(page).locator("#recipe-detail-log-btn");
+    await log.click();
+    await expect(page.locator("#toast-message")).toHaveText("Something broke on our side");
+    await expect(recipeSheet(page)).toBeVisible();
+    await expect(log).toBeEnabled();
+    await expect(log).toHaveText("Log this");
+    expect(api.writes.filter((w) => w.key === "POST /meals/:id/log")).toEqual([]);
+    await page.keyboard.press("Escape");
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").first().click();
+    await expect(portionField(page, "weight_g")).toHaveValue("300");
+  });
+
+  test("while logging, the button says so and a second tap logs nothing more", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/meals$/, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").first().click();
+    const log = recipeSheet(page).locator("#recipe-detail-log-btn");
+    await log.click();
+    await expect(log).toHaveText("Logging…");
+    await expect(log).toBeDisabled();
+    await log.click({ force: true });
+    release();
+    await expect(recipeSheet(page)).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(api.writes.filter((w) => w.key === "POST /meals")).toHaveLength(1);
+  });
+
+  test("Start cooking closes the recipe and opens cook mode on it", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").first().click();
+    await recipeSheet(page).getByRole("button", { name: "Start cooking" }).click();
+    await expect(page.locator("#cook-mode-sheet")).toBeVisible();
+    await expect(page.locator("#cook-mode-name")).toHaveText("Sarmale");
+    await expect(page.locator("#recipe-detail-sheet")).toBeHidden();
+    await expect(page.locator("#app")).toHaveClass(/no-scroll/);
+  });
+
+  test("Tonight's pick opens the same recipe sheet", async ({ page, api }) => {
+    api.recipes = [SARMALE];
+    await openDiscover(page);
+    const pick = page.locator("#discover-pick .discover-pick-card");
+    await expect(pick).toBeVisible();
+    await pick.locator(".discover-pick-cta").click();
+    await expect(recipeSheet(page)).toBeVisible();
+    await expect(portionField(page, "weight_g")).toHaveValue("300");
+  });
+});
+
+test.describe("Discover → Recipes in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("shelves, cards and the recipe sheet follow the language, and a switch refetches the catalog and the search", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    const bunica = shelf(page, "bunicas-kitchen");
+    await expect(bunica.locator(".discover-shelf-title")).toHaveText("Din bucătăria bunicii, pe macros");
+    await expect(bunica.locator(".discover-shelf-see")).toHaveText("Vezi toate (3)");
+    await expect(bunica.locator(".discover-card-name").first()).toHaveText("Sarmale (ro)");
+    await bunica.locator(".discover-card").first().click();
+    const sheet = recipeSheet(page, "Sarmale (ro)");
+    await expect(sheet.getByText("Ingrediente", { exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Înregistrează" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Începe gătitul" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.locator("#discover-recipes-search").fill("salad");
+    await expect(recipeCards(page)).toHaveCount(2);
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-preferences-btn").click();
+    await page.locator("#lang-switcher-buttons").getByRole("button", { name: /English/ }).click();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => requestsTo(api, "/discover/recipes?search")).toEqual([
+      "GET /discover/recipes?search=salad&language=ro",
+      "GET /discover/recipes?search=salad&language=en",
+    ]);
+    await expect(recipeCards(page).locator(".discover-card-name")).toHaveText(["Chicken salad", "Tuna salad"]);
+    await page.locator("#discover-recipes-search").fill("");
+    await expect(shelf(page, "bunicas-kitchen").locator(".discover-shelf-title")).toHaveText("Bunica's kitchen, macro'd");
+    await expect(shelf(page, "bunicas-kitchen").locator(".discover-card-name").first()).toHaveText("Sarmale");
+    expect(requestsTo(api, "/discover/recipes?language")).toEqual(["GET /discover/recipes?language=ro", "GET /discover/recipes?language=en"]);
   });
 });

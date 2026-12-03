@@ -1070,8 +1070,50 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         waited for the toast to fade, and a missing "the sheet is closed" assertion — both
         tightened, plus a mutation for the late-close race itself); first load 233.7 kB
         gz; screenshots in dark and light.
-  - [ ] **3.3b** Recipes: the grid, search, shelves and collections, the recipe detail
-        sheet with portions and logging.
+  - [x] **3.3b** Recipes → `src/discover/RecipesPanel.tsx` (the search, the editorial
+        shelves, a collection drilled into, the search results; mounted into
+        `#discover-recipes-root`, under the cooked counter and rotation that stay in
+        `discover.js` until 3.3d) and `RecipeDetailSheet` in `DetailSheets.tsx` (same ids
+        and classes; the markup is gone from `index.html` and the sheet from `SHEET_IDS`).
+        `src/discover/recipes.ts` holds what both sides share, unit-tested: the catalog
+        request (one per language per session, for the shelves, a collection, Tonight's
+        pick, the rail and the rotation), the collection rules and their weekly order,
+        `scaleServing`, and `persistRecipeLog`, the one write path a detail-sheet log, cook
+        mode and a rotation re-log all take. What happens after a log (dashboard, cooked
+        counter, challenge) and opening cook mode stay in `discover.js` and are registered
+        with `setRecipeHooks`, since `discover.js` imports this module. The goal phase that
+        picks the leading shelf and the tab's visits are in `discoverStore.ts`. The
+        portion is still the shared `ingredientsList.js` editor, mounted on two containers
+        React renders no children into (it moves with 3.7). Parity checklist, each row in
+        `e2e/discover.spec.ts` (15 new tests): the boot warm-up asks for the catalog once,
+        skeletons until it answers, no request on a later visit; the goal's shelf leads
+        (maintain, cut), a collection under three recipes has no shelf, a shelf card shows
+        kcal badge and "kcal · min" and no tags; a shelf shows eight and "See all N", which
+        opens the whole collection as a tagged grid, and its bar goes back; the search waits
+        for a pause, says when nothing matched, clearing it goes back to the shelves, and
+        typing inside a collection searches the whole catalog; a failed search says so over
+        an empty grid and keeps earlier results quietly; offline with no copy the shelves
+        wait quietly and a later visit retries; a recipe sheet's photo or icon, tagline,
+        tags, one serving, ingredients and steps, Escape back to the card; Log this saves the
+        edited portion as a meal and logs it with the recipe id, then the journal, cooked
+        counter and challenge refresh; a failed log keeps the sheet and the button, and a
+        reopened recipe starts from one serving again; while logging the button says so
+        and a second tap logs nothing; Start cooking closes the sheet and opens cook mode;
+        Tonight's pick opens the same sheet; Romanian, and a language switch refetches the
+        catalog and re-runs a search. Deliberate changes: with the network down, the
+        catalog now answers from the device's copy (the shelves, the pick and the rail
+        stayed empty offline before, though the copy was being saved all along); a revisit
+        no longer re-runs a search already on screen; a failed catalog refetch stays quiet
+        in a collection too (opening one was the only place that toasted, and a collection
+        can only be opened once the catalog has arrived). Fixed: a goal spelled like an
+        `Object.prototype` key ("constructor") found no leading shelf (`Object.hasOwn`).
+        The browser tests' "no toast" checks now record every toast shown
+        (`recordToasts`): a retrying `not.toHaveClass` only waited for one to fade.
+        `discover.js` 1,546 → about 1,150 lines. Verified: 266 unit (11 new), 233 browser
+        tests (15 new); 31 deliberate breakages each caught (one first survived only
+        because it was equivalent: dropping the language from the search's dependencies
+        changes nothing while `dt` is rebuilt with the language; dropping both is caught);
+        first load 233.7 → 232.9 kB gz; screenshots in dark and light.
   - [ ] **3.3c** Tonight's pick and "More that fit" (the fit ranking moves to a pure,
         unit-tested module first).
   - [ ] **3.3d** Activity: the rotation (re-log) and the weekly challenge.

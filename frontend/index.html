@@ -1071,47 +1071,9 @@
         <p class="progress-group-label"><svg class="group-label-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 018-8 8 8 0 017 4M20 12a8 8 0 01-8 8 8 8 0 01-7-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M16 4v4h4M8 20v-4H4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="discover.rotationLabel">Your rotation</span></p>
         <div class="discover-recommended-strip" id="discover-rotation-strip"></div>
       </div>
-      <div class="discover-search-row">
-        <input type="search" id="discover-recipes-search" maxlength="50" placeholder="Search recipes…" data-i18n-placeholder="discover.searchRecipesPlaceholder" />
-      </div>
-      <!-- "The Iron Log Table" — editorial collections, the default recipes
-           browse surface (discover.js renderShelves). Replaces the old flat
-           goal/tag filter-chip rows. Tapping a shelf header, or typing a
-           search, swaps this out for #discover-recipes-grid below. The two
-           skeleton rows cover the first paint before the cached catalogue
-           resolves; renderShelves' own replaceChildren wipes them. -->
-      <div class="discover-shelves" id="discover-recipes-shelves">
-        <div class="discover-shelf discover-shelf-skeleton" aria-hidden="true">
-          <div class="skeleton-block discover-shelf-skeleton-head"></div>
-          <div class="discover-shelf-strip">
-            <div class="skeleton-block discover-shelf-skeleton-card"></div>
-            <div class="skeleton-block discover-shelf-skeleton-card"></div>
-            <div class="skeleton-block discover-shelf-skeleton-card"></div>
-          </div>
-        </div>
-        <div class="discover-shelf discover-shelf-skeleton" aria-hidden="true">
-          <div class="skeleton-block discover-shelf-skeleton-head"></div>
-          <div class="discover-shelf-strip">
-            <div class="skeleton-block discover-shelf-skeleton-card"></div>
-            <div class="skeleton-block discover-shelf-skeleton-card"></div>
-            <div class="skeleton-block discover-shelf-skeleton-card"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Drill-in / search-results header: a back chevron + the active
-           collection's name. Doubles as the "back to all collections"
-           control. Hidden on the default shelves view. -->
-      <button type="button" class="discover-collection-bar" id="discover-recipes-collection-bar" hidden>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span id="discover-recipes-collection-title"></span>
-      </button>
-
-      <div class="discover-grid" id="discover-recipes-grid" hidden></div>
-      <p class="empty-state" id="discover-recipes-empty" hidden>
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-        <span data-i18n="discover.recipesEmpty">No recipes match that search/filter.</span>
-      </p>
+      <!-- The search, the editorial shelves, a collection and the search
+           results: React since Phase 3.3b (src/discover/RecipesPanel.tsx). -->
+      <div id="discover-recipes-root"></div>
     </div>
 
     <!-- WORKOUTS -->
@@ -2964,30 +2926,8 @@
      are React (src/settings/AccountSheets.tsx), mounted on first open. -->
 
 <!-- ======================= DISCOVER DETAIL SHEETS ======================= -->
-<div id="recipe-detail-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <div class="discover-detail-hero">
-      <img id="recipe-detail-image" class="discover-detail-image" alt="" hidden />
-      <div id="recipe-detail-image-placeholder" class="discover-detail-image-placeholder" hidden></div>
-      <p class="discover-detail-tagline" id="recipe-detail-tagline" hidden></p>
-    </div>
-    <h2 id="recipe-detail-name"></h2>
-    <div class="discover-detail-tags" id="recipe-detail-tags"></div>
-    <p class="settings-hint discover-section-spaced" data-i18n="discover.portionHint">Ate more or less than a standard serving? Adjust it below before logging.</p>
-    <div class="ingredients-totals" id="recipe-detail-totals"></div>
-    <div class="ingredients-editor">
-      <div class="ingredients-list" id="recipe-detail-portion-list"></div>
-    </div>
-    <p class="settings-group-label discover-section-spaced"><span data-i18n="discover.ingredientsLabel">Ingredients</span></p>
-    <ul class="discover-detail-list" id="recipe-detail-ingredients"></ul>
-    <p class="settings-group-label discover-section-spaced"><span data-i18n="discover.instructionsLabel">Instructions</span></p>
-    <ol class="discover-detail-list discover-detail-list-numbered" id="recipe-detail-instructions"></ol>
-    <button type="button" class="btn btn-primary btn-block" id="recipe-detail-cook-btn" data-i18n="discover.cookModeBtn">Start cooking</button>
-    <button type="button" class="btn btn-block discover-detail-log-btn" id="recipe-detail-log-btn" data-i18n="discover.logRecipeBtn">Log this</button>
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="recipe-detail-sheet" data-i18n="common.close">Close</button>
-  </div>
-</div>
+<!-- The recipe, workout-plan and exercise detail sheets are React
+     (src/discover/DetailSheets.tsx), mounted with the Discover tab. -->
 
 <!-- ======================= COOK MODE (M4) ======================= -->
 <!-- Full-screen, one-step-at-a-time cooking guide, launched from the recipe
@@ -3018,9 +2958,6 @@
     </footer>
   </div>
 </div>
-
-<!-- The workout-plan and exercise detail sheets are React since Phase 3.3a:
-     src/discover/DetailSheets.tsx. -->
 
 <!-- ======================= TARGET CALCULATOR ======================= -->
 <!-- ======================= RECIPE BUILDER ======================= -->
