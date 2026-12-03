@@ -98,6 +98,12 @@ export interface MockApi {
   sessions: Schemas["WorkoutSessionResponse"][];
   /** What GET /weight answers, newest first. */
   weights: Schemas["WeightLogResponse"][];
+  /** The stored routines (GET /routines; the routine routes write into it). */
+  routines: Schemas["RoutineResponse"][];
+  /** The stored weekly plan (bootstrap and GET /routines/weekly-plan). */
+  plan: Schemas["WeeklyPlanDayResponse"][];
+  /** What GET /discover/exercises/search answers. */
+  exercises: Schemas["ExerciseResult"][];
 }
 
 function routeKey(method: string, url: URL) {
@@ -120,6 +126,9 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     aiUsage: { features: [] },
     sessions: [],
     weights: [],
+    routines: [],
+    plan: [],
+    exercises: [],
   };
   let waterTotal = 0;
 
@@ -133,7 +142,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         saved_meals: [],
         day: fixtures.day,
         pet: fixtures.pet,
-        weekly_plan: [],
+        weekly_plan: api.plan,
         failed: [],
       }) satisfies Schemas["BootstrapResponse"],
     "GET /targets": () => api.targets,
@@ -163,13 +172,13 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /meals": () => [],
     "GET /day": () => fixtures.day,
     "GET /pet/state": () => fixtures.pet,
-    "GET /routines/weekly-plan": () => [],
+    "GET /routines/weekly-plan": () => api.plan,
     "GET /notifications/preferences": () => api.notificationPrefs,
     "GET /foods/popular": () => ({ names: [] }),
     "GET /discover/recipes": () => [],
     "GET /discover/activity": () => fixtures.activity,
     "GET /discover/challenge": () => fixtures.challenge,
-    "GET /discover/exercises/search": () => [],
+    "GET /discover/exercises/search": () => api.exercises,
     "GET /discover/workout-plans": () => [],
     "GET /trends": () => fixtures.trends,
     "GET /weight": () => api.weights,
@@ -193,7 +202,20 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       api.sessions.push(session);
       return session;
     },
-    "GET /routines": () => [],
+    "GET /routines": () => api.routines,
+    "POST /routines": (_route, body) => {
+      api.writes.push({ key: "POST /routines", body });
+      const payload = body as { name: string; exercises?: Schemas["RoutineExercise"][] };
+      const routine = {
+        id: `r-new-${api.routines.length + 1}`,
+        name: payload.name,
+        exercises: payload.exercises ?? [],
+        created_at: NOW,
+        updated_at: NOW,
+      } satisfies Schemas["RoutineResponse"];
+      api.routines.push(routine);
+      return routine;
+    },
     "GET /ai-usage": () => api.aiUsage,
     "GET /foods/custom": () => [],
     "PUT /day/timezone": () => fixtures.day,
@@ -279,7 +301,48 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       logged_at: NOW,
       created_at: NOW,
     }) satisfies Schemas["CardioResponse"];
+  const planDay = (weekday: number, routine: Schemas["RoutineResponse"]) =>
+    ({ weekday, routine_id: routine.id, routine_name: routine.name, exercises: routine.exercises }) satisfies Schemas["WeeklyPlanDayResponse"];
   const patterns: [RegExp, (match: RegExpMatchArray, body: unknown) => unknown][] = [
+    [
+      /^PUT \/routines\/weekly-plan\/(\d)$/,
+      ([, day], body) => {
+        api.writes.push({ key: "PUT /routines/weekly-plan/:weekday", body: { weekday: Number(day), ...(body as object) } });
+        const routine = api.routines.find((r) => r.id === (body as { routine_id: string }).routine_id);
+        if (!routine) return null;
+        const row = planDay(Number(day), routine);
+        api.plan = [...api.plan.filter((d) => d.weekday !== row.weekday), row];
+        return row;
+      },
+    ],
+    [
+      /^DELETE \/routines\/weekly-plan\/(\d)$/,
+      ([, day]) => {
+        api.writes.push({ key: "DELETE /routines/weekly-plan/:weekday", body: { weekday: Number(day) } });
+        api.plan = api.plan.filter((d) => d.weekday !== Number(day));
+        return NO_CONTENT;
+      },
+    ],
+    [
+      /^PATCH \/routines\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PATCH /routines/:id", body: { routine: id, ...(body as object) } });
+        const routine = api.routines.find((r) => r.id === id);
+        if (!routine) return null;
+        Object.assign(routine, body as object, { updated_at: NOW });
+        api.plan = api.plan.map((d) => (d.routine_id === id ? planDay(d.weekday, routine) : d));
+        return routine;
+      },
+    ],
+    [
+      /^DELETE \/routines\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /routines/:id", body: { routine: id } });
+        api.routines = api.routines.filter((r) => r.id !== id);
+        api.plan = api.plan.filter((d) => d.routine_id !== id);
+        return NO_CONTENT;
+      },
+    ],
     [
       /^POST \/workouts\/sessions\/([^/]+)\/cardio$/,
       ([, id], body) => {
@@ -408,6 +471,22 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
   );
 
   return api;
+}
+
+/** A stored routine of `exercises`, each [name, category, sets, reps]. */
+export function routine(id: string, name: string, exercises: [string, string, number | null, number | null][]): Schemas["RoutineResponse"] {
+  return {
+    id,
+    name,
+    exercises: exercises.map(([exercise_name, category, target_sets, target_reps]) => ({ exercise_name, category, target_sets, target_reps })),
+    created_at: NOW,
+    updated_at: NOW,
+  };
+}
+
+/** `routine` scheduled on `weekday` (0 = Monday), as the plan stores it. */
+export function planned(weekday: number, r: Schemas["RoutineResponse"]): Schemas["WeeklyPlanDayResponse"] {
+  return { weekday, routine_id: r.id, routine_name: r.name, exercises: r.exercises };
 }
 
 export const test = base.extend<{ api: MockApi; consoleErrors: string[]; lang: "en" | "ro" }>({

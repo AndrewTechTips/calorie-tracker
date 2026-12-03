@@ -2,7 +2,7 @@
 // 3.2), end to end on the production build against the mocked API. Each test
 // pins a row of that part's parity checklist.
 import type { Page } from "@playwright/test";
-import { expect, type MockApi, openApp, test, workoutSession } from "./fixtures";
+import { expect, type MockApi, openApp, planned, routine, test, workoutSession } from "./fixtures";
 
 async function openTrain(page: Page) {
   await openApp(page);
@@ -639,5 +639,386 @@ test.describe("cardio in Romanian", () => {
     await expect(cardioSheet(page).getByRole("radio", { name: "Bandă" })).toHaveAttribute("aria-checked", "true");
     await expect(cardioSheet(page).locator("#cardio-estimate-met")).toHaveText("în 20 min");
     await expect(cardioSheet(page).locator("#cardio-add-segment-btn")).toHaveText("+ Adaugă un interval");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The weekly plan (Phase 3.2d)
+// ---------------------------------------------------------------------------
+const TODAY_WD = (new Date().getDay() + 6) % 7;
+const OTHER_WD = (TODAY_WD + 3) % 7;
+const longDay = (wd: number, locale = "en-US") => new Date(2024, 0, 1 + wd).toLocaleDateString(locale, { weekday: "long" });
+const shortDay = (wd: number, locale = "en-US") => new Date(2024, 0, 1 + wd).toLocaleDateString(locale, { weekday: "short" });
+
+const push = () =>
+  routine("r1", "Push", [
+    ["Bench Press", "Chest", 4, 8],
+    ["Overhead Press", "Shoulders", null, null],
+  ]);
+const legs = () => routine("r2", "Legs", [["Squat", "Legs", 5, 5]]);
+
+const strip = (page: Page) => page.locator("#plan-week-strip");
+const cell = (page: Page, wd: number) => strip(page).locator(`.wd-week-day[data-weekday="${wd}"]`);
+const daySheet = (page: Page) => page.locator("#plan-day-sheet");
+const picker = (page: Page) => page.locator("#routine-picker-sheet");
+const routinesSheet = (page: Page) => page.locator("#routines-sheet");
+const editor = (page: Page) => page.locator("#routine-editor-sheet");
+
+async function openRoutines(page: Page) {
+  await openTrain(page);
+  await page.locator("#train-routines-btn").click();
+  await expect(routinesSheet(page)).toBeVisible();
+}
+
+test.describe("weekly plan: dashboard and Today", () => {
+  test("a planned day shows the dashboard banner, and Start opens the logger with the routine", async ({ page, api, consoleErrors }) => {
+    api.routines = [push()];
+    api.plan = [planned(TODAY_WD, push())];
+    await openApp(page);
+    const banner = page.locator("#routine-today-banner");
+    await expect(banner).toBeVisible();
+    await expect(page.locator("#routine-today-banner-text")).toHaveText("Today is Push · 2 exercises planned");
+    await page.locator("#routine-today-banner-btn").click();
+    await expect(page.locator("#wd-routine-suggestions")).toBeVisible();
+    await expect(page.locator("#wd-routine-suggestions .wd-routine-chip")).toHaveCount(2);
+    await expect.poll(() => api.writes.map((w) => w.key)).toEqual(["POST /workouts/sessions"]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("an unplanned day has no banner", async ({ page, api }) => {
+    api.plan = [planned(OTHER_WD, push())];
+    await openApp(page);
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await expect(page.locator("#routine-today-banner")).toBeHidden();
+  });
+});
+
+test.describe("weekly plan: week strip", () => {
+  test("seven days, Monday first, with today, the plan, rest days and what was trained", async ({ page, api, consoleErrors }) => {
+    api.routines = [push(), legs()];
+    api.plan = [planned(TODAY_WD, push()), planned(OTHER_WD, legs())];
+    api.sessions = [workoutSession("s1", 0, [["Bench Press", "Chest"]])];
+    await openTrain(page);
+    await expect(strip(page).locator(".wd-week-day")).toHaveCount(7);
+    for (let wd = 0; wd < 7; wd++) await expect(cell(page, wd).locator(".wd-week-day-abbr")).toHaveText(shortDay(wd));
+    await expect(cell(page, TODAY_WD)).toHaveClass(/wd-week-day-today/);
+    await expect(cell(page, TODAY_WD)).toHaveClass(/wd-week-day-selected/);
+    await expect(strip(page).locator(".wd-week-day-today")).toHaveCount(1);
+    // Today: planned and trained, so the check replaces the dot.
+    await expect(cell(page, TODAY_WD).locator(".wd-week-day-label")).toHaveText("Push");
+    await expect(cell(page, TODAY_WD)).toHaveClass(/wd-week-day-trained/);
+    await expect(cell(page, TODAY_WD).getByRole("img", { name: "trained" })).toBeVisible();
+    await expect(cell(page, TODAY_WD).locator(".wd-week-day-dot")).toHaveCount(0);
+    // Another planned day, not trained: its dot.
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-label")).toHaveText("Legs");
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-dot")).toHaveCount(1);
+    await expect(cell(page, OTHER_WD)).not.toHaveClass(/wd-week-day-trained/);
+    // Everything else rests.
+    await expect(strip(page).getByRole("img", { name: "Rest day" })).toHaveCount(5);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a session logged last week does not mark this week", async ({ page, api }) => {
+    api.sessions = [workoutSession("old", 7, [["Squat", "Legs"]])];
+    await openTrain(page);
+    await expect(strip(page).locator(".wd-week-day-trained")).toHaveCount(0);
+  });
+
+  test("tapping a day selects it and opens its plan", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(OTHER_WD, push())];
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await expect(page.getByRole("dialog", { name: longDay(OTHER_WD) })).toBeVisible();
+    await expect(cell(page, OTHER_WD)).toHaveClass(/wd-week-day-selected/);
+    await expect(strip(page).locator(".wd-week-day-selected")).toHaveCount(1);
+    const rows = daySheet(page).locator(".plan-day-exercise-row");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveText("Bench Press4×8");
+    // No scheme without both targets.
+    await expect(rows.nth(1).locator(".plan-day-exercise-scheme")).toHaveCount(0);
+    await expect(daySheet(page).locator("#plan-day-change-btn")).toHaveText("Change routine");
+    await expect(daySheet(page).locator("#plan-day-clear-btn")).toHaveText("Clear day");
+    // The weekday reads as a title, in every language.
+    await expect(daySheet(page).locator("h2")).toHaveCSS("text-transform", "capitalize");
+    await daySheet(page).getByRole("button", { name: "Close" }).click();
+    await expect(daySheet(page)).toBeHidden();
+  });
+
+  test("the Today card follows a plan change without leaving the tab", async ({ page, api }) => {
+    api.routines = [push()];
+    await openTrain(page);
+    await expect(page.locator("#train-today-title")).toHaveText("Free session");
+    await cell(page, TODAY_WD).click();
+    await daySheet(page).locator("#plan-day-assign-btn").click();
+    await picker(page).getByRole("button", { name: /Push/ }).click();
+    await expect(page.locator("#train-today-title")).toHaveText("Push");
+    await expect(page.locator("#train-today-primary")).toHaveText("Start Push");
+  });
+});
+
+test.describe("weekly plan: assigning and clearing", () => {
+  test("an empty day assigns through the picker", async ({ page, api, consoleErrors }) => {
+    api.routines = [push(), legs()];
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await expect(daySheet(page).locator(".plan-day-empty")).toHaveText("No routine planned for this day.");
+    await daySheet(page).locator("#plan-day-assign-btn").click();
+    await expect(page.getByRole("dialog", { name: "Assign a routine" })).toBeVisible();
+    const options = picker(page).locator(".wd-exercise-result");
+    await expect(options).toHaveCount(2);
+    await expect(options.nth(0)).toHaveText("Push2 exercises");
+    await options.nth(1).click();
+    await expect(picker(page)).toBeHidden();
+    await expect(page.locator("#toast-message")).toHaveText("Legs scheduled.");
+    expect(api.writes).toEqual([{ key: "PUT /routines/weekly-plan/:weekday", body: { weekday: OTHER_WD, routine_id: "r2" } }]);
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-label")).toHaveText("Legs");
+    await expect(daySheet(page).locator(".plan-day-exercise-row")).toHaveText(["Squat5×5"]);
+    // The picker refreshed the routines behind what it showed at once.
+    expect(api.calls.filter((c) => c === "GET /routines")).toHaveLength(1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a failed assignment says so and leaves the picker open", async ({ page, api }) => {
+    api.routines = [push()];
+    api.failing.add(`PUT /routines/weekly-plan/${OTHER_WD}`);
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await daySheet(page).locator("#plan-day-assign-btn").click();
+    await picker(page).locator(".wd-exercise-result").click();
+    await expect(page.locator("#toast-message")).toHaveText("Something broke on our side");
+    await expect(picker(page)).toBeVisible();
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-rest")).toHaveCount(1);
+  });
+
+  test("no routines yet: the picker says so and offers a new one", async ({ page, api: _api }) => {
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await daySheet(page).locator("#plan-day-assign-btn").click();
+    await expect(picker(page).locator(".empty-state")).toHaveText("No routines yet — build one below.");
+    await expect(picker(page).locator("#routine-picker-new-btn")).toHaveText("+ New routine");
+  });
+
+  test("clear: gone at once, undo brings it back, and nothing is sent", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(OTHER_WD, push())];
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await daySheet(page).locator("#plan-day-clear-btn").click();
+    await expect(daySheet(page).locator(".plan-day-empty")).toBeVisible();
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-rest")).toHaveCount(1);
+    await expect(page.locator("#toast-message")).toHaveText("Day cleared.");
+    await page.locator("#toast-action").click();
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-label")).toHaveText("Push");
+    await expect(daySheet(page).locator(".plan-day-exercise-row")).toHaveCount(2);
+    expect(api.writes).toEqual([]);
+  });
+
+  test("clear without undo reaches the server once the undo window passes", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(OTHER_WD, push())];
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await daySheet(page).locator("#plan-day-clear-btn").click();
+    await expect.poll(() => api.writes, { timeout: 10000 }).toEqual([{ key: "DELETE /routines/weekly-plan/:weekday", body: { weekday: OTHER_WD } }]);
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-rest")).toHaveCount(1);
+  });
+});
+
+test.describe("weekly plan: routines", () => {
+  test("My routines lists them, and an empty list says so", async ({ page, api, consoleErrors }) => {
+    await openRoutines(page);
+    await expect(page.getByRole("dialog", { name: "My routines" })).toBeVisible();
+    await expect(routinesSheet(page).locator("#plan-routines-empty")).toBeVisible();
+    await routinesSheet(page).getByRole("button", { name: "Close" }).click();
+    api.routines = [push(), legs()];
+    await page.locator("#train-routines-btn").click();
+    await expect(routinesSheet(page).locator(".plan-routine-row")).toHaveCount(2);
+    await expect(routinesSheet(page).locator("#plan-routines-empty")).toBeHidden();
+    await expect(routinesSheet(page).locator(".plan-routine-row").nth(0)).toContainText("Push2 exercises");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("building a routine: name, search, targets, remove, save", async ({ page, api }) => {
+    api.exercises = [
+      { id: 1, name: "Bench Press", category: "Chest", equipment: [], muscles: [] },
+      { id: 2, name: "Barbell Row", category: "Back", equipment: [], muscles: [] },
+    ];
+    await openRoutines(page);
+    await routinesSheet(page).locator("#plan-new-routine-btn").click();
+    await expect(page.getByRole("dialog", { name: "New routine" })).toBeVisible();
+    await expect(editor(page).locator("#routine-editor-name")).toBeFocused();
+    await expect(editor(page).locator("#routine-editor-exercises-empty")).toBeVisible();
+    await editor(page).locator("#routine-editor-name").fill("  Upper  ");
+    const search = editor(page).locator("#routine-exercise-search-input");
+    await search.fill("be");
+    await editor(page).locator(".wd-exercise-result", { hasText: "Bench Press" }).click();
+    await expect(search).toHaveValue("");
+    await search.fill("ro");
+    await editor(page).locator(".wd-exercise-result", { hasText: "Barbell Row" }).click();
+    // A custom exercise through Enter and its muscle-group step.
+    await search.fill("Face Pull");
+    await search.press("Enter");
+    await editor(page).locator(".wd-muscle-chip", { hasText: "Shoulders" }).click();
+    const rows = editor(page).locator(".routine-exercise-row");
+    await expect(rows).toHaveCount(3);
+    await expect(editor(page).locator("#routine-editor-exercises-empty")).toBeHidden();
+    await expect(rows.nth(0).locator("input").nth(0)).toHaveValue("3");
+    await rows.nth(0).getByRole("spinbutton", { name: "Sets" }).fill("5");
+    await rows.nth(0).getByRole("spinbutton", { name: "Reps" }).fill("");
+    await rows.nth(1).getByRole("button", { name: "Remove Barbell Row" }).click();
+    await expect(rows).toHaveCount(2);
+    await editor(page).getByRole("button", { name: "Save routine" }).click();
+    await expect(editor(page)).toBeHidden();
+    await expect(page.locator("#toast-message")).toHaveText("Routine saved.");
+    expect(api.writes).toEqual([
+      {
+        key: "POST /routines",
+        body: {
+          name: "Upper",
+          exercises: [
+            { exercise_name: "Bench Press", category: "Chest", target_sets: 5, target_reps: 10 },
+            { exercise_name: "Face Pull", category: "Shoulders", target_sets: 3, target_reps: 10 },
+          ],
+        },
+      },
+    ]);
+    await expect(routinesSheet(page).locator(".plan-routine-row")).toHaveCount(1);
+    await expect(routinesSheet(page).locator(".plan-routine-row-name")).toHaveText("Upper");
+    // Created from My routines: scheduled nowhere.
+    await expect(strip(page).locator(".wd-week-day-rest")).toHaveCount(7);
+  });
+
+  test("a routine needs a name, and a double tap saves once", async ({ page, api }) => {
+    await openRoutines(page);
+    await routinesSheet(page).locator("#plan-new-routine-btn").click();
+    await editor(page).getByRole("button", { name: "Save routine" }).click();
+    await expect(editor(page)).toBeVisible();
+    await editor(page).locator("#routine-editor-name").fill("   ");
+    await editor(page).getByRole("button", { name: "Save routine" }).click();
+    await expect(editor(page)).toBeVisible();
+    await editor(page).locator("#routine-editor-name").fill("Pull");
+    await editor(page).getByRole("button", { name: "Save routine" }).dblclick();
+    await expect(editor(page)).toBeHidden();
+    expect(api.writes.map((w) => w.key)).toEqual(["POST /routines"]);
+  });
+
+  test("editing renames the routine everywhere it is scheduled", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(OTHER_WD, push())];
+    await openRoutines(page);
+    await routinesSheet(page).getByRole("button", { name: "Edit Push" }).click();
+    await expect(page.getByRole("dialog", { name: "Edit routine" })).toBeVisible();
+    await expect(editor(page).locator("#routine-editor-name")).toHaveValue("Push");
+    const rows = editor(page).locator(".routine-exercise-row");
+    await expect(rows).toHaveCount(2);
+    // A missing target shows the default, and that is what gets saved.
+    await expect(rows.nth(1).getByRole("spinbutton", { name: "Sets" })).toHaveValue("3");
+    await editor(page).locator("#routine-editor-name").fill("Push A");
+    await editor(page).getByRole("button", { name: "Save routine" }).click();
+    await expect(editor(page)).toBeHidden();
+    expect(api.writes).toEqual([
+      {
+        key: "PATCH /routines/:id",
+        body: {
+          routine: "r1",
+          name: "Push A",
+          exercises: [
+            { exercise_name: "Bench Press", category: "Chest", target_sets: 4, target_reps: 8 },
+            { exercise_name: "Overhead Press", category: "Shoulders", target_sets: 3, target_reps: 10 },
+          ],
+        },
+      },
+    ]);
+    await expect(routinesSheet(page).locator(".plan-routine-row-name")).toHaveText("Push A");
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-label")).toHaveText("Push A");
+  });
+
+  test("an unsaved edit is gone the next time the editor opens", async ({ page, api }) => {
+    api.routines = [push()];
+    await openRoutines(page);
+    await routinesSheet(page).getByRole("button", { name: "Edit Push" }).click();
+    await editor(page).locator("#routine-editor-name").fill("Draft");
+    await editor(page).getByRole("button", { name: "Remove Bench Press" }).click();
+    await page.keyboard.press("Escape");
+    await expect(editor(page)).toBeHidden();
+    await routinesSheet(page).getByRole("button", { name: "Edit Push" }).click();
+    await expect(editor(page).locator("#routine-editor-name")).toHaveValue("Push");
+    await expect(editor(page).locator(".routine-exercise-row")).toHaveCount(2);
+    expect(api.writes).toEqual([]);
+  });
+
+  test("deleting a routine also clears its days, and undo brings both back", async ({ page, api }) => {
+    api.routines = [push(), legs()];
+    api.plan = [planned(OTHER_WD, push())];
+    await openRoutines(page);
+    await routinesSheet(page).getByRole("button", { name: "Delete Push" }).click();
+    await expect(routinesSheet(page).locator(".plan-routine-row")).toHaveCount(1);
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-rest")).toHaveCount(1);
+    await expect(page.locator("#toast-message")).toHaveText("Routine deleted.");
+    await page.locator("#toast-action").click();
+    await expect(routinesSheet(page).locator(".plan-routine-row")).toHaveCount(2);
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-label")).toHaveText("Push");
+    expect(api.writes).toEqual([]);
+  });
+
+  test("deleting without undo reaches the server once the undo window passes", async ({ page, api }) => {
+    api.routines = [push()];
+    await openRoutines(page);
+    await routinesSheet(page).getByRole("button", { name: "Delete Push" }).click();
+    await expect.poll(() => api.writes, { timeout: 10000 }).toEqual([{ key: "DELETE /routines/:id", body: { routine: "r1" } }]);
+  });
+
+  test("a new routine from the picker is scheduled on that day as soon as it is saved", async ({ page, api }) => {
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await daySheet(page).locator("#plan-day-assign-btn").click();
+    await picker(page).locator("#routine-picker-new-btn").click();
+    await expect(picker(page)).toBeHidden();
+    await editor(page).locator("#routine-editor-name").fill("Arms");
+    await editor(page).getByRole("button", { name: "Save routine" }).click();
+    await expect(page.locator("#toast-message")).toHaveText("Arms scheduled.");
+    expect(api.writes.map((w) => w.key)).toEqual(["POST /routines", "PUT /routines/weekly-plan/:weekday"]);
+    expect(api.writes[1]?.body).toEqual({ weekday: OTHER_WD, routine_id: "r-new-1" });
+    await expect(cell(page, OTHER_WD).locator(".wd-week-day-label")).toHaveText("Arms");
+  });
+
+  test("a picker closed without a choice does not schedule a later routine", async ({ page, api }) => {
+    await openTrain(page);
+    await cell(page, OTHER_WD).click();
+    await daySheet(page).locator("#plan-day-assign-btn").click();
+    await page.keyboard.press("Escape");
+    await expect(picker(page)).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(daySheet(page)).toBeHidden();
+    await page.locator("#train-routines-btn").click();
+    await routinesSheet(page).locator("#plan-new-routine-btn").click();
+    await editor(page).locator("#routine-editor-name").fill("Core");
+    await editor(page).getByRole("button", { name: "Save routine" }).click();
+    await expect(editor(page)).toBeHidden();
+    expect(api.writes.map((w) => w.key)).toEqual(["POST /routines"]);
+  });
+});
+
+test.describe("weekly plan in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("weekdays, the banner and the sheets follow the language", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(TODAY_WD, push())];
+    await openApp(page);
+    await expect(page.locator("#routine-today-banner-text")).toHaveText("Azi este Push · 2 exerciții planificate");
+    await page.locator('.nav-btn[data-view="train"]').click();
+    await expect(cell(page, 0).locator(".wd-week-day-abbr")).toHaveText(shortDay(0, "ro-RO"));
+    await expect(strip(page).getByRole("img", { name: "Zi de repaus" })).toHaveCount(6);
+    await cell(page, OTHER_WD).click();
+    await expect(page.getByRole("dialog", { name: longDay(OTHER_WD, "ro-RO") })).toBeVisible();
+    await expect(daySheet(page).locator("#plan-day-assign-btn")).toHaveText("Asignează o rutină");
+    await daySheet(page).getByRole("button", { name: "Închide" }).click();
+    await page.locator("#train-routines-btn").click();
+    await expect(page.getByRole("dialog", { name: "Rutinele mele" })).toBeVisible();
+    await expect(routinesSheet(page).locator(".plan-routine-row-count")).toHaveText("2 exerciții");
+    await routinesSheet(page).getByRole("button", { name: "Editează Push" }).click();
+    await expect(page.getByRole("dialog", { name: "Editează rutina" })).toBeVisible();
+    await expect(editor(page).getByRole("button", { name: "Salvează rutina" })).toBeVisible();
   });
 });

@@ -1,6 +1,6 @@
 // Shared exercise-search controller — powers both the Workout Diary's
 // set-entry exercise picker (workouts/index.js) and the Weekly Plan Builder's
-// routine editor (routines.js). Used to be two near-identical
+// routine editor (src/train/RoutineSheets.tsx). Used to be two near-identical
 // debounce/abort/render implementations that would otherwise have to be
 // kept in sync by hand every time this logic changes (bilingual query
 // translation, the "create custom exercise" escape hatch below) — now one
@@ -69,8 +69,8 @@ function buildCustomButton(name, onStartCustom) {
 // a flat continuation of the results list) so it reads as a distinct step
 // in a short "name it → tag it" flow rather than looking dumped onto the
 // page. Whatever's picked here becomes the set's `category`
-// (selectExercise() in workouts/sessionView.js / addExerciseToEditor() in
-// routines.js both already forward it straight through, no backend
+// (selectExercise() in workouts/sessionView.js / the routine editor's onSelect in
+// RoutineSheets.tsx both already forward it straight through, no backend
 // validation against a fixed list — see backend/models.py's
 // WorkoutSetCreate.category), which is exactly the field progress.js's
 // Muscle Heatmap groups sets by — this is what pulls a custom exercise out
@@ -280,7 +280,13 @@ export function createExerciseSearch({ input, results, onSelect }) {
     // waiting for the debounced search to render its own custom button
     // (the discoverable version of this same action).
     const name = input.value.trim();
-    if (name) showCustomConfirm(name);
+    if (!name) return;
+    // A search still pending from the typing that came before Enter would
+    // land on top of the muscle-group step 400ms later and replace it with
+    // results (found by the routine editor's browser test, Phase 3.2d).
+    clearTimeout(debounceTimer);
+    abortController?.abort();
+    showCustomConfirm(name);
   });
 
   return { reset };

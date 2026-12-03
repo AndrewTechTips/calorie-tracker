@@ -45,7 +45,7 @@ export const state = {
   activeExerciseCategory: null,
   /** { exerciseName, reps, category } from suggestions.js/discover.js. */
   pendingPrefill: null,
-  /** Set by startRoutineToday() (js/routines.js), consumed once by
+  /** Set by startRoutineToday() (workouts/index.js), consumed once by
    *  openActiveSession() into activeRoutineExercises below — same "transient
    *  hand-off var, cleared the instant it's read" shape as pendingPrefill. */
   pendingRoutineExercises: null,

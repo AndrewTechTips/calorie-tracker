@@ -1,7 +1,6 @@
 // Workout Diary — the folder's public surface and its only wiring.
 //
-// This is what the rest of the app imports (app.js, progress.js, discover.js,
-// routines.js); nothing outside this folder reaches past it into an individual
+// This is what the rest of the app imports (app.js, progress.js, discover.js); nothing outside this folder reaches past it into an individual
 // module. Everything here was the tail of the old single-file workoutDiary.js
 // (Phase 0.3) — fullscreen open/close, the two deep-link entry points, the
 // boot/cache exports, and initWorkoutDiary()'s listener wiring — moved as-is.
@@ -14,15 +13,7 @@ import { api } from "../api.js";
 import { getLanguage, onLanguageChange } from "../i18n.js";
 import { translateExerciseName } from "../exerciseI18n.js";
 import { createExerciseSearch } from "./exerciseSearch.js";
-// routines.js imports getCachedSessions/startRoutineToday from THIS module, so
-// this pair is a genuine cycle. It is safe because it is lazy on both sides:
-// nothing here calls into routines.js at module-evaluation time (only from
-// click handlers and renders), and nothing there calls back into this module at
-// evaluation time either. ES modules hoist function declarations across a
-// cycle, so both bindings are live by the time either is invoked. The
-// alternative — routing these through setTrainActions too — would have meant
-// app.js wiring two modules together that already know about each other.
-import { getTodayPlan, openRoutinesSheet, renderPlanWeek } from "./routines.js";
+import { getTodayPlan, initRoutineBanner, subscribePlan } from "../../src/train/weeklyPlan";
 import { allSetsFlat, removeSessionFromCache, replaceSession, state, todayIso } from "./workoutState.js";
 import { cacheSessions, hydrateSessionsFromCache } from "./offline.js";
 import { notifyTrainChanged } from "../../src/train/sessionsSignal";
@@ -84,7 +75,7 @@ export function openWorkoutDiary(prefillExerciseName = null, prefillReps = null,
   openView();
 }
 
-// Weekly Plan Builder integration (js/routines.js) — "Start" on today's
+// Weekly Plan integration (src/train/weeklyPlan.ts) — "Start" on today's
 // planned routine. Ensures/opens today's session exactly like the calendar's
 // own "Start workout" button, but seeds the exercise picker with the whole
 // routine as tap-to-select suggestion chips (renderRoutineSuggestions above)
@@ -188,9 +179,13 @@ export function initWorkoutDiary() {
     },
     openSession: (sessionId) => openActiveSession(sessionId),
     openCalendar: () => openWorkoutDiary(),
-    openRoutines: () => openRoutinesSheet(),
+    // The weekly plan is React (src/train/WeekStrip.tsx, RoutineSheets.tsx).
+    openRoutines: () =>
+      withTrain(
+        (m) => m.openRoutines(),
+        () => showToast(tr("common.openFailed"), "error"),
+      ),
     planForToday: () => getTodayPlan(),
-    renderWeek: () => renderPlanWeek(),
     // The cardio sheet is React (src/train/CardioSheet.tsx).
     openCardio: () =>
       withTrain(
@@ -198,6 +193,11 @@ export function initWorkoutDiary() {
         () => showToast(tr("common.openFailed"), "error"),
       ),
   });
+
+  // The dashboard's "Today is Push" banner, and the Today card, follow the
+  // plan: it arrives with the boot data, and changes in the routine sheets.
+  initRoutineBanner((plan) => startRoutineToday(plan));
+  subscribePlan(() => renderTrain());
 
   // Progress tab -> Train tab. It used to open the month-calendar diary
   // directly, which was the only door that existed; now that Train is a real

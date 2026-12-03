@@ -895,7 +895,7 @@
       </span>
     </section>
 
-    <!-- Plan-first prompt (Weekly Plan Builder, js/routines.js) — only shown
+    <!-- Plan-first prompt (src/train/weeklyPlan.ts renders it) — only shown
          when today's weekday has a routine assigned. Not a [role="button"]
          like the coach banner above it: this one has a real, distinct
          action (jump into the Workout Diary pre-filled), so it gets its own
@@ -1334,10 +1334,9 @@
       </div>
     </section>
 
-    <!-- ZONE 2 — THIS WEEK. Same #plan-week-strip id the Plan Builder used,
-         so js/workouts/routines.js::renderWeekStrip() renders here with no
-         change to how it finds its container — it only gained the trained
-         mark. Tapping a day opens #plan-day-sheet. -->
+    <!-- ZONE 2 — THIS WEEK. src/train/WeekStrip.tsx renders the seven days
+         into #plan-week-strip (Phase 3.2d). Tapping a day opens
+         #plan-day-sheet. -->
     <section class="train-week-section">
       <p class="progress-group-label"><span data-i18n="train.thisWeekLabel">This week</span></p>
       <div class="wd-week-strip train-week-strip" id="plan-week-strip"></div>
@@ -2963,7 +2962,7 @@
 
       <div id="wd-exercise-picker">
         <!-- Populated only when today's session was started from a Weekly
-             Plan routine (js/routines.js::startRoutineToday →
+             Plan routine (workouts/index.js::startRoutineToday →
              js/workoutDiary.js's pendingRoutineExercises) — tap-to-select
              chips, one per planned exercise, checked off as each is logged.
              Hidden entirely (not just empty) on an ad-hoc, unplanned
@@ -3083,87 +3082,9 @@
      Inputs and the live estimate are rendered by src/train/CardioSheet.tsx. -->
 <!-- The sheet itself is src/train/CardioSheet.tsx (Phase 3.2c), mounted on first open. -->
 
-<!-- ======================= WEEKLY PLAN (js/workouts/routines.js) =======================
-     Phase 1.4 folded the Plan Builder's own fullscreen view into the Train
-     tab: its week strip IS that tab's "This week" row (#plan-week-strip,
-     same id), and the two panels that used to sit under it are these sheets.
-     "What should I do" and "what did I do" were never two mental models
-     needing two surfaces — they are today and history, on one screen. -->
-
-<!-- One weekday's plan — opened by tapping a cell in the Train tab's week
-     strip. Deliberately a sheet rather than an inline panel: the strip is a
-     glance surface, and expanding a row in place would push the recent-session
-     list around every time a day was inspected. Keeps #plan-day-detail-title /
-     #plan-day-detail-body so routines.js::renderDayDetail() is unchanged. -->
-<div id="plan-day-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 id="plan-day-detail-title"></h2>
-    <div id="plan-day-detail-body"></div>
-    <button class="btn btn-ghost-sm sheet-close" data-close="plan-day-sheet" data-i18n="common.close">Close</button>
-  </div>
-</div>
-
-<!-- Routine management — the Plan Builder's old "My routines" section, opened
-     from the Train tab header. Same ids as before, so renderRoutinesList()
-     and the "+ New routine" wiring both carry over untouched. -->
-<div id="routines-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="routines.myRoutinesHeading">My routines</h2>
-    <p class="empty-state" id="plan-routines-empty">
-      <span data-i18n="routines.noRoutinesYet">No routines yet — build one below.</span>
-    </p>
-    <div class="wd-set-list" id="plan-routines-list"></div>
-    <button type="button" class="btn btn-primary btn-block" id="plan-new-routine-btn" data-i18n="routines.newRoutineBtn">+ New routine</button>
-    <button class="btn btn-ghost-sm sheet-close" data-close="routines-sheet" data-i18n="common.close">Close</button>
-  </div>
-</div>
-
-<!-- Routine picker — assigning/changing which routine a weekday runs.
-     A plain tappable list (no drag-and-drop, no reordering): each row picks
-     a routine for the pending weekday immediately, same "tap commits"
-     philosophy as the exercise search results it's styled to match. -->
-<div id="routine-picker-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="routines.pickerTitle">Assign a routine</h2>
-    <div class="wd-exercise-search-results" id="routine-picker-list"></div>
-    <button type="button" class="btn btn-ghost-sm btn-block" id="routine-picker-new-btn" data-i18n="routines.newRoutineBtn">+ New routine</button>
-  </div>
-</div>
-
-<!-- Routine editor — name + an ordered exercise list built entirely by
-     tapping (search result to add, × to remove; sets/reps are plain number
-     fields, not draggable steppers). No drag-and-drop library, no reflow-
-     heavy reordering: the exercises array is edited in place and the whole
-     small list re-renders via replaceChildren, the same low-cost pattern
-     js/workoutDiary.js already uses for its own set list. -->
-<div id="routine-editor-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 id="routine-editor-title" data-i18n="routines.editorTitleNew">New routine</h2>
-    <form id="routine-editor-form" class="add-form">
-      <label class="field">
-        <span data-i18n="routines.nameLabel">Routine name</span>
-        <input type="text" id="routine-editor-name" maxlength="100" required placeholder="e.g. Push Day" data-i18n-placeholder="routines.namePlaceholder" />
-      </label>
-
-      <div class="routine-editor-exercises" id="routine-editor-exercises"></div>
-      <p class="empty-state" id="routine-editor-exercises-empty">
-        <span data-i18n="routines.noExercisesYet">No exercises yet — search below to add some.</span>
-      </p>
-
-      <label class="field">
-        <span data-i18n="routines.addExerciseLabel">Add exercise</span>
-        <input type="text" id="routine-exercise-search-input" placeholder="Search exercises…" data-i18n-placeholder="workoutDiary.exerciseSearchPlaceholder" maxlength="100" autocomplete="off" />
-      </label>
-      <div class="wd-exercise-search-results" id="routine-exercise-search-results"></div>
-
-      <button type="submit" class="btn btn-primary btn-block" data-i18n="routines.saveBtn">Save routine</button>
-    </form>
-  </div>
-</div>
+<!-- The weekly plan's sheets (one weekday, My routines, the routine picker and
+     editor) are src/train/RoutineSheets.tsx (Phase 3.2d), mounted with the
+     Train tab. -->
 
 <!-- ======================= END DAY SHEET ======================= -->
 <div id="end-day-sheet" class="sheet-overlay" hidden>

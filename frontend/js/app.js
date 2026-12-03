@@ -22,15 +22,10 @@ import { destinationFromParam, takeBootDestination } from "../src/router/routes"
 // (loadProgressModule/loadDiscoverModule/loadMealSuggesterModule/
 // loadCoachChatModule) for the loaders, and each of
 // those functions' own comments for exactly which UI action triggers it.
-// workouts/index.js and routines.js stay static below despite being on the
-// original "defer this" list: routines.js's loadWeeklyPlan() is called
-// unconditionally from this file's own core loadAll() (it feeds an
-// always-visible dashboard prompt, not something gated behind opening a
-// tab), and routines.js itself statically imports workouts/index.js's
-// startRoutineToday() — deferring either one would either delay that
-// dashboard prompt on every load or require pulling loadWeeklyPlan() out
-// into its own tiny module, which is real feature-module surgery, not a
-// zero-behavior-change import conversion. ingredientsList.js (further
+// workouts/index.js stays static below despite being on the original "defer
+// this" list: it wires the always-visible dashboard routine banner, and
+// loadWeeklyPlan() (src/train/weeklyPlan.ts, a small module with no React) is
+// called unconditionally from this file's core loadAll(). ingredientsList.js (further
 // below) stays static for the same class of reason: js/scan.js, the core
 // photo-scan flow, needs it unconditionally.
 import {
@@ -41,7 +36,7 @@ import {
   onTrainTabOpened,
   setOpenTrainTab,
 } from "./workouts/index.js";
-import { initRoutines, loadWeeklyPlan } from "./workouts/routines.js";
+import { loadWeeklyPlan } from "../src/train/weeklyPlan";
 import {
   canOfferReminders,
   initNotifications,
@@ -2103,7 +2098,7 @@ async function switchView(view, { skipTransition = false } = {}) {
     }
   }
   // Train needs no lazy import — js/workouts/ is statically imported already
-  // (routines.js's dashboard banner needs it on every boot, see the note at
+  // (the dashboard routine banner needs it on every boot, see the note at
   // the top of this file), so this is a synchronous re-render of data that is
   // already in memory. Outside the !skipTransition block so a swipe-driven
   // switch refreshes it too, matching how `saved` is handled below.
@@ -5552,14 +5547,12 @@ initScan({
 // initMealSuggester/initDiscover all used to run unconditionally right here,
 // at boot. Each now runs from inside its own loadXModule() (top of file)
 // instead, the first time that module is actually dynamically imported —
-// see each loader's own comment for exactly when that is. initWorkoutDiary/
-// initRoutines stay here unchanged (those two modules are still statically
-// imported — see the import block's own comment for why).
+// see each loader's own comment for exactly when that is. initWorkoutDiary
+// stays here (still statically imported — see the import block's comment).
 initWorkoutDiary();
 // js/workouts/ must not import switchView (app.js imports IT, so that would
 // close a cycle) — the one route it needs is injected here instead.
 setOpenTrainTab(() => switchView("train"));
-initRoutines();
 // analyticsContextBridge (not a direct setAnalyticsContext call) — analytics.js
 // isn't loaded yet at this point in a cold boot; the bridge queues this and
 // forwards it the moment loadProgressModule() actually loads analytics.js

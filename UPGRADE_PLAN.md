@@ -905,7 +905,39 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         nothing). `cardio.js`, `cardioList.js` and the sheet markup deleted; `main.js`
         79.8 → 76.5 kB gz. Verified: 216 unit (4 new), 141 browser tests (15 new); ten
         deliberate breakages each caught; screenshots in dark and light.
-  - [ ] **3.2d** Routines and the weekly plan (`routines.js`)
+  - [x] **3.2d** Routines and the weekly plan → `src/train/WeekStrip.tsx` (the Train
+        tab's "This week" row, mounted into `#plan-week-strip`) and
+        `src/train/RoutineSheets.tsx` (one weekday, My routines, the picker, the editor).
+        The plan itself moved to `src/train/weeklyPlan.ts`, a small store with no React:
+        app.js loads it on every boot and it renders the dashboard's "Today is Push"
+        banner, so it stays in the first-load bundle while the UI is lazy. Week math,
+        weekday names and the editor's rows in `src/train/planModel.ts` (unit-tested). The
+        routine editor reuses `js/workouts/exerciseSearch.js` on elements React renders,
+        so there is still one exercise search until the logger moves in 3.2e. Parity
+        checklist, each row in `e2e/train.spec.ts`: the banner on a planned day, with
+        Start opening the logger seeded with the routine, and no banner otherwise; seven
+        days Monday-first with today, the selected day, the plan's name, rest days, a dot
+        for planned-not-trained and a check for trained (this week's sessions only); a day
+        opens its sheet titled by weekday (capitalised) with each exercise's scheme;
+        assigning through the picker (PUT, toast, strip and sheet update, routines
+        refreshed behind the cached list); a failed assignment says so and keeps the picker
+        open; an empty picker offers a new routine; clear and delete routine with undo,
+        and the DELETE after the window, a deleted routine also clearing its days; the
+        editor: focus on the name, search, Enter for a custom exercise and its muscle
+        group, sets and reps, remove, trimmed name, save; editing renames it on every
+        scheduled day; an unsaved edit is gone on the next open; a routine made from the
+        picker is scheduled on that day; Romanian. Deliberate changes: the Today card now
+        follows a plan change at once (it waited for the next Train render); saving is
+        guarded against a double tap; a routine with a missing target saves the 3×10 the
+        editor shows, not null; a picker dismissed without a choice can no longer make a
+        later routine land on its day (the editor carries the day instead of a
+        module-level variable the picker left behind). The tests found one bug that was
+        already in the legacy code, fixed in the shared controller: Enter in an exercise
+        search showed the muscle-group step, then the search still pending from the
+        typing replaced it 400 ms later (this affected the session logger too).
+        `routines.js` and the four sheets' markup deleted; `main.js` 76.5 → 74.6 kB gz.
+        Verified: 221 unit (5 new), 162 browser tests (21 new); fifteen deliberate
+        breakages each caught; screenshots in dark and light.
   - [ ] **3.2e** The session logger: exercise search, set entry, rest timer, steppers,
         RPE, ghost values, 1RM panel, celebrations
   - [ ] **3.2f** The Train tab shell (Today, Recent, `card.js`) and the folder's wiring;

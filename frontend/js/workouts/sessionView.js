@@ -167,7 +167,7 @@ export function renderSessionSummary(session) {
   }
 }
 
-// Suggestion chips for a routine-started session (js/routines.js) — built
+// Suggestion chips for a routine-started session (workouts/index.js::startRoutineToday) — built
 // fresh every time the picker opens so a chip's "done" checkmark always
 // reflects the session's current sets, without needing its own separate
 // update path wired into submitSet()/deleteSet(). A no-op, single

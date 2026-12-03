@@ -9,7 +9,11 @@ import type { StoredCardio } from "./cardioModel";
 import { openCardioEditor, openNewCardio } from "./cardioSheetStore";
 import { MuscleMap } from "./MuscleMap";
 import { notifyTrainChanged } from "./sessionsSignal";
+import { openRoutinesSheet } from "./routineSheetsStore";
+import { RoutineSheets } from "./RoutineSheets";
 import { openDiary, WorkoutDiary } from "./WorkoutDiary";
+import { WeekStrip } from "./WeekStrip";
+import { loadRoutines } from "./weeklyPlan";
 
 const mounted = new Set<string>();
 
@@ -28,7 +32,17 @@ function mountOnce(rootId: string, Component: ComponentType<object>): void {
 }
 
 export function mountTrain(): void {
+  mountOnce("plan-week-strip", WeekStrip);
+  mountOnce("routine-sheets-root", RoutineSheets);
   mountOnce("muscle-map-root", MuscleMap);
+}
+
+/** "Routines" in the Train tab header: whatever is cached at once, refreshed
+ *  behind it. */
+export function openRoutines(): void {
+  mountOnce("routine-sheets-root", RoutineSheets);
+  openRoutinesSheet();
+  loadRoutines();
 }
 
 /** Opens the Workout Diary on the month of state.selectedDate. */

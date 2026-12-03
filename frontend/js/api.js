@@ -300,7 +300,7 @@ export const api = {
   deleteWorkoutSet: (setId) => request(`/workouts/sets/${setId}`, { method: "DELETE" }),
 
   // Weekly Plan Builder — reusable routine templates + which one (if any) is
-  // assigned to each weekday. See routines.js, backend/routers/routines.py.
+  // assigned to each weekday. See src/train/weeklyPlan.ts, backend/routers/routines.py.
   listRoutines: () => request("/routines"),
   createRoutine: (payload) => request("/routines", { method: "POST", json: payload }),
   updateRoutine: (id, payload) => request(`/routines/${id}`, { method: "PATCH", json: payload }),

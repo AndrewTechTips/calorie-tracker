@@ -16158,7 +16158,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 }
 
 /* ---------------------------------------------------------------------------
-   Weekly Plan Builder (js/routines.js) — Phase 2 of the openGym-inspired
+   Weekly Plan (src/train/WeekStrip.tsx, RoutineSheets.tsx) — Phase 2 of the openGym-inspired
    upgrade. Reuses existing components heavily: .wd-set-list/.wd-set-row for
    the routine-management list, .wd-exercise-search-results/.wd-exercise-result
    for both the routine picker and the editor's exercise search, .field/
@@ -16237,11 +16237,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 .wd-week-day.wd-week-day-selected .wd-week-day-abbr { color: var(--c-calories); }
 .wd-week-day.wd-week-day-selected .wd-week-day-label { color: var(--text-muted); }
 
-/* Day detail panel — assigned vs. rest-day states both render through one
-   innerHTML swap (js/routines.js::renderDayDetail), the same pattern
-   js/discover.js's own plan/recipe detail panels already use. This updates
-   at most once per tap, never in a hot loop, so the small extra parse cost
-   of innerHTML over replaceChildren is irrelevant here. */
+/* Day detail panel — assigned vs. rest-day states (src/train/RoutineSheets.tsx). */
 .plan-day-exercise-row {
   display: flex;
   align-items: center;
@@ -16263,7 +16259,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
    choice. Capitalized here, at render, rather than in JS: this is a display
    concern only, and CSS text-transform doesn't touch the underlying string
    (still correctly lowercase wherever else it might be used/compared). */
-#plan-day-detail-title { text-transform: capitalize; }
+#plan-day-sheet h2 { text-transform: capitalize; }
 
 /* Rest-day empty state — same .empty-state every other card's empty state
    uses, with its dashed border softened (color-mix, not a flat lower-alpha

@@ -8,12 +8,12 @@
 //
 // Three zones, in the order a lifter needs them:
 //   1. TODAY   — the hero. Four states, one primary button, one tap to train.
-//   2. THIS WEEK — seven cells (rendered by routines.js, which owns the plan).
+//   2. THIS WEEK — seven cells (React since Phase 3.2d: src/train/WeekStrip.tsx).
 //   3. COVERAGE — the muscle map (React since Phase 3.2a: src/train/MuscleMap.tsx).
 //   4. RECENT  — the last few sessions; the month calendar is behind a button.
 //
 // It owns no state of its own. Sessions come from workoutState, the weekly
-// plan from routines.js, and every action delegates to the module that already
+// plan from src/train/weeklyPlan.ts, and every action delegates to the module that already
 // performs it — this composes, it does not duplicate.
 import { escapeHtml, reconcileList } from "../ui.js";
 import { getLanguage, getLocale, t } from "../i18n.js";
@@ -33,9 +33,8 @@ const TODAY_EXERCISE_PREVIEW = 4;
 const RECENT_SESSION_LIMIT = 6;
 
 // Injected by index.js so this module never imports the things it triggers
-// (routines.js imports workouts/index.js already, so reaching back for
-// startRoutineToday here would close a cycle — the same seam the old calendar.js
-// uses for onDateSelected, and for the same reason).
+// (index.js imports this module, so reaching back for startRoutineToday here
+// would close a cycle).
 let actions = {
   startPlanned: null, // (plan) => void  — start today's planned routine
   startFree: null, //    () => void      — start/continue an unplanned session
@@ -43,7 +42,6 @@ let actions = {
   openCalendar: null, // () => void
   openRoutines: null, // () => void
   planForToday: null, // () => plan | null
-  renderWeek: null, //   () => void      — routines.js owns the week strip
   openCardio: null, //   () => void      — the cardio sheet (Phase 3)
 };
 export function setTrainActions(next) {
@@ -258,10 +256,9 @@ export function renderRecent() {
 export function renderTrain({ force = false } = {}) {
   if (!force && !isVisible()) return;
   renderToday();
-  actions.renderWeek?.();
-  // Zone 3, the muscle map, is a React island (src/train/MuscleMap.tsx),
-  // loaded the first time the tab is shown. The signal makes it re-read the
-  // cached sets; it is gated by the same visibility check above, so a food
+  // Zones 2 and 3, the week strip and the muscle map, are React islands
+  // (src/train/WeekStrip.tsx, MuscleMap.tsx), loaded the first time the tab
+  // is shown. The signal makes them re-read the cached sessions; it is gated by the same visibility check above, so a food
   // log never pays for it.
   withTrain((m) => m.mountTrain());
   notifyTrainChanged();

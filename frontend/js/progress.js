@@ -2202,7 +2202,7 @@ function initBento() {
     if (key) openCardInfo(key);
   });
   // Training section: "Open Diary" / "Weekly Plan" navigate to a full-screen
-  // view (js/workouts/ / routines.js). Dismiss the detail sheet as they
+  // view (js/workouts/ and src/train/). Dismiss the detail sheet as they
   // do, so it isn't left hanging open behind that view. Capture phase — runs
   // before those modules' own bubble-phase openers (which re-lock scroll),
   // leaving the sheet closed and the new view correctly locked.
