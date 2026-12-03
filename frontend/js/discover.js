@@ -1811,7 +1811,7 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
     if (!ex) return;
     closeSheet("workout-plan-detail-sheet");
     // Only reps carries over as a prefill — the new Workout Diary logs one
-    // set at a time (see js/workouts/setEntry.js), so a plan's prescribed set
+    // set at a time (see src/train/sessionActions.ts), so a plan's prescribed set
     // COUNT no longer maps onto a single field the way the old bulk
     // sets/reps entry sheet did; the user just taps "+ Add set" that many
     // times, same starting point as before, one tap per set instead of one

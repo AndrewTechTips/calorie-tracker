@@ -1022,3 +1022,533 @@ test.describe("weekly plan in Romanian", () => {
     await expect(editor(page).getByRole("button", { name: "Salvează rutina" })).toBeVisible();
   });
 });
+
+// ---------------------------------------------------------------------------
+// The session logger (Phase 3.2e)
+// ---------------------------------------------------------------------------
+const logger = (page: Page) => page.locator("#workout-session-view");
+const searchInput = (page: Page) => page.locator("#wd-exercise-search-input");
+const results = (page: Page) => page.locator("#wd-exercise-search-results");
+const rail = (page: Page) => page.locator("#ws-rail");
+const setRows = (page: Page) => page.locator("#wd-set-list .wd-set-row");
+const searchRequests = (api: MockApi) => api.requests.filter((r) => r.startsWith("GET /discover/exercises/search"));
+const setWrites = (api: MockApi) => api.writes.filter((w) => w.key === "POST /workouts/sessions/:id/sets").map((w) => w.body);
+
+const catalog = (names: [string, string][]) => names.map(([name, category], i) => ({ id: i + 1, name, category, equipment: [], muscles: [] }));
+const EIGHT = catalog([
+  ["Bench Press", "Chest"],
+  ["Incline Bench Press", "Chest"],
+  ["Barbell Row", "Back"],
+  ["Back Squat", "Legs"],
+  ["Barbell Curl", "Arms"],
+  ["Bent Over Row", "Back"],
+  ["Box Jump", "Legs"],
+  ["Bulgarian Split Squat", "Legs"],
+]);
+
+/** A session `daysAgo`, started `minutes` before it ended, or still running. */
+function timedSession(id: string, daysAgo: number, sets: [string, string | null, number?, number?][], { minutes = 45, running = false } = {}) {
+  const s = workoutSession(
+    id,
+    daysAgo,
+    sets.map(([name, cat]) => [name, cat]),
+  );
+  const end = new Date(s.started_at);
+  s.started_at = new Date(end.getTime() - minutes * 60000).toISOString();
+  s.ended_at = running ? null : end.toISOString();
+  s.sets.forEach((set, i) => {
+    const [, , weight, reps] = sets[i] ?? [];
+    if (weight !== undefined) set.weight_kg = weight;
+    if (reps !== undefined) set.reps = reps;
+  });
+  return s;
+}
+
+/** Train tab → Start workout: a new free session today. */
+async function startFree(page: Page) {
+  await openTrain(page);
+  await page.locator("#train-today-primary").click();
+  await expect(logger(page)).toBeVisible();
+}
+
+/** Picks `name` from the search, typing `query` first. */
+async function pickExercise(page: Page, query: string, name: string) {
+  await searchInput(page).fill(query);
+  await results(page).locator(".wd-exercise-result", { hasText: new RegExp(`^${name}`) }).first().click();
+  await expect(page.locator("#wd-current-exercise-name")).toHaveText(name);
+}
+
+/** Holds every POST of a set; each call of the returned function lets the
+ *  oldest one still held through to the server. */
+async function holdSets(page: Page) {
+  const waiting: (() => void)[] = [];
+  let credits = 0;
+  await page.route(/\/workouts\/sessions\/[^/]+\/sets$/, async (route) => {
+    if (route.request().method() === "POST") {
+      if (credits > 0) credits -= 1;
+      else await new Promise<void>((resolve) => waiting.push(resolve));
+    }
+    await route.fallback();
+  });
+  return () => {
+    const next = waiting.shift();
+    if (next) next();
+    else credits += 1;
+  };
+}
+
+test.describe("session logger: opening and closing", () => {
+  test("a new session opens on the search, with an empty rail, and holds the page", async ({ page, api, consoleErrors }) => {
+    await startFree(page);
+    await expect(page.locator("#wd-active-session-title")).toHaveText("Workout");
+    // The mock stamps a new session with the suite's start time.
+    await expect(page.locator("#ws-elapsed")).toHaveText(/^\d+:\d\d$/);
+    await expect(page.locator("#wd-summary-volume")).toHaveText("0 kg");
+    await expect(page.locator("#wd-summary-calories")).toHaveText("—");
+    await expect(page.locator("#wd-summary-duration")).toHaveText("—");
+    await expect(page.locator(".wd-summary-basis")).toHaveText("Net of resting — what the training cost on top of just being alive.");
+    await expect(searchInput(page)).toBeFocused();
+    await expect(page.locator("#wd-routine-suggestions")).toBeHidden();
+    await expect(page.locator("#wd-current-exercise-panel")).toBeHidden();
+    await expect(page.locator("#ws-entry")).toBeHidden();
+    await expect(page.locator("#wd-rest-timer")).toBeHidden();
+    await expect(rail(page).locator(".ws-rail-chip")).toHaveCount(1);
+    await expect(rail(page).getByRole("button", { name: "Add an exercise" })).toBeVisible();
+    await expect(page.locator("#app")).toHaveClass(/no-scroll/);
+    expect(api.writes.map((w) => w.key)).toEqual(["POST /workouts/sessions"]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a running session's clock ticks; a finished one shows its totals and stays still", async ({ page, api }) => {
+    api.sessions = [timedSession("run", 0, [], { minutes: 2, running: true })];
+    await openTrain(page);
+    await page.locator("#train-today-primary").click();
+    const clock = page.locator("#ws-elapsed");
+    await expect(clock).toHaveText(/^2:0\d$/);
+    const first = await clock.textContent();
+    await expect(clock).not.toHaveText(first ?? "");
+    await page.locator("#ws-close-btn").click();
+
+    api.sessions = [timedSession("done", 1, [["Bench Press", "Chest"], ["Bench Press", "Chest"]], { minutes: 45 })];
+    await page.reload();
+    await expect(page.locator("#view-train")).toBeVisible();
+    await page.locator('#train-recent-list .log-item[data-id="done"]').click();
+    await expect(clock).toHaveText("45:00");
+    await expect(page.locator("#wd-summary-volume")).toHaveText("960 kg");
+    await expect(page.locator("#wd-summary-calories")).toHaveText("200 kcal");
+    await expect(page.locator("#wd-summary-duration")).toHaveText("45 min");
+    const chip = rail(page).locator(".ws-rail-chip", { hasText: "Bench Press" });
+    await expect(chip).toHaveClass(/ws-rail-chip-done/);
+    await expect(chip.locator(".ws-rail-chip-count")).toHaveText("2");
+    await page.waitForTimeout(1200);
+    await expect(clock).toHaveText("45:00");
+  });
+
+  test("Close and system Back both close it and release the page", async ({ page, api: _api }) => {
+    await startFree(page);
+    await page.locator("#ws-close-btn").click();
+    await expect(logger(page)).toBeHidden();
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+    await page.locator("#train-today-primary").click();
+    await expect(logger(page)).toBeVisible();
+    await page.goBack();
+    await expect(logger(page)).toBeHidden();
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+    await expect(page.locator("#view-train")).toBeVisible();
+  });
+
+  test("deleting the session closes it, and undo brings it back with nothing sent", async ({ page, api }) => {
+    api.sessions = [timedSession("s1", 0, [["Squat", "Legs"]], { running: true })];
+    await openTrain(page);
+    await page.locator('#train-recent-list .log-item[data-id="s1"]').click();
+    await page.locator("#wd-delete-session-btn").click();
+    await expect(logger(page)).toBeHidden();
+    await expect(page.locator('#train-recent-list .log-item[data-id="s1"]')).toHaveCount(0);
+    await page.locator("#toast-action").click();
+    await expect(page.locator('#train-recent-list .log-item[data-id="s1"]')).toBeVisible();
+    expect(api.calls.filter((c) => c.startsWith("DELETE"))).toEqual([]);
+  });
+});
+
+test.describe("session logger: exercise search", () => {
+  test("waits for a pause, never sends one letter, shows six results, and offers what was typed first", async ({ page, api }) => {
+    api.exercises = EIGHT;
+    await startFree(page);
+    await searchInput(page).pressSequentially("b");
+    await page.waitForTimeout(700);
+    expect(searchRequests(api)).toEqual([]);
+    await searchInput(page).pressSequentially("ar", { delay: 50 });
+    const buttons = results(page).locator(".wd-exercise-result");
+    await expect(buttons).toHaveCount(7);
+    // One request for the whole burst of typing.
+    expect(searchRequests(api)).toEqual(["GET /discover/exercises/search?q=bar"]);
+    await expect(buttons.first()).toHaveText('Create custom exercise: "bar"');
+    await expect(buttons.first()).toHaveClass(/wd-exercise-result-custom/);
+    await expect(buttons.nth(1).locator(".wd-exercise-result-name")).toHaveText("Bench Press");
+    await expect(buttons.nth(1).locator(".wd-exercise-result-meta")).toHaveText("Chest");
+    await expect(results(page).locator(".wd-exercise-search-hint")).toHaveText("+2 more — keep typing to narrow");
+    // An exact match is not offered again as a custom exercise.
+    await searchInput(page).fill("bench press");
+    await expect(results(page).locator(".wd-exercise-result-custom")).toHaveCount(0);
+  });
+
+  test("a failed search still offers the typed name, and nothing typed shows nothing", async ({ page, api }) => {
+    api.failing.add("GET /discover/exercises/search");
+    await startFree(page);
+    await searchInput(page).fill("Sled Push");
+    await expect(results(page).locator(".wd-exercise-result")).toHaveCount(1);
+    await expect(results(page).locator(".wd-exercise-result-custom")).toBeVisible();
+    api.failing.clear();
+    api.exercises = [];
+    await searchInput(page).fill("");
+    await expect(results(page).locator(".empty-state")).toHaveText("No exercises found.");
+  });
+
+  test("Enter goes to the muscle group, Back restores the results without a request, a group sets the category", async ({ page, api }) => {
+    api.exercises = EIGHT;
+    await startFree(page);
+    await searchInput(page).fill("Face Pull");
+    await expect(results(page).locator(".wd-exercise-result-custom")).toBeVisible();
+    const before = searchRequests(api).length;
+    await searchInput(page).press("Enter");
+    const step = results(page).locator(".wd-custom-exercise-confirm");
+    await expect(step).toBeVisible();
+    await expect(step.locator(".wd-custom-exercise-name")).toHaveText("Face Pull");
+    await expect(step.locator(".wd-muscle-chip")).toHaveText(["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"]);
+    await step.getByRole("button", { name: "Back to search" }).click();
+    await expect(results(page).locator(".wd-exercise-result")).toHaveCount(7);
+    await expect(searchInput(page)).toBeFocused();
+    await page.waitForTimeout(600);
+    expect(searchRequests(api)).toHaveLength(before);
+    await results(page).locator(".wd-exercise-result-custom").click();
+    await step.locator(".wd-muscle-chip", { hasText: "Shoulders" }).click();
+    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Face Pull");
+    await page.locator("#wd-set-weight").fill("20");
+    await page.locator("#wd-set-reps").fill("15");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect.poll(() => setWrites(api)).toEqual([
+      { session: "s-new-1", exercise_name: "Face Pull", category: "Shoulders", reps: 15, weight_kg: 20, rpe: null },
+    ]);
+  });
+
+  test("Skip makes a custom exercise with no muscle group", async ({ page, api }) => {
+    await startFree(page);
+    await searchInput(page).fill("Farmer Carry");
+    await searchInput(page).press("Enter");
+    await page.getByRole("button", { name: "Skip — no muscle group" }).click();
+    await page.locator("#wd-set-weight").fill("0");
+    await page.locator("#wd-set-reps").fill("1");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect.poll(() => setWrites(api)).toEqual([
+      { session: "s-new-1", exercise_name: "Farmer Carry", category: null, reps: 1, weight_kg: 0, rpe: null },
+    ]);
+  });
+});
+
+test.describe("session logger: logging sets", () => {
+  test("last time as placeholders, steppers adopt it, and a set appears before the server answers", async ({ page, api, consoleErrors }) => {
+    api.exercises = EIGHT;
+    api.sessions = [timedSession("old", 3, [["Bench Press", "Chest", 60, 8]])];
+    await startFree(page);
+    await pickExercise(page, "bench", "Bench Press");
+    const weight = page.locator("#wd-set-weight");
+    const reps = page.locator("#wd-set-reps");
+    await expect(weight).toHaveAttribute("placeholder", "60");
+    await expect(reps).toHaveAttribute("placeholder", "8");
+    await expect(page.locator("#wd-ghost-hint")).toHaveText("Last time: 60 kg × 8");
+    await expect(page.locator("#ws-entry")).toBeVisible();
+
+    // The first tap takes last time as it is, the next one steps.
+    await page.getByRole("button", { name: "Increase weight" }).click();
+    await expect(weight).toHaveValue("60");
+    await page.getByRole("button", { name: "Increase weight" }).click();
+    await expect(weight).toHaveValue("62.5");
+    await page.getByRole("button", { name: "Decrease reps" }).click();
+    await expect(reps).toHaveValue("8");
+    await page.getByRole("button", { name: "Decrease reps" }).click();
+    await expect(reps).toHaveValue("7");
+    const rpe8 = page.locator('#wd-rpe-scale [data-rpe="8"]');
+    await rpe8.click();
+    await expect(rpe8).toHaveAttribute("aria-checked", "true");
+    await rpe8.click();
+    await expect(rpe8).toHaveAttribute("aria-checked", "false");
+    await rpe8.click();
+
+    const release = await holdSets(page);
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect(setRows(page)).toHaveCount(1);
+    await expect(setRows(page).first().locator(".wd-set-row-index")).toHaveText("#1");
+    await expect(setRows(page).first().locator(".wd-set-row-detail")).toHaveText("62.5kg × 7");
+    await expect(setRows(page).first().locator(".wd-set-row-rpe")).toHaveText("RPE 8");
+    await expect(page.locator("#wd-rest-timer")).toBeVisible();
+    await expect(page.locator("#wd-rest-timer-time")).toHaveText(/^1:(30|29)$/);
+    await expect(page.locator("#wd-summary-volume")).toHaveText("438 kg");
+    await expect(rail(page).locator(".ws-rail-chip-active .ws-rail-chip-count")).toHaveText("1");
+    // Weight and reps stay for the next straight set; only the RPE clears.
+    await expect(weight).toHaveValue("62.5");
+    await expect(reps).toHaveValue("7");
+    await expect(page.locator('#wd-rpe-scale [aria-checked="true"]')).toHaveCount(0);
+    await expect(page.locator("#wd-ghost-hint")).toHaveText("Last time: 62.5 kg × 7");
+    expect(setWrites(api)).toEqual([]);
+
+    release();
+    await expect.poll(() => setWrites(api)).toEqual([{ session: "s-new-2", exercise_name: "Bench Press", category: "Chest", reps: 7, weight_kg: 62.5, rpe: 8 }]);
+    await expect(page.locator("#wd-summary-calories")).toHaveText("200 kcal");
+    await expect(setRows(page)).toHaveCount(1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("two quick sets both stay on screen while the first answer lands", async ({ page, api }) => {
+    await startFree(page);
+    await searchInput(page).fill("Dips");
+    await searchInput(page).press("Enter");
+    await page.locator(".wd-muscle-chip", { hasText: "Chest" }).click();
+    await page.locator("#wd-set-weight").fill("0");
+    await page.locator("#wd-set-reps").fill("10");
+    const release = await holdSets(page);
+    const add = page.getByRole("button", { name: "+ Add set" });
+    await add.click();
+    await add.click();
+    await expect(setRows(page).locator(".wd-set-row-index")).toHaveText(["#1", "#2"]);
+    await expect(setRows(page).first().locator(".wd-set-row-detail")).toHaveText("10");
+    // The first answer was built before the second set reached the server,
+    // and the second row must not vanish when it lands.
+    release();
+    await expect.poll(() => setWrites(api).length).toBe(1);
+    await expect(page.locator("#wd-summary-calories")).toHaveText("200 kcal");
+    await expect(setRows(page)).toHaveCount(2);
+    release();
+    await expect.poll(() => setWrites(api).length).toBe(2);
+    await expect(setRows(page).locator(".wd-set-row-index")).toHaveText(["#1", "#2"]);
+  });
+
+  test("a rejected set is taken back out and says why", async ({ page, api }) => {
+    await startFree(page);
+    api.failing.add("POST /workouts/sessions/s-new-1/sets");
+    await searchInput(page).fill("Dips");
+    await searchInput(page).press("Enter");
+    await page.getByRole("button", { name: "Skip — no muscle group" }).click();
+    await page.locator("#wd-set-weight").fill("0");
+    await page.locator("#wd-set-reps").fill("10");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect(page.locator("#toast-message")).toHaveText("Something broke on our side");
+    await expect(setRows(page)).toHaveCount(0);
+    await expect(page.locator("#wd-summary-volume")).toHaveText("0 kg");
+  });
+
+  test("offline, the set stays and is queued; deleting it sends nothing", async ({ page, api }) => {
+    await startFree(page);
+    await searchInput(page).fill("Dips");
+    await searchInput(page).press("Enter");
+    await page.getByRole("button", { name: "Skip — no muscle group" }).click();
+    api.down = true;
+    await page.locator("#wd-set-weight").fill("0");
+    await page.locator("#wd-set-reps").fill("12");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect(page.locator("#toast-message")).toHaveText("You're offline — this will sync automatically once you're back online");
+    await expect(setRows(page)).toHaveCount(1);
+    await setRows(page).first().getByRole("button", { name: "Delete set" }).click();
+    await expect(setRows(page)).toHaveCount(0);
+    await expect(page.locator("#toast-message")).toHaveText("Set removed.");
+    expect(api.calls.filter((c) => c.startsWith("DELETE"))).toEqual([]);
+  });
+
+  test("deleting a saved set waits for the server", async ({ page, api }) => {
+    api.sessions = [timedSession("s1", 0, [["Squat", "Legs", 100, 5], ["Squat", "Legs", 100, 5]], { running: true })];
+    await openTrain(page);
+    await page.locator('#train-recent-list .log-item[data-id="s1"]').click();
+    await rail(page).locator(".ws-rail-chip", { hasText: "Squat" }).click();
+    await expect(setRows(page)).toHaveCount(2);
+    await setRows(page).nth(1).getByRole("button", { name: "Delete set" }).click();
+    await expect(page.locator("#toast-message")).toHaveText("Set removed.");
+    await expect(setRows(page)).toHaveCount(1);
+    expect(api.writes.filter((w) => w.key === "DELETE /workouts/sets/:id").map((w) => w.body)).toEqual([{ set: "s1-set-2" }]);
+    await expect(page.locator("#wd-summary-volume")).toHaveText("500 kg");
+  });
+
+  test("the rest timer: +15, −15, Skip, and it ends by itself at zero", async ({ page, api: _api }) => {
+    await startFree(page);
+    await searchInput(page).fill("Dips");
+    await searchInput(page).press("Enter");
+    await page.getByRole("button", { name: "Skip — no muscle group" }).click();
+    await page.locator("#wd-set-weight").fill("0");
+    await page.locator("#wd-set-reps").fill("10");
+    const add = page.getByRole("button", { name: "+ Add set" });
+    const timer = page.locator("#wd-rest-timer");
+    const time = page.locator("#wd-rest-timer-time");
+    await add.click();
+    await expect(timer).toBeVisible();
+    await page.getByRole("button", { name: "Add 15 seconds" }).click();
+    await expect(time).toHaveText(/^1:4[45]$/);
+    await page.getByRole("button", { name: "Subtract 15 seconds" }).click();
+    await expect(time).toHaveText(/^1:(29|30)$/);
+    await page.locator("#wd-rest-timer-skip").click();
+    await expect(timer).toBeHidden();
+    await add.click();
+    await expect(timer).toBeVisible();
+    for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Subtract 15 seconds" }).click();
+    await expect(timer).toBeHidden();
+  });
+});
+
+test.describe("session logger: moving between exercises", () => {
+  test("the rail switches exercises with fresh fields; + opens a fresh search", async ({ page, api }) => {
+    api.exercises = EIGHT;
+    await startFree(page);
+    await pickExercise(page, "bench", "Bench Press");
+    await page.locator("#wd-set-weight").fill("60");
+    await page.locator("#wd-set-reps").fill("8");
+    await page.locator('#wd-rpe-scale [data-rpe="7"]').click();
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect(setRows(page)).toHaveCount(1);
+
+    await rail(page).getByRole("button", { name: "Add an exercise" }).click();
+    await expect(page.locator("#wd-exercise-picker")).toBeVisible();
+    await expect(page.locator("#ws-entry")).toBeHidden();
+    await expect(searchInput(page)).toHaveValue("");
+    await expect(searchInput(page)).toBeFocused();
+    await expect(results(page).locator("*")).toHaveCount(0);
+    await pickExercise(page, "row", "Barbell Row");
+    await expect(page.locator("#wd-set-weight")).toHaveValue("");
+    await expect(page.locator("#wd-set-weight")).toHaveAttribute("placeholder", "");
+    await expect(page.locator("#wd-ghost-hint")).toBeHidden();
+    await expect(setRows(page)).toHaveCount(0);
+    await expect(rail(page).getByRole("tab")).toHaveText(["Bench Press1", "Barbell Row"]);
+    await expect(rail(page).getByRole("tab", { name: "Barbell Row" })).toHaveAttribute("aria-selected", "true");
+
+    await page.locator("#wd-set-weight").fill("50");
+    await rail(page).getByRole("tab", { name: /Bench Press/ }).click();
+    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Bench Press");
+    await expect(page.locator("#wd-set-weight")).toHaveValue("");
+    await expect(page.locator("#wd-set-weight")).toHaveAttribute("placeholder", "60");
+    await expect(setRows(page)).toHaveCount(1);
+    // An exercise left before its first set is not part of the session.
+    await expect(rail(page).getByRole("tab")).toHaveText(["Bench Press1"]);
+  });
+
+  test("a routine's exercises are chips with their scheme, ticked once logged, and on the rail", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(TODAY_WD, push())];
+    await openApp(page);
+    await page.locator("#routine-today-banner-btn").click();
+    const chips = page.locator("#wd-routine-suggestions .wd-routine-chip");
+    await expect(chips).toHaveText(["Bench Press · 4×8", "Overhead Press"]);
+    await expect(rail(page).getByRole("tab")).toHaveText(["Bench Press", "Overhead Press"]);
+    await chips.first().click();
+    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Bench Press");
+    await page.locator("#wd-set-weight").fill("60");
+    await page.locator("#wd-set-reps").fill("8");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await rail(page).getByRole("button", { name: "Add an exercise" }).click();
+    await expect(chips.first()).toHaveClass(/wd-routine-chip-done/);
+    await expect(chips.first().locator(".wd-routine-chip-check")).toHaveCount(1);
+    await expect(chips.nth(1)).not.toHaveClass(/wd-routine-chip-done/);
+  });
+});
+
+test.describe("session logger: records and finishing", () => {
+  test("the 1RM card: hidden for a new exercise, the best estimate and its trend otherwise, and a PR shines", async ({ page, api }) => {
+    api.exercises = EIGHT;
+    api.sessions = [timedSession("a", 6, [["Bench Press", "Chest", 60, 8]]), timedSession("b", 3, [["Bench Press", "Chest", 70, 5]])];
+    await startFree(page);
+    await pickExercise(page, "bench", "Bench Press");
+    const card = page.locator("#wd-onerm-card");
+    await expect(card).toBeVisible();
+    await expect(page.locator("#wd-onerm-value")).toHaveText("81.7 kg");
+    await expect(page.locator("#wd-onerm-chart")).toBeVisible();
+    await expect(page.locator("#wd-onerm-chart .chart-line")).toHaveCount(1);
+
+    await page.locator("#wd-set-weight").fill("80");
+    await page.locator("#wd-set-reps").fill("5");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect(page.locator("#toast-message")).toHaveText("New PR — 93.3 kg!");
+    await expect(page.locator("#wd-onerm-pr-badge")).toHaveClass(/wd-onerm-pr-shine/);
+    await expect(page.locator("#wd-onerm-value")).toHaveText("93.3 kg");
+
+    // A first-ever exercise has no record to beat: no card, no PR.
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { toasts: string[] }).toasts = seen;
+      const node = document.getElementById("toast-message");
+      if (node) new MutationObserver(() => seen.push(node.textContent ?? "")).observe(node, { childList: true, characterData: true, subtree: true });
+    });
+    await rail(page).getByRole("button", { name: "Add an exercise" }).click();
+    await pickExercise(page, "curl", "Barbell Curl");
+    await expect(card).toBeHidden();
+    await page.locator("#wd-set-weight").fill("30");
+    await page.locator("#wd-set-reps").fill("10");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect(card).toBeVisible();
+    await expect(page.locator("#wd-onerm-value")).toHaveText("40 kg");
+    await expect(page.locator("#wd-onerm-chart")).toBeHidden();
+    await expect.poll(() => setWrites(api).length).toBe(2);
+    expect(await page.evaluate(() => (window as unknown as { toasts: string[] }).toasts.filter((m) => m.includes("PR")))).toEqual([]);
+  });
+
+  test("Finish: one request however often it is tapped, the routine is celebrated, and the logger closes", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(TODAY_WD, push())];
+    await openApp(page);
+    await page.locator("#routine-today-banner-btn").click();
+    for (const name of ["Bench Press", "Overhead Press"]) {
+      await rail(page).getByRole("tab", { name }).click();
+      await page.locator("#wd-set-weight").fill("40");
+      await page.locator("#wd-set-reps").fill("8");
+      await page.getByRole("button", { name: "+ Add set" }).click();
+    }
+    await expect.poll(() => setWrites(api).length).toBe(2);
+    await page.locator("#wd-finish-session-btn").dblclick();
+    await expect(logger(page)).toBeHidden();
+    await expect(page.locator("#toast-message")).toHaveText("Routine complete. Every exercise you planned, done.");
+    expect(api.writes.filter((w) => w.key === "PATCH /workouts/sessions/:id").map((w) => w.body)).toEqual([{ session: "s-new-1", finish: true }]);
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+  });
+
+  test("an ordinary finish says so, and a failed one keeps the logger open", async ({ page, api }) => {
+    await startFree(page);
+    api.failing.add("PATCH /workouts/sessions/s-new-1");
+    await page.locator("#wd-finish-session-btn").click();
+    await expect(page.locator("#toast-message")).toHaveText("Something broke on our side");
+    await expect(logger(page)).toBeVisible();
+    api.failing.clear();
+    await page.locator("#wd-finish-session-btn").click();
+    await expect(page.locator("#toast-message")).toHaveText("Workout finished.");
+    await expect(logger(page)).toBeHidden();
+  });
+
+  test("Log from Discover's exercise library opens today's session on that exercise", async ({ page, api }) => {
+    api.exercises = EIGHT;
+    await openApp(page);
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await page.locator("#discover-type-tabs button", { hasText: "Workouts" }).click();
+    await page.locator("#discover-exercises-grid").getByText("Back Squat", { exact: true }).click();
+    await page.locator("#exercise-detail-log-btn").click();
+    await expect(logger(page)).toBeVisible();
+    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Back Squat");
+    await expect(rail(page).getByRole("tab", { name: "Back Squat" })).toHaveAttribute("aria-selected", "true");
+    await page.locator("#wd-set-weight").fill("100");
+    await page.locator("#wd-set-reps").fill("5");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect.poll(() => setWrites(api)).toEqual([{ session: "s-new-1", exercise_name: "Back Squat", category: "Legs", reps: 5, weight_kg: 100, rpe: null }]);
+  });
+});
+
+test.describe("session logger in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("copy, labels and the search follow the language", async ({ page, api }) => {
+    api.exercises = catalog([["Bench Press", "Chest"]]);
+    await startFree(page);
+    await expect(page.locator("#wd-active-session-title")).toHaveText("Antrenament");
+    await expect(page.getByRole("button", { name: "Închide antrenamentul" })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Exerciții" })).toBeVisible();
+    await expect(page.locator("#wd-finish-session-btn")).toHaveText("Termină antrenamentul");
+    // The catalog is English: the query is translated before it leaves.
+    await searchInput(page).fill("împins culcat");
+    await expect(results(page).locator(".wd-exercise-result").nth(1)).toBeVisible();
+    expect(searchRequests(api)).toEqual(["GET /discover/exercises/search?q=bench+press"]);
+    await results(page).locator(".wd-exercise-result").nth(1).click();
+    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Împins culcat (bench press)");
+    await expect(page.getByText("Greutate (kg)")).toBeVisible();
+    await expect(page.getByRole("button", { name: "+ Adaugă set" })).toBeVisible();
+  });
+});

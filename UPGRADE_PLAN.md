@@ -938,8 +938,54 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         `routines.js` and the four sheets' markup deleted; `main.js` 76.5 → 74.6 kB gz.
         Verified: 221 unit (5 new), 162 browser tests (21 new); fifteen deliberate
         breakages each caught; screenshots in dark and light.
-  - [ ] **3.2e** The session logger: exercise search, set entry, rest timer, steppers,
-        RPE, ghost values, 1RM panel, celebrations
+  - [x] **3.2e** The session logger → `src/train/SessionLogger.tsx`, mounted into
+        `#workout-session-root` the first time a session opens (same DOM position, after
+        the diary, so it still stacks above it). Which session it shows, the exercise on
+        screen, the routine it was started from and the rest timer live in
+        `src/train/logger.ts`, a store with no React: the dashboard banner, the Today
+        card, Recent, the diary and Discover's "Log" open the logger from the first-load
+        bundle, and starting a session (create, or stand one up offline and queue it)
+        lives there too. The writes are `src/train/sessionActions.ts` (logging a set is
+        still optimistic, with the same reconcile that keeps rapid straight sets on
+        screen), the reward layer `src/train/celebrations.ts`, and the arithmetic (clocks,
+        volume, the rail, "last time", the stepper) `src/train/sessionModel.ts`
+        (unit-tested). The exercise search is `src/train/ExerciseSearch.tsx`, now used by
+        both the logger and the routine editor, so there is still one. Parity checklist,
+        each row in `e2e/train.spec.ts`: a new session opens on the search, focused, with
+        an empty rail, the totals at zero, and the page held; a running session's clock
+        ticks and a finished one is frozen with its volume, burn and duration; Close and
+        system Back release the page; deleting the session closes it, with undo and
+        nothing sent; the search waits for a pause, never sends one letter, sends the
+        Romanian query translated, shows six results and says how many more, offers what
+        was typed first unless it is an exact match, still offers it when the search
+        fails; Enter goes to the muscle-group step, its Back restores the results without
+        a request, a group (or Skip) sets the category; "last time" as placeholders and
+        hint, the steppers adopt it on the first tap and step after; a set appears with
+        its number, weight, reps and RPE, the rest timer and totals before the server
+        answers, weight and reps stay and the RPE clears; two quick sets both stay on
+        screen; a rejected set is taken back out with the reason, an offline one stays
+        queued and deleting it sends nothing; deleting a saved set waits for the server;
+        the rest timer's +15, −15, Skip and its end at zero; the rail switches exercises
+        with fresh fields and + opens a fresh search; a routine's chips carry their scheme
+        and are ticked once logged; the 1RM card (hidden for a new exercise, the best
+        estimate, its trend, a PR toast and shine, no PR on a first set); Finish
+        celebrates the routine and closes, a failed finish keeps the logger open;
+        Discover's "Log" opens today's session on that exercise; Romanian. Deliberate
+        changes: Finish is guarded against a double tap (it sent one request per tap) and
+        now saves the offline copy of the finished session (it stayed "in progress" in
+        that copy until the next write); the search results, the muscle-group step and
+        the rail's label follow the language (the rail's "Exercises" was English-only);
+        the RPE scale is labelled by its visible "RPE" heading. `sessionView.js`,
+        `setEntry.js`, `restTimer.js`, `stepper.js`, `rpeScale.js`, `ghostValues.js`,
+        `oneRepMaxPanel.js`, `celebrations.js`, `exerciseSearch.js` and the logger's
+        markup deleted; `workoutState.js` keeps only the sessions and the selected date.
+        `main.js` 74.6 → 69.5 kB gz (first load 237.4 kB). Verified: 228 unit (7 new),
+        183 browser tests (21 new); 25 deliberate breakages, 24 caught and the 25th
+        equivalent (the rest timer's −15 ends it in the store and again on the next
+        render, so removing either is invisible); one of them first survived and
+        strengthened the rapid-sets test, which now lets the answers through one at a
+        time;
+        screenshots in dark and light.
   - [ ] **3.2f** The Train tab shell (Today, Recent, `card.js`) and the folder's wiring;
         sessions move into the query cache, `js/workouts/` deleted
 - [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge

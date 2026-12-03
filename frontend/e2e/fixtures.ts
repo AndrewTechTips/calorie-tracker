@@ -344,6 +344,57 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       },
     ],
     [
+      /^POST \/workouts\/sessions\/([^/]+)\/sets$/,
+      ([, id], body) => {
+        api.writes.push({ key: "POST /workouts/sessions/:id/sets", body: { session: id, ...(body as object) } });
+        const session = sessionOf(id as string);
+        if (!session) return null;
+        const payload = body as Schemas["WorkoutSetCreate"];
+        const name = payload.exercise_name.trim().toLowerCase();
+        session.sets.push({
+          id: `${session.id}-set-${session.sets.length + 1}`,
+          session_id: session.id,
+          set_number: 1 + session.sets.filter((x) => x.exercise_name.trim().toLowerCase() === name).length,
+          exercise_name: payload.exercise_name,
+          category: payload.category ?? null,
+          reps: payload.reps,
+          weight_kg: payload.weight_kg,
+          rpe: payload.rpe ?? null,
+          logged_at: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+        });
+        return resum(session);
+      },
+    ],
+    [
+      /^DELETE \/workouts\/sets\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /workouts/sets/:id", body: { set: id } });
+        const session = api.sessions.find((x) => x.sets.some((set) => set.id === id));
+        if (!session) return null;
+        session.sets = session.sets.filter((set) => set.id !== id);
+        return resum(session);
+      },
+    ],
+    [
+      /^PATCH \/workouts\/sessions\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PATCH /workouts/sessions/:id", body: { session: id, ...(body as object) } });
+        const session = sessionOf(id as string);
+        if (!session) return null;
+        if ((body as { finish?: boolean }).finish) session.ended_at = new Date().toISOString();
+        return resum(session);
+      },
+    ],
+    [
+      /^DELETE \/workouts\/sessions\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /workouts/sessions/:id", body: { session: id } });
+        api.sessions = api.sessions.filter((x) => x.id !== id);
+        return NO_CONTENT;
+      },
+    ],
+    [
       /^POST \/workouts\/sessions\/([^/]+)\/cardio$/,
       ([, id], body) => {
         api.writes.push({ key: "POST /workouts/sessions/:id/cardio", body: { session: id, ...(body as object) } });

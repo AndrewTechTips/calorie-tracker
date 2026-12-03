@@ -3,17 +3,15 @@
 // markup and classes as index.html and js/workouts/routines.js had, so
 // style.css styles them unchanged.
 //
-// The routine editor reuses js/workouts/exerciseSearch.js, the controller the
-// session logger also uses, wired to elements React renders. React never puts
-// children in the results container, so the controller owns it; it moves to
-// React with the logger in 3.2e, and until then there is one search, not two.
+// The routine editor's exercise search is ExerciseSearch.tsx, the same one
+// the session logger uses.
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { getLocale } from "../../js/i18n.js";
 import { getLanguage } from "../../js/i18n.js";
 import { translateExerciseName } from "../../js/exerciseI18n.js";
-import { createExerciseSearch } from "../../js/workouts/exerciseSearch.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
+import { ExerciseSearch } from "./ExerciseSearch";
 import { assignRoutine, clearDay, deleteRoutine, saveRoutine, usePlan } from "./planActions";
 import { type EditorRow, editorRow, routinePayload, weekdayName, withTarget } from "./planModel";
 import {
@@ -222,29 +220,19 @@ function RoutineEditorForm({ routine, assignTo }: { routine: Routine | null; ass
   const [busy, setBusy] = useState(false);
   const nextKey = useRef(rows.length);
   const nameRef = useRef<HTMLInputElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
+  const [searchKey, setSearchKey] = useState(0);
 
   // Focus the name once the sheet has taken focus for itself.
   useEffect(() => {
     nameRef.current?.focus({ preventScroll: true });
   }, []);
 
-  useEffect(() => {
-    const input = searchRef.current;
-    const results = resultsRef.current;
-    if (!input || !results) return;
-    const search = createExerciseSearch({
-      input,
-      results,
-      onSelect: (exerciseName: string, category: string | null) => {
-        const key = nextKey.current++;
-        setRows((current) => [...current, editorRow({ exercise_name: exerciseName, category }, key)]);
-        search.reset();
-      },
-    });
-    return () => search.reset();
-  }, []);
+  // A picked exercise joins the list and the search starts over, empty.
+  const addExercise = (exerciseName: string, category: string | null) => {
+    const key = nextKey.current++;
+    setRows((current) => [...current, editorRow({ exercise_name: exerciseName, category }, key)]);
+    setSearchKey((n) => n + 1);
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -318,18 +306,13 @@ function RoutineEditorForm({ routine, assignTo }: { routine: Routine | null; ass
         <span>{t("routines.noExercisesYet")}</span>
       </p>
 
-      <label className="field">
-        <span>{t("routines.addExerciseLabel")}</span>
-        <input
-          ref={searchRef}
-          type="text"
-          id="routine-exercise-search-input"
-          placeholder={t("workoutDiary.exerciseSearchPlaceholder")}
-          maxLength={100}
-          autoComplete="off"
-        />
-      </label>
-      <div className="wd-exercise-search-results" id="routine-exercise-search-results" ref={resultsRef} />
+      <ExerciseSearch
+        key={searchKey}
+        inputId="routine-exercise-search-input"
+        resultsId="routine-exercise-search-results"
+        label={t("routines.addExerciseLabel")}
+        onSelect={addExercise}
+      />
 
       <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
         {t("routines.saveBtn")}

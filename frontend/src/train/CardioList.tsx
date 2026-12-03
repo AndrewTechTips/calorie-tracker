@@ -1,6 +1,6 @@
 // The cardio logged against the open session (UPGRADE_PLAN.md Phase 3.2c),
-// inside the session logger. Same markup and classes as
-// js/workouts/cardioList.js rendered.
+// inside the session logger (SessionLogger.tsx renders it). Same markup and
+// classes as js/workouts/cardioList.js rendered.
 //
 // Each row states its own provenance, exactly as the sheet's live preview
 // does: a treadmill priced by the ACSM equation and an elliptical priced from
@@ -8,10 +8,11 @@
 // it; deleting goes through the shared undo toast, like deleting a session.
 import { api } from "../../js/api.js";
 import { deleteWithUndo } from "../../js/ui.js";
-import { findSession, state } from "../../js/workouts/workoutState.js";
+import { findSession } from "../../js/workouts/workoutState.js";
 import { useT } from "../i18n";
 import { machineLabelKey, paramsSummary, type StoredCardio } from "./cardioModel";
 import { withTrain } from "./lazy";
+import { activeSessionId } from "./logger";
 import { applySession } from "./reconcile";
 import { useTrainVersion } from "./useTrainVersion";
 
@@ -21,11 +22,11 @@ interface SessionWithCardio {
 }
 
 function remove(entry: StoredCardio) {
-  const session = findSession(state.activeSessionId) as SessionWithCardio | null;
+  const session = findSession(activeSessionId()) as SessionWithCardio | null;
   if (!session) return;
   deleteWithUndo({
     removeNow: () => {
-      const current = findSession(state.activeSessionId) as SessionWithCardio | null;
+      const current = findSession(activeSessionId()) as SessionWithCardio | null;
       if (!current) return;
       applySession({ ...current, cardio: (current.cardio || []).filter((c) => c.id !== entry.id) }, { persist: false });
     },
@@ -44,7 +45,7 @@ function remove(entry: StoredCardio) {
 export function CardioList() {
   const t = useT();
   useTrainVersion();
-  const session = findSession(state.activeSessionId) as SessionWithCardio | null;
+  const session = findSession(activeSessionId()) as SessionWithCardio | null;
   const rows = session?.cardio || [];
   // Nothing at all rather than an empty panel: a strength session has no
   // cardio, and the logger should hold only what is being logged.

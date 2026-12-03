@@ -15726,7 +15726,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 .wd-exercise-result-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-exercise-result-meta { font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; }
 
-/* The "create custom exercise" escape hatch (exerciseSearch.js) — visually
+/* The "create custom exercise" escape hatch (src/train/ExerciseSearch.tsx) — visually
    distinct from an ordinary catalog result (dashed border, tinted
    background, a leading plus icon) so it reads as "add something new"
    rather than "here's another match", even though it's the same button
@@ -15738,12 +15738,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 .wd-exercise-result-custom .wd-exercise-result-name { color: var(--c-protein); white-space: normal; }
 .wd-exercise-result-custom-icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--c-protein); }
 
-/* The "+N more — keep typing to narrow" truncation hint (exerciseSearch.js's
+/* The "+N more — keep typing to narrow" truncation hint (src/train/ExerciseSearch.tsx's
    MAX_VISIBLE_RESULTS cap) — quiet, non-interactive, just enough to signal
    the short list is intentional rather than a search that came up short. */
 .wd-exercise-search-hint { margin: 2px 2px 0; font-size: 11.5px; color: var(--text-muted); text-align: center; }
 
-/* The muscle-group step for a custom exercise (exerciseSearch.js's
+/* The muscle-group step for a custom exercise (src/train/ExerciseSearch.tsx's
    buildMuscleGroupPanel) — a distinct, self-contained card rather than a
    flat continuation of the results list above it, so it reads as its own
    step in a short "name it -> tag it" flow instead of looking dumped onto
@@ -15977,7 +15977,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 .wd-set-entry:focus-within { border-color: rgba(var(--c-calories-rgb), 0.45); box-shadow: 0 0 0 3px rgba(var(--c-calories-rgb), 0.14); }
 .wd-set-entry-row { display: flex; gap: 10px; }
 .wd-set-entry-field { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-.wd-set-entry-field label { font-size: 11px; font-weight: 600; color: var(--text-muted); padding-left: 2px; }
+.wd-set-entry-field label, .wd-rpe-label { font-size: 11px; font-weight: 600; color: var(--text-muted); padding-left: 2px; }
 .wd-set-entry-field input {
   width: 100%;
   background: var(--surface-inset);
@@ -17037,7 +17037,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 }
 
 /* ===========================================================================
-   SET-ENTRY STEPPERS (Phase 2.3) — js/workouts/stepper.js
+   SET-ENTRY STEPPERS (Phase 2.3) — src/train/SessionLogger.tsx (Stepper)
    =========================================================================== */
 /* Value on its own row, the two buttons side by side beneath it — NOT the
    obvious `[-] [value] [+]`. Two of these sit side by side at 375px, which

@@ -150,7 +150,7 @@ const COOK_LINE_KEYS = ["petCookLine1", "petCookLine2", "petCookLine3", "petCook
 // rather than folded into FEED_LINE_KEYS because the register is different: a
 // meal earns warmth, a finished session earns something closer to respect.
 const TRAIN_LINE_KEYS = ["petTrainLine1", "petTrainLine2", "petTrainLine3", "petTrainLine4"];
-// One line per achievement tier (see js/workouts/celebrations.js for what
+// One line per achievement tier (see src/train/celebrations.ts for what
 // makes each of them fire). Single lines rather than randomised sets: these
 // are rare by construction, so a user will not hear the same one twice in a
 // row often enough for the repetition to read as canned.
@@ -405,7 +405,7 @@ export const PetHud = {
 
   // Ollie in the gym (Phase 4.2). Same shape as pulseFeed/pulseHydrate — a
   // one-shot burst over the HUD plus PetController.celebrate() — reached from
-  // js/workouts/celebrations.js, which owns the judgment of WHETHER anything
+  // src/train/celebrations.ts, which owns the judgment of WHETHER anything
   // happened worth reacting to. This owns only what he says about it, which is
   // the split every other reaction in this module already uses.
   //

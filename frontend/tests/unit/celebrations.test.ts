@@ -1,30 +1,15 @@
-// What is worth celebrating when a workout finishes (js/workouts/celebrations.js).
+// What is worth celebrating when a workout finishes (src/train/celebrations.ts).
 // Each rule has a guard — there must already be something to beat — and only
 // one headline is shown per finish. The DOM-facing modules are replaced with
 // stubs; the judgement itself is pure.
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 vi.mock("../../js/ui.js", () => ({ showToast: vi.fn(), vibrate: vi.fn(), escapeHtml: (s: string) => s }));
 vi.mock("../../js/confetti.js", () => ({ fireConfetti: vi.fn() }));
 vi.mock("../../js/petHud.js", () => ({ PetHud: { pulseWorkout: vi.fn() } }));
+vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
 
-// The JS module's inferred types say `never[]` for lists that start empty, so
-// the test states the shapes it actually passes.
-type TestSession = { id: string; name: string; sets: object[]; ended_at: string | null };
-type Event = { kind: string };
-let evaluate: (session: TestSession, opts?: { sessions?: TestSession[]; routineExercises?: { exercise_name: string }[] }) => Event[];
-let headline: (events: Event[]) => Event | null;
-let workoutState: { sessions: TestSession[] };
-
-beforeAll(async () => {
-  const store = new Map<string, string>([["ironlog_lang", "en"]]);
-  vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: () => {} });
-  vi.stubGlobal("document", { documentElement: {}, querySelectorAll: () => [], getElementById: () => null });
-  const celebrations = await import("../../js/workouts/celebrations.js");
-  evaluate = celebrations.evaluateSessionCelebrations as unknown as typeof evaluate;
-  headline = celebrations.headlineEvent as unknown as typeof headline;
-  workoutState = (await import("../../js/workouts/workoutState.js")).state as unknown as typeof workoutState;
-});
+import { evaluateSessionCelebrations as evaluate, headlineEvent as headline } from "../../src/train/celebrations";
 
 const now = new Date().toISOString();
 let nextId = 0;
@@ -35,9 +20,6 @@ const session = (id: string, sets: ReturnType<typeof set>[], finished = true) =>
   id, name: "Push day", sets, ended_at: finished ? now : null,
 });
 
-beforeEach(() => {
-  workoutState.sessions = [];
-});
 
 describe("evaluateSessionCelebrations", () => {
   test("a session with no sets celebrates nothing", () => {
@@ -47,12 +29,10 @@ describe("evaluateSessionCelebrations", () => {
   test("a volume record needs three earlier finished sessions to beat", () => {
     const history = [session("a", [set("Chest", 40)]), session("b", [set("Chest", 40)])];
     const big = session("s", [set("Chest", 100)]);
-    workoutState.sessions = [...history, big];
-    expect(evaluate(big, { sessions: workoutState.sessions }).map((e) => e.kind)).not.toContain("volume");
+    expect(evaluate(big, { sessions: [...history, big] }).map((e) => e.kind)).not.toContain("volume");
 
     const third = session("c", [set("Chest", 40)]);
-    workoutState.sessions = [...history, third, big];
-    expect(evaluate(big, { sessions: workoutState.sessions }).map((e) => e.kind)).toContain("volume");
+    expect(evaluate(big, { sessions: [...history, third, big] }).map((e) => e.kind)).toContain("volume");
   });
 
   test("an all-bodyweight session (0 kg) never takes the volume record", () => {
@@ -85,12 +65,12 @@ describe("evaluateSessionCelebrations", () => {
   test("full weekly coverage fires once — when this session completes it, not after", () => {
     const earlier = session("a", ["Chest", "Back", "Legs", "Shoulders", "Arms"].map((c) => set(c)));
     const finishing = session("s", [set("Core")]);
-    workoutState.sessions = [earlier, finishing];
-    expect(evaluate(finishing, {}).map((e) => e.kind)).toContain("coverage");
+    expect(evaluate(finishing, { sessions: [earlier, finishing] }).map((e) => e.kind)).toContain("coverage");
 
     const extra = session("t", [set("Chest")]);
-    workoutState.sessions = [earlier, finishing, extra];
-    expect(evaluate(extra, {}).map((e) => e.kind)).not.toContain("coverage");
+    expect(evaluate(extra, { sessions: [earlier, finishing, extra] }).map((e) => e.kind)).not.toContain("coverage");
+    // A session not yet in the list is judged as if it were.
+    expect(evaluate(finishing, { sessions: [earlier] }).map((e) => e.kind)).toContain("coverage");
   });
 });
 

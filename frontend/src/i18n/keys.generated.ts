@@ -970,6 +970,7 @@ export interface CoreKeys {
   "workoutDiary.weightUpAria": never;
   "workoutSession.addExerciseAria": never;
   "workoutSession.closeAria": never;
+  "workoutSession.railAria": never;
   "workoutTag.label": never;
   "workoutTag.post": never;
   "workoutTag.postShort": never;

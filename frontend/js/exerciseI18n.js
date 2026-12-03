@@ -132,7 +132,7 @@ const WORD_MAP = {
 };
 
 // The canonical primary-muscle-group taxonomy this app tags a set with —
-// shared, not redefined per feature: exerciseSearch.js's "create custom
+// shared, not redefined per feature: src/train/ExerciseSearch.tsx's "create custom
 // exercise" muscle-group chip picker offers exactly these 6, and
 // progress.js's Muscle Heatmap groups sets by exactly these 6 (imported
 // from here rather than a second hardcoded copy). Keeping one source of

@@ -310,7 +310,8 @@ const dict = {
     },
     "workoutSession": {
       "closeAria": "Close workout",
-      "addExerciseAria": "Add an exercise"
+      "addExerciseAria": "Add an exercise",
+      "railAria": "Exercises"
     },
     "workoutDiary": {
       "weightUpAria": "Increase weight",
@@ -1420,7 +1421,8 @@ const dict = {
     },
     "workoutSession": {
       "closeAria": "Închide antrenamentul",
-      "addExerciseAria": "Adaugă un exercițiu"
+      "addExerciseAria": "Adaugă un exercițiu",
+      "railAria": "Exerciții"
     },
     "workoutDiary": {
       "weightUpAria": "Crește greutatea",

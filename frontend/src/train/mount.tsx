@@ -2,15 +2,14 @@
 // lazy.ts the first time one is needed. Never imports js/app.js.
 import type { ComponentType } from "react";
 import { mountIsland } from "../react/island";
-import { CardioList } from "./CardioList";
 import { CardioSheet } from "./CardioSheet";
 import { ensureBodyweight } from "./bodyweight";
 import type { StoredCardio } from "./cardioModel";
 import { openCardioEditor, openNewCardio } from "./cardioSheetStore";
 import { MuscleMap } from "./MuscleMap";
-import { notifyTrainChanged } from "./sessionsSignal";
 import { openRoutinesSheet } from "./routineSheetsStore";
 import { RoutineSheets } from "./RoutineSheets";
+import { SessionLogger } from "./SessionLogger";
 import { openDiary, WorkoutDiary } from "./WorkoutDiary";
 import { WeekStrip } from "./WeekStrip";
 import { loadRoutines } from "./weeklyPlan";
@@ -51,10 +50,9 @@ export function openWorkoutDiaryView(): void {
   openDiary();
 }
 
-/** The session logger is showing a session: render its cardio. */
-export function showSessionCardio(): void {
-  mountOnce("wd-cardio-root", CardioList);
-  notifyTrainChanged();
+/** The session logger (src/train/logger.ts decides what it shows). */
+export function mountLogger(): void {
+  mountOnce("workout-session-root", SessionLogger);
 }
 
 export function openCardio(entry?: StoredCardio): void {

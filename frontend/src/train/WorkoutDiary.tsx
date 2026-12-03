@@ -13,13 +13,13 @@
 import { useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
 import { lockAppScroll, unlockAppScroll } from "../../js/ui.js";
-import { closeActiveSession, formatSessionMeta, openActiveSession, startOrOpenTodaysSession } from "../../js/workouts/sessionView.js";
-import { deleteSession } from "../../js/workouts/setEntry.js";
 import { renderTrain } from "../../js/workouts/trainView.js";
 import { parseIsoDate, sessionDateSet, sessionsForDate, state, todayIso } from "../../js/workouts/workoutState.js";
 import { useLanguage, useT } from "../i18n";
 import { monthCells, weekdayLabels } from "./calendarModel";
 import { firstOfMonth, getDiary, setDiary, subscribeDiary } from "./diaryStore";
+import { closeSession, openSession, startOrOpenSession } from "./logger";
+import { deleteSession } from "./sessionActions";
 import { notifyTrainChanged } from "./sessionsSignal";
 import { useTrainVersion } from "./useTrainVersion";
 
@@ -27,6 +27,14 @@ interface DiarySession {
   id: string;
   name?: string | null;
   calories_burned?: number | null;
+  started_at: string;
+  sets?: unknown[];
+}
+
+/** "5 sets · 18:30" */
+function sessionMeta(session: DiarySession, t: ReturnType<typeof useT>): string {
+  const time = new Date(session.started_at).toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
+  return `${t("workoutDiary.sessionSetsCount", { count: (session.sets || []).length })} · ${time}`;
 }
 
 export function openDiary(): void {
@@ -37,7 +45,7 @@ export function openDiary(): void {
 export function closeDiary(): void {
   setDiary({ open: false });
   unlockAppScroll();
-  closeActiveSession();
+  closeSession();
   // The diary overlays the Train tab, whose Today card and week strip may
   // both have changed while it was open.
   renderTrain();
@@ -50,7 +58,7 @@ function selectDate(iso: string): void {
   if (picked.getMonth() !== cursor.getMonth() || picked.getFullYear() !== cursor.getFullYear()) {
     setDiary({ cursor: firstOfMonth(picked) });
   }
-  closeActiveSession();
+  closeSession();
   notifyTrainChanged();
 }
 
@@ -114,14 +122,14 @@ function DayDetail() {
   const t = useT();
   useLanguage();
   const sessions = sessionsForDate(state.selectedDate) as DiarySession[];
-  const open = (id: string) => openActiveSession(id);
+  const open = (id: string) => openSession(id);
   return (
     <section className="wk-card" id="wd-day-detail" data-accent="workout">
       <div className="section-heading">
         <h2 className="mono" id="wd-day-detail-date">
           {parseIsoDate(state.selectedDate).toLocaleDateString(getLocale(), { weekday: "long", month: "long", day: "numeric" })}
         </h2>
-        <button type="button" className="section-action-btn wd-start-btn" id="wd-start-workout-btn" onClick={() => startOrOpenTodaysSession()}>
+        <button type="button" className="section-action-btn wd-start-btn" id="wd-start-workout-btn" onClick={() => void startOrOpenSession()}>
           {t("workoutDiary.startWorkoutBtn")}
         </button>
       </div>
@@ -138,7 +146,7 @@ function DayDetail() {
           <li key={s.id} className="log-item" data-id={s.id} onClick={() => open(s.id)}>
             <div className="log-item-body">
               <div className="log-item-name">{s.name || t("workoutDiary.sessionUntitled")}</div>
-              <div className="log-item-meta">{formatSessionMeta(s)}</div>
+              <div className="log-item-meta">{sessionMeta(s, t)}</div>
             </div>
             <div className="log-item-cal">{s.calories_burned ? `${Math.round(s.calories_burned)} kcal` : ""}</div>
             <div className="log-item-actions">

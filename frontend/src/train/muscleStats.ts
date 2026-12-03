@@ -1,6 +1,6 @@
 // What this week covered, per muscle group (UPGRADE_PLAN.md Phase 3.2a).
 // Pure counting, moved verbatim in behaviour from js/workouts/muscleMap.js.
-// progress.js (the bento's least-trained line) and celebrations.js (the
+// progress.js (the bento's least-trained line) and celebrations.ts (the
 // "every group covered" moment) import computeMuscleHeatmap from here, so all
 // three agree on what "trained this week" means.
 //

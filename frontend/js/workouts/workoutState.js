@@ -40,19 +40,6 @@ export const state = {
   /** Day-of-month is ignored — only used for its month/year. */
   calendarCursor: parseIsoDate(todayIso()),
   selectedDate: todayIso(),
-  activeSessionId: null,
-  activeExerciseName: null,
-  activeExerciseCategory: null,
-  /** { exerciseName, reps, category } from suggestions.js/discover.js. */
-  pendingPrefill: null,
-  /** Set by startRoutineToday() (workouts/index.js), consumed once by
-   *  openActiveSession() into activeRoutineExercises below — same "transient
-   *  hand-off var, cleared the instant it's read" shape as pendingPrefill. */
-  pendingRoutineExercises: null,
-  /** Persists for the life of the current active session (cleared in
-   *  closeActiveSession) — this is what showExercisePicker()'s suggestion
-   *  chips actually render from, so they survive tapping between exercises. */
-  activeRoutineExercises: [],
 };
 
 export function sessionsForDate(dateIso) {

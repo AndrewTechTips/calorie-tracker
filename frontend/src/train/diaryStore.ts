@@ -1,6 +1,6 @@
 // Whether the Workout Diary (the month calendar and the selected day) is on
 // screen, and which month it shows (UPGRADE_PLAN.md Phase 3.2b). No React
-// import: js/workouts/sessionView.js reads isDiaryOpen() from the first-load
+// import: src/train/logger.ts reads isDiaryOpen() from the first-load
 // bundle. The selected DATE stays in js/workouts/workoutState.js's
 // state.selectedDate, because starting a session reads it there.
 export interface DiaryState {
