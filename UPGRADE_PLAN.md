@@ -881,7 +881,30 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         caught (grid rebuild on select, the page lock under the logger, month jump,
         Sunday-first weekdays, the open-on-selected-month reset, the grid's sixth row);
         screenshots in dark and light.
-  - [ ] **3.2c** Cardio: the sheet and the logger's list (`cardio.js`, `cardioList.js`)
+  - [x] **3.2c** Cardio → `src/train/CardioSheet.tsx` (the sheet, on first open) and
+        `src/train/CardioList.tsx` (the session's cardio, in `#wd-cardio-root` inside the
+        logger). Machines and row formatting in `src/train/cardioModel.ts` (unit-tested);
+        the form keeps every input as the typed string, so "6." is not rewritten under
+        the cursor. The equations stay in `js/workouts/cardioMath.js`, still pinned by the
+        backend parity test. `src/train/lazy.ts::withTrain` is now the one doorway from
+        legacy code into the Train chunk, and `src/train/reconcile.ts::applySession` the
+        one way a server answer lands (cache, persist, legacy repaint, signal). Parity
+        checklist, each row in `e2e/train.spec.ts`: opens on the treadmill with defaults,
+        a live estimate and its provenance; weight read once, at the latest weigh-in; the
+        estimate follows typing and a half-typed number is left alone; each machine brings
+        its fields and a MET band says "rough estimate"; segments added on the same
+        machine, labelled, removable, the picker changes only the first; no duration, no
+        save; save starts a session when none is open today, else reuses it, then closes
+        with the server's figure; Cancel sends nothing and the next open is fresh; the
+        logger lists readings and provenance per row, nothing for a session without
+        cardio; a row reopens the sheet on it (no extra segments) and saving PATCHes and
+        updates the row and the logger's total; delete with undo, and the DELETE after
+        the window; Romanian. Deliberate change: an edit from the logger now also updates
+        the logger's calorie total, which used to wait for the next set. The tests caught
+        one bug before it shipped (editing a row before the sheet had ever been opened did
+        nothing). `cardio.js`, `cardioList.js` and the sheet markup deleted; `main.js`
+        79.8 → 76.5 kB gz. Verified: 216 unit (4 new), 141 browser tests (15 new); ten
+        deliberate breakages each caught; screenshots in dark and light.
   - [ ] **3.2d** Routines and the weekly plan (`routines.js`)
   - [ ] **3.2e** The session logger: exercise search, set entry, rest timer, steppers,
         RPE, ghost values, 1RM panel, celebrations

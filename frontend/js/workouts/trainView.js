@@ -20,6 +20,7 @@ import { getLanguage, getLocale, t } from "../i18n.js";
 import { translateExerciseName } from "../exerciseI18n.js";
 import { parseIsoDate, sessionsForDate, state, todayIso } from "./workoutState.js";
 import { notifyTrainChanged } from "../../src/train/sessionsSignal";
+import { withTrain } from "../../src/train/lazy";
 
 const el = (id) => document.getElementById(id);
 
@@ -254,7 +255,6 @@ export function renderRecent() {
  *  just call it. Skips entirely while the tab is hidden — a food log should not
  *  pay to re-render a training screen nobody is looking at; onTrainTabOpened()
  *  catches it up the moment it becomes visible. */
-let mountRequested = false;
 export function renderTrain({ force = false } = {}) {
   if (!force && !isVisible()) return;
   renderToday();
@@ -263,14 +263,7 @@ export function renderTrain({ force = false } = {}) {
   // loaded the first time the tab is shown. The signal makes it re-read the
   // cached sets; it is gated by the same visibility check above, so a food
   // log never pays for it.
-  if (!mountRequested) {
-    mountRequested = true;
-    import("../../src/train/mount.tsx")
-      .then((m) => m.mountTrain())
-      .catch(() => {
-        mountRequested = false; // retried on the next render
-      });
-  }
+  withTrain((m) => m.mountTrain());
   notifyTrainChanged();
   renderRecent();
 }

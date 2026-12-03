@@ -383,3 +383,261 @@ test.describe("workout diary in Romanian", () => {
     await expect(page.locator("#wd-start-workout-btn")).toHaveText("Începe antrenamentul");
   });
 });
+
+// --- 3.2c: cardio -----------------------------------------------------------
+
+const cardioSheet = (page: Page) => page.locator("#cardio-sheet");
+const field = (page: Page, label: string, nth = 0) =>
+  cardioSheet(page).locator(".cardio-field").filter({ hasText: label }).nth(nth).locator("input");
+
+async function openCardio(page: Page) {
+  await openTrain(page);
+  await page.locator("#train-today-cardio").click();
+  await expect(cardioSheet(page)).toBeVisible();
+}
+
+/** A finished session holding one treadmill and one elliptical entry. */
+function seedCardio(api: MockApi) {
+  const s = workoutSession("s1", 0, [["Bench Press", "Chest"]]);
+  s.cardio = [
+    {
+      id: "c1",
+      session_id: "s1",
+      machine: "treadmill",
+      params: { speed_kmh: 6, incline_percent: 2 },
+      duration_minutes: 30,
+      calories_burned: 140,
+      is_estimate: false,
+      logged_at: s.started_at,
+      created_at: s.started_at,
+    },
+    {
+      id: "c2",
+      session_id: "s1",
+      machine: "elliptical",
+      params: { resistance: 10 },
+      duration_minutes: 15,
+      calories_burned: 90,
+      is_estimate: true,
+      logged_at: s.started_at,
+      created_at: s.started_at,
+    },
+  ];
+  api.sessions = [s];
+}
+
+async function openLogger(page: Page, id: string) {
+  await openTrain(page);
+  await page.locator(`#train-recent-list .log-item[data-id="${id}"]`).click();
+  await expect(page.locator("#workout-session-view")).toBeVisible();
+}
+
+test.describe("cardio sheet", () => {
+  test("opens on the treadmill with a live estimate and where it comes from", async ({ page, api, consoleErrors }) => {
+    await openTrain(page);
+    const weightReads = () => api.calls.filter((c) => c === "GET /weight").length;
+    const before = weightReads();
+    await page.locator("#train-today-cardio").click();
+    const sheet = cardioSheet(page);
+    await expect(page.getByRole("dialog", { name: "Log cardio" })).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: "Treadmill" })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByRole("radio")).toHaveCount(6);
+    await expect(field(page, "Speed")).toHaveValue("6");
+    await expect(field(page, "Incline")).toHaveValue("0");
+    await expect(field(page, "Duration")).toHaveValue("20");
+    // 6 km/h flat for 20 min at 70 kg, net of resting: ACSM walking, 70 kcal.
+    await expect(sheet.locator("#cardio-estimate-kcal")).toHaveText("70 kcal");
+    await expect(sheet.locator("#cardio-estimate-met")).toHaveText("over 20 min");
+    await expect(sheet.locator("#cardio-estimate-provenance")).toHaveText("net of resting · at 70 kg");
+    await expect(sheet.locator("#cardio-estimate")).toHaveAttribute("data-estimate", "false");
+    // Weight is read once, when the sheet first opens, not on every open.
+    expect(weightReads()).toBe(before + 1);
+    await sheet.getByRole("button", { name: "Cancel" }).click();
+    await page.locator("#train-today-cardio").click();
+    await expect(sheet).toBeVisible();
+    expect(weightReads()).toBe(before + 1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("prices at the latest weigh-in", async ({ page, api }) => {
+    api.weights = [{ id: "w1", weight_kg: 80, logged_at: new Date().toISOString() } as MockApi["weights"][number]];
+    await openCardio(page);
+    await expect(cardioSheet(page).locator("#cardio-estimate-provenance")).toHaveText("net of resting · at 80 kg");
+    await expect(cardioSheet(page).locator("#cardio-estimate-kcal")).toHaveText("80 kcal");
+  });
+
+  test("the estimate follows typing, and a half-typed number is left alone", async ({ page, api: _api }) => {
+    await openCardio(page);
+    const duration = field(page, "Duration");
+    await duration.fill("40");
+    await expect(cardioSheet(page).locator("#cardio-estimate-kcal")).toHaveText("140 kcal");
+    const speed = field(page, "Speed");
+    await speed.fill("");
+    await speed.pressSequentially("6.");
+    await expect(speed).toBeFocused();
+    await speed.pressSequentially("5");
+    await expect(speed).toHaveValue("6.5");
+    await expect(cardioSheet(page).locator("#cardio-estimate-met")).toHaveText("over 40 min");
+  });
+
+  test("a machine brings its own fields, and a MET band says it is rough", async ({ page, api: _api }) => {
+    await openCardio(page);
+    const sheet = cardioSheet(page);
+    await sheet.getByRole("radio", { name: "Bike" }).click();
+    await expect(sheet.getByRole("radio", { name: "Bike" })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.locator(".cardio-field-label")).toHaveText(["Power W", "Duration min"]);
+    await expect(field(page, "Power")).toHaveValue("120");
+    await sheet.getByRole("radio", { name: "Elliptical" }).click();
+    await expect(sheet.locator(".cardio-field-label")).toHaveText(["Resistance", "Duration min"]);
+    await expect(sheet.locator("#cardio-estimate-provenance")).toHaveText("rough estimate · net of resting · at 70 kg");
+    await expect(sheet.locator("#cardio-estimate")).toHaveAttribute("data-estimate", "true");
+  });
+
+  test("segments: added on the same machine, labelled, removable; the picker changes only the first", async ({ page, api: _api }) => {
+    await openCardio(page);
+    const sheet = cardioSheet(page);
+    await sheet.getByRole("radio", { name: "Rower" }).click();
+    await sheet.locator("#cardio-add-segment-btn").click();
+    await expect(sheet.locator(".cardio-segment-label")).toHaveText(["Segment 1", "Segment 2"]);
+    await expect(field(page, "Split", 1)).toHaveValue("135");
+    await field(page, "Duration", 1).fill("5");
+    await expect(sheet.locator("#cardio-estimate-met")).toHaveText("over 25 min");
+    await sheet.getByRole("radio", { name: "Bike" }).click();
+    await expect(field(page, "Power")).toHaveValue("120");
+    await expect(field(page, "Split")).toHaveValue("135"); // the second segment kept its machine
+    await sheet.getByRole("button", { name: "Remove this segment" }).first().click();
+    await expect(sheet.locator(".cardio-segment-label")).toHaveCount(0);
+    await expect(field(page, "Split")).toHaveValue("135");
+    await expect(field(page, "Duration")).toHaveValue("5");
+  });
+
+  test("without a duration nothing is saved", async ({ page, api }) => {
+    await openCardio(page);
+    await field(page, "Duration").fill("");
+    await cardioSheet(page).locator("#cardio-save-btn").click();
+    await expect(page.locator("#toast-message")).toHaveText("Add a duration first");
+    await expect(cardioSheet(page)).toBeVisible();
+    expect(api.writes).toEqual([]);
+  });
+
+  test("saving with no session today starts one, attaches the cardio and closes", async ({ page, api }) => {
+    await openCardio(page);
+    await field(page, "Incline").fill("");
+    await cardioSheet(page).locator("#cardio-save-btn").click();
+    await expect(cardioSheet(page)).toBeHidden();
+    await expect(page.locator("#toast-message")).toHaveText("Cardio logged — 200 kcal");
+    expect(api.writes.map((w) => w.key)).toEqual(["POST /workouts/sessions", "POST /workouts/sessions/:id/cardio"]);
+    expect(api.writes[1]?.body).toEqual({
+      session: "s-new-1",
+      segments: [{ machine: "treadmill", params: { speed_kmh: 6, incline_percent: "" }, duration_minutes: 20 }],
+      net: true,
+    });
+    // The new session shows on the Train tab at once.
+    await expect(page.locator('#train-recent-list .log-item[data-id="s-new-1"]')).toBeVisible();
+  });
+
+  test("saving reuses today's open session", async ({ page, api }) => {
+    const open = workoutSession("s1", 0, [["Bench Press", "Chest"]]);
+    open.ended_at = null;
+    api.sessions = [open];
+    await openCardio(page);
+    await cardioSheet(page).locator("#cardio-save-btn").click();
+    await expect(cardioSheet(page)).toBeHidden();
+    expect(api.writes.map((w) => w.key)).toEqual(["POST /workouts/sessions/:id/cardio"]);
+    expect((api.writes[0]?.body as { session: string }).session).toBe("s1");
+  });
+
+  test("Cancel sends nothing, and the next open starts fresh", async ({ page, api }) => {
+    await openCardio(page);
+    await cardioSheet(page).getByRole("radio", { name: "Bike" }).click();
+    await cardioSheet(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(cardioSheet(page)).toBeHidden();
+    await page.locator("#train-today-cardio").click();
+    await expect(cardioSheet(page).getByRole("radio", { name: "Treadmill" })).toHaveAttribute("aria-checked", "true");
+    expect(api.writes).toEqual([]);
+  });
+});
+
+test.describe("cardio in the session logger", () => {
+  test("lists the session's cardio with readings and provenance", async ({ page, api, consoleErrors }) => {
+    seedCardio(api);
+    await openLogger(page, "s1");
+    const rows = page.locator("#wd-cardio-list .wd-cardio-row");
+    await expect(page.locator("#wd-cardio-section .wk-card-label")).toHaveText("Cardio this session");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator(".wd-cardio-name")).toHaveText("Treadmill");
+    await expect(rows.nth(0).locator(".wd-cardio-meta")).toHaveText("over 30 min · 6km/h · 2%");
+    await expect(rows.nth(0).locator(".wd-cardio-provenance")).toHaveText("net of resting");
+    await expect(rows.nth(0).locator(".wd-cardio-kcal")).toHaveText("140");
+    await expect(rows.nth(1).locator(".wd-cardio-meta")).toHaveText("over 15 min · Resistance 10");
+    await expect(rows.nth(1).locator(".wd-cardio-provenance")).toHaveText("rough estimate");
+    await expect(rows.nth(1)).toHaveAttribute("data-estimate", "true");
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a session without cardio shows no cardio section", async ({ page, api }) => {
+    api.sessions = [workoutSession("s1", 0, [["Bench Press", "Chest"]])];
+    await openLogger(page, "s1");
+    await expect(page.locator("#wd-cardio-section")).toHaveCount(0);
+    // Not even an empty box: it would add a gap to the logger's column.
+    expect(await page.locator("#wd-cardio-root").evaluate((n) => getComputedStyle(n).display)).toBe("none");
+  });
+
+  test("a row reopens the sheet on that entry, and saving corrects it", async ({ page, api }) => {
+    seedCardio(api);
+    await openLogger(page, "s1");
+    await page.locator('.wd-cardio-row[data-cardio-id="c1"] .wd-cardio-main').click();
+    await expect(page.getByRole("dialog", { name: "Edit cardio" })).toBeVisible();
+    await expect(field(page, "Speed")).toHaveValue("6");
+    await expect(field(page, "Incline")).toHaveValue("2");
+    await expect(field(page, "Duration")).toHaveValue("30");
+    // One stored row: no more segments.
+    await expect(cardioSheet(page).locator("#cardio-add-segment-btn")).toHaveCount(0);
+    await expect(cardioSheet(page).locator("#cardio-save-btn")).toHaveText("Save changes");
+    await field(page, "Duration").fill("40");
+    await cardioSheet(page).locator("#cardio-save-btn").click();
+    await expect(cardioSheet(page)).toBeHidden();
+    await expect(page.locator("#toast-message")).toHaveText("Cardio updated — 690 kcal");
+    expect(api.writes).toEqual([
+      {
+        key: "PATCH /workouts/cardio/:id",
+        body: { cardio: "c1", machine: "treadmill", params: { speed_kmh: 6, incline_percent: 2 }, duration_minutes: 40, net: true },
+      },
+    ]);
+    await expect(page.locator('.wd-cardio-row[data-cardio-id="c1"] .wd-cardio-kcal')).toHaveText("400");
+    await expect(page.locator('.wd-cardio-row[data-cardio-id="c1"] .wd-cardio-meta')).toHaveText("over 40 min · 6km/h · 2%");
+    // The logger's own total follows.
+    await expect(page.locator("#wd-summary-calories")).toHaveText("690 kcal");
+  });
+
+  test("delete: gone at once, undo brings it back, and nothing is sent", async ({ page, api }) => {
+    seedCardio(api);
+    await openLogger(page, "s1");
+    await page.locator('.wd-cardio-row[data-cardio-id="c2"]').getByRole("button", { name: "Delete this cardio entry" }).click();
+    await expect(page.locator(".wd-cardio-row")).toHaveCount(1);
+    await expect(page.locator("#toast-message")).toHaveText("Cardio entry deleted");
+    await page.locator("#toast-action").click();
+    await expect(page.locator(".wd-cardio-row")).toHaveCount(2);
+    expect(api.writes).toEqual([]);
+  });
+
+  test("delete without undo reaches the server once the undo window passes", async ({ page, api }) => {
+    seedCardio(api);
+    await openLogger(page, "s1");
+    await page.locator('.wd-cardio-row[data-cardio-id="c1"]').getByRole("button", { name: "Delete this cardio entry" }).click();
+    await expect.poll(() => api.writes.map((w) => w.key), { timeout: 10000 }).toEqual(["DELETE /workouts/cardio/:id"]);
+    await expect(page.locator(".wd-cardio-row")).toHaveCount(1);
+    await expect(page.locator("#wd-summary-calories")).toHaveText("290 kcal");
+  });
+});
+
+test.describe("cardio in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("the sheet follows the language", async ({ page, api: _api }) => {
+    await openCardio(page);
+    await expect(page.getByRole("dialog", { name: "Adaugă cardio" })).toBeVisible();
+    await expect(cardioSheet(page).getByRole("radio", { name: "Bandă" })).toHaveAttribute("aria-checked", "true");
+    await expect(cardioSheet(page).locator("#cardio-estimate-met")).toHaveText("în 20 min");
+    await expect(cardioSheet(page).locator("#cardio-add-segment-btn")).toHaveText("+ Adaugă un interval");
+  });
+});

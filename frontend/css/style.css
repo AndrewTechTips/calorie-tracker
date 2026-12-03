@@ -17261,7 +17261,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 .ws-finish-btn { margin: 0; }
 
 /* ===========================================================================
-   CARDIO SHEET (Phase 3) — js/workouts/cardio.js
+   CARDIO SHEET (Phase 3) — src/train/CardioSheet.tsx
    =========================================================================== */
 /* Machine first and visually first, because it is the choice that determines
    which fields appear below it. */
@@ -17623,13 +17623,16 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 }
 
 /* ===========================================================================
-   CARDIO IN THE LOGGER (Phase 5.3) — js/workouts/cardioList.js
+   CARDIO IN THE LOGGER (Phase 5.3) — src/train/CardioList.tsx
    The session's own cardio, and the first surface any of it has ever had.
    Built on the same .wk-card-label eyebrow and .surface-inset rows the rest of
    the Workouts module uses, so it reads as part of the logger rather than as a
    panel bolted onto it.
    =========================================================================== */
 .wd-cardio-section { display: flex; flex-direction: column; gap: 8px; }
+/* The React root the section renders into: nothing at all while the session
+   has no cardio, so it adds no gap to the logger's flex column. */
+#wd-cardio-root:empty { display: none; }
 .wd-cardio-list { display: flex; flex-direction: column; gap: 6px; }
 .wd-cardio-row {
   display: grid;

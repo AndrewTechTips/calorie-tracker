@@ -26,13 +26,13 @@ import { getTodayPlan, openRoutinesSheet, renderPlanWeek } from "./routines.js";
 import { allSetsFlat, removeSessionFromCache, replaceSession, state, todayIso } from "./workoutState.js";
 import { cacheSessions, hydrateSessionsFromCache } from "./offline.js";
 import { notifyTrainChanged } from "../../src/train/sessionsSignal";
+import { withTrain } from "../../src/train/lazy";
 import { showToast } from "../ui.js";
 import { t as tr } from "../i18n.js";
 import { renderCard } from "./card.js";
 import {
   closeActiveSession,
   openActiveSession,
-  renderSessionSummary,
   selectExercise,
   setExerciseSearch,
   startOrOpenTodaysSession,
@@ -46,8 +46,6 @@ import { initTrainView, onTrainTabOpened, renderTrain, setTrainActions } from ".
 export { onTrainTabOpened };
 import { buildRpeScale } from "./rpeScale.js";
 import { initSteppers } from "./stepper.js";
-import { initCardio, openCardioEditor, openCardioSheet, setCardioHandlers } from "./cardio.js";
-import { initCardioList, renderCardioList, setCardioListActions } from "./cardioList.js";
 import { adjustRestTimer, skipRestTimer } from "./restTimer.js";
 
 const el = (id) => document.getElementById(id);
@@ -58,9 +56,10 @@ const el = (id) => document.getElementById(id);
 // The diary is a React island (src/train/WorkoutDiary.tsx), loaded the first
 // time it is opened; it closes itself.
 function openView() {
-  import("../../src/train/mount.tsx")
-    .then((m) => m.openWorkoutDiaryView())
-    .catch(() => showToast(tr("common.openFailed"), "error"));
+  withTrain(
+    (m) => m.openWorkoutDiaryView(),
+    () => showToast(tr("common.openFailed"), "error"),
+  );
 }
 
 // `prefillExerciseName`/`prefillReps`: from suggestions.js's "log this
@@ -172,26 +171,6 @@ export function initWorkoutDiary() {
   buildRpeScale();
   initTrainView();
   initSteppers();
-  initCardio();
-  initCardioList();
-  setCardioHandlers({
-    onSaved: (saved) => {
-      // The response is the whole session, so this is the same reconcile a set
-      // write does — one path, not a second one for cardio.
-      replaceSession(saved);
-      notifyTrainChanged(); // the diary's calendar dots and day list
-      renderCard();
-      renderTrain();
-      renderCardioList();
-      cacheSessions();
-    },
-    onSession: (session) => {
-      replaceSession(session);
-      notifyTrainChanged();
-      renderTrain();
-    },
-  });
-
   // The Train tab composes this folder rather than reaching into it: every
   // action it offers is a function that already existed here, injected once.
   // Injected rather than imported: the
@@ -212,24 +191,12 @@ export function initWorkoutDiary() {
     openRoutines: () => openRoutinesSheet(),
     planForToday: () => getTodayPlan(),
     renderWeek: () => renderPlanWeek(),
-    openCardio: () => openCardioSheet(),
-  });
-
-  // Phase 5.3 — the cardio list in the logger. Same injection seam as the two
-  // above: the list renders, the sheet edits, and this module is the only
-  // thing that knows how they connect.
-  setCardioListActions({
-    onEdit: (entry) => openCardioEditor(entry),
-    onDelete: (cardioId) => api.deleteCardio(cardioId),
-    onChanged: (session) => {
-      replaceSession(session);
-      renderSessionSummary(session);
-      renderCardioList();
-      notifyTrainChanged(); // the diary's calendar dots and day list
-      renderCard();
-      renderTrain();
-      cacheSessions();
-    },
+    // The cardio sheet is React (src/train/CardioSheet.tsx).
+    openCardio: () =>
+      withTrain(
+        (m) => m.openCardio(),
+        () => showToast(tr("common.openFailed"), "error"),
+      ),
   });
 
   // Progress tab -> Train tab. It used to open the month-calendar diary

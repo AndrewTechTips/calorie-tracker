@@ -96,6 +96,8 @@ export interface MockApi {
   aiUsage: Schemas["AIUsageSummary"];
   /** What GET /workouts/sessions answers (the Train tab). */
   sessions: Schemas["WorkoutSessionResponse"][];
+  /** What GET /weight answers, newest first. */
+  weights: Schemas["WeightLogResponse"][];
 }
 
 function routeKey(method: string, url: URL) {
@@ -117,6 +119,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     notificationPrefs: { ...fixtures.notificationPrefs },
     aiUsage: { features: [] },
     sessions: [],
+    weights: [],
   };
   let waterTotal = 0;
 
@@ -169,7 +172,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /discover/exercises/search": () => [],
     "GET /discover/workout-plans": () => [],
     "GET /trends": () => fixtures.trends,
-    "GET /weight": () => [],
+    "GET /weight": () => api.weights,
     "GET /water/history": () => [],
     "GET /measurements": () => [],
     "GET /analytics/insights": () => fixtures.insights,
@@ -254,6 +257,62 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
   };
 
+  // Routes with an id in the path, matched when no exact handler exists.
+  // Each answers with the whole recomputed session, as the backend does.
+  const sessionOf = (id: string) => api.sessions.find((x) => x.id === id);
+  const sessionWithCardio = (cardioId: string) => api.sessions.find((x) => x.cardio.some((c) => c.id === cardioId));
+  const resum = (session: Schemas["WorkoutSessionResponse"]) => {
+    session.calories_burned = (session.sets.length ? 200 : 0) + session.cardio.reduce((sum, c) => sum + (c.calories_burned ?? 0), 0);
+    return session;
+  };
+  const cardioRow = (sessionId: string, seg: { machine: string; params?: Record<string, unknown>; duration_minutes: number }, id: string) =>
+    ({
+      id,
+      session_id: sessionId,
+      machine: seg.machine,
+      params: (seg.params ?? {}) as Schemas["CardioResponse"]["params"],
+      duration_minutes: seg.duration_minutes,
+      // A fixed, recognisable figure: 10 kcal a minute.
+      calories_burned: seg.duration_minutes * 10,
+      is_estimate: seg.machine === "elliptical",
+      basis: "net",
+      logged_at: NOW,
+      created_at: NOW,
+    }) satisfies Schemas["CardioResponse"];
+  const patterns: [RegExp, (match: RegExpMatchArray, body: unknown) => unknown][] = [
+    [
+      /^POST \/workouts\/sessions\/([^/]+)\/cardio$/,
+      ([, id], body) => {
+        api.writes.push({ key: "POST /workouts/sessions/:id/cardio", body: { session: id, ...(body as object) } });
+        const session = sessionOf(id as string);
+        if (!session) return null;
+        const segs = (body as { segments: { machine: string; duration_minutes: number }[] }).segments;
+        segs.forEach((seg, i) => session.cardio.push(cardioRow(session.id, seg, `c-${session.cardio.length + i + 1}`)));
+        return resum(session);
+      },
+    ],
+    [
+      /^PATCH \/workouts\/cardio\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PATCH /workouts/cardio/:id", body: { cardio: id, ...(body as object) } });
+        const session = sessionWithCardio(id as string);
+        if (!session) return null;
+        session.cardio = session.cardio.map((c) => (c.id === id ? cardioRow(session.id, body as { machine: string; duration_minutes: number }, c.id) : c));
+        return resum(session);
+      },
+    ],
+    [
+      /^DELETE \/workouts\/cardio\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /workouts/cardio/:id", body: { cardio: id } });
+        const session = sessionWithCardio(id as string);
+        if (!session) return null;
+        session.cardio = session.cardio.filter((c) => c.id !== id);
+        return resum(session);
+      },
+    ],
+  ];
+
   const apiOrigin = new URL(API_BASE_URL).origin;
   await page.route((url) => url.origin === apiOrigin, async (route) => {
     const request = route.request();
@@ -286,7 +345,9 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     if (key === "GET /bootstrap" && api.bootstrapMissing) {
       return route.fulfill({ status: 404, body: '{"detail":"Not Found"}', headers: { "Access-Control-Allow-Origin": "*" } });
     }
-    const handler = handlers[key];
+    const pattern = handlers[key] ? undefined : patterns.find(([re]) => re.test(key));
+    const handler: Handler | undefined =
+      handlers[key] ?? (pattern ? (_route, body) => pattern[1](key.match(pattern[0]) as RegExpMatchArray, body) : undefined);
     if (!handler) {
       api.unhandled.push(key);
       return route.fulfill({ status: 501, body: "{}", headers: { "Access-Control-Allow-Origin": "*" } });

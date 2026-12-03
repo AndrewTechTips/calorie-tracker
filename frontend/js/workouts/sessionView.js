@@ -15,7 +15,7 @@ import { renderTrain } from "./trainView.js";
 import { renderCard } from "./card.js";
 import { applyGhostValues, clearGhostValues } from "./ghostValues.js";
 import { renderOneRepMax } from "./oneRepMaxPanel.js";
-import { renderCardioList } from "./cardioList.js";
+import { withTrain } from "../../src/train/lazy";
 import { clearSelectedRpe, renderRpeSelection } from "./rpeScale.js";
 import { clearRestTimer } from "./restTimer.js";
 import { cacheSessions, PENDING_FLAG, tempId } from "./offline.js";
@@ -223,7 +223,7 @@ export function openActiveSession(sessionId) {
   renderSessionSummary(session);
   // Phase 5.3 — whatever cardio is already on this session, visible from the
   // moment the logger opens rather than only after one is added.
-  renderCardioList();
+  withTrain((m) => m.showSessionCardio()); // React: src/train/CardioList.tsx
 
   state.activeRoutineExercises = state.pendingRoutineExercises || [];
   state.pendingRoutineExercises = null;
