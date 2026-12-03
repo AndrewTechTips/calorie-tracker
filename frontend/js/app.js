@@ -6073,6 +6073,10 @@ initAuth({
     // Discover's cooked counter, rotation, challenge and Tonight's pick are
     // this account's too (only if the tab's module was ever loaded).
     discoverLoadPromise?.then((m) => m.resetDiscover()).catch(() => {});
+    // So are the Progress tab's trends, weigh-ins, measurements and
+    // milestones: it paints its cache before refetching, so without this the
+    // next account to sign in would see this one's first.
+    progressLoadPromise?.then(({ progressMod }) => progressMod.resetProgress()).catch(() => {});
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();

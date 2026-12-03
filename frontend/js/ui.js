@@ -166,10 +166,23 @@ export function fadeOutSkeleton(id) {
   const node = el(id);
   if (node.hidden || node.classList.contains("skeleton-hiding")) return; // already gone or already fading — never restart/double-fire
   node.classList.add("skeleton-hiding");
-  setTimeout(() => {
+  node._skeletonFadeTimer = setTimeout(() => {
+    node._skeletonFadeTimer = null;
     node.hidden = true;
     node.classList.remove("skeleton-hiding");
   }, 220);
+}
+
+// The reverse, for a tab whose data belonged to an account that just signed
+// out: cover it again until the next account's first paint. Cancels a fade
+// still in flight, or its timer would hide the skeleton again 220ms later.
+export function showSkeleton(id) {
+  const node = el(id);
+  if (!node) return;
+  clearTimeout(node._skeletonFadeTimer);
+  node._skeletonFadeTimer = null;
+  node.classList.remove("skeleton-hiding");
+  node.hidden = false;
 }
 
 // Static, non-user-derived SVG markup — safe to set via innerHTML since no
@@ -1131,16 +1144,23 @@ function ensureListFlipVisibilityFailsafe() {
 // than re-wired on every render — the button element itself is static
 // markup, only the list contents it controls are re-rendered.
 export function initCollapsibleListToggles(pairs) {
+  pairs.forEach(([listId, toggleId]) => wireCollapsibleListToggle(listId, toggleId));
+}
+
+// One pair, with a way to undo it — for a toggle rendered by React, which can
+// unmount (and, in development, mounts twice).
+export function wireCollapsibleListToggle(listId, toggleId) {
   ensureListFlipVisibilityFailsafe();
-  pairs.forEach(([listId, toggleId]) => {
-    el(toggleId).addEventListener("click", () => {
-      const list = el(listId);
-      const expanding = !list.classList.contains("expanded");
-      list.classList.toggle("expanded");
-      beginListFlip(list, el(toggleId), expanding);
-      if (!expanding) list.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-  });
+  const toggle = el(toggleId);
+  const onClick = () => {
+    const list = el(listId);
+    const expanding = !list.classList.contains("expanded");
+    list.classList.toggle("expanded");
+    beginListFlip(list, el(toggleId), expanding);
+    if (!expanding) list.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+  toggle.addEventListener("click", onClick);
+  return () => toggle.removeEventListener("click", onClick);
 }
 
 function renderWaterEntries(entries) {
@@ -2130,7 +2150,6 @@ const SHEET_IDS = [
   "water-sheet",
   "ai-coach-sheet",
   "weekly-recap-sheet",
-  "measurement-sheet",
   "end-day-sheet",
   "day-detail-sheet",
   "save-favorite-choice-sheet",

@@ -1210,7 +1210,51 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         all caught but one that cannot be reached from the screen (the step clamp; the
         buttons are hidden at both ends), after three test gaps they exposed were closed;
         first load 232.5 → 231.4 kB gz; screenshots in dark and light. Phase 3.3 done.
-- [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics
+- [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics.
+      Split like 3.3, one commit each, `progress.js` working throughout and deleted in 3.4e:
+      **3.4a** the Weight sheet's weight and measurement halves and the measurement sheet,
+      plus forgetting the account at sign-out; **3.4b** the Calories, Macros and Training
+      sheets (calorie chart, day history, macro consistency, top foods), the detail-sheet
+      shell and the card-info sheet; **3.4c** the bento and the target-review banner;
+      **3.4d** milestones (shelf, detail sheet, tilt); **3.4e** the Momentum hero and Ollie's
+      pulse, the Sunday check-in, past weeks, the retention note and the skeleton;
+      **3.4f** analytics (adaptive goals, the weight forecast) and the weekly recap.
+      Found while planning, to fix in their sub-phase: the past-weeks rack
+      (`weekHistory.js`) is one device-wide localStorage key, so a second account on the
+      device sees the first one's weeks (3.4e); `analytics.js` keeps the last account's
+      forecast and adaptive-goal markup until the next fetch lands (3.4f).
+  - [x] **3.4a** The Weight sheet's weight and measurement halves and the measurement sheet
+        → `src/progress/BodySections.tsx` (same ids and classes), rendered into the two
+        `.pd-block`s that sandwich analytics.js's static forecast block (one island,
+        `mount.tsx`, the measurements half portalled into its own block); the measurement
+        sheet is on the shared `Sheet` (its static markup is gone). `bodyStore.ts` is the one
+        copy of the weigh-ins and measurements: progress.js feeds it after each fetch and
+        reads it back for the bento, the milestones and the AI Coach's forecast; a refetch
+        with the same rows keeps the old array, so nothing renders again, and opening the
+        sheet only re-measures the two charts. The pure parts (current-weight stat, names,
+        payload, signatures) → `bodyMath.ts`; the weight chart → `weightChart.ts`; the
+        one-entrance-per-new-row rule → `useRowEntrance.ts`. The "show more" toggles stay
+        ui.js's (`wireCollapsibleListToggle`, with a cleanup). Parity checklist, each row in
+        the new `e2e/progress.spec.ts` (33 tests), first run against the old code too: the
+        stat for 0/1/2/3+ weigh-ins (delta, its colour, the weekly rate, the verdict and its
+        exact rate), chart and legend from two points at the sheet's real width, the history
+        and its Show more; logging (field cleared, reload, bento follows, one per double tap,
+        nothing not above zero, a failure keeps the value); delete with Undo, the delayed
+        DELETE and a refused one coming back; reopening rebuilds and re-animates nothing and
+        only a new row animates; measurements newest first, names never read as markup, the
+        filter and its one-name chart, a deleted name falling back to All; add and edit
+        (defaults, local date and time, the names offered, PATCH vs POST, closes and
+        reloads, a failure keeps the sheet, one per double tap, incomplete forms not sent),
+        the system Back; Romanian, and a language switch with the sheet open. Fixed: at
+        sign-out the tab kept the account's trends, weigh-ins, measurements, milestones and
+        forecast and painted them for the next account before refetching (now
+        `resetProgress()`, which also shows the skeleton again, cancelling a fade still in
+        flight); the filter's "All measurements" was never retranslated on a language
+        switch. Both confirmed failing on the old code. Verified: 377 unit (35 new), 305
+        browser tests (33 new); 57 deliberate breakages, all caught but one equivalent (the
+        rate is a regression over timestamps, so the order does not matter), after five
+        test gaps they exposed were closed; first load 231.4 → 230.7 kB gz; screenshots in
+        dark and light.
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,

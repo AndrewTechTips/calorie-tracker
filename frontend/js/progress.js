@@ -2,13 +2,13 @@ import { api } from "./api.js";
 import {
   closeSheet,
   computeMacroContributions,
-  deleteWithUndo,
   escapeHtml,
   fadeOutSkeleton,
   initCollapsibleListToggles,
   openSheet,
   reconcileList,
   runOrDeferDuringSwipe,
+  showSkeleton,
   showToast,
   updateCollapsibleList,
   vibrate,
@@ -17,14 +17,15 @@ import { getLanguage, getLocale, onLanguageChange, t } from "./i18n.js";
 import { computeStreakWithFreeze } from "./streakFreeze.js";
 import { computeMomentum } from "./momentumMath.js";
 import * as weekHistory from "./weekHistory.js";
-import { computeEMA, computeLinearTrendRate, computeWeightForecast, computeWeightVerdict } from "./nutritionMath.js";
+import { computeWeightForecast, computeWeightVerdict } from "./nutritionMath.js";
 import { initSuggestions } from "./suggestions.js";
 import { getCachedSessions, getCachedSets, loadWorkoutSessions } from "../src/train/index";
 import { MUSCLE_GROUPS } from "./exerciseI18n.js";
 import { computeMuscleHeatmap } from "../src/train/muscleStats";
 import { setContext as setAiCoachContext } from "./aiCoach.js";
 import { fireConfetti } from "./confetti.js";
-import { appendTrendDots, chartSignature, drawTrendLine, setSvgHidden, sizeSvgToContainer, svgEl } from "./charts.js";
+import { sizeSvgToContainer, svgEl } from "./charts.js";
+import { getBody, remeasureBodyCharts, resetBody, setBodyHooks, setMeasurements, setWeights, subscribeBody } from "../src/progress/bodyStore";
 
 // Same six buckets src/train/muscleStats.ts counts into — aliased rather than re-listed,
 // for the bento tile below.
@@ -52,12 +53,9 @@ const DAY_STATUS_ICONS = {
 // from what we already have, instead of re-fetching from the server.
 let currentTargets = null;
 let lastTrends = null;
-let lastWeights = null;
-let lastMeasurements = null;
 let lastLogs = null;
 let lastSavedMeals = null;
 let lastMilestoneStats = null;
-let editingMeasurementId = null; // set while the sheet is editing an existing entry rather than adding a new one
 
 // ---------------------------------------------------------------------------
 // Zone 1 — Momentum + the 7-day week row (Progress tab redesign, Phase 1);
@@ -1114,368 +1112,6 @@ function renderDayHistory(days, targetCalories, frozenDate) {
   updateCollapsibleList("day-history-list", "day-history-list-toggle");
 }
 
-// Minimum points before a linear-regression trend rate is shown — 2 is
-// technically enough for computeLinearTrendRate, but a 2-point "rate" is
-// just the same information weight-current-delta above already shows.
-// Requiring 3+ is where the smoothing actually starts adding something new.
-const WEIGHT_TREND_RATE_MIN_ENTRIES = 3;
-
-function renderWeightCurrentStat(entries) {
-  const stat = el("weight-current-stat");
-  if (!entries.length) {
-    stat.hidden = true;
-    return;
-  }
-  stat.hidden = false;
-
-  const latest = entries[0]; // API returns newest-first
-  el("weight-current-value").textContent = `${latest.weight_kg} kg`;
-
-  const deltaEl = el("weight-current-delta");
-  if (entries.length < 2) {
-    deltaEl.textContent = "";
-    deltaEl.className = "weight-current-delta mono";
-  } else {
-    const delta = Math.round((latest.weight_kg - entries[1].weight_kg) * 10) / 10;
-    deltaEl.className = "weight-current-delta mono" + (delta > 0 ? " trend-up" : delta < 0 ? " trend-down" : "");
-    deltaEl.textContent = delta === 0 ? t("progress.noChange") : `${delta > 0 ? "+" : ""}${delta} kg ${t("progress.vsLast")}`;
-  }
-
-  const rateEl = el("weight-trend-rate");
-  if (entries.length < WEIGHT_TREND_RATE_MIN_ENTRIES) {
-    rateEl.hidden = true;
-    return;
-  }
-  const rate = computeLinearTrendRate([...entries].reverse(), "weight_kg");
-  rateEl.hidden = rate === null;
-  if (rate !== null) {
-    rateEl.className = "weight-current-delta weight-trend-rate mono" + (rate > 0 ? " trend-up" : rate < 0 ? " trend-down" : "");
-    rateEl.textContent = t("progress.weightTrendRate", { rate: `${rate > 0 ? "+" : ""}${rate}` });
-  }
-}
-
-// A dual-line chart: the faint dotted line is the raw weigh-ins (same data
-// drawTrendLine's single line used to show), the solid line is an
-// exponential-moving-average smoothing over the same points (see
-// nutritionMath.js's computeEMA) — day-to-day water-weight noise averages
-// out visually without hiding the actual raw data points underneath it.
-// Same skip-if-unchanged guard as renderCalorieChart's own
-// lastRenderedCalorieChart (see that function's comment) — unlike the
-// calorie chart, whose `days` array is capped at retention_days (7),
-// weight_logs is explicitly NOT retention-windowed (kept indefinitely, see
-// CLAUDE.md's own note on that table), so `chronological` only ever grows
-// over a user's lifetime with the app. Without this guard, renderFromCache()
-// — which reruns on every single Progress-tab visit, cache-first, even when
-// nothing has actually changed since the last visit — was wiping and fully
-// rebuilding this SVG (map/min/max/EMA over the WHOLE weigh-in history, plus
-// one DOM node per point) unconditionally every time, twice per visit (the
-// synchronous cache-first pass and the reconciling pass once the background
-// refetch resolves). Cheap for a new user with a handful of entries;
-// measurably not cheap any more for a long-time user with months of
-// weigh-ins, which is exactly the kind of cost that reads as "switching to
-// Progress feels slow" without ever showing up as a single long task on a
-// fresh/empty test account.
-let lastRenderedWeightChart = null;
-function drawWeightTrendChart(svg, chronological) {
-  const height = 140;
-  // Same widthStable reasoning as renderCalorieChart: the very first draw
-  // can land while .view-progress is still `hidden` (0 measured width,
-  // sizeSvgToContainer falls back to its last-known/guessed width), so a
-  // signature match alone isn't enough to skip — this still has to redraw
-  // once the container's real width is known, even with unchanged data.
-  const measuredWidth = Math.round(svg.getBoundingClientRect().width);
-  const renderedViewBoxWidth = Number((svg.getAttribute("viewBox") || "").split(" ")[2]) || 0;
-  const widthStable = !measuredWidth || measuredWidth === renderedViewBoxWidth;
-  // chartSignature (charts.js), not a JSON.stringify of a mapped array: this
-  // runs on every cache-first render of the tab AND of the sheet, over a list
-  // that is never retention-windowed, and the stringify was allocating a string
-  // several times the size of the history each time just to compare it.
-  const signature = chartSignature(chronological, "weight_kg");
-  if (signature === lastRenderedWeightChart && widthStable && svg.childElementCount) return;
-  lastRenderedWeightChart = signature;
-  svg.replaceChildren();
-  const width = sizeSvgToContainer(svg, height);
-  const pad = 10;
-
-  const rawValues = chronological.map((e) => e.weight_kg);
-  const smoothedValues = computeEMA(chronological, "weight_kg");
-  const minV = Math.min(...rawValues, ...smoothedValues);
-  const maxV = Math.max(...rawValues, ...smoothedValues);
-  const span = maxV - minV || 1;
-
-  const toPoints = (values) =>
-    values.map((v, i) => {
-      const x = pad + (chronological.length > 1 ? (i / (chronological.length - 1)) * (width - pad * 2) : 0);
-      const y = pad + (1 - (v - minV) / span) * (height - pad * 2);
-      return [x, y];
-    });
-  const pathFor = (points) => points.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-
-  // Built into a fragment and attached once. Appending straight into the live
-  // <svg> invalidated this subtree once per node, and there is one node per
-  // weigh-in — the cost that made this chart scale with account age. The dots
-  // are subsampled past MAX_TREND_DOTS by appendTrendDots for the same reason
-  // (both lines still carry every point; a <path> is one node either way).
-  const frag = document.createDocumentFragment();
-  const rawPoints = toPoints(rawValues);
-  frag.appendChild(svgEl("path", { d: pathFor(rawPoints), class: "chart-line chart-line-raw" }));
-
-  const smoothedPoints = toPoints(smoothedValues);
-  frag.appendChild(svgEl("path", { d: pathFor(smoothedPoints), class: "chart-line chart-line-smoothed" }));
-  appendTrendDots(frag, smoothedPoints);
-  svg.appendChild(frag);
-}
-
-// Plain-word trend verdict (Phase 3), sitting under the current-weight number
-// and always visible (outside the collapsible panel) — the whole point is to
-// be the thing a user sees instead of fixating on today's raw figure.
-// `chronological` = entries oldest-first. Hidden until there's enough history
-// for a real trend (computeWeightVerdict returns "insufficient").
-function renderWeightVerdict(chronological) {
-  const verdictEl = el("weight-verdict");
-  const v = computeWeightVerdict(chronological);
-  if (v.kind === "insufficient") {
-    verdictEl.hidden = true;
-    return;
-  }
-  verdictEl.hidden = false;
-  verdictEl.dataset.kind = v.kind;
-  verdictEl.textContent =
-    v.kind === "steady"
-      ? t("progress.weightVerdictSteady")
-      : t(v.kind === "down" ? "progress.weightVerdictDown" : "progress.weightVerdictUp", { rate: v.ratePerWeek });
-}
-
-// Skip-if-unchanged key for the DATA half of the Weight section — the same
-// idiom drawWeightTrendChart/drawTrendLine already use for their own
-// drawings, applied to the stat/verdict/history-list work instead.
-//
-// Why this one section needs it and the other three detail sheets don't.
-// openProgressDetail deliberately renders the opened section twice (once
-// synchronously, once on the next frame so the charts can re-measure a
-// settled layout), and renderFromCache re-renders it again on every food log
-// for as long as the sheet stays open. For Calories/Macros/Training that
-// repeat is nearly free: their data is capped at the 7-day retention window
-// and their charts already self-skip. Weight is the exception — weight_logs
-// is kept indefinitely by design (sql/schema.sql), so `entries` grows for the
-// life of the account, and reconcileList rebuilds every row's markup string,
-// per-row date formatting included, purely to discover that nothing changed.
-// Measured here against a real 60-entry history on desktop: 1.7ms burned per
-// repeat pass (3.6ms at 150 entries), landing in exactly the two frames the
-// sheet's 350ms slide-up needs for itself — and doubled again by the
-// measurements half below. That is the stutter this tile had and the other
-// three never did.
-//
-// Two things stay deliberately OUTSIDE the guard: drawWeightTrendChart (the
-// entire reason the next-frame pass exists — it re-measures its container's
-// settled width, and carries its own independent signature already) and
-// updateCollapsibleList (0.2ms on the same history, and it is what keeps the
-// collapsed max-height honest if a row's real height settles a frame late).
-//
-// The locale is in the key because every row renders a formatted date and the
-// stat/verdict are t()-translated, so a language switch — which re-enters here
-// via onLanguageChange -> renderFromCache -> renderDetailSection — must never
-// be skipped. Ids are in it because weight_kg alone cannot tell "deleted 80.0,
-// logged 80.0 again" apart from "nothing happened", which is precisely what
-// deleteWithUndo's removeNow/restore pair does. Ids are sufficient on top of
-// that: weight_logs is add/delete only (see api.js — no update route), so an
-// entry's own weight_kg/logged_at can never change under a stable id.
-let lastRenderedWeightSection = null;
-const weightSectionSignature = (entries) =>
-  entries.reduce((sig, e) => `${sig},${e.id}:${e.weight_kg}`, `${getLocale()}|${entries.length}`);
-
-function renderWeightSection(entries) {
-  const svg = el("weight-trend-chart");
-  const list = el("weight-list");
-
-  const signature = weightSectionSignature(entries);
-  if (signature !== lastRenderedWeightSection) {
-    lastRenderedWeightSection = signature;
-    renderWeightCurrentStat(entries);
-    // Entries arrive newest-first from the API; computeWeightForecast/
-    // computeWeightVerdict expect chronological (oldest-first), same convention
-    // as computeEMA/computeLinearTrendRate above.
-    const chronological = [...entries].reverse();
-    setAiCoachContext({ weightForecast: computeWeightForecast(chronological) });
-    renderWeightVerdict(chronological);
-
-    el("weight-empty").hidden = entries.length > 0;
-    if (!entries.length) {
-      el("weight-verdict").hidden = true;
-      list.querySelectorAll(".log-item").forEach((n) => n.remove());
-    } else {
-      reconcileList(list, entries, {
-        getId: (entry) => entry.id,
-        buildHtml: (entry) => {
-          const dateStr = new Date(entry.logged_at).toLocaleDateString(getLocale(), { month: "short", day: "numeric" });
-          return `
-      <div class="log-item-body">
-        <div class="log-item-name">${entry.weight_kg} kg</div>
-        <div class="log-item-meta">${dateStr}</div>
-      </div>
-      <div class="log-item-actions">
-        <button data-action="delete-weight" aria-label="${t("common.delete")}"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      </div>
-    `;
-        },
-      });
-    }
-  }
-  updateCollapsibleList("weight-list", "weight-list-toggle");
-
-  // A dual-line chart needs two points to draw between. The legend is tied to
-  // the same condition rather than left as-is on the way down (the early
-  // `return` this replaced skipped it on the empty branch, so deleting your
-  // last two weigh-ins left a legend standing over a hidden chart).
-  const chartable = entries.length >= 2;
-  setSvgHidden(svg, !chartable);
-  el("weight-chart-legend").hidden = !chartable;
-  if (!chartable) return;
-  // Entries arrive newest-first from the API; charted oldest-to-newest.
-  drawWeightTrendChart(svg, [...entries].reverse());
-}
-
-// ---------------------------------------------------------------------------
-// Body measurements — a gym-manager upgrade on top of the calorie/water
-// tracking above. Unlike weight_logs, the user names each measurement
-// themselves (Waist, Left bicep, ...) and picks the day/time it was actually
-// taken (see the measurement-sheet form), so there's no single "current
-// value" the way weight has one — instead this renders one flat,
-// newest-first list across every measurement name, with a dropdown filter
-// to narrow it to one name at a time (and, once narrowed to 2+ points for
-// that name, a trend line using the same drawTrendLine() as weight above).
-// ---------------------------------------------------------------------------
-function distinctMeasurementNames(entries) {
-  return [...new Set(entries.map((e) => e.name))].sort((a, b) => a.localeCompare(b));
-}
-
-// Rebuilds the filter <select>'s options only when the distinct-name set
-// actually changed, so an in-progress selection survives a render triggered
-// by something else (e.g. adding a new entry for a different measurement).
-function syncMeasurementFilterOptions(names) {
-  const select = el("measurement-filter");
-  const currentOptionNames = [...select.options].slice(1).map((o) => o.value);
-  if (currentOptionNames.length === names.length && currentOptionNames.every((n, i) => n === names[i])) return;
-
-  const previouslySelected = select.value;
-  select.replaceChildren();
-  const allOption = document.createElement("option");
-  allOption.value = "";
-  allOption.textContent = t("measurements.filterAll");
-  select.appendChild(allOption);
-  names.forEach((name) => {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = name;
-    select.appendChild(opt);
-  });
-  select.value = names.includes(previouslySelected) ? previouslySelected : "";
-}
-
-// The add/edit sheet's name field offers previously-used names via a
-// <datalist> — pure convenience (still a free-text field), so a user
-// tracking "Waist" every week doesn't have to retype/remember the exact
-// spelling each time.
-function syncMeasurementNameOptions(names) {
-  const datalist = el("measurement-name-options");
-  datalist.replaceChildren(
-    ...names.map((name) => {
-      const opt = document.createElement("option");
-      opt.value = name;
-      return opt;
-    })
-  );
-}
-
-let lastRenderedMeasurementsSection = null;
-const measurementsSectionSignature = (entries, activeFilter) =>
-  entries.reduce(
-    (sig, e) => `${sig},${e.id}:${e.name}:${e.value}:${e.unit}:${e.logged_at}`,
-    `${getLocale()}|${activeFilter}|${entries.length}`
-  );
-
-function renderMeasurementsSection(allEntries) {
-  const names = distinctMeasurementNames(allEntries);
-  syncMeasurementFilterOptions(names);
-  syncMeasurementNameOptions(names);
-
-  const activeFilter = el("measurement-filter").value;
-  const entries = activeFilter ? allEntries.filter((e) => e.name === activeFilter) : allEntries;
-
-  const list = el("measurement-list");
-  const svg = el("measurement-trend-chart");
-
-  // Same skip-if-unchanged guard, and for the same reason, as
-  // lastRenderedWeightSection above — see that comment for the full story.
-  // This half is the other reason the Weight tile was the slow one: it is
-  // rendered a frame after the weight half (renderDetailSection hands it to
-  // the next frame because it sits below the fold), so between them the two
-  // repeat passes landed one in each of the first two frames of the sheet's
-  // entrance. body_measurements is not retention-windowed either, and its
-  // rows are the heaviest in the app — two action buttons, two inline icons,
-  // and both a date AND a time formatted per row.
-  //
-  // The key covers every field a row actually renders, not just the value:
-  // unlike weight logs, measurements ARE editable (api.updateMeasurement), so
-  // name/value/unit/logged_at can all change under a stable id. The active
-  // filter is in it because it selects which rows are drawn at all, and is
-  // read after syncMeasurementFilterOptions above, which is what may reset it.
-  const signature = measurementsSectionSignature(entries, activeFilter);
-  if (signature !== lastRenderedMeasurementsSection) {
-    lastRenderedMeasurementsSection = signature;
-    el("measurement-empty").hidden = entries.length > 0;
-    if (!entries.length) {
-      list.querySelectorAll(".log-item").forEach((n) => n.remove());
-    } else {
-      reconcileList(list, entries, {
-        getId: (entry) => entry.id,
-        buildHtml: (entry) => {
-          const dt = new Date(entry.logged_at);
-          const dateStr = dt.toLocaleDateString(getLocale(), { month: "short", day: "numeric" });
-          const timeStr = dt.toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
-          return `
-      <div class="log-item-body">
-        <div class="log-item-name">${escapeHtml(entry.name)}</div>
-        <div class="log-item-meta">${dateStr}, ${timeStr}</div>
-      </div>
-      <div class="log-item-cal">${entry.value}${escapeHtml(entry.unit)}</div>
-      <div class="log-item-actions">
-        <button data-action="edit-measurement" aria-label="${t("common.edit")}"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
-        <button data-action="delete-measurement" aria-label="${t("common.delete")}"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      </div>
-    `;
-        },
-      });
-    }
-  }
-  updateCollapsibleList("measurement-list", "measurement-list-toggle");
-
-  // A trend line only means something once narrowed to a single measurement
-  // name (mixing e.g. "Waist" and "Bicep" values on one line would be
-  // meaningless) with at least two points to draw a line between. Outside the
-  // guard, like the weight chart: drawTrendLine carries its own signature and
-  // re-measuring its settled width is what the next-frame pass is for.
-  const chartable = Boolean(activeFilter) && entries.length >= 2;
-  setSvgHidden(svg, !chartable);
-  if (chartable) drawTrendLine(svg, [...entries].reverse(), "value");
-}
-
-const pad2 = (n) => String(n).padStart(2, "0");
-const dateInputValue = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-const timeInputValue = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-
-function openMeasurementSheet(existing = null) {
-  editingMeasurementId = existing?.id || null;
-  el("measurement-sheet-title").textContent = existing ? t("measurements.editTitle") : t("measurements.addTitle");
-  const when = existing ? new Date(existing.logged_at) : new Date();
-  el("measurement-name").value = existing?.name || "";
-  el("measurement-value").value = existing?.value ?? "";
-  el("measurement-unit").value = existing?.unit || "cm";
-  el("measurement-date").value = dateInputValue(when);
-  el("measurement-time").value = timeInputValue(when);
-  openSheet("measurement-sheet");
-}
-
 // Training log (sets/reps/weight/RPE, the Workout Diary) has moved to its
 // own module — see src/train/. progress.js just calls
 // loadWorkoutSessions() during its own boot (loadAll below) and reads back
@@ -2042,6 +1678,7 @@ function renderBento() {
   // --- Weight: latest weigh-in + smoothed trend direction ---
   const wMain = el("bento-weight-value").parentElement;
   const wSub = el("bento-weight-sub");
+  const lastWeights = getBody().weights;
   if (lastWeights?.length) {
     el("bento-weight-value").textContent = `${lastWeights[0].weight_kg} kg`;
     const v = computeWeightVerdict([...lastWeights].reverse());
@@ -2106,16 +1743,11 @@ const DETAIL_CONFIG = {
 
 // Draws one detail section's real charts/lists. Idempotent and cheap to
 // re-call: every chart fn here self-skips when its data + width are
-// unchanged, and the Weight sheet's two list-bearing halves carry the same
-// kind of guard on their own data (see lastRenderedWeightSection /
-// lastRenderedMeasurementsSection — they are the only sections whose data is
-// not retention-windowed, so they were the only ones where "re-call it, it's
-// cheap" was not actually true). Runs synchronously on sheet-open (openSheet un-hides + lays
+// unchanged. Runs synchronously on sheet-open (openSheet un-hides + lays
 // out the sheet in the same task, so a getBoundingClientRect read here
 // already sees a real width), again on the next frame once layout settles,
 // and again from renderFromCache for as long as the sheet stays open so a
 // live food log keeps it current.
-let measurementsFrame = null;
 function renderDetailSection(key) {
   if (!lastTrends) return;
   const targetCalories = currentTargets?.daily_calories || 2000;
@@ -2127,31 +1759,12 @@ function renderDetailSection(key) {
     renderMacroConsistency(lastTrends.days, currentTargets, lastLogs);
     if (lastLogs) renderTopFoods(lastLogs);
   } else if (key === "weight") {
-    // The one detail sheet that draws TWO full sections — and the only one
-    // whose data is not bounded by the 7-day retention window, because
-    // weight_logs is kept indefinitely by design (sql/schema.sql), so both
-    // lists grow for the life of the account.
-    //
-    // Weight is what the sheet opens showing, so it runs now. Measurements sit
-    // below the fold behind their own filter and heading, so they are handed to
-    // the next frame instead of doubling the length of the task the entrance
-    // animation has to share. This is a real yield, not a delay: the browser
-    // gets to paint the sheet with its weight half complete before the second
-    // half's list reconcile and chart start, so the slide-up never has to
-    // compete with both at once. On a re-open both halves short-circuit on
-    // their own skip-if-unchanged guards and the split costs nothing.
-    if (lastWeights) renderWeightSection(lastWeights);
-    if (lastMeasurements) {
-      if (measurementsFrame !== null) cancelAnimationFrame(measurementsFrame);
-      measurementsFrame = requestAnimationFrame(() => {
-        measurementsFrame = null;
-        // Re-checked rather than captured: a fast open/close/open, or a
-        // refetch landing in between, must not paint last frame's data — and
-        // a sheet already dismissed should not be painted into at all.
-        if (el("progress-detail-sheet").hidden || detailSheetOpenKey() !== "weight") return;
-        if (lastMeasurements) renderMeasurementsSection(lastMeasurements);
-      });
-    }
+    // React renders the weight and measurements halves from the body store
+    // (src/progress/BodySections.tsx) whenever their data changes; all an
+    // open needs is for the two charts to measure the width the sheet is
+    // now laid out at. Their rows are memoised on the data, so this redraws
+    // nothing else.
+    remeasureBodyCharts();
   }
 }
 
@@ -2251,8 +1864,8 @@ function renderFromCache() {
   lastMilestoneStats = {
     streak,
     logsCount: lastLogs?.length || 0,
-    weighInsCount: lastWeights?.length || 0,
-    measurementsCount: lastMeasurements?.length || 0,
+    weighInsCount: getBody().weights?.length || 0,
+    measurementsCount: getBody().measurements?.length || 0,
     savedMealsCount: lastSavedMeals?.length || 0,
     workoutsCount: cachedWorkoutSessions.length,
     totalVolumeKg: cachedWorkoutSets.reduce((sum, s) => sum + (s.weight_kg || 0) * (s.reps || 0), 0),
@@ -2268,10 +1881,6 @@ function renderFromCache() {
   });
   renderTargetReviewBanner(lastTrends.days, targetCalories);
   renderBento();
-  // Keep the AI Coach's weight-forecast context fresh even when the user
-  // never opens the Weight detail sheet (renderWeightSection sets the same
-  // thing, but that only runs on sheet-open now).
-  if (lastWeights?.length) setAiCoachContext({ weightForecast: computeWeightForecast([...lastWeights].reverse()) });
   // A live food log (app.js render() -> syncLiveTotals) re-runs this — if a
   // detail sheet is open, re-render its section so the chart/list inside
   // stays in sync too.
@@ -2394,8 +2003,8 @@ export async function renderProgress(targets, logs, savedMeals, { silent = false
       loadWorkoutSessions(),
     ]);
     lastTrends = trends;
-    lastWeights = weights;
-    lastMeasurements = measurements;
+    setWeights(weights);
+    setMeasurements(measurements);
     // Deferred (not called directly) — this fetch is started the instant
     // app.js's initTabSwipe knows a drag is heading toward this tab, so it
     // can resolve at any point during a slow drag, including while the view
@@ -2546,6 +2155,28 @@ function initCardInfoSheets() {
   onLanguageChange(renderCardInfoSheet);
 }
 
+// Sign-out: everything this module cached belongs to the account that is
+// leaving. Without this the next account to sign in on the device saw the
+// previous one's trends, weigh-ins, measurements and milestones, because
+// renderProgress() paints whatever is cached before it refetches. The
+// skeleton covers the tab again until the next account's first paint.
+export function resetProgress() {
+  currentTargets = null;
+  lastTrends = null;
+  lastLogs = null;
+  lastSavedMeals = null;
+  lastMilestoneStats = null;
+  // Otherwise the next account's first render would "newly earn" every
+  // milestone the previous account did not have, confetti included.
+  previousEarnedKeys = null;
+  lastDisplayedScore = null;
+  lastTodayPct = null;
+  pulseEntranceArmed = true;
+  resetBody();
+  setAiCoachContext({ weightForecast: null });
+  showSkeleton("progress-skeleton");
+}
+
 // `onLogSuggestedMeal(meal)`: app.js owns the optimistic saved-meal logger
 // (logSavedMealOptimistic) — this module only looks the meal up by id from
 // its own lastSavedMeals cache and hands the object off, same dependency-
@@ -2566,8 +2197,6 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
   initCollapsibleListToggles([
     ["top-foods-list", "top-foods-list-toggle"],
     ["day-history-list", "day-history-list-toggle"],
-    ["weight-list", "weight-list-toggle"],
-    ["measurement-list", "measurement-list-toggle"],
   ]);
 
   el("sunday-checkin-dismiss").addEventListener("click", dismissSundayCheckin);
@@ -2610,108 +2239,22 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
   });
   initMilestoneTilt();
 
-  el("weight-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const input = el("weight-input");
-    const weightKg = Number(input.value);
-    if (!weightKg || weightKg <= 0) return;
-
-    const submitBtn = e.target.querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-    try {
-      await api.addWeight(weightKg);
-      input.value = "";
-      showToast(t("toast.weightLogged"), "success");
-      await renderProgress();
-    } catch (err) {
-      showToast(err.message || t("toast.couldNotLogWeight"), "error");
-    } finally {
-      submitBtn.disabled = false;
-    }
+  // The Weight detail sheet's halves and the measurement sheet are React
+  // (src/progress/, Phase 3.4a). The body store is the one copy of the
+  // weigh-ins and measurements: a save reloads the tab through this hook, and
+  // every change, a delete included, keeps the AI Coach's forecast current
+  // even when the Weight sheet is never opened.
+  setBodyHooks({ refresh: () => renderProgress() });
+  let forecastFor = null;
+  subscribeBody(() => {
+    const { weights } = getBody();
+    if (!weights || weights === forecastFor) return;
+    forecastFor = weights;
+    setAiCoachContext({ weightForecast: computeWeightForecast([...weights].reverse()) });
   });
-
-  el("weight-list").addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-action='delete-weight']");
-    if (!btn) return;
-    const id = btn.closest(".log-item").dataset.id;
-    const previousWeights = lastWeights;
-    if (!previousWeights) return;
-    deleteWithUndo({
-      removeNow: () => {
-        lastWeights = previousWeights.filter((w) => w.id !== id);
-        renderWeightSection(lastWeights);
-      },
-      restore: () => {
-        lastWeights = previousWeights;
-        renderWeightSection(lastWeights);
-      },
-      callDelete: () => api.deleteWeight(id),
-      removedToastKey: "toast.removed",
-      revertToastKey: "toast.couldNotDeleteEntryRestored",
-    });
-  });
-
-  el("new-measurement-btn").addEventListener("click", () => openMeasurementSheet());
-
-  el("measurement-filter").addEventListener("change", renderFromCache);
-
-  el("measurement-list").addEventListener("click", (e) => {
-    const editBtn = e.target.closest("button[data-action='edit-measurement']");
-    const deleteBtn = e.target.closest("button[data-action='delete-measurement']");
-    if (editBtn) {
-      const id = editBtn.closest(".log-item").dataset.id;
-      const entry = (lastMeasurements || []).find((m) => m.id === id);
-      if (entry) openMeasurementSheet(entry);
-      return;
-    }
-    if (deleteBtn) {
-      const id = deleteBtn.closest(".log-item").dataset.id;
-      const previousMeasurements = lastMeasurements;
-      if (!previousMeasurements) return;
-      deleteWithUndo({
-        removeNow: () => {
-          lastMeasurements = previousMeasurements.filter((m) => m.id !== id);
-          renderMeasurementsSection(lastMeasurements);
-        },
-        restore: () => {
-          lastMeasurements = previousMeasurements;
-          renderMeasurementsSection(lastMeasurements);
-        },
-        callDelete: () => api.deleteMeasurement(id),
-        removedToastKey: "toast.removed",
-        revertToastKey: "toast.couldNotDeleteEntryRestored",
-      });
-    }
-  });
-
-  el("measurement-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = el("measurement-name").value.trim();
-    const value = Number(el("measurement-value").value);
-    const unit = el("measurement-unit").value.trim() || "cm";
-    const dateVal = el("measurement-date").value;
-    const timeVal = el("measurement-time").value;
-    if (!name || !(value > 0) || !dateVal || !timeVal) return;
-
-    const payload = { name, value, unit, logged_at: new Date(`${dateVal}T${timeVal}`).toISOString() };
-    const submitBtn = el("measurement-submit-btn");
-    submitBtn.disabled = true;
-    try {
-      if (editingMeasurementId) {
-        await api.updateMeasurement(editingMeasurementId, payload);
-        showToast(t("toast.updated"), "success");
-      } else {
-        await api.addMeasurement(payload);
-        showToast(t("toast.measurementLogged"), "success");
-      }
-      closeSheet("measurement-sheet");
-      await renderProgress();
-    } catch (err) {
-      showToast(err.message || t("toast.couldNotLogMeasurement"), "error");
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
+  import("../src/progress/mount")
+    .then((m) => m.mountBody())
+    .catch(() => showToast(t("common.openFailed"), "error"));
 
   onLanguageChange(renderFromCache);
 }

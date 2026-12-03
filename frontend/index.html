@@ -2630,42 +2630,8 @@
   </div>
 </div>
 
-<!-- ======================= MEASUREMENT SHEET ======================= -->
-<div id="measurement-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 id="measurement-sheet-title" data-i18n="measurements.addTitle">Add measurement</h2>
-    <form id="measurement-form" class="add-form">
-      <label class="field">
-        <span data-i18n="measurements.nameLabel">Measurement name</span>
-        <input type="text" id="measurement-name" list="measurement-name-options" maxlength="60" required placeholder="e.g. Waist" data-i18n-placeholder="measurements.namePlaceholder" />
-        <datalist id="measurement-name-options"></datalist>
-      </label>
-      <div class="field-row">
-        <label class="field">
-          <span data-i18n="measurements.valueLabel">Value</span>
-          <input type="number" id="measurement-value" min="0.1" max="999" step="0.1" required inputmode="decimal" />
-        </label>
-        <label class="field measurement-unit-field">
-          <span data-i18n="measurements.unitLabel">Unit</span>
-          <input type="text" id="measurement-unit" maxlength="10" placeholder="cm" />
-        </label>
-      </div>
-      <div class="field-row">
-        <label class="field">
-          <span data-i18n="measurements.dateLabel">Date</span>
-          <input type="date" id="measurement-date" required />
-        </label>
-        <label class="field">
-          <span data-i18n="measurements.timeLabel">Time</span>
-          <input type="time" id="measurement-time" required />
-        </label>
-      </div>
-      <button type="submit" class="btn btn-primary btn-block" id="measurement-submit-btn" data-i18n="measurements.saveBtn">Save measurement</button>
-      <button type="button" class="btn btn-ghost-sm sheet-close" data-close="measurement-sheet" data-i18n="common.cancel">Cancel</button>
-    </form>
-  </div>
-</div>
+<!-- The add/edit measurement sheet is src/progress/BodySections.tsx's
+     MeasurementSheet (Phase 3.4a), portalled to the end of <body>. -->
 
 <!-- ======================= WORKOUT DIARY (fullscreen) =======================
      This app's first non-tab, non-sheet top-level surface — see
@@ -3044,33 +3010,9 @@
       </section>
 
       <section class="progress-detail-section" data-section="weight" hidden>
-        <div class="pd-block">
-          <div class="weight-current-stat" id="weight-current-stat" hidden>
-            <span class="weight-current-value mono" id="weight-current-value"></span>
-            <span class="weight-current-delta mono" id="weight-current-delta"></span>
-            <span class="weight-current-delta weight-trend-rate mono" id="weight-trend-rate" hidden></span>
-            <p class="weight-verdict" id="weight-verdict" hidden></p>
-          </div>
-          <form id="weight-form" class="weight-form">
-            <input type="number" id="weight-input" step="0.1" min="1" max="500" required placeholder="e.g. 78.5" data-i18n-placeholder="progress.weightInputPlaceholder" inputmode="decimal" />
-            <button type="submit" class="btn btn-primary" data-i18n="progress.logWeightBtn">Log weight</button>
-          </form>
-          <svg id="weight-trend-chart" class="trend-chart" viewBox="0 0 320 140" hidden></svg>
-          <div class="chart-legend" id="weight-chart-legend" hidden>
-            <span class="chart-legend-item"><span class="chart-legend-dash chart-legend-dash-raw" aria-hidden="true"></span><span data-i18n="progress.legendRawWeight">Raw weigh-ins</span></span>
-            <span class="chart-legend-item"><span class="chart-legend-dash chart-legend-dash-smoothed" aria-hidden="true"></span><span data-i18n="progress.legendSmoothedWeight">Smoothed trend</span></span>
-          </div>
-          <ul id="weight-list" class="log-list">
-            <li class="empty-state" id="weight-empty">
-              <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M12 9v3l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span data-i18n="progress.weightEmpty">No weigh-ins yet. Log your weight to start tracking your trend.</span>
-            </li>
-          </ul>
-          <button type="button" class="list-collapse-toggle" id="weight-list-toggle" hidden aria-expanded="false">
-            <span class="list-collapse-toggle-label"></span>
-            <svg class="list-collapse-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
+        <!-- The weight block (current weight, the log form, the trend chart, the
+             history) is rendered here by src/progress/BodySections.tsx (Phase 3.4a). -->
+        <div class="pd-block" id="progress-weight-root"></div>
         <div class="pd-block">
           <h3 class="pd-block-title" data-i18n="analytics.forecastTitle">Weight forecast</h3>
           <p class="empty-state analytics-empty" id="analytics-forecast-empty">
@@ -3118,29 +3060,8 @@
             </div>
           </div>
         </div>
-        <div class="pd-block">
-          <div class="pd-block-head">
-            <h3 class="pd-block-title" data-i18n="measurements.sectionTitle">Body measurements</h3>
-            <button id="new-measurement-btn" class="section-action-btn" data-i18n="measurements.newBtn">+ Add</button>
-          </div>
-          <label class="field measurement-filter-field">
-            <span data-i18n="measurements.filterLabel">Show</span>
-            <select id="measurement-filter">
-              <option value="" data-i18n="measurements.filterAll">All measurements</option>
-            </select>
-          </label>
-          <svg id="measurement-trend-chart" class="trend-chart" viewBox="0 0 320 140" hidden></svg>
-          <ul id="measurement-list" class="log-list">
-            <li class="empty-state" id="measurement-empty">
-              <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="3" width="8" height="18" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.5h3M8 11.5h4M8 15.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
-              <span data-i18n="measurements.empty">No measurements logged yet. Add your first one (e.g. waist, chest, arm) to start tracking.</span>
-            </li>
-          </ul>
-          <button type="button" class="list-collapse-toggle" id="measurement-list-toggle" hidden aria-expanded="false">
-            <span class="list-collapse-toggle-label"></span>
-            <svg class="list-collapse-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
+        <!-- Body measurements: src/progress/BodySections.tsx (Phase 3.4a). -->
+        <div class="pd-block" id="progress-measurements-root"></div>
       </section>
 
       <section class="progress-detail-section" data-section="training" hidden>

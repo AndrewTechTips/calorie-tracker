@@ -96,8 +96,12 @@ export interface MockApi {
   aiUsage: Schemas["AIUsageSummary"];
   /** What GET /workouts/sessions answers (the Train tab). */
   sessions: Schemas["WorkoutSessionResponse"][];
-  /** What GET /weight answers, newest first. */
+  /** What GET /weight answers, newest first (POST /weight adds to the front,
+   *  DELETE /weight/:id removes). */
   weights: Schemas["WeightLogResponse"][];
+  /** What GET /measurements answers, newest first; the measurement routes
+   *  write into it. */
+  measurements: Schemas["MeasurementResponse"][];
   /** The stored routines (GET /routines; the routine routes write into it). */
   routines: Schemas["RoutineResponse"][];
   /** The stored weekly plan (bootstrap and GET /routines/weekly-plan). */
@@ -139,6 +143,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     aiUsage: { features: [] },
     sessions: [],
     weights: [],
+    measurements: [],
     routines: [],
     plan: [],
     exercises: [],
@@ -183,7 +188,20 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
     "POST /weight": (_route, body) => {
       api.writes.push({ key: "POST /weight", body });
-      return { id: "w1", weight_kg: (body as { weight_kg: number }).weight_kg, logged_at: NOW } satisfies Schemas["WeightLogResponse"];
+      const row = {
+        id: `w-new-${api.writes.filter((w) => w.key === "POST /weight").length}`,
+        weight_kg: (body as { weight_kg: number }).weight_kg,
+        logged_at: NOW,
+      } satisfies Schemas["WeightLogResponse"];
+      api.weights = [row, ...api.weights];
+      return row;
+    },
+    "POST /measurements": (_route, body) => {
+      api.writes.push({ key: "POST /measurements", body });
+      const payload = body as { name: string; value: number; unit: string; logged_at: string };
+      const row = { id: `m-new-${api.measurements.length + 1}`, ...payload, created_at: NOW } satisfies Schemas["MeasurementResponse"];
+      api.measurements = [row, ...api.measurements].sort((a, b) => b.logged_at.localeCompare(a.logged_at));
+      return row;
     },
     "GET /logs": () => api.logs,
     "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
@@ -219,7 +237,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /trends": () => fixtures.trends,
     "GET /weight": () => api.weights,
     "GET /water/history": () => [],
-    "GET /measurements": () => [],
+    "GET /measurements": () => api.measurements,
     "GET /analytics/insights": () => fixtures.insights,
     "GET /workouts/sessions": () => api.sessions,
     "POST /workouts/sessions": (_route, body) => {
@@ -371,6 +389,30 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         const row = planDay(Number(day), routine);
         api.plan = [...api.plan.filter((d) => d.weekday !== row.weekday), row];
         return row;
+      },
+    ],
+    [
+      /^DELETE \/weight\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /weight/:id", body: { weight: id } });
+        api.weights = api.weights.filter((w) => w.id !== id);
+        return NO_CONTENT;
+      },
+    ],
+    [
+      /^PATCH \/measurements\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PATCH /measurements/:id", body: { measurement: id, ...(body as object) } });
+        api.measurements = api.measurements.map((m) => (m.id === id ? { ...m, ...(body as object) } : m));
+        return api.measurements.find((m) => m.id === id) ?? null;
+      },
+    ],
+    [
+      /^DELETE \/measurements\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /measurements/:id", body: { measurement: id } });
+        api.measurements = api.measurements.filter((m) => m.id !== id);
+        return NO_CONTENT;
       },
     ],
     [
