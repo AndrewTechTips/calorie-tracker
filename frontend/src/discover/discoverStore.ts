@@ -1,8 +1,7 @@
 // What Discover's React parts show (UPGRADE_PLAN.md Phase 3.3a-c): which type
 // tab is active, whether the Discover tab has been opened yet, what is left
 // of the user's day (the fit context app.js pushes on every render), and
-// which plan, exercise or recipe sheet is open. js/discover.js drives the tab
-// and passes the context on until the tab itself moves (3.3e).
+// which plan, exercise or recipe sheet is open, and cook mode.
 import { useSyncExternalStore } from "react";
 import type { components } from "../api/schema";
 import type { FitContext } from "./fit";
@@ -30,6 +29,11 @@ export interface DiscoverState {
   exerciseOpen: boolean;
   recipe: Recipe | null;
   recipeOpen: boolean;
+  /** The recipe cook mode is guiding, and which opening this is: every
+   *  opening starts again from the ingredients, one serving, no timer. */
+  cook: Recipe | null;
+  cookOpen: boolean;
+  cookSession: number;
 }
 
 let snapshot: DiscoverState = {
@@ -43,6 +47,9 @@ let snapshot: DiscoverState = {
   exerciseOpen: false,
   recipe: null,
   recipeOpen: false,
+  cook: null,
+  cookOpen: false,
+  cookSession: 0,
 };
 const listeners = new Set<() => void>();
 
@@ -114,4 +121,14 @@ export function openRecipe(recipe: Recipe): void {
 
 export function closeRecipe(): void {
   set({ recipeOpen: false });
+}
+
+/** "Start cooking": the recipe sheet closes in the same update, so there is
+ *  no moment with neither sheet open (and the page scroll unlocked). */
+export function openCook(recipe: Recipe): void {
+  set({ cook: recipe, cookOpen: true, cookSession: snapshot.cookSession + 1, recipeOpen: false });
+}
+
+export function closeCook(): void {
+  if (snapshot.cookOpen) set({ cookOpen: false });
 }

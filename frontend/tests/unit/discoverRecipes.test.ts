@@ -163,7 +163,7 @@ describe("logging a recipe", () => {
     });
     logSavedMeal.mockImplementation(async () => void order.push("log"));
     pulseRecipe.mockImplementation(() => void order.push("ollie"));
-    setRecipeHooks({ afterLog: async () => void order.push("after"), openCookMode: vi.fn() });
+    setRecipeHooks({ afterLog: async () => void order.push("after") });
     const portion = { weight_g: 300, calories: 420, protein: 30, carbs: 40, fats: 12, fiber: 4, sugar: 9, sodium: 500 };
     await persistRecipeLog(recipe("sarmale", { name: "Sarmale" }), portion);
     // Only what a saved meal stores: the editor's sugar and sodium stay out.
@@ -178,7 +178,7 @@ describe("logging a recipe", () => {
     logSavedMeal.mockReset();
     pulseRecipe.mockReset();
     const afterLog = vi.fn();
-    setRecipeHooks({ afterLog, openCookMode: vi.fn() });
+    setRecipeHooks({ afterLog });
     await expect(persistRecipeLog(recipe("x"), scaleServing(recipe("x"), 1))).rejects.toThrow("nope");
     expect(logSavedMeal).not.toHaveBeenCalled();
     expect(pulseRecipe).not.toHaveBeenCalled();

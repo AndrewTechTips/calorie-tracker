@@ -1012,7 +1012,7 @@
   </main>
 
   <!-- ---------- DISCOVER VIEW ---------- -->
-  <!-- js/discover.js owns everything in here. Recipes/workout plans come
+  <!-- src/discover/ owns everything in here. Recipes/workout plans come
        from the curated static catalog (backend/data/discover_data.py, see
        that file's own comment for why this is plain code, not a DB table);
        exercises/products proxy live external APIs (wger.de, Open Food
@@ -1022,44 +1022,10 @@
       <h2 data-i18n="discover.heading">Discover</h2>
     </div>
 
-    <!-- "Tonight's Pick" editorial hero and "More that fit right now": the
-         best recipes for the calories/protein left today, weighted by goal
-         phase and whether they trained. Ranked client-side from data already
-         in memory (src/discover/fit.ts), no backend ranking endpoint.
-         Rendered by src/discover/FitPicks.tsx. -->
-    <div id="discover-fit-root"></div>
-
-    <!-- "The Payoff" (Phase 3): the one rotating weekly challenge, a
-         read-only view of GET /discover/challenge (progress is recomputed
-         live from daily_logs; completing it heals one Ollie heart, judged
-         server-side by the pet sweep). Rendered by
-         src/discover/ActivityPanel.tsx, hidden until it has loaded. -->
-    <div id="discover-challenge-root"></div>
-
-    <div class="pill-tabs" id="discover-type-tabs" role="tablist">
-      <button type="button" class="pill-tab active" data-type="recipes" data-i18n="discover.tabRecipes">Recipes</button>
-      <button type="button" class="pill-tab" data-type="workouts" data-i18n="discover.tabWorkouts">Workouts</button>
-      <button type="button" class="pill-tab" data-type="products" data-i18n="discover.tabProducts">Products</button>
-    </div>
-
-    <!-- RECIPES -->
-    <div class="discover-panel" id="discover-panel-recipes">
-      <!-- "Closing the loop" activity (Phase 2): "X of N cooked" and "Your
-           rotation", from GET /discover/activity (a read-time rollup of
-           daily_logs.discover_recipe_id over the retained window). Rendered
-           by src/discover/ActivityPanel.tsx. -->
-      <div id="discover-activity-root"></div>
-      <!-- The search, the editorial shelves, a collection and the search
-           results: React since Phase 3.3b (src/discover/RecipesPanel.tsx). -->
-      <div id="discover-recipes-root"></div>
-    </div>
-
-    <!-- WORKOUTS -->
-    <!-- WORKOUTS and PRODUCTS: React since Phase 3.3a (src/discover/
-         WorkoutsPanel.tsx, ProductsPanel.tsx), mounted into these two
-         containers; js/discover.js still owns which one is shown. -->
-    <div class="discover-panel" id="discover-panel-workouts" hidden></div>
-    <div class="discover-panel" id="discover-panel-products" hidden></div>
+    <!-- Tonight's pick and the rail, the weekly challenge, the
+         Recipes / Workouts / Products tabs and their panels: React since
+         Phase 3.3 (src/discover/mount.tsx's DiscoverView). -->
+    <div id="discover-root"></div>
   </main>
 
   <!-- ---------- SAVED MEALS VIEW ---------- -->
@@ -2908,34 +2874,8 @@
      (src/discover/DetailSheets.tsx), mounted with the Discover tab. -->
 
 <!-- ======================= COOK MODE (M4) ======================= -->
-<!-- Full-screen, one-step-at-a-time cooking guide, launched from the recipe
-     detail sheet's "Start cooking" button (discover.js openCookMode). All
-     panels are rendered into #cook-mode-stage by renderCookPanel(); the
-     portion scaler rescales ingredient amounts + macro totals together, and
-     a step mentioning a duration gets a live countdown timer. Fully
-     client-side. Not registered in ui.js's SHEET_IDS (no drag-to-dismiss —
-     it has an explicit ✕, and closeCookMode() must run to release the
-     screen wake lock), but openSheet/closeSheet still handle scroll-lock. -->
-<div id="cook-mode-sheet" class="sheet-overlay" hidden>
-  <div class="sheet sheet-cookmode">
-    <header class="cook-top">
-      <button type="button" class="cook-close" id="cook-mode-close" aria-label="Close cook mode" data-i18n-aria-label="discover.cookCloseAria">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-      <span class="cook-top-name" id="cook-mode-name"></span>
-      <span class="cook-top-step mono" id="cook-mode-progress"></span>
-    </header>
-    <div class="cook-progress-track"><div class="cook-progress-fill" id="cook-mode-bar"></div></div>
-    <div class="cook-stage" id="cook-mode-stage"></div>
-    <footer class="cook-nav" id="cook-mode-nav">
-      <!-- No data-i18n: renderCookPanel() sets both labels per panel (they
-           change — "Start cooking" / "Next" / "Finish"), and a language
-           switch re-runs renderCookPanel via discover.js's onLanguageChange. -->
-      <button type="button" class="btn btn-ghost-sm cook-prev" id="cook-mode-prev">Back</button>
-      <button type="button" class="btn btn-primary cook-next" id="cook-mode-next">Next</button>
-    </footer>
-  </div>
-</div>
+<!-- Cook mode is React (src/discover/CookMode.tsx), mounted with the
+     Discover tab. -->
 
 <!-- ======================= TARGET CALCULATOR ======================= -->
 <!-- ======================= RECIPE BUILDER ======================= -->

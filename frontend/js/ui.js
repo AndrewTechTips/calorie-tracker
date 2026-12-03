@@ -2156,11 +2156,10 @@ const SHEET_IDS = [
   // describes. The first three carry a .sheet-handle and had no
   // drag-to-dismiss; all four were invisible to closeSheet()'s "is anything
   // still open?" check and to closeAllSheets(), so one left open at sign-out
-  // stayed on screen over the auth form. cook-mode-sheet has no handle, which
-  // initSheetDragToDismiss() already skips.
+  // stayed on screen over the auth form. (cook-mode-sheet, the fourth, is
+  // React since Phase 3.3e and registers itself.)
   "custom-food-sheet",
   "day-detail-saved-sheet",
-  "cook-mode-sheet",
 ];
 
 // Scroll lock on #app (the app's own scroll container — see its CSS comment)

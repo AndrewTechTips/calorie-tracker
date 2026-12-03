@@ -1178,8 +1178,38 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         fixture where nothing was cooked out of nothing); first load 232.8 → 232.5 kB gz;
         screenshots in dark and light. Known and unchanged: in the light theme the cooked
         counter's empty track (`--surface-inset`) is barely visible against the page.
-  - [ ] **3.3e** Cook mode (steps, timers, wake lock) and the tab shell (type tabs, warm
-        media cache); `js/discover.js` deleted.
+  - [x] **3.3e** Cook mode (steps, timers, wake lock) and the tab shell (type tabs, warm
+        media cache); `js/discover.js` deleted. Cook mode → `src/discover/CookMode.tsx` (same
+        ids and classes; its static markup is gone from `index.html`), on the shared `Sheet`,
+        which gained an optional title, an accessible `label`, its own sheet classes and an
+        optional handle for a full-screen sheet. Its text maths (`formatAmount`,
+        `scaleIngredientLine`, `parseStepDuration`, `formatClock`) moved unchanged to
+        `src/discover/cookMath.ts`, unit-tested and checked against the deleted code on
+        20,000 random inputs (no difference). The whole tab is one island
+        (`#discover-root`, `mount.tsx`'s `DiscoverView`): the pick, the challenge, the type
+        tabs and the three panels; the tabs are now a real tab list (`role="tab"`,
+        `aria-selected`, panels labelled by their tab, arrow keys/Home/End, one tab stop).
+        The media warm-up → `src/discover/media.ts`; the entry app.js lazy-imports →
+        `src/discover/index.ts`. Parity checklist, each row in `e2e/discover.spec.ts` (18 new
+        tests): the portion scales the macros per serving and the ingredient amounts per
+        batch (a one-serving recipe's lines exactly as written); step counter, bar, Back/Next,
+        Finish and the done panel; a new step starts at its top; the timer counts down,
+        pauses, resumes, buzzes once when it ends, restarts, and belongs to its step; closing
+        stops it and a reopen starts from the ingredients at one serving; the screen wake lock
+        is held while open, asked for again when the page comes back, and released by ✕,
+        Escape, the done panel's Close, the system Back and sign-out; a lock granted after
+        closing is handed straight back; no wake lock API is fine; the done panel logs the
+        chosen portion as this recipe's cook, refreshes, toasts and closes, "½" for half;
+        a double tap in one frame logs once and a failure keeps it open; Romanian; the tab
+        list; the warm-up posts the card thumbnails to a controlling worker and asks nothing
+        without one. Fixed: after the page was hidden and shown again the old code never
+        asked for the wake lock back (it kept the lock the browser had already dropped); a
+        language switch mid-step reset the timer's label while it kept running; the timer
+        and the wake lock now end on every close path, not only on ✕ and the backdrop.
+        Verified: 342 unit (45 new), 272 browser tests (18 new); 52 deliberate breakages,
+        all caught but one that cannot be reached from the screen (the step clamp; the
+        buttons are hidden at both ends), after three test gaps they exposed were closed;
+        first load 232.5 → 231.4 kB gz; screenshots in dark and light. Phase 3.3 done.
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting

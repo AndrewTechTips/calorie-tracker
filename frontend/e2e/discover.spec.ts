@@ -1199,3 +1199,484 @@ test.describe("Discover → activity and challenge in Romanian", () => {
     expect(requestsTo(api, "/discover/challenge")).toEqual(["GET /discover/challenge?language=ro", "GET /discover/challenge?language=en"]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Phase 3.3e: cook mode, the type tabs and the media warm-up.
+// ---------------------------------------------------------------------------
+const PASTA_BAKE = recipe("pasta-bake", "Pasta bake", {
+  tags: ["romanian"],
+  calories: 600,
+  protein: 30,
+  carbs: 70,
+  fats: 20,
+  servings: 2,
+  weight_g: 400,
+  ingredients: ["400 g pasta", "2-3 cloves garlic", "1/2 cup cream", "salt to taste"],
+  instructions: ["Boil the pasta.", "Simmer the sauce for 2 minutes.", "Bake 1.5 hours until golden."],
+});
+
+const cookSheet = (page: Page) => page.locator("#cook-mode-sheet");
+const cookNext = (page: Page) => page.locator("#cook-mode-next");
+const cookPrev = (page: Page) => page.locator("#cook-mode-prev");
+const cookChips = (page: Page) => page.locator("#cook-mode-stage .cook-macro");
+
+/** Records screen wake lock requests and releases. `delay` holds each
+ *  request's answer that long. */
+async function stubWakeLock(page: Page, delay = 0) {
+  await page.addInitScript((ms) => {
+    const w = window as unknown as { __wake: { requests: number; releases: number; sentinels: { released: boolean }[] } };
+    w.__wake = { requests: 0, releases: 0, sentinels: [] };
+    Object.defineProperty(navigator, "wakeLock", {
+      configurable: true,
+      value: {
+        request: async () => {
+          w.__wake.requests++;
+          if (ms) await new Promise((resolve) => setTimeout(resolve, ms));
+          const sentinel = {
+            released: false,
+            release: async () => {
+              sentinel.released = true;
+              w.__wake.releases++;
+            },
+          };
+          w.__wake.sentinels.push(sentinel);
+          return sentinel;
+        },
+      },
+    });
+  }, delay);
+}
+const wake = (page: Page) =>
+  page.evaluate(() => {
+    const w = (window as unknown as { __wake: { requests: number; releases: number; sentinels: { released: boolean }[] } }).__wake;
+    return { requests: w.requests, releases: w.releases, held: w.sentinels.filter((s) => !s.released).length };
+  });
+
+async function openCook(page: Page, api: MockApi, recipes = [SARMALE, PASTA_BAKE], name = "Pasta bake") {
+  api.recipes = recipes;
+  await openDiscover(page);
+  await page.locator("#discover-recipes-search").fill(name.split(" ")[0] as string);
+  await recipeCards(page).filter({ hasText: name }).click();
+  await page.getByRole("dialog", { name }).getByRole("button", { name: "Start cooking" }).click();
+  await expect(cookSheet(page)).toBeVisible();
+}
+
+test.describe("Discover → cook mode", () => {
+  test("get ready: the portion scales the macros per serving and the ingredients per batch", async ({ page, api }) => {
+    await openCook(page, api);
+    await expect(page.getByRole("dialog", { name: "Pasta bake" })).toBeVisible();
+    await expect(page.locator("#cook-mode-name")).toHaveText("Pasta bake");
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Get everything ready");
+    await expect(page.locator("#cook-mode-bar")).toHaveAttribute("style", "transform: scaleX(0);");
+    await expect(page.locator("#cook-mode-stage .cook-kicker")).toHaveText("Get everything ready");
+    await expect(cookPrev(page)).toHaveAttribute("hidden", "");
+    await expect(cookNext(page)).toHaveText("Start cooking");
+    await expect(page.locator(".cook-portion-opt")).toHaveText(["½", "1", "2", "3", "4"]);
+    await expect(page.locator(".cook-portion-opt.is-active")).toHaveText("1");
+    await expect(page.locator(".cook-portion-opt", { hasText: "1" })).toHaveAttribute("aria-pressed", "true");
+    await expect(cookChips(page)).toHaveText(["600Calories", "30gProtein", "70gC", "20gF"]);
+    // The recipe makes two servings: one is half the batch.
+    await expect(page.locator(".cook-ingredients li")).toHaveText(["200 g pasta", "1-1½ cloves garlic", "¼ cup cream", "salt to taste"]);
+
+    await page.locator(".cook-portion-opt", { hasText: "3" }).click();
+    await expect(page.locator(".cook-portion-opt.is-active")).toHaveText("3");
+    await expect(page.locator(".cook-portion-opt", { hasText: "1" })).toHaveAttribute("aria-pressed", "false");
+    await expect(cookChips(page)).toHaveText(["1800Calories", "90gProtein", "210gC", "60gF"]);
+    await expect(page.locator(".cook-ingredients li")).toHaveText(["600 g pasta", "3-4½ cloves garlic", "¾ cup cream", "salt to taste"]);
+
+    await page.locator(".cook-portion-opt", { hasText: "½" }).click();
+    await expect(cookChips(page)).toHaveText(["300Calories", "15gProtein", "35gC", "10gF"]);
+    await expect(page.locator(".cook-ingredients li").first()).toHaveText("100 g pasta");
+  });
+
+  test("a one-serving recipe's ingredients are shown exactly as written", async ({ page, api }) => {
+    await openCook(page, api, [SARMALE, PASTA_BAKE], "Sarmale");
+    await expect(page.locator(".cook-ingredients li")).toHaveText(["500 g minced pork", "1 sour cabbage"]);
+    await page.locator(".cook-portion-opt", { hasText: "2" }).click();
+    await expect(page.locator(".cook-ingredients li")).toHaveText(["1000 g minced pork", "2 sour cabbage"]);
+    await expect(cookChips(page)).toHaveText(["840Calories", "48gProtein", "60gC", "44gF"]);
+  });
+
+  test("steps one at a time: counter, bar, Back and Next, then Finish and the done panel", async ({ page, api }) => {
+    await openCook(page, api);
+    await cookNext(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Step 1 of 3");
+    await expect(page.locator("#cook-mode-bar")).toHaveAttribute("style", "transform: scaleX(0.25);");
+    await expect(page.locator(".cook-step-num")).toHaveText("1");
+    await expect(page.locator(".cook-step-text")).toHaveText("Boil the pasta.");
+    await expect(page.locator("#cook-timer")).toHaveCount(0);
+    await expect(cookPrev(page)).not.toHaveAttribute("hidden", "");
+    await expect(cookPrev(page)).toHaveText("Back");
+    await expect(cookNext(page)).toHaveText("Next");
+
+    await cookPrev(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Get everything ready");
+    await expect(cookPrev(page)).toHaveAttribute("hidden", "");
+
+    await cookNext(page).click();
+    await cookNext(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Step 2 of 3");
+    await expect(page.locator("#cook-timer-label")).toHaveText("Start 2:00 timer");
+    await cookNext(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Step 3 of 3");
+    await expect(page.locator("#cook-mode-bar")).toHaveAttribute("style", "transform: scaleX(0.75);");
+    await expect(page.locator("#cook-timer-label")).toHaveText("Start 1:30:00 timer");
+    await expect(cookNext(page)).toHaveText("Finish");
+
+    await cookNext(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Done");
+    await expect(page.locator("#cook-mode-bar")).toHaveAttribute("style", "transform: scaleX(1);");
+    await expect(page.locator("#cook-mode-nav")).toHaveAttribute("hidden", "");
+    await expect(page.locator(".cook-finish-title")).toHaveText("Nicely done");
+    await expect(page.locator(".cook-finish-sub")).toHaveText("Log it and it's counted for today.");
+    await expect(cookChips(page)).toHaveText(["600Calories", "30gProtein", "70gC", "20gF"]);
+    await expect(page.locator("#cook-mode-log")).toHaveText("Log 1 serving");
+  });
+
+  test("a new step starts scrolled to its top", async ({ page, api }) => {
+    const essay = "Stir slowly and keep tasting as it thickens. ".repeat(80);
+    const long = recipe("long", "Long stew", { ingredients: ["1 pot"], instructions: [`One. ${essay}`, `Two. ${essay}`] });
+    await openCook(page, api, [long, PASTA_BAKE], "Long stew");
+    const stage = page.locator("#cook-mode-stage");
+    await cookNext(page).click();
+    await expect(page.locator(".cook-step-text")).toContainText("One.");
+    // Two long steps: the second could keep the first's scroll, so starting
+    // at its top is the code's doing, not the page getting shorter.
+    await stage.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    expect(await stage.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await cookNext(page).click();
+    await expect(page.locator(".cook-step-text")).toContainText("Two.");
+    expect(await stage.evaluate((el) => el.scrollTop)).toBe(0);
+  });
+
+  test("the timer counts down, pauses, resumes, goes off with a buzz, restarts, and belongs to its step", async ({ page, api }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      const w = window as unknown as { __buzz: unknown[] };
+      w.__buzz = [];
+      Object.defineProperty(navigator, "vibrate", {
+        configurable: true,
+        value: (pattern: unknown) => {
+          w.__buzz.push(pattern);
+          return true;
+        },
+      });
+    });
+    await openCook(page, api);
+    await cookNext(page).click();
+    await cookNext(page).click();
+    const timer = page.locator("#cook-timer");
+    const label = page.locator("#cook-timer-label");
+    await expect(label).toHaveText("Start 2:00 timer");
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+
+    await page.locator("#cook-timer-btn").click();
+    await expect(label).toHaveText("2:00");
+    await expect(timer).toHaveClass("cook-timer is-running");
+    await page.clock.runFor(1000);
+    await expect(label).toHaveText("1:59");
+    await page.clock.runFor(9000);
+    await expect(label).toHaveText("1:50");
+
+    await page.locator("#cook-timer-btn").click();
+    await expect(label).toHaveText("Resume (1:50 left)");
+    await expect(timer).toHaveClass("cook-timer");
+    await page.clock.runFor(5000);
+    await expect(label).toHaveText("Resume (1:50 left)");
+
+    await page.locator("#cook-timer-btn").click();
+    await expect(label).toHaveText("1:50");
+    await page.clock.runFor(110_000);
+    await expect(label).toHaveText("Time's up");
+    await expect(timer).toHaveClass("cook-timer is-done");
+    expect(await page.evaluate(() => (window as unknown as { __buzz: unknown[] }).__buzz)).toEqual([[200, 100, 200, 100, 200]]);
+    await page.clock.runFor(5000);
+    await expect(label).toHaveText("Time's up");
+
+    // Again from the full time.
+    await page.locator("#cook-timer-btn").click();
+    await expect(label).toHaveText("2:00");
+    await expect(timer).toHaveClass("cook-timer is-running");
+    await page.clock.runFor(3000);
+    await expect(label).toHaveText("1:57");
+
+    // A step change ends it; back on the step, it starts over.
+    await cookNext(page).click();
+    await expect(label).toHaveText("Start 1:30:00 timer");
+    await cookPrev(page).click();
+    await expect(label).toHaveText("Start 2:00 timer");
+    await page.clock.runFor(5000);
+    await expect(label).toHaveText("Start 2:00 timer");
+    expect(await page.evaluate(() => (window as unknown as { __buzz: unknown[] }).__buzz)).toHaveLength(1);
+  });
+
+  test("closing stops the timer; reopening starts over from the ingredients at one serving", async ({ page, api }) => {
+    await page.clock.install();
+    await openCook(page, api);
+    await page.locator(".cook-portion-opt", { hasText: "2" }).click();
+    await cookNext(page).click();
+    await cookNext(page).click();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await page.locator("#cook-timer-btn").click();
+    await page.clock.runFor(2000);
+    await expect(page.locator("#cook-timer-label")).toHaveText("1:58");
+    await page.getByRole("button", { name: "Close cook mode" }).click();
+    await expect(cookSheet(page)).toBeHidden();
+    await expect(page.locator("#cook-timer-label")).toHaveText("1:58");
+    await page.clock.runFor(10_000);
+    await expect(page.locator("#cook-timer-label")).toHaveText("1:58");
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+
+    await recipeCards(page).filter({ hasText: "Pasta bake" }).click();
+    await page.getByRole("dialog", { name: "Pasta bake" }).getByRole("button", { name: "Start cooking" }).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Get everything ready");
+    await expect(page.locator(".cook-portion-opt.is-active")).toHaveText("1");
+    await cookNext(page).click();
+    await cookNext(page).click();
+    await expect(page.locator("#cook-timer-label")).toHaveText("Start 2:00 timer");
+  });
+
+  test("the screen stays awake while it is open, whichever way it closes, and again after the page comes back", async ({ page, api }) => {
+    await stubWakeLock(page);
+    await openCook(page, api);
+    await expect.poll(() => wake(page)).toEqual({ requests: 1, releases: 0, held: 1 });
+
+    // The browser drops the lock when the page is hidden; it is asked for
+    // again when the page is visible.
+    await page.evaluate(() => {
+      const w = window as unknown as { __wake: { sentinels: { released: boolean }[] } };
+      for (const s of w.__wake.sentinels) s.released = true;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect.poll(() => wake(page)).toEqual({ requests: 2, releases: 0, held: 1 });
+    // Still held: a visibility change asks for nothing more.
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await page.waitForTimeout(100);
+    expect((await wake(page)).requests).toBe(2);
+
+    await page.getByRole("button", { name: "Close cook mode" }).click();
+    await expect.poll(() => wake(page)).toEqual({ requests: 2, releases: 1, held: 0 });
+    // Closed: the page coming back asks for nothing.
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await page.waitForTimeout(100);
+    expect((await wake(page)).requests).toBe(2);
+
+    // Escape.
+    await recipeCards(page).filter({ hasText: "Pasta bake" }).click();
+    await page.getByRole("dialog", { name: "Pasta bake" }).getByRole("button", { name: "Start cooking" }).click();
+    await expect.poll(() => wake(page)).toEqual({ requests: 3, releases: 1, held: 1 });
+    await page.keyboard.press("Escape");
+    await expect(cookSheet(page)).toBeHidden();
+    await expect.poll(() => wake(page)).toEqual({ requests: 3, releases: 2, held: 0 });
+
+    // The done panel's Close.
+    await recipeCards(page).filter({ hasText: "Pasta bake" }).click();
+    await page.getByRole("dialog", { name: "Pasta bake" }).getByRole("button", { name: "Start cooking" }).click();
+    for (let i = 0; i < 4; i++) await cookNext(page).click();
+    await page.locator(".cook-finish-close").click();
+    await expect(cookSheet(page)).toBeHidden();
+    await expect.poll(() => wake(page)).toEqual({ requests: 4, releases: 3, held: 0 });
+  });
+
+  test("the system Back closes cook mode, not the recipe underneath it", async ({ page, api }) => {
+    await stubWakeLock(page);
+    await openCook(page, api);
+    await page.goBack();
+    await expect(cookSheet(page)).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Pasta bake" })).toBeHidden();
+    await expect(page.locator("#view-discover")).toBeVisible();
+    await expect.poll(() => wake(page)).toEqual({ requests: 1, releases: 1, held: 0 });
+  });
+
+  test("a lock granted after cook mode closed is handed straight back", async ({ page, api }) => {
+    await stubWakeLock(page, 400);
+    await openCook(page, api);
+    await page.getByRole("button", { name: "Close cook mode" }).click();
+    await expect(cookSheet(page)).toBeHidden();
+    await expect.poll(() => wake(page)).toEqual({ requests: 1, releases: 1, held: 0 });
+  });
+
+  test("without a wake lock it still works", async ({ page, api }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "wakeLock", { configurable: true, value: undefined }));
+    await openCook(page, api);
+    await cookNext(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Step 1 of 3");
+  });
+
+  test("the done panel logs the portion cooked as this recipe's cook, then closes", async ({ page, api }) => {
+    await openCook(page, api);
+    await page.locator(".cook-portion-opt", { hasText: "2" }).click();
+    for (let i = 0; i < 4; i++) await cookNext(page).click();
+    const log = page.locator("#cook-mode-log");
+    await expect(log).toHaveText("Log 2 serving");
+    const activityBefore = requestsTo(api, "/discover/activity").length;
+    await log.click();
+    await expect(page.locator("#toast-message")).toHaveText("Logged! Also saved to your favorites.");
+    await expect(cookSheet(page)).toBeHidden();
+    expect(api.writes.filter((w) => w.key === "POST /meals").map((w) => w.body)).toEqual([
+      { name: "Pasta bake", weight_g: 800, calories: 1200, protein: 60, carbs: 140, fats: 40, fiber: 10 },
+    ]);
+    expect(api.writes.filter((w) => w.key === "POST /meals/:id/log").map((w) => w.body)).toEqual([{ meal: "meal-1", discover_recipe_id: "pasta-bake" }]);
+    await expect.poll(() => requestsTo(api, "/discover/activity").length).toBeGreaterThan(activityBefore);
+  });
+
+  test("half a serving logs as ½", async ({ page, api }) => {
+    await openCook(page, api);
+    await page.locator(".cook-portion-opt", { hasText: "½" }).click();
+    for (let i = 0; i < 4; i++) await cookNext(page).click();
+    await expect(page.locator("#cook-mode-log")).toHaveText("Log ½ serving");
+  });
+
+  test("while logging the button says so and a second tap logs nothing more; a failure keeps cook mode open", async ({ page, api }) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/meals$/, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    api.failing.add("POST /meals");
+    await openCook(page, api);
+    for (let i = 0; i < 4; i++) await cookNext(page).click();
+    const log = page.locator("#cook-mode-log");
+    // Two taps in one frame, before React has re-rendered the button.
+    await log.evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
+    });
+    await expect(log).toHaveText("Logging…");
+    await expect(log).toBeDisabled();
+    await log.click({ force: true });
+    release();
+    await expect(page.locator("#toast-message")).toHaveText("Something broke on our side");
+    await expect(cookSheet(page)).toBeVisible();
+    await expect(log).toBeEnabled();
+    await expect(log).toHaveText("Log 1 serving");
+    expect(api.writes.filter((w) => w.key === "POST /meals")).toHaveLength(0);
+    expect(api.calls.filter((c) => c === "POST /meals")).toHaveLength(1);
+
+    api.failing.delete("POST /meals");
+    await log.click();
+    await expect(cookSheet(page)).toBeHidden();
+    expect(api.writes.filter((w) => w.key === "POST /meals")).toHaveLength(1);
+  });
+
+  test("sign-out closes it and lets the screen sleep", async ({ page, api }) => {
+    await stubWakeLock(page);
+    await openCook(page, api);
+    await expect.poll(() => wake(page)).toEqual({ requests: 1, releases: 0, held: 1 });
+    // Sign-out from elsewhere (another tab, an expired session) while it is
+    // open: reached here through the Settings sheet underneath.
+    await page.evaluate(() => (document.getElementById("settings-btn") as HTMLButtonElement).click());
+    await page.locator("#logout-btn").evaluate((button: HTMLButtonElement) => button.click());
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    await expect(cookSheet(page)).toBeHidden();
+    await expect.poll(() => wake(page)).toEqual({ requests: 1, releases: 1, held: 0 });
+  });
+});
+
+test.describe("Discover → cook mode in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("every panel speaks Romanian", async ({ page, api }) => {
+    api.recipes = [PASTA_BAKE];
+    await openDiscover(page);
+    await page.locator("#discover-pick .discover-pick-card").click();
+    await page.getByRole("dialog", { name: "Pasta bake" }).getByRole("button", { name: "Începe gătitul" }).click();
+    await expect(page.getByRole("button", { name: "Închide modul de gătit" })).toBeVisible();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Pregătește tot");
+    await expect(page.locator(".cook-portion-label")).toHaveText("Porția ta");
+    await expect(page.locator(".cook-amounts-note")).toHaveText("Cantitățile sunt ajustate la porția de mai sus.");
+    await expect(cookChips(page)).toHaveText(["600Calorii", "30gProteine", "70gC", "20gG"]);
+    await expect(cookNext(page)).toHaveText("Începe");
+    await cookNext(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Pasul 1 din 3");
+    await expect(cookPrev(page)).toHaveText("Înapoi");
+    await expect(cookNext(page)).toHaveText("Următorul");
+    await cookNext(page).click();
+    await expect(page.locator("#cook-timer-label")).toHaveText("Pornește cronometrul de 2:00");
+    await cookNext(page).click();
+    await expect(cookNext(page)).toHaveText("Finalizează");
+    await cookNext(page).click();
+    await expect(page.locator("#cook-mode-progress")).toHaveText("Gata");
+    await expect(page.locator(".cook-finish-title")).toHaveText("Bravo");
+    await expect(page.locator("#cook-mode-log")).toHaveText("Înregistrează 1 porție");
+    await expect(page.locator(".cook-finish-close")).toHaveText("Închide");
+  });
+});
+
+test.describe("Discover → the type tabs", () => {
+  test("one panel at a time, as a tab list: selection, panels labelled by their tab, arrow keys", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    const tabs = page.getByRole("tab");
+    await expect(tabs).toHaveText(["Recipes", "Workouts", "Products"]);
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Recipes");
+    await expect(page.locator("#discover-type-tabs .pill-tab.active")).toHaveText("Recipes");
+    await expect(page.getByRole("tabpanel", { name: "Recipes" })).toBeVisible();
+    await expect(page.locator("#discover-panel-workouts")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#discover-panel-products")).toHaveAttribute("hidden", "");
+
+    await page.getByRole("tab", { name: "Products" }).click();
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Products");
+    await expect(page.locator("#discover-type-tabs .pill-tab.active")).toHaveText("Products");
+    await expect(page.getByRole("tabpanel", { name: "Products" })).toBeVisible();
+    await expect(page.locator("#discover-panel-recipes")).toHaveAttribute("hidden", "");
+
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Recipes");
+    await expect(page.getByRole("tab", { name: "Recipes" })).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Products");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Workouts");
+    await expect(page.locator("#discover-panel-workouts")).not.toHaveAttribute("hidden", "");
+    await page.keyboard.press("Home");
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Recipes");
+    await page.keyboard.press("End");
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Products");
+    await expect(page.getByRole("tab", { name: "Products" })).toBeFocused();
+    // Only the selected tab is in the Tab order.
+    await expect(page.getByRole("tab", { name: "Products" })).toHaveAttribute("tabindex", "0");
+    await expect(page.getByRole("tab", { name: "Recipes" })).toHaveAttribute("tabindex", "-1");
+    // Other keys do nothing.
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("Products");
+  });
+});
+
+test.describe("Discover → media warm-up", () => {
+  test("once a service worker controls the page, the popular exercises' card thumbnails are handed to it", async ({ page, api }) => {
+    api.exercises = [
+      { ...BENCH, image_url: "https://commons.wikimedia.org/wiki/Special:FilePath/Bench.jpg" },
+      { ...BENCH, id: 2, name: "Plank", image_url: null },
+      { ...BENCH, id: 3, name: "Row", image_url: "https://example.test/row.png" },
+    ];
+    await page.addInitScript(() => {
+      const w = window as unknown as { __warm: unknown[] };
+      w.__warm = [];
+      const controller = { postMessage: (message: unknown) => w.__warm.push(message) };
+      Object.defineProperty(navigator.serviceWorker, "controller", { configurable: true, get: () => controller });
+      Object.defineProperty(navigator.serviceWorker, "ready", { configurable: true, get: () => Promise.resolve({}) });
+    });
+    await openApp(page);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __warm: unknown[] }).__warm)).toEqual([
+      {
+        type: "ironlog:warm-media-cache",
+        urls: ["https://commons.wikimedia.org/wiki/Special:FilePath/Bench.jpg?width=480", "https://example.test/row.png"],
+      },
+    ]);
+    expect(requestsTo(api, "/discover/exercises/search")).toEqual(["GET /discover/exercises/search"]);
+  });
+
+  test("with no controlling worker it asks for nothing", async ({ page, api }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator.serviceWorker, "controller", { configurable: true, get: () => null });
+      Object.defineProperty(navigator.serviceWorker, "ready", { configurable: true, get: () => Promise.resolve({}) });
+    });
+    api.recipes = CATALOG;
+    await openDiscover(page);
+    await expect(shelves(page).first()).toBeVisible();
+    expect(requestsTo(api, "/discover/exercises/search")).toEqual([]);
+  });
+});

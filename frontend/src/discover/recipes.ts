@@ -131,20 +131,13 @@ export function scaleServing(recipe: Recipe, servings: number): Portion {
   };
 }
 
-/** What discover.js does after a recipe is logged (refresh the dashboard,
- *  the cooked counter and the challenge), and how it opens cook mode. Both
- *  stay there until 3.3d/3.3e; registered rather than imported, because
- *  discover.js imports this module. */
+/** What happens after a recipe is logged (the dashboard, the cooked counter
+ *  and the challenge refresh). Registered by index.ts rather than imported,
+ *  because it needs app.js's loadAll. */
 let afterLog: (() => Promise<void> | void) | null = null;
-let cookModeOpener: ((recipe: Recipe) => void) | null = null;
 
-export function setRecipeHooks(hooks: { afterLog: () => Promise<void> | void; openCookMode: (recipe: Recipe) => void }): void {
+export function setRecipeHooks(hooks: { afterLog: () => Promise<void> | void }): void {
   afterLog = hooks.afterLog;
-  cookModeOpener = hooks.openCookMode;
-}
-
-export function openCookMode(recipe: Recipe): void {
-  cookModeOpener?.(recipe);
 }
 
 /** The one write path for a recipe log (the detail sheet, cook mode's

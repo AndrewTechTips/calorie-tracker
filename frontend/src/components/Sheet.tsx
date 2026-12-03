@@ -33,9 +33,18 @@ export interface SheetProps {
   id: string;
   open: boolean;
   onClose: () => void;
-  title: ReactNode;
+  /** The visible heading. A full-screen sheet with its own header leaves it
+   *  out and names itself with `label` instead. */
+  title?: ReactNode;
+  /** The dialog's accessible name when there is no `title`. */
+  label?: string;
   /** Shown above the title (a detail sheet's photo). */
   header?: ReactNode;
+  /** The sheet's own classes (default "sheet glass"). */
+  sheetClassName?: string;
+  /** The drag handle (default shown). A sheet without one cannot be
+   *  dragged away; ui.js skips it. */
+  handle?: boolean;
   children?: ReactNode;
 }
 
@@ -44,7 +53,7 @@ function isTopSheet(overlay: HTMLElement): boolean {
   return open[open.length - 1] === overlay;
 }
 
-export function Sheet({ id, open, onClose, title, header, children }: SheetProps) {
+export function Sheet({ id, open, onClose, title, label, header, sheetClassName = "sheet glass", handle = true, children }: SheetProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -144,10 +153,18 @@ export function Sheet({ id, open, onClose, title, header, children }: SheetProps
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div ref={sheetRef} className="sheet glass" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
-        <div className="sheet-handle" />
+      <div
+        ref={sheetRef}
+        className={sheetClassName}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title === undefined ? undefined : titleId}
+        aria-label={title === undefined ? label : undefined}
+        tabIndex={-1}
+      >
+        {handle ? <div className="sheet-handle" /> : null}
         {header}
-        <h2 id={titleId}>{title}</h2>
+        {title === undefined ? null : <h2 id={titleId}>{title}</h2>}
         <SheetContext.Provider value={{ id, close: onClose }}>{children}</SheetContext.Provider>
       </div>
     </div>,

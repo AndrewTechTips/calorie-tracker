@@ -14,10 +14,10 @@ import { useLanguage, useT } from "../i18n";
 import { openWorkoutDiary } from "../train/index";
 import { DEFAULT_PLAN_ICON, DETAIL_IMAGE_WIDTH, iconKeyFor, wikimediaThumb } from "./art";
 import { DetailHero } from "./DiscoverCard";
-import { closeExercise, closePlan, closeRecipe, useDiscover } from "./discoverStore";
+import { closeExercise, closePlan, closeRecipe, openCook, useDiscover } from "./discoverStore";
 import { useDT } from "./i18n";
 import { firstNumberFrom, tagLabel } from "./labels";
-import { openCookMode, persistRecipeLog, type Portion } from "./recipes";
+import { persistRecipeLog, type Portion } from "./recipes";
 
 /** Hands off to the logger. The sheet is closed in place first, not on
  *  React's next render: closeSheet() releases the page's scroll lock, and
@@ -214,7 +214,7 @@ export function RecipeDetailSheet() {
             ))}
           </ol>
           {/* Cook mode closes this sheet itself as it opens. */}
-          <button type="button" className="btn btn-primary btn-block" id="recipe-detail-cook-btn" onClick={() => openCookMode(recipe)}>
+          <button type="button" className="btn btn-primary btn-block" id="recipe-detail-cook-btn" onClick={() => openCook(recipe)}>
             {dt("discover.cookModeBtn")}
           </button>
           <button type="button" className="btn btn-block discover-detail-log-btn" id="recipe-detail-log-btn" disabled={logging} onClick={() => void log()}>

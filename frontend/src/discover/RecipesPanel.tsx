@@ -3,7 +3,7 @@
 // collection and search half of js/discover.js and its markup in
 // index.html), mounted into #discover-recipes-root. Same ids and classes, so
 // style.css styles it unchanged. The cooked counter and the rotation above it
-// are still js/discover.js's until 3.3d.
+// are ActivityPanel.tsx's.
 //
 // Three views, one at a time:
 //   SHELVES     the default: one shelf per collection, built from the whole

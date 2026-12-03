@@ -279,7 +279,7 @@ let discoverLoadPromise = null;
 // pre-drag preload.
 function loadDiscoverModule() {
   if (!discoverLoadPromise) {
-    discoverLoadPromise = Promise.all([import("./discover.js"), import("./i18n-chunks/discover-strings.js")]).then(
+    discoverLoadPromise = Promise.all([import("../src/discover/index"), import("./i18n-chunks/discover-strings.js")]).then(
       ([discoverMod, discoverDict]) => {
         registerDictionary(discoverDict);
         applyStaticTranslations();
