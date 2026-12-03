@@ -24,7 +24,7 @@ export function ArtPlaceholder({ className, iconKey }: { className: string; icon
 
 /** A photo that falls back to its placeholder when it fails. Keyed by the
  *  caller on the URL, so a new photo starts over. */
-function Photo({ src, className, placeholderClass, iconKey, lazy }: { src: string; className: string; placeholderClass: string; iconKey: string; lazy: boolean }) {
+export function Photo({ src, className, placeholderClass, iconKey, lazy }: { src: string; className: string; placeholderClass: string; iconKey: string; lazy: boolean }) {
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
   if (state === "failed") return <ArtPlaceholder className={placeholderClass} iconKey={iconKey} />;
   return (

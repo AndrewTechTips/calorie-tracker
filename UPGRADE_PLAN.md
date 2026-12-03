@@ -1114,8 +1114,36 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         because it was equivalent: dropping the language from the search's dependencies
         changes nothing while `dt` is rebuilt with the language; dropping both is caught);
         first load 233.7 → 232.9 kB gz; screenshots in dark and light.
-  - [ ] **3.3c** Tonight's pick and "More that fit" (the fit ranking moves to a pure,
-        unit-tested module first).
+  - [x] **3.3c** Tonight's pick and "More that fit" → `src/discover/FitPicks.tsx`, mounted
+        into `#discover-fit-root` (same ids and classes; both containers are gone from
+        `index.html`). The fit ranking moved first, unchanged, to `src/discover/fit.ts`:
+        pure, with the clock passed in, and unit-tested part by part (candidates and each
+        goal's ceiling, the calorie curve, the protein gap, goal tags, the training bonus,
+        the meal-time nudge, the penalties, the daily jitter, the tie-breaks, when a dessert
+        may headline, which "why" line wins, the top five and the rail of four). Checked
+        against the old code on 3,000 random catalogs and contexts: identical rankings and
+        hero eligibility. app.js's context now lands in `discoverStore.ts`
+        (`setFitContext`, merged, and silent when a render pushes the same numbers), which
+        also carries the goal for the shelves. The pick and the shelves read one catalog
+        hook (`useCatalog.ts`). Parity checklist, each row in `e2e/discover.spec.ts` (11 new
+        tests): the best fit with its reason, facts, icon, and the two budget meters; the
+        rail is the next four with their own reasons and kcal badges; Next walks the top
+        five and wraps, the rail never repeats the pick, Next opens nothing; the card, its
+        button (keyboard) and a rail card open the recipe sheet; logging re-ranks against
+        what is left and starts Next over at the new best; spent calories show the calm
+        card and no rail; without a catalog neither shows, and the next visit fills them;
+        a dessert never headlines with protein to go but can sit on the rail; a workout meal
+        today makes a refuel's reason post-workout, and a single candidate has no Next; a
+        cut leads with its own dishes; the eyebrow follows the hour (fixed clock: breakfast,
+        lunch, tonight); Romanian, and a switch back to English. Deliberate change: the
+        "you've hit today's target" card no longer waits for the catalog it never used (it
+        stayed hidden offline before). `discover.js` about 1,150 → 740 lines. Verified: 289
+        unit (23 new), 244 browser tests (11 new); 51 deliberate breakages each caught (two
+        first survived on thresholds the tests did not sit on exactly, four more on the
+        clock and the store's change check; each got its own test); first load 232.9 →
+        232.8 kB gz; screenshots in dark and light. Known and unchanged: with no photo, the
+        pick's icon sits centred on the whole card, behind the title (the catalog has a
+        photo for every recipe, so this is the failed-photo fallback only).
   - [ ] **3.3d** Activity: the rotation (re-log) and the weekly challenge.
   - [ ] **3.3e** Cook mode (steps, timers, wake lock) and the tab shell (type tabs, warm
         media cache); `js/discover.js` deleted.

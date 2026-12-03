@@ -764,3 +764,222 @@ test.describe("Discover → Recipes in Romanian", () => {
     expect(requestsTo(api, "/discover/recipes?language")).toEqual(["GET /discover/recipes?language=ro", "GET /discover/recipes?language=en"]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Phase 3.3c: Tonight's pick and "More that fit right now". The fixtures are
+// spaced well beyond the daily jitter (±0.02) and none is a breakfast or a
+// long cook, so the ranking holds at any hour the suite runs. Against 1000
+// kcal / 60 g protein left: bowl 0.77, salmon 0.68, pasta 0.63, salad 0.52,
+// soup 0.36, cake 0.27 (a dessert, never the headline with protein to go),
+// and the feast is over the ceiling.
+// ---------------------------------------------------------------------------
+const BOWL = recipe("bowl", "Balanced bowl", { tags: ["balanced", "maintain"], calories: 650, protein: 40, carbs: 60, prep_minutes: 20 });
+const SALMON = recipe("salmon", "Salmon plate", { icon: "salad", tags: ["high-protein"], calories: 550, protein: 45, prep_minutes: 25 });
+const PASTA = recipe("pasta", "Pasta", { tags: ["balanced"], calories: 700, protein: 25, prep_minutes: 25 });
+const SALAD = recipe("salad", "Green salad", { icon: "salad", calories: 280, protein: 35, prep_minutes: 15 });
+const SOUP = recipe("soup", "Light soup", { icon: "soup", calories: 200, protein: 15, prep_minutes: 20 });
+const CAKE = recipe("cake", "Chocolate cake", { icon: "parfait", tags: ["dessert"], calories: 400, protein: 5, prep_minutes: 30 });
+const FEAST = recipe("feast", "Feast", { calories: 1200, protein: 60, prep_minutes: 30 });
+const FIT_CATALOG = [CAKE, SOUP, FEAST, SALAD, PASTA, SALMON, BOWL];
+
+const pickCard = (page: Page) => page.locator("#discover-pick .discover-pick-card");
+const railNames = (page: Page) => page.locator("#discover-recommended-strip .discover-card-name");
+
+function todayLog(calories: number, protein: number, extra: Partial<Schemas["DailyLogResponse"]> = {}): Schemas["DailyLogResponse"] {
+  return {
+    id: `seed-${calories}-${protein}`,
+    food_name: "Lunch",
+    weight_g: 300,
+    calories,
+    protein,
+    carbs: 0,
+    fats: 0,
+    fiber: 0,
+    source: "manual",
+    log_date: new Date().toISOString().slice(0, 10),
+    logged_at: new Date().toISOString(),
+    ...extra,
+  } as Schemas["DailyLogResponse"];
+}
+
+function fitDay(api: MockApi, calories = 1000, protein = 60) {
+  api.targets = { ...api.targets, daily_calories: calories, daily_protein: protein, goal_type: "maintain" };
+}
+
+test.describe("Discover → Tonight's pick and the rail", () => {
+  test("the pick is the best fit for what is left, with its reason, facts and budget meters; the rail is the next four", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    await openDiscover(page);
+    const card = pickCard(page);
+    await expect(card).toHaveAttribute("data-recipe-id", "bowl");
+    await expect(card.locator(".discover-pick-name")).toHaveText("Balanced bowl");
+    await expect(card.locator(".discover-pick-reason")).toHaveText("Balanced — right down the middle");
+    await expect(card.locator(".discover-pick-facts")).toHaveText("650 kcal · 20 min");
+    const hour = await page.evaluate(() => new Date().getHours());
+    await expect(card.locator(".discover-pick-eyebrow > span")).toHaveText(hour < 11 ? "Breakfast pick" : hour < 16 ? "Lunch pick" : "Tonight's pick");
+    const meters = card.locator(".discover-pick-meter");
+    await expect(meters.nth(0)).toContainText("650 of 1000 kcal left");
+    await expect(meters.nth(1)).toContainText("40 of 60g left");
+    const fills = await card.locator(".discover-pick-meter-fill").evaluateAll((els) => els.map((el) => (el as HTMLElement).style.transform));
+    expect(fills).toEqual(["scaleX(0.65)", "scaleX(0.666667)"]);
+    // No photo: the recipe's icon stands in.
+    await expect(card.locator(".discover-pick-img.discover-card-image-placeholder")).toHaveCount(1);
+
+    await expect(page.locator("#discover-recommended")).toBeVisible();
+    await expect(page.locator("#discover-recommended .progress-group-label")).toHaveText("More that fit right now");
+    await expect(railNames(page)).toHaveText(["Salmon plate", "Pasta", "Green salad", "Light soup"]);
+    await expect(page.locator("#discover-recommended-strip .discover-card-meta")).toHaveText([
+      "Closes 45g of your protein gap",
+      "Balanced — right down the middle",
+      "Closes 35g of your protein gap",
+      "Fits what's left of today",
+    ]);
+    await expect(page.locator("#discover-recommended-strip .discover-card-badge").first()).toHaveText("550 kcal");
+  });
+
+  test("Next walks the top five and wraps; the rail never repeats the pick; Next itself opens nothing", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    await openDiscover(page);
+    const next = pickCard(page).getByRole("button", { name: "Show the next suggested recipe" });
+    await expect(next).toHaveText("Next");
+    const order = ["Balanced bowl", "Salmon plate", "Pasta", "Green salad", "Light soup", "Balanced bowl"];
+    for (const [i, name] of order.entries()) {
+      await expect(pickCard(page).locator(".discover-pick-name")).toHaveText(name);
+      // The rail is the best four that are not on the card (the cake is sixth).
+      const rest = ["Balanced bowl", "Salmon plate", "Pasta", "Green salad", "Light soup", "Chocolate cake"].filter((n) => n !== name).slice(0, 4);
+      await expect(railNames(page)).toHaveText(rest);
+      if (i < order.length - 1) await next.click();
+    }
+    await expect(page.locator("#recipe-detail-sheet")).toBeHidden();
+  });
+
+  test("the card, its button and a rail card all open the recipe sheet", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    await openDiscover(page);
+    await pickCard(page).locator(".discover-pick-name").click();
+    await expect(recipeSheet(page, "Balanced bowl")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(recipeSheet(page, "Balanced bowl")).toBeHidden();
+    await pickCard(page).getByRole("button", { name: "See recipe" }).press("Enter");
+    await expect(recipeSheet(page, "Balanced bowl")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.locator("#discover-recommended-strip .discover-card").nth(1).click();
+    await expect(recipeSheet(page, "Pasta")).toBeVisible();
+  });
+
+  test("logging the pick re-ranks against what is left, and starts Next over at the new best", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    await openDiscover(page);
+    await pickCard(page).getByRole("button", { name: "Show the next suggested recipe" }).click();
+    await expect(pickCard(page)).toHaveAttribute("data-recipe-id", "salmon");
+    await page.locator("#discover-recommended-strip .discover-card", { hasText: "Balanced bowl" }).click();
+    await recipeSheet(page, "Balanced bowl").getByRole("button", { name: "Log this" }).click();
+    await expect(recipeSheet(page, "Balanced bowl")).toBeHidden();
+    // 350 kcal / 20 g left: the salad leads, the soup and (over budget) the cake follow.
+    await expect(pickCard(page)).toHaveAttribute("data-recipe-id", "salad");
+    await expect(pickCard(page).locator(".discover-pick-meter").nth(0)).toContainText("280 of 350 kcal left");
+    await expect(railNames(page)).toHaveText(["Light soup", "Chocolate cake"]);
+  });
+
+  test("with today's calories spent, a calm card instead of a pick, and no rail, even with no catalog", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    api.logs = [todayLog(1000, 30)];
+    api.failing.add("GET /discover/recipes");
+    await openDiscover(page);
+    const pick = page.locator("#discover-pick");
+    await expect(pick.locator(".discover-pick-met-title")).toHaveText("You've hit today's calorie target");
+    await expect(pick.locator(".discover-pick-met-body")).toHaveText("Nice work. Browse below for tomorrow.");
+    await expect(pickCard(page)).toHaveCount(0);
+    await expect(page.locator("#discover-recommended")).toBeHidden();
+  });
+
+  test("without a catalog there is no pick and no rail, and the next visit fills them in", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    api.failing.add("GET /discover/recipes");
+    await openDiscover(page);
+    await expect.poll(() => requestsTo(api, "/discover/recipes").length).toBeGreaterThanOrEqual(2);
+    await expect(page.locator("#discover-pick")).toBeHidden();
+    await expect(page.locator("#discover-recommended")).toBeHidden();
+    api.failing.delete("GET /discover/recipes");
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(pickCard(page)).toHaveAttribute("data-recipe-id", "bowl");
+    await expect(railNames(page)).toHaveCount(4);
+  });
+
+  test("a dessert never headlines with protein still to go, but the rail may show it", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = [CAKE];
+    await openDiscover(page);
+    await expect(railNames(page)).toHaveText(["Chocolate cake"]);
+    await expect(page.locator("#discover-pick")).toBeHidden();
+  });
+
+  test("a workout meal today turns a real refuel's reason into a post-workout one", async ({ page, api }) => {
+    fitDay(api, 1300, 70);
+    api.logs = [todayLog(300, 10, { workout_tag: "post_workout" } as Partial<Schemas["DailyLogResponse"]>)];
+    api.recipes = [recipe("refuel", "Rice and chicken", { tags: ["high-protein"], calories: 650, protein: 42, carbs: 70, prep_minutes: 20 })];
+    await openDiscover(page);
+    await expect(pickCard(page).locator(".discover-pick-reason")).toHaveText("Post-workout: 42g protein, 70g carbs");
+    // A single candidate has nothing to cycle to.
+    await expect(pickCard(page).locator(".discover-pick-next")).toHaveCount(0);
+  });
+
+  test("the eyebrow names the meal the local hour is closest to", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    const at = (hour: number) => {
+      const d = new Date();
+      d.setHours(hour, 30, 0, 0);
+      return d;
+    };
+    await page.clock.setFixedTime(at(9));
+    await openDiscover(page);
+    const eyebrow = pickCard(page).locator(".discover-pick-eyebrow > span");
+    await expect(eyebrow).toHaveText("Breakfast pick");
+    const next = pickCard(page).getByRole("button", { name: "Show the next suggested recipe" });
+    await page.clock.setFixedTime(at(13));
+    await next.click();
+    await expect(eyebrow).toHaveText("Lunch pick");
+    await page.clock.setFixedTime(at(19));
+    await next.click();
+    await expect(eyebrow).toHaveText("Tonight's pick");
+  });
+
+  test("a cut shifts the pick to the goal's own dishes", async ({ page, api }) => {
+    fitDay(api, 1000, 0);
+    api.targets.goal_type = "cut";
+    api.recipes = [BOWL, recipe("lean", "Lean plate", { tags: ["cut", "low-calorie"], calories: 600, protein: 30, prep_minutes: 20 })];
+    await openDiscover(page);
+    await expect(pickCard(page)).toHaveAttribute("data-recipe-id", "lean");
+    await expect(pickCard(page).locator(".discover-pick-reason")).toHaveText("Lean and filling for your cut");
+  });
+});
+
+test.describe("Discover → Tonight's pick in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("the pick and the rail speak Romanian, and follow a switch back to English", async ({ page, api }) => {
+    fitDay(api);
+    api.recipes = FIT_CATALOG;
+    await openDiscover(page);
+    const card = pickCard(page);
+    await expect(card.locator(".discover-pick-name")).toHaveText("Balanced bowl (ro)");
+    await expect(card.locator(".discover-pick-meter").nth(0)).toContainText("650 din 1000 kcal rămase");
+    await expect(card.getByRole("button", { name: "Vezi rețeta" })).toBeVisible();
+    await expect(page.locator("#discover-recommended .progress-group-label")).toHaveText("Altele care se potrivesc acum");
+    await expect(page.locator("#discover-recommended-strip .discover-card-meta").first()).toHaveText("Acoperă 45g din necesarul tău de proteine");
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-preferences-btn").click();
+    await page.locator("#lang-switcher-buttons").getByRole("button", { name: /English/ }).click();
+    await page.keyboard.press("Escape");
+    await expect(card.locator(".discover-pick-name")).toHaveText("Balanced bowl");
+    await expect(card.locator(".discover-pick-meter").nth(0)).toContainText("650 of 1000 kcal left");
+    await expect(railNames(page).first()).toHaveText("Salmon plate");
+  });
+});

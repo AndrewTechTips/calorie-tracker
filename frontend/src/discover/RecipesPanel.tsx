@@ -18,7 +18,8 @@ import { CARD_IMAGE_WIDTH, ICONS, iconKeyFor, iconTint, wikimediaThumb } from ".
 import { DiscoverCard } from "./DiscoverCard";
 import { openRecipe, useDiscover } from "./discoverStore";
 import { type DiscoverKey, type DiscoverT, useDT } from "./i18n";
-import { collectionById, getBaselineRecipes, type Recipe, SHELF_STRIP_MAX, searchRecipes, shelvesFor } from "./recipes";
+import { collectionById, type Recipe, SHELF_STRIP_MAX, searchRecipes, shelvesFor } from "./recipes";
+import { useCatalog } from "./useCatalog";
 
 /** The backend allows 10 requests per 10 seconds; wait for a pause. */
 export const RECIPE_SEARCH_DEBOUNCE_MS = 300;
@@ -118,36 +119,6 @@ function RecipeGrid({ recipes }: { recipes: Recipe[] | null }) {
       </p>
     </>
   );
-}
-
-/** The whole catalog, asked for on every visit to the tab once it has been
- *  opened: getBaselineRecipes() answers from memory after the first time,
- *  so a visit only reaches the network when the last attempt failed. A
- *  failure is quiet, as it always was for the shelves: they keep their
- *  skeleton, or the list already shown (a language switch that fails), and
- *  the next visit tries again. A collection can only be opened from a
- *  shelf, so it never waits on a catalog that is not there. */
-function useCatalog() {
-  const lang = useLanguage();
-  const { visits } = useDiscover();
-  const [recipes, setRecipes] = useState<Recipe[] | null>(null);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: visits and the language are the reasons to ask again
-  useEffect(() => {
-    if (!visits) return;
-    let live = true;
-    getBaselineRecipes().then(
-      (list) => {
-        if (live) setRecipes(list);
-      },
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [visits, lang]);
-
-  return recipes;
 }
 
 /** Server-side search results for `search` (empty: none asked for). */

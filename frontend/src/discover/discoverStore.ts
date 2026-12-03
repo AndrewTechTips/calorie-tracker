@@ -1,9 +1,11 @@
-// What Discover's React parts show (UPGRADE_PLAN.md Phase 3.3a-b): which type
-// tab is active, whether the Discover tab has been opened yet, the user's
-// goal phase, and which plan, exercise or recipe sheet is open. js/discover.js
-// drives the tab and the goal until the tab itself moves (3.3e).
+// What Discover's React parts show (UPGRADE_PLAN.md Phase 3.3a-c): which type
+// tab is active, whether the Discover tab has been opened yet, what is left
+// of the user's day (the fit context app.js pushes on every render), and
+// which plan, exercise or recipe sheet is open. js/discover.js drives the tab
+// and passes the context on until the tab itself moves (3.3e).
 import { useSyncExternalStore } from "react";
 import type { components } from "../api/schema";
+import type { FitContext } from "./fit";
 import type { Recipe } from "./recipes";
 
 export type WorkoutPlan = components["schemas"]["WorkoutPlanResult"];
@@ -18,6 +20,8 @@ export interface DiscoverState {
   visits: number;
   /** The goal phase, which picks the shelf that leads. */
   goalType: string;
+  /** What Tonight's pick and the rail rank against. */
+  fit: FitContext;
   /** The plan whose detail sheet is open (kept while it closes, so the
    *  sheet does not empty during its exit). */
   plan: WorkoutPlan | null;
@@ -32,6 +36,7 @@ let snapshot: DiscoverState = {
   panel: "recipes",
   visits: 0,
   goalType: "maintain",
+  fit: { remaining: null, goalType: "maintain", trainedToday: false, loggedToday: false },
   plan: null,
   planOpen: false,
   exercise: null,
@@ -83,9 +88,24 @@ export function noteTabOpened(): void {
   set({ visits: snapshot.visits + 1 });
 }
 
-export function setGoalType(goalType: string | null | undefined): void {
-  const next = goalType || "maintain";
-  if (snapshot.goalType !== next) set({ goalType: next });
+const sameRemaining = (a: FitContext["remaining"], b: FitContext["remaining"]) =>
+  a === b || (a !== null && b !== null && a.calories === b.calories && a.protein === b.protein && a.carbs === b.carbs && a.fats === b.fats);
+
+/** app.js's context, merged into the last one (a partial push keeps the
+ *  rest). It arrives on every dashboard render, so an unchanged one
+ *  notifies nobody. */
+export function setFitContext(next: Partial<FitContext>): void {
+  const merged: FitContext = { ...snapshot.fit, ...next };
+  merged.goalType = merged.goalType || "maintain";
+  const prev = snapshot.fit;
+  if (
+    sameRemaining(prev.remaining, merged.remaining) &&
+    prev.goalType === merged.goalType &&
+    prev.trainedToday === merged.trainedToday &&
+    prev.loggedToday === merged.loggedToday
+  )
+    return;
+  set({ fit: merged, goalType: merged.goalType });
 }
 
 export function openRecipe(recipe: Recipe): void {
