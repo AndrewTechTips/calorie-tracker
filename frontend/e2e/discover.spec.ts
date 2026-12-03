@@ -895,7 +895,7 @@ test.describe("Discover → Tonight's pick and the rail", () => {
     await expect(pick.locator(".discover-pick-met-title")).toHaveText("You've hit today's calorie target");
     await expect(pick.locator(".discover-pick-met-body")).toHaveText("Nice work. Browse below for tomorrow.");
     await expect(pickCard(page)).toHaveCount(0);
-    await expect(page.locator("#discover-recommended")).toBeHidden();
+    await expect(page.locator("#discover-recommended")).toHaveAttribute("hidden", "");
   });
 
   test("without a catalog there is no pick and no rail, and the next visit fills them in", async ({ page, api }) => {
@@ -904,8 +904,8 @@ test.describe("Discover → Tonight's pick and the rail", () => {
     api.failing.add("GET /discover/recipes");
     await openDiscover(page);
     await expect.poll(() => requestsTo(api, "/discover/recipes").length).toBeGreaterThanOrEqual(2);
-    await expect(page.locator("#discover-pick")).toBeHidden();
-    await expect(page.locator("#discover-recommended")).toBeHidden();
+    await expect(page.locator("#discover-pick")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#discover-recommended")).toHaveAttribute("hidden", "");
     api.failing.delete("GET /discover/recipes");
     await page.locator('.nav-btn[data-view="dashboard"]').click();
     await page.locator('.nav-btn[data-view="discover"]').click();
@@ -918,7 +918,7 @@ test.describe("Discover → Tonight's pick and the rail", () => {
     api.recipes = [CAKE];
     await openDiscover(page);
     await expect(railNames(page)).toHaveText(["Chocolate cake"]);
-    await expect(page.locator("#discover-pick")).toBeHidden();
+    await expect(page.locator("#discover-pick")).toHaveAttribute("hidden", "");
   });
 
   test("a workout meal today turns a real refuel's reason into a post-workout one", async ({ page, api }) => {
@@ -981,5 +981,221 @@ test.describe("Discover → Tonight's pick in Romanian", () => {
     await expect(card.locator(".discover-pick-name")).toHaveText("Balanced bowl");
     await expect(card.locator(".discover-pick-meter").nth(0)).toContainText("650 of 1000 kcal left");
     await expect(railNames(page).first()).toHaveText("Salmon plate");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Phase 3.3d: the cooked counter, the rotation and the weekly challenge.
+// ---------------------------------------------------------------------------
+function rotationEntry(recipe_id: string, times_cooked: number): Schemas["DiscoverRotationEntry"] {
+  return { recipe_id, times_cooked, last_cooked_at: new Date().toISOString() };
+}
+const rotationCards = (page: Page) => page.locator("#discover-rotation-strip .discover-card");
+const challengeCard = (page: Page) => page.locator("#discover-challenge .discover-challenge-card");
+
+test.describe("Discover → cooked counter, rotation and weekly challenge", () => {
+  test("asked for at the boot warm-up; nothing cooked yet: no counter and no rotation", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.activity = { total_recipes: 50, cooked_count: 0, rotation: [] };
+    await openApp(page);
+    // The tab is warmed at boot, so it opens with them already there.
+    await expect.poll(() => [requestsTo(api, "/discover/activity").length, requestsTo(api, "/discover/challenge").length]).toEqual([1, 1]);
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(challengeCard(page)).toBeVisible();
+    await expect(shelves(page)).toHaveCount(3);
+    await expect(page.locator("#discover-cooked")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#discover-rotation")).toHaveAttribute("hidden", "");
+    expect(requestsTo(api, "/discover/activity")).toHaveLength(1);
+  });
+
+  test("the counter and the rotation: cooked recipes in the server's order, unknown ones skipped", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.activity = { total_recipes: 50, cooked_count: 3, rotation: [rotationEntry("tocana", 4), rotationEntry("gone", 9), rotationEntry("sarmale", 2)] };
+    await openDiscover(page);
+    await expect(page.locator("#discover-cooked")).toBeVisible();
+    await expect(page.locator("#discover-cooked .discover-cooked-label")).toHaveText("Recipes cooked");
+    await expect(page.locator("#discover-cooked-count")).toHaveText("3 of 50");
+    expect(await page.locator("#discover-cooked-fill").evaluate((el) => (el as HTMLElement).style.transform)).toBe("scaleX(0.06)");
+    await expect(page.locator("#discover-rotation .progress-group-label")).toHaveText("Your rotation");
+    await expect(rotationCards(page).locator(".discover-card-name")).toHaveText(["Tocană", "Sarmale"]);
+    await expect(rotationCards(page).locator(".discover-card-meta")).toHaveText(["Cooked 4×", "Cooked 2×"]);
+    await expect(rotationCards(page).locator(".discover-card-badge")).toHaveText(["380 kcal", "420 kcal"]);
+    await expect(rotationCards(page).first()).toHaveAttribute("aria-label", "Log Tocană again");
+  });
+
+  test("a rotation tap logs one serving again, with no sheet, and the counter and challenge refresh", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.activity = { total_recipes: 50, cooked_count: 1, rotation: [rotationEntry("sarmale", 2)] };
+    await openDiscover(page);
+    await expect(challengeCard(page).locator(".discover-challenge-progress")).toHaveText("0 / 1");
+    await recordToasts(page);
+    api.activity = { total_recipes: 50, cooked_count: 1, rotation: [rotationEntry("sarmale", 3)] };
+    api.challenge = { ...api.challenge, progress: 1, completed: true };
+    await page.getByRole("button", { name: "Log Sarmale again" }).click();
+    await expect.poll(() => toastsShown(page)).toContain("Logged again — nice rotation.");
+    await expect(page.locator("#recipe-detail-sheet")).toBeHidden();
+    expect(api.writes.filter((w) => w.key === "POST /meals").map((w) => w.body)).toEqual([
+      { name: "Sarmale", weight_g: 300, calories: 420, protein: 24, carbs: 30, fats: 22, fiber: 4 },
+    ]);
+    expect(api.writes.filter((w) => w.key === "POST /meals/:id/log").map((w) => w.body)).toEqual([{ meal: "meal-1", discover_recipe_id: "sarmale" }]);
+    await expect(rotationCards(page).locator(".discover-card-meta")).toHaveText(["Cooked 3×"]);
+    await expect(challengeCard(page).locator(".discover-challenge-progress")).toHaveText("1 / 1");
+    await expect(challengeCard(page)).toHaveClass(/is-complete/);
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await expect(page.locator("#log-list")).toContainText("Sarmale");
+  });
+
+  test("while a re-log is on its way the card says so, and a second tap logs nothing", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.activity = { total_recipes: 50, cooked_count: 1, rotation: [rotationEntry("sarmale", 2)] };
+    await openDiscover(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let saves = 0;
+    await page.route("**/meals", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      saves++;
+      await held;
+      await route.fallback();
+    });
+    const card = page.getByRole("button", { name: "Log Sarmale again" });
+    await card.evaluate((el) => {
+      (el as HTMLElement).click();
+      (el as HTMLElement).click();
+    });
+    await expect(card).toHaveClass(/is-logging/);
+    await card.click({ force: true });
+    release();
+    await expect(card).not.toHaveClass(/is-logging/);
+    await expect.poll(() => api.writes.filter((w) => w.key === "POST /meals/:id/log").length).toBe(1);
+    await page.waitForTimeout(300);
+    expect(saves).toBe(1);
+    expect(api.writes.filter((w) => w.key === "POST /meals/:id/log")).toHaveLength(1);
+  });
+
+  test("a failed re-log says so and leaves the card usable", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.activity = { total_recipes: 50, cooked_count: 1, rotation: [rotationEntry("sarmale", 2)] };
+    api.failing.add("POST /meals");
+    await openDiscover(page);
+    await recordToasts(page);
+    const card = page.getByRole("button", { name: "Log Sarmale again" });
+    await card.click();
+    await expect.poll(() => toastsShown(page)).toHaveLength(1);
+    await expect(card).not.toHaveClass(/is-logging/);
+    api.failing.delete("POST /meals");
+    await card.click();
+    await expect.poll(() => api.writes.filter((w) => w.key === "POST /meals/:id/log").length).toBe(1);
+  });
+
+  test("the activity and the challenge are asked for once a session; a failure stays quiet and the next visit retries", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.failing.add("GET /discover/activity");
+    api.failing.add("GET /discover/challenge");
+    api.activity = { total_recipes: 50, cooked_count: 2, rotation: [] };
+    await openApp(page);
+    await recordToasts(page);
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect.poll(() => requestsTo(api, "/discover/challenge").length).toBeGreaterThanOrEqual(1);
+    await page.waitForTimeout(400);
+    await expect(page.locator("#discover-cooked")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#discover-challenge")).toHaveAttribute("hidden", "");
+    expect(await toastsShown(page)).toEqual([]);
+    api.failing.delete("GET /discover/activity");
+    api.failing.delete("GET /discover/challenge");
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await expect(page.locator("#discover-cooked-count")).toHaveText("2 of 50");
+    await expect(challengeCard(page)).toBeVisible();
+    const asked = [requestsTo(api, "/discover/activity").length, requestsTo(api, "/discover/challenge").length];
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await page.locator('.nav-btn[data-view="discover"]').click();
+    await page.waitForTimeout(300);
+    expect([requestsTo(api, "/discover/activity").length, requestsTo(api, "/discover/challenge").length]).toEqual(asked);
+  });
+
+  test("the challenge card: its copy, its bar, and no badge count before the first", async ({ page, api }) => {
+    api.challenge = { ...api.challenge, title: "Three cooks", description: "Cook three Discover recipes.", progress: 2, target: 3 };
+    await openDiscover(page);
+    const card = challengeCard(page);
+    await expect(card.locator(".discover-challenge-eyebrow")).toHaveText("This week's challenge");
+    await expect(card.locator(".discover-challenge-title")).toHaveText("Three cooks");
+    await expect(card.locator(".discover-challenge-desc")).toHaveText("Cook three Discover recipes.");
+    await expect(card.locator(".discover-challenge-progress")).toHaveText("2 / 3");
+    await expect(card.locator(".discover-challenge-status")).toHaveText("");
+    await expect(card).not.toHaveClass(/is-complete/);
+    await expect(card.locator(".discover-challenge-badges")).toHaveCount(0);
+    expect(await card.locator(".discover-challenge-fill").evaluate((el) => (el as HTMLElement).style.transform)).toBe("scaleX(0.666667)");
+  });
+
+  test("past the target the count stops at it; complete says whether Ollie's heart has arrived, and stays full", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.challenge = { ...api.challenge, progress: 5, target: 3, earned_badge_count: 2 };
+    await openDiscover(page);
+    const card = challengeCard(page);
+    await expect(card.locator(".discover-challenge-progress")).toHaveText("3 / 3");
+    expect(await card.locator(".discover-challenge-fill").evaluate((el) => (el as HTMLElement).style.transform)).toBe("scaleX(1)");
+    await expect(card.locator(".discover-challenge-badges")).toHaveText("🏅 2");
+    await expect(card.locator(".discover-challenge-badges")).toHaveAttribute("title", "2 challenge badges earned");
+
+    // Completed, then a cook deleted: the bar does not half-empty.
+    api.challenge = { ...api.challenge, progress: 1, target: 3, completed: true, heart_awarded: false };
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").first().click();
+    await recipeSheet(page).getByRole("button", { name: "Log this" }).click();
+    await expect(card).toHaveClass(/is-complete/);
+    await expect(card.locator(".discover-challenge-progress")).toHaveText("3 / 3");
+    await expect(card.locator(".discover-challenge-status")).toHaveText("Complete! Ollie's heart is on the way 💛");
+    expect(await card.locator(".discover-challenge-fill").evaluate((el) => (el as HTMLElement).style.transform)).toBe("scaleX(1)");
+
+    api.challenge = { ...api.challenge, heart_awarded: true };
+    await shelf(page, "bunicas-kitchen").locator(".discover-card").first().click();
+    await recipeSheet(page).getByRole("button", { name: "Log this" }).click();
+    await expect(card.locator(".discover-challenge-status")).toHaveText("Done — Ollie got a heart back 💛");
+  });
+
+  test("signing out takes the counter, the rotation, the challenge and the pick with it", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.activity = { total_recipes: 50, cooked_count: 1, rotation: [rotationEntry("sarmale", 2)] };
+    await openDiscover(page);
+    await expect(page.locator("#discover-cooked")).toBeVisible();
+    await expect(rotationCards(page)).toHaveCount(1);
+    await expect(challengeCard(page)).toBeVisible();
+    await expect(pickCard(page)).toBeVisible();
+    await page.locator("#settings-btn").click();
+    await page.locator("#logout-btn").click();
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    // The view is still mounted behind the login screen: each part must be
+    // emptied itself, not merely covered.
+    await expect(page.locator("#discover-cooked")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#discover-rotation")).toHaveAttribute("hidden", "");
+    await expect(rotationCards(page)).toHaveCount(0);
+    await expect(page.locator("#discover-challenge")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#discover-pick")).toHaveAttribute("hidden", "");
+    await expect(pickCard(page)).toHaveCount(0);
+  });
+});
+
+test.describe("Discover → activity and challenge in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("the counter, the rotation and the challenge speak Romanian; a switch asks for the challenge again", async ({ page, api }) => {
+    api.recipes = CATALOG;
+    api.activity = { total_recipes: 50, cooked_count: 3, rotation: [rotationEntry("sarmale", 2)] };
+    await openDiscover(page);
+    await expect(page.locator("#discover-cooked .discover-cooked-label")).toHaveText("Rețete gătite");
+    await expect(page.locator("#discover-cooked-count")).toHaveText("3 din 50");
+    await expect(page.locator("#discover-rotation .progress-group-label")).toHaveText("Rotația ta");
+    await expect(rotationCards(page).locator(".discover-card-meta")).toHaveText(["Gătită de 2×"]);
+    await expect(rotationCards(page).first()).toHaveAttribute("aria-label", "Înregistrează din nou Sarmale (ro)");
+    await expect(challengeCard(page).locator(".discover-challenge-eyebrow")).toHaveText("Provocarea săptămânii");
+    await expect(challengeCard(page).locator(".discover-challenge-title")).toHaveText("Cook something new (ro)");
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-preferences-btn").click();
+    await page.locator("#lang-switcher-buttons").getByRole("button", { name: /English/ }).click();
+    await page.keyboard.press("Escape");
+    await expect(challengeCard(page).locator(".discover-challenge-title")).toHaveText("Cook something new");
+    await expect(page.locator("#discover-cooked-count")).toHaveText("3 of 50");
+    expect(requestsTo(api, "/discover/challenge")).toEqual(["GET /discover/challenge?language=ro", "GET /discover/challenge?language=en"]);
   });
 });

@@ -1144,7 +1144,40 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         232.8 kB gz; screenshots in dark and light. Known and unchanged: with no photo, the
         pick's icon sits centred on the whole card, behind the title (the catalog has a
         photo for every recipe, so this is the failed-photo fallback only).
-  - [ ] **3.3d** Activity: the rotation (re-log) and the weekly challenge.
+  - [x] **3.3d** Activity: the rotation (re-log) and the weekly challenge →
+        `src/discover/ActivityPanel.tsx` (`ActivityPanel` in `#discover-activity-root` at
+        the top of the Recipes panel, `ChallengePanel` in `#discover-challenge-root` above
+        the type tabs; same ids and classes, the markup is gone from `index.html`).
+        `src/discover/activity.ts` holds both answers for the session, unit-tested: one
+        request per kind at a time, a refresh after a recipe log always asks anew and only
+        the newest answer is kept, the challenge is kept with the language it was asked in
+        (a switch asks again, and an answer in the old language landing late is dropped),
+        and a failure never toasts and never empties what is shown. The rotation reads the
+        shared catalog (`useCatalog`) and re-logs through `persistRecipeLog`. Parity
+        checklist, each row in `e2e/discover.spec.ts` (10 new tests): both asked for at the
+        boot warm-up, once a session; no counter and no rotation before the first cook;
+        "X of N" with its bar, rotation cards in the server's order with "Cooked N×", kcal
+        and "Log X again", a recipe no longer in the catalog skipped; a rotation tap logs one
+        serving with the recipe id and no sheet, toasts, and the counter, rotation, challenge
+        and journal refresh; while it is on its way the card says so and a second tap (even
+        in the same frame) logs nothing; a failed re-log says so and the card works again;
+        a failure stays quiet and the next visit retries; the challenge's copy, bar and
+        count, no badge chip before the first; past the target the count stops at it,
+        complete stays full even if a cook is deleted, and says whether Ollie's heart has
+        arrived; the badge chip and its title; Romanian, and a switch asks for the challenge
+        again. Fixed: signing out left the counter, the rotation, the challenge and
+        Tonight's pick of the account that left on screen for the next one on the same
+        device, until a reload (app.js now calls `resetDiscover()`; a late answer for the old
+        account is dropped too). Deliberate change: a failed refresh after a log keeps the
+        counter and the challenge as they were instead of hiding them. The browser tests'
+        "is hidden" checks for these parts now read the `hidden` attribute: an empty
+        section, or one behind the login screen, also counts as hidden to Playwright.
+        `discover.js` 741 → about 440 lines (cook mode, the type tabs and the media warm-up
+        remain). Verified: 297 unit (8 new), 254 browser tests (10 new); 24 deliberate
+        breakages each caught (four first survived on those loose hidden checks and on a
+        fixture where nothing was cooked out of nothing); first load 232.8 → 232.5 kB gz;
+        screenshots in dark and light. Known and unchanged: in the light theme the cooked
+        counter's empty track (`--surface-inset`) is barely visible against the page.
   - [ ] **3.3e** Cook mode (steps, timers, wake lock) and the tab shell (type tabs, warm
         media cache); `js/discover.js` deleted.
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics

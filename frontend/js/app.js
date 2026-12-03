@@ -6070,6 +6070,9 @@ initAuth({
     // The logger, the diary and any session fetch still in flight belong to
     // the account that is leaving.
     resetTrain();
+    // Discover's cooked counter, rotation, challenge and Tonight's pick are
+    // this account's too (only if the tab's module was ever loaded).
+    discoverLoadPromise?.then((m) => m.resetDiscover()).catch(() => {});
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();

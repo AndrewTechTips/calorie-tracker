@@ -114,6 +114,9 @@ export interface MockApi {
   recipes: Schemas["RecipeResult"][];
   /** What GET /discover/activity answers. */
   activity: Schemas["DiscoverActivityResponse"];
+  /** What GET /discover/challenge answers (title and description get a
+   *  " (ro)" suffix when asked in Romanian). */
+  challenge: Schemas["DiscoverChallengeResponse"];
 }
 
 function routeKey(method: string, url: URL) {
@@ -143,6 +146,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     products: [],
     recipes: [],
     activity: { ...fixtures.activity },
+    challenge: { ...fixtures.challenge },
   };
   let waterTotal = 0;
 
@@ -200,7 +204,10 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       api.writes.push({ key: "POST /meals", body });
       return { id: `meal-${api.writes.filter((w) => w.key === "POST /meals").length}`, servings: 1, created_at: NOW, ...(body as object) };
     },
-    "GET /discover/challenge": () => fixtures.challenge,
+    "GET /discover/challenge": (route) => {
+      const ro = new URL(route.request().url()).searchParams.get("language") === "ro";
+      return ro ? { ...api.challenge, title: `${api.challenge.title} (ro)`, description: `${api.challenge.description} (ro)` } : api.challenge;
+    },
     "GET /discover/exercises/search": () => api.exercises,
     "GET /discover/workout-plans": (route) => {
       const query = new URL(route.request().url()).searchParams;

@@ -4,6 +4,7 @@
 import type { ComponentType } from "react";
 import { mountIsland } from "../react/island";
 import { ExerciseDetailSheet, PlanDetailSheet, RecipeDetailSheet } from "./DetailSheets";
+import { ActivityPanel, ChallengePanel } from "./ActivityPanel";
 import { FitPicks } from "./FitPicks";
 import { type DiscoverPanel, noteTabOpened, showPanel } from "./discoverStore";
 import { ensureDiscoverStrings } from "./i18n";
@@ -37,13 +38,15 @@ function DiscoverSheets() {
   );
 }
 
-/** Tonight's pick and the rail, the Recipes, Workouts and Products panels
- *  and the detail sheets. Their strings
- *  are in the lazy `discover` chunk, loaded first so nothing renders a raw
- *  key. */
+/** Tonight's pick and the rail, the weekly challenge, the cooked counter and
+ *  rotation, the Recipes, Workouts and Products panels and the detail
+ *  sheets. Their strings are in the lazy `discover` chunk, loaded first so
+ *  nothing renders a raw key. */
 export async function mountDiscover(): Promise<void> {
   await ensureDiscoverStrings();
   mountOnce("discover-fit-root", FitPicks);
+  mountOnce("discover-challenge-root", ChallengePanel);
+  mountOnce("discover-activity-root", ActivityPanel);
   mountOnce("discover-recipes-root", RecipesPanel);
   mountOnce("discover-panel-workouts", WorkoutsPanel);
   mountOnce("discover-panel-products", ProductsPanel);

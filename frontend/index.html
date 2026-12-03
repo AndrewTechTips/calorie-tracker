@@ -1029,14 +1029,12 @@
          Rendered by src/discover/FitPicks.tsx. -->
     <div id="discover-fit-root"></div>
 
-    <!-- "The Payoff" (Phase 3) — the one rotating weekly challenge. Progress
-         bar filled/hidden by discover.js's renderChallenge() from
-         GET /discover/challenge, where progress is recomputed live from
-         daily_logs (same read-time rollup as the activity counter). Completing
-         it heals one Ollie heart + banks a badge, judged server-side by the
-         pet sweep — this section is a read-only view of that state. Hidden
-         until the first successful fetch. -->
-    <section class="discover-challenge" id="discover-challenge" hidden aria-live="polite"></section>
+    <!-- "The Payoff" (Phase 3): the one rotating weekly challenge, a
+         read-only view of GET /discover/challenge (progress is recomputed
+         live from daily_logs; completing it heals one Ollie heart, judged
+         server-side by the pet sweep). Rendered by
+         src/discover/ActivityPanel.tsx, hidden until it has loaded. -->
+    <div id="discover-challenge-root"></div>
 
     <div class="pill-tabs" id="discover-type-tabs" role="tablist">
       <button type="button" class="pill-tab active" data-type="recipes" data-i18n="discover.tabRecipes">Recipes</button>
@@ -1046,24 +1044,11 @@
 
     <!-- RECIPES -->
     <div class="discover-panel" id="discover-panel-recipes">
-      <!-- "Closing the loop" activity (Phase 2). Both are filled/hidden by
-           discover.js's renderActivity() from GET /discover/activity — a
-           read-time rollup of daily_logs.discover_recipe_id over the
-           retained window (so "cooked" means "cooked recently", same window
-           cap streaks/trends already carry). The counter shows once at
-           least one recipe has been cooked; the rotation rail shows only
-           once a recipe has been cooked more than once. -->
-      <div class="discover-cooked" id="discover-cooked" hidden>
-        <div class="discover-cooked-head">
-          <span class="discover-cooked-label" data-i18n="discover.cookedCounterLabel">Recipes cooked</span>
-          <span class="discover-cooked-count mono" id="discover-cooked-count"></span>
-        </div>
-        <div class="discover-cooked-track"><div class="discover-cooked-fill" id="discover-cooked-fill"></div></div>
-      </div>
-      <div class="discover-recommended" id="discover-rotation" hidden>
-        <p class="progress-group-label"><svg class="group-label-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12a8 8 0 018-8 8 8 0 017 4M20 12a8 8 0 01-8 8 8 8 0 01-7-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M16 4v4h4M8 20v-4H4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="discover.rotationLabel">Your rotation</span></p>
-        <div class="discover-recommended-strip" id="discover-rotation-strip"></div>
-      </div>
+      <!-- "Closing the loop" activity (Phase 2): "X of N cooked" and "Your
+           rotation", from GET /discover/activity (a read-time rollup of
+           daily_logs.discover_recipe_id over the retained window). Rendered
+           by src/discover/ActivityPanel.tsx. -->
+      <div id="discover-activity-root"></div>
       <!-- The search, the editorial shelves, a collection and the search
            results: React since Phase 3.3b (src/discover/RecipesPanel.tsx). -->
       <div id="discover-recipes-root"></div>

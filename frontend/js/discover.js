@@ -2,26 +2,19 @@
 // (curated static catalog) + a live exercise-library search (wger.de), and
 // a live product search (Open Food Facts). See backend/routers/discover.py
 // and backend/data/discover_data.py for the server side of all four.
-// React since UPGRADE_PLAN.md Phase 3.3a-c (src/discover/): the Workouts and
+// React since UPGRADE_PLAN.md Phase 3.3a-d (src/discover/): the Workouts and
 // Products panels, the recipe search / shelves / collections, the recipe,
 // plan and exercise detail sheets, Tonight's pick and the "More that fit"
-// rail. Still here until 3.3d-e: the cooked counter and rotation, the weekly
-// challenge, cook mode and the type tabs.
+// rail, the cooked counter and rotation, and the weekly challenge. Still
+// here until 3.3e: cook mode and the type tabs.
 import { api } from "./api.js";
-import { closeSheet, escapeHtml, openSheet, runOrDeferDuringSwipe, showToast, wirePillTabs } from "./ui.js";
-import { getLanguage, onLanguageChange, t } from "./i18n.js";
-import {
-  CARD_IMAGE_WIDTH,
-  DEFAULT_RECIPE_ICON,
-  ICON_COLOR,
-  ICONS,
-  wikimediaThumb,
-} from "../src/discover/art";
+import { closeSheet, escapeHtml, openSheet, showToast, wirePillTabs } from "./ui.js";
+import { onLanguageChange, t } from "./i18n.js";
+import { CARD_IMAGE_WIDTH, wikimediaThumb } from "../src/discover/art";
+import { refreshActivity, resetActivity } from "../src/discover/activity";
 import { setFitContext } from "../src/discover/discoverStore";
-import { clamp01 } from "../src/discover/fit";
-import { tagLabel } from "../src/discover/labels";
 import { discoverTabOpened, mountDiscover, showDiscoverPanel } from "../src/discover/mount";
-import { getBaselineRecipes, persistRecipeLog, scaleServing, setRecipeHooks } from "../src/discover/recipes";
+import { persistRecipeLog, scaleServing, setRecipeHooks } from "../src/discover/recipes";
 
 const el = (id) => document.getElementById(id);
 
@@ -38,295 +31,12 @@ export function setDiscoverContext(ctx) {
   setFitContext(ctx && "remaining" in ctx ? ctx : { remaining: ctx });
 }
 
-// Weekly-challenge eyebrow (renderChallenge below), in the same
-// stroke/currentColor line-icon language as ICONS.
-const TROPHY_ICON =
-  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4h10v4a5 5 0 01-10 0V4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 5h2.4a1 1 0 011 1c0 2-1.4 3.6-3.6 3.9M7 5H4.6a1 1 0 00-1 1c0 2 1.4 3.6 3.6 3.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 13v3M9 20h6M10 20a2 2 0 014 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-// ---------------------------------------------------------------------------
-// Shared card builder (the rail and rotation cards; src/discover/
-// DiscoverCard.tsx is the React twin) — the real photo when there is one,
-// falling back to the category's icon when there is none or it fails.
-// ---------------------------------------------------------------------------
-function placeholderHtml(iconKey) {
-  return `<div class="discover-card-image-placeholder discover-icon-${ICON_COLOR[iconKey] || "protein"}">${ICONS[iconKey]}</div>`;
-}
-
-function buildCard({ imageUrl, icon, name, meta, tags, badge, onClick }) {
-  const card = document.createElement("button");
-  card.type = "button";
-  card.className = "discover-card";
-  const iconKey = icon && ICONS[icon] ? icon : DEFAULT_RECIPE_ICON;
-  const imageHtml = imageUrl
-    ? `<img class="discover-card-image discover-card-image-loading" src="${imageUrl}" alt="" loading="lazy" decoding="async" />`
-    : placeholderHtml(iconKey);
-  const tagsHtml = tags?.length
-    ? `<div class="discover-card-tags">${tags
-        .slice(0, 2)
-        .map((tg) => `<span class="discover-card-tag">${escapeHtml(tagLabel(tg))}</span>`)
-        .join("")}</div>`
-    : "";
-  // Tags render first (a category cue at a glance, magazine-cover style),
-  // then the name, then the supporting meta line — see .discover-card-body's
-  // own comment in style.css for why this whole block now overlays the
-  // photo's bottom edge instead of sitting in a separate panel below it.
-  const badgeHtml = badge ? `<span class="discover-card-badge">${escapeHtml(badge)}</span>` : "";
-  card.innerHTML = `
-    ${imageHtml}
-    ${badgeHtml}
-    <div class="discover-card-body">
-      ${tagsHtml}
-      <span class="discover-card-name">${escapeHtml(name)}</span>
-      <span class="discover-card-meta">${escapeHtml(meta)}</span>
-    </div>
-  `;
-  // A skeleton-shimmer background (discover-card-image-loading, CSS-only)
-  // shows until the image actually paints, then fades in — smoother than
-  // the previous abrupt pop-in against a flat placeholder color. A 404/
-  // broken upstream photo (Wikimedia/wger URLs are hotlinked third-party
-  // content this app doesn't control) swaps to the same icon-placeholder
-  // treatment used for content with no photo at all, instead of the
-  // browser's default broken-image glyph.
-  const img = card.querySelector(".discover-card-image");
-  if (img) {
-    img.addEventListener("load", () => img.classList.remove("discover-card-image-loading"), { once: true });
-    img.addEventListener(
-      "error",
-      () => {
-        img.outerHTML = placeholderHtml(iconKey);
-      },
-      { once: true },
-    );
-  }
-  card.addEventListener("click", onClick);
-  return card;
-}
-
-// ---------------------------------------------------------------------------
-// M6 — "Closing the loop" activity: the "X of N cooked" progress counter
-// and the "Your rotation" 1-tap re-log rail, both fed by
-// GET /discover/activity (a read-time rollup of daily_logs.discover_recipe_id
-// over the retained window — see backend/services/discover_service.py, so
-// "cooked" means "cooked recently", the same window cap streaks/trends
-// already carry). Fetched once per Discover open and again right after a
-// recipe log; cached in-session so a repeat open is cheap. Fully
-// best-effort: any failure (offline, a backend without the migration yet)
-// just leaves both surfaces hidden, never a toast — this is a progress
-// ornament, not a core surface.
-// ---------------------------------------------------------------------------
-let activitySummary = null;
-let activityInFlight = null;
-
-async function renderActivity({ force = false } = {}) {
-  if (force) activitySummary = null;
-  if (!activitySummary && !activityInFlight) {
-    activityInFlight = api
-      .getDiscoverActivity()
-      .then((data) => {
-        activitySummary = data;
-      })
-      .catch(() => {
-        /* leave whatever's already painted — no counter this time */
-      })
-      .finally(() => {
-        activityInFlight = null;
-      });
-  }
-  await activityInFlight;
-  await paintActivity();
-}
-
-async function paintActivity() {
-  const counterHost = el("discover-cooked");
-  const rotationHost = el("discover-rotation");
-  const summary = activitySummary;
-  if (!summary) {
-    counterHost.hidden = true;
-    rotationHost.hidden = true;
-    return;
-  }
-
-  // Counter — shown once at least one recipe has actually been cooked, so a
-  // brand-new user never sees a slightly deflating "0 of 39".
-  if (summary.cooked_count > 0 && summary.total_recipes > 0) {
-    el("discover-cooked-count").textContent = t("discover.cookedCounter", {
-      count: summary.cooked_count,
-      total: summary.total_recipes,
-    });
-    el("discover-cooked-fill").style.transform = `scaleX(${clamp01(summary.cooked_count / summary.total_recipes)})`;
-    counterHost.hidden = false;
-  } else {
-    counterHost.hidden = true;
-  }
-
-  // Rotation rail — only when there's a genuinely repeated recipe to
-  // re-log, otherwise the whole section stays out of the way.
-  const entries = summary.rotation || [];
-  if (!entries.length) {
-    rotationHost.hidden = true;
-    return;
-  }
-  let recipes;
-  try {
-    recipes = await getBaselineRecipes();
-  } catch {
-    rotationHost.hidden = true;
-    return;
-  }
-  const byId = new Map(recipes.map((r) => [r.id, r]));
-  const cards = entries
-    .map((entry) => {
-      const recipe = byId.get(entry.recipe_id);
-      return recipe ? rotationCard(recipe, entry) : null;
-    })
-    .filter(Boolean);
-  if (!cards.length) {
-    rotationHost.hidden = true;
-    return;
-  }
-  runOrDeferDuringSwipe(() => {
-    rotationHost.hidden = false;
-    el("discover-rotation-strip").replaceChildren(...cards);
-  });
-}
-
-// A rotation card reuses the shared card look but its tap RE-LOGS the recipe
-// (one standard serving) rather than opening the detail sheet — the whole
-// point of the rail is friction-free re-logging of a meal you cook often.
-function rotationCard(recipe, entry) {
-  const card = buildCard({
-    imageUrl: wikimediaThumb(recipe.image_url, CARD_IMAGE_WIDTH),
-    icon: recipe.icon,
-    name: recipe.name,
-    meta: t("discover.rotationCookedTimes", { count: entry.times_cooked }),
-    badge: t("discover.kcalBadge", { calories: Math.round(recipe.calories) }),
-    onClick: () => relogRotationRecipe(recipe, card),
-  });
-  card.classList.add("discover-rotation-card");
-  card.setAttribute("aria-label", t("discover.rotationRelogAria", { name: recipe.name }));
-  return card;
-}
-
-async function relogRotationRecipe(recipe, card) {
-  if (card.dataset.busy) return;
-  card.dataset.busy = "1";
-  card.classList.add("is-logging");
-  try {
-    // persistRecipeLog already fires Ollie's reaction and, through the
-    // after-log hook set in initDiscover, refreshes the dashboard and
-    // re-renders this rail.
-    await persistRecipeLog(recipe, scaleServing(recipe, 1));
-    showToast(t("discover.rotationRelogged"), "success");
-  } catch (err) {
-    showToast(err.message || t("discover.recipeLogFailed"), "error");
-  } finally {
-    // The rail may have been rebuilt underneath us by renderActivity — a
-    // no-op on a now-detached node, which is fine.
-    card.classList.remove("is-logging");
-    delete card.dataset.busy;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// M8 — Weekly challenge ("The Payoff"). One rotating goal per ISO week
-// (backend/data/discover_data.py's DISCOVER_CHALLENGES), scored live by
-// GET /discover/challenge from this week's daily_logs. Completing it heals
-// one Ollie heart + banks a badge — but that reward is applied SERVER-SIDE
-// by the pet sweep (backend/services/pet_scheduler.py); this card is a
-// read-only progress view and never touches hearts / the adherence streak
-// itself. Fetched once per Discover open and again right after a recipe log;
-// session-cached so a repeat open is cheap. Best-effort: any failure
-// (offline, a backend without the migration) just leaves the card hidden,
-// never a toast — it's a payoff ornament, not a core surface.
-// ---------------------------------------------------------------------------
-let challengeState = null;
-let challengeInFlight = null;
-let lastChallengePaintKey = null;
-
-async function renderChallenge({ force = false } = {}) {
-  if (force) {
-    challengeState = null;
-    lastChallengePaintKey = null;
-  }
-  if (!challengeState && !challengeInFlight) {
-    challengeInFlight = api
-      .getDiscoverChallenge()
-      .then((data) => {
-        challengeState = data;
-      })
-      .catch(() => {
-        /* leave whatever's painted — no challenge card this time */
-      })
-      .finally(() => {
-        challengeInFlight = null;
-      });
-  }
-  await challengeInFlight;
-  paintChallenge();
-}
-
-function paintChallenge() {
-  const host = el("discover-challenge");
-  const s = challengeState;
-  if (!s) {
-    host.hidden = true;
-    return;
-  }
-  // Once the backend has stamped completed_at, honour that even if a later
-  // live progress recompute reads lower (a Discover log deleted after the
-  // fact) — the heal isn't clawed back, so the bar shouldn't half-empty.
-  const done = s.completed ? s.target : Math.min(s.progress, s.target);
-  const ratio = s.completed ? 1 : s.target > 0 ? clamp01(s.progress / s.target) : 0;
-  const status = !s.completed
-    ? ""
-    : s.heart_awarded
-      ? t("discover.challengeCompleteHealed")
-      : t("discover.challengeCompletePending");
-  // Anti-flash guard: skip a rebuild that would produce byte-identical
-  // markup (an unrelated re-render / repeated tab open) so the fill's
-  // grow-in transition never replays. Language is in the key because the
-  // title/description come back already localized from the backend.
-  const paintKey = [
-    getLanguage(),
-    s.challenge_key,
-    s.progress,
-    s.target,
-    s.completed ? 1 : 0,
-    s.heart_awarded ? 1 : 0,
-    s.earned_badge_count,
-  ].join("|");
-  if (paintKey === lastChallengePaintKey && !host.hidden) return;
-  lastChallengePaintKey = paintKey;
-
-  const badges =
-    s.earned_badge_count > 0
-      ? `<span class="discover-challenge-badges">${escapeHtml(
-          t("discover.challengeBadgeCount", { count: s.earned_badge_count }),
-        )}</span>`
-      : "";
-  runOrDeferDuringSwipe(() => {
-    host.hidden = false;
-    host.innerHTML = `
-      <div class="discover-challenge-card${s.completed ? " is-complete" : ""}">
-        <div class="discover-challenge-head">
-          <span class="discover-challenge-eyebrow">${TROPHY_ICON}<span>${escapeHtml(t("discover.challengeEyebrow"))}</span></span>
-          ${badges}
-        </div>
-        <p class="discover-challenge-title">${escapeHtml(s.title)}</p>
-        <p class="discover-challenge-desc">${escapeHtml(s.description)}</p>
-        <div class="discover-challenge-track"><div class="discover-challenge-fill"></div></div>
-        <div class="discover-challenge-foot">
-          <span class="discover-challenge-progress mono">${escapeHtml(t("discover.challengeProgress", { done, target: s.target }))}</span>
-          <span class="discover-challenge-status">${escapeHtml(status)}</span>
-        </div>
-      </div>`;
-    if (s.earned_badge_count > 0) {
-      host
-        .querySelector(".discover-challenge-badges")
-        ?.setAttribute("title", t("discover.challengeBadgeCountAria", { count: s.earned_badge_count }));
-    }
-    host.querySelector(".discover-challenge-fill").style.transform = `scaleX(${ratio})`;
-  });
+// At sign-out (app.js): the counter, rotation, challenge and the pick's
+// context belong to the account that left. The next sign-in pushes its own
+// context and its first Discover visit asks for its own activity.
+export function resetDiscover() {
+  resetActivity();
+  setFitContext({ remaining: null, trainedToday: false, loggedToday: false, goalType: "maintain" });
 }
 
 // ===========================================================================
@@ -674,8 +384,7 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
   setRecipeHooks({
     afterLog: async () => {
       await onDataChanged?.();
-      renderActivity({ force: true });
-      renderChallenge({ force: true });
+      void refreshActivity();
     },
     openCookMode,
   });
@@ -709,17 +418,9 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
   });
   document.addEventListener("visibilitychange", onCookVisibility);
 
-  // Recipes are localized server-side (src/discover/recipes.ts) — a language
-  // switch means whatever's already rendered is now in the wrong language, so
-  // force a re-fetch rather than relying on the usual "only load if empty"
-  // lazy-load check. The React parts follow the language themselves.
+  // Cook mode's copy runs through t(); the React parts follow the language
+  // themselves (and ask the server again for what it localizes).
   onLanguageChange(() => {
-    // Repaint the cooked counter / rotation rail against the cached summary
-    // — the counter copy and each rotation card's text run through t().
-    if (!el("discover-panel-recipes").hidden) paintActivity();
-    // The challenge title/description are localized server-side, so a
-    // language switch needs a real refetch, not just a repaint.
-    if (!el("discover-challenge").hidden) renderChallenge({ force: true });
     if (cookRecipe && !el("cook-mode-sheet").hidden) renderCookPanel();
   });
 
@@ -730,12 +431,8 @@ export function initDiscover({ onDataChanged: onChanged } = {}) {
 }
 
 export function onDiscoverTabOpened() {
-  // The recipe shelves (React) load on the first open; a later one only
-  // retries a catalog that never arrived.
+  // The React parts load on the first open (the catalog, the activity and
+  // the challenge are then cached for the session); a later one only
+  // retries what never arrived.
   discoverTabOpened();
-  // "X of N cooked" + "Your rotation" — session-cached, so this repaints
-  // instantly on a repeat open and only hits the network the first time.
-  renderActivity();
-  // The weekly challenge bar ("The Payoff") — same session-cache pattern.
-  renderChallenge();
 }
