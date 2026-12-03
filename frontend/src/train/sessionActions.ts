@@ -12,23 +12,25 @@ import { enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../../js/db.j
 import { t } from "../../js/i18n.js";
 import { bestOneRepMax, estimateOneRepMax } from "../../js/oneRepMax.js";
 import { deleteWithUndo, showToast, vibrate } from "../../js/ui.js";
-import { renderCard } from "../../js/workouts/card.js";
-import { cacheSessions, isTempId, nextSetNumber, PENDING_FLAG, tempId } from "../../js/workouts/offline.js";
-import { renderTrain } from "../../js/workouts/trainView.js";
-import { allSetsFlat, findSession, removeSessionFromCache, replaceSession, state } from "../../js/workouts/workoutState.js";
 import { celebrateFinishedSession, celebratePr, type JudgedSession } from "./celebrations";
 import { closeSession, getLogger, startRest } from "./logger";
-import type { LoggedSet, LoggerSession } from "./sessionModel";
-import { notifyTrainChanged } from "./sessionsSignal";
+import { type LoggedSet, type LoggerSession, nextSetNumber } from "./sessionModel";
+import {
+  allSetsFlat,
+  findSession,
+  getSessions,
+  isTempId,
+  PENDING_FLAG,
+  removeSession,
+  replaceSession,
+  type StoredSession,
+  tempId,
+} from "./sessionsStore";
 
 type CachedSet = LoggedSet & { session_id: string; created_at: string; [PENDING_FLAG]?: boolean };
 type CachedSession = Omit<LoggerSession, "sets"> & { sets?: CachedSet[] };
 
-function repaint() {
-  notifyTrainChanged();
-  renderCard();
-  renderTrain();
-}
+const put = (s: CachedSession) => replaceSession(s as StoredSession);
 
 function errorText(err: unknown): string {
   return (err instanceof Error && err.message) || t("workoutDiary.toastError");
@@ -44,14 +46,13 @@ const session = (id: string | null) => (id ? (findSession(id) as CachedSession |
 function reconcile(saved: CachedSession, confirmedTempId: string | null) {
   const current = session(saved.id);
   const stillPending = (current?.sets || []).filter((s) => s[PENDING_FLAG] && s.id !== confirmedTempId);
-  replaceSession(stillPending.length ? { ...saved, sets: [...(saved.sets || []), ...stillPending] } : saved);
+  put(stillPending.length ? { ...saved, sets: [...(saved.sets || []), ...stillPending] } : saved);
 }
 
 function dropSet(sessionId: string, setId: string) {
   const current = session(sessionId);
   if (!current) return;
-  replaceSession({ ...current, sets: (current.sets || []).filter((s) => s.id !== setId) });
-  repaint();
+  put({ ...current, sets: (current.sets || []).filter((s) => s.id !== setId) });
 }
 
 function queueSet(target: CachedSession, payload: object, localSetId: string) {
@@ -79,7 +80,7 @@ export async function submitSet({ weightKg, reps, rpe }: SetEntry): Promise<void
   if (!target || !exercise || !reps) return;
 
   // "Was there already a record to beat": history only, before this set.
-  const priorBest = bestOneRepMax(allSetsFlat().filter((s: CachedSet) => s.exercise_name.toLowerCase() === exercise.name.toLowerCase()));
+  const priorBest = bestOneRepMax(allSetsFlat().filter((s) => s.exercise_name.toLowerCase() === exercise.name.toLowerCase()));
   const payload = { exercise_name: exercise.name, category: exercise.category, reps, weight_kg: weightKg, rpe };
 
   const now = new Date().toISOString();
@@ -96,8 +97,7 @@ export async function submitSet({ weightKg, reps, rpe }: SetEntry): Promise<void
     created_at: now,
     [PENDING_FLAG]: true,
   };
-  replaceSession({ ...target, sets: [...(target.sets || []), local] });
-  repaint();
+  put({ ...target, sets: [...(target.sets || []), local] });
   vibrate(12);
   startRest();
   // On the user's own numbers: the lift happened whether or not the request does.
@@ -112,8 +112,6 @@ export async function submitSet({ weightKg, reps, rpe }: SetEntry): Promise<void
   try {
     const saved = (await api.addWorkoutSet(target.id, payload)) as CachedSession;
     reconcile(saved, local.id);
-    repaint();
-    cacheSessions();
   } catch (err) {
     if (isConnectivityError(err)) {
       queueSet(target, payload, local.id);
@@ -142,8 +140,6 @@ export async function deleteSet(setId: string): Promise<void> {
   try {
     const saved = (await api.deleteWorkoutSet(setId)) as CachedSession;
     reconcile(saved, null);
-    repaint();
-    cacheSessions();
     showToast(t("workoutDiary.toastSetDeleted"), "success");
   } catch (err) {
     showToast(errorText(err), "error");
@@ -159,12 +155,10 @@ export async function finishSession(): Promise<void> {
   finishing = true;
   try {
     const saved = (await api.finishWorkoutSession(sessionId)) as CachedSession;
-    replaceSession(saved);
-    repaint();
-    cacheSessions();
+    put(saved);
     showToast(t("workoutDiary.toastSessionFinished"), "success");
     // Judged on the SERVER's session: the sets it counts are the ones kept.
-    celebrateFinishedSession(saved as JudgedSession, state.sessions as JudgedSession[], routine);
+    celebrateFinishedSession(saved as JudgedSession, getSessions() as JudgedSession[], routine);
     if (getLogger().sessionId === sessionId) closeSession();
   } catch (err) {
     showToast(errorText(err), "error");
@@ -175,16 +169,17 @@ export async function finishSession(): Promise<void> {
 
 /** Gone at once, with the shared undo toast; the DELETE waits for its window. */
 export function deleteSession(id: string): void {
-  const previous = state.sessions;
+  const removed = findSession(id);
+  if (!removed) return;
   deleteWithUndo({
     removeNow: () => {
-      removeSessionFromCache(id);
+      removeSession(id);
       if (getLogger().sessionId === id) closeSession();
-      repaint();
     },
+    // Only this session comes back: putting the whole earlier list back
+    // would also undo anything logged elsewhere during the undo window.
     restore: () => {
-      state.sessions = previous;
-      repaint();
+      if (!findSession(id)) replaceSession(removed);
     },
     callDelete: () => api.deleteWorkoutSession(id),
     removedToastKey: "workoutDiary.toastSessionDeleted",

@@ -7,7 +7,8 @@
 // first account's dashboard. Keying by user id, and deleting the entry at
 // sign-out, makes that impossible.
 //
-// Only successful boot slices are written (bootKeys), and writes are
+// Only successful boot slices and the workout sessions are written
+// (PERSISTED_KEYS), and writes are
 // throttled: render() publishes the legacy state into the cache after every
 // mutation, and a burst of water taps must not become a burst of IndexedDB
 // transactions.
@@ -19,14 +20,14 @@ import {
   persistQueryClientSubscribe,
 } from "@tanstack/query-persist-client-core";
 import { createStore, del, get, set, type UseStore } from "idb-keyval";
-import { BOOT_SLICES, bootKeys, PERSIST_MAX_AGE_MS } from "./queryClient";
+import { PERSIST_MAX_AGE_MS, PERSISTED_KEYS } from "./queryClient";
 
 /** Bump when a cached response shape changes incompatibly: a different
  *  buster discards every persisted cache instead of rendering it. */
 export const CACHE_BUSTER = "boot-v1";
 const THROTTLE_MS = 1000;
 
-const persistedKeys = new Set(BOOT_SLICES.map((slice) => JSON.stringify(bootKeys[slice])));
+const persistedKeys = new Set(PERSISTED_KEYS.map((key) => JSON.stringify(key)));
 
 let store: UseStore | null = null;
 function idbStore(): UseStore {

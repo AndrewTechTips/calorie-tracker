@@ -8,13 +8,13 @@
 // it; deleting goes through the shared undo toast, like deleting a session.
 import { api } from "../../js/api.js";
 import { deleteWithUndo } from "../../js/ui.js";
-import { findSession } from "../../js/workouts/workoutState.js";
 import { useT } from "../i18n";
 import { machineLabelKey, paramsSummary, type StoredCardio } from "./cardioModel";
 import { withTrain } from "./lazy";
 import { activeSessionId } from "./logger";
 import { applySession } from "./reconcile";
-import { useTrainVersion } from "./useTrainVersion";
+import { findSession } from "./sessionsStore";
+import { useSessions } from "./useSessions";
 
 interface SessionWithCardio {
   id: string;
@@ -28,9 +28,9 @@ function remove(entry: StoredCardio) {
     removeNow: () => {
       const current = findSession(activeSessionId()) as SessionWithCardio | null;
       if (!current) return;
-      applySession({ ...current, cardio: (current.cardio || []).filter((c) => c.id !== entry.id) }, { persist: false });
+      applySession({ ...current, cardio: (current.cardio || []).filter((c) => c.id !== entry.id) });
     },
-    restore: () => applySession(session, { persist: false }),
+    restore: () => applySession(session),
     // The DELETE answers with the whole recomputed session, so the burn
     // reconciles from the server's figure, not from the local subtraction.
     callDelete: async () => {
@@ -44,7 +44,7 @@ function remove(entry: StoredCardio) {
 
 export function CardioList() {
   const t = useT();
-  useTrainVersion();
+  useSessions();
   const session = findSession(activeSessionId()) as SessionWithCardio | null;
   const rows = session?.cardio || [];
   // Nothing at all rather than an empty panel: a strength session has no

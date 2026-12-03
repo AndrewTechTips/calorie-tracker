@@ -19,7 +19,7 @@ import { computeMomentum } from "./momentumMath.js";
 import * as weekHistory from "./weekHistory.js";
 import { computeEMA, computeLinearTrendRate, computeWeightForecast, computeWeightVerdict } from "./nutritionMath.js";
 import { initSuggestions } from "./suggestions.js";
-import { getCachedSessions, getCachedSets, loadWorkoutSessions } from "./workouts/index.js";
+import { getCachedSessions, getCachedSets, loadWorkoutSessions } from "../src/train/index";
 import { MUSCLE_GROUPS } from "./exerciseI18n.js";
 import { computeMuscleHeatmap } from "../src/train/muscleStats";
 import { setContext as setAiCoachContext } from "./aiCoach.js";
@@ -1477,7 +1477,7 @@ function openMeasurementSheet(existing = null) {
 }
 
 // Training log (sets/reps/weight/RPE, the Workout Diary) has moved to its
-// own module — see js/workouts/. progress.js just calls
+// own module — see src/train/. progress.js just calls
 // loadWorkoutSessions() during its own boot (loadAll below) and reads back
 // the flattened set list for the achievements grid, same thin-context
 // pattern as suggestions.js/analytics.js.
@@ -2202,7 +2202,7 @@ function initBento() {
     if (key) openCardInfo(key);
   });
   // Training section: "Open Diary" / "Weekly Plan" navigate to a full-screen
-  // view (js/workouts/ and src/train/). Dismiss the detail sheet as they
+  // view (src/train/). Dismiss the detail sheet as they
   // do, so it isn't left hanging open behind that view. Capture phase — runs
   // before those modules' own bubble-phase openers (which re-lock scroll),
   // leaving the sheet closed and the new view correctly locked.

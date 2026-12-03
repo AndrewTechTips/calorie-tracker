@@ -3,9 +3,9 @@
 // src/train/SessionLogger.tsx's 1RM sparkline (Phase 3, muscle heatmap/1RM tracker)
 // can reuse the exact same, already-proven drawing code instead of a second
 // hand-rolled copy. Deliberately its own module rather than progress.js
-// exporting these — js/workouts/ must never import from progress.js (see
-// workouts/index.js's own header comment on the "thin context object, no
-// circular import" rule progress.js already follows in the other direction).
+// exporting these — src/train/ must never import from progress.js (the same
+// "thin context object, no circular import" rule progress.js already follows
+// in the other direction).
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export function svgEl(tag, attrs) {

@@ -4,13 +4,21 @@ import {
   elapsedSeconds,
   formatElapsed,
   formatRestClock,
+  isoDate,
   lastSetFor,
+  newestFirst,
+  nextSetNumber,
+  parseIsoDate,
   railEntries,
   schemeSuffix,
   sessionMinutes,
   sessionVolume,
   setsFor,
   stepValue,
+  streakDays,
+  todayIso,
+  todayState,
+  trainingSummary,
 } from "../../src/train/sessionModel";
 
 const set = (id: string, exercise_name: string, weight_kg: number, reps: number, logged_at = "2026-12-01T10:00:00Z", category: string | null = "Chest") => ({
@@ -95,5 +103,62 @@ describe("session logger model", () => {
     // A ghost past the bounds is clamped in.
     expect(stepValue("", "900", 2.5, 1, kg)).toBe("500");
     expect(stepValue("abc", "", 1, 1, kg)).toBeNull();
+  });
+});
+
+describe("the Train tab's arithmetic (3.2f)", () => {
+  const dated = (session_date: string, extra: object = {}) => ({ session_date, ...extra });
+  const now = new Date(2026, 11, 3, 15, 0); // Thursday 3 December 2026, local
+
+  it("dates are local-clock YYYY-MM-DD, both ways", () => {
+    expect(isoDate(new Date(2026, 0, 5))).toBe("2026-01-05");
+    expect(todayIso(now)).toBe("2026-12-03");
+    expect(parseIsoDate("2026-02-28").getDate()).toBe(28);
+    expect(parseIsoDate("2026-02-28").getMonth()).toBe(1);
+  });
+
+  it("the next set number counts this exercise only, case-insensitively", () => {
+    const s = session([set("a", "Bench Press", 60, 8), set("b", "squat", 100, 5), set("c", " bench press", 60, 8)]);
+    expect(nextSetNumber(s, "BENCH PRESS")).toBe(3);
+    expect(nextSetNumber(s, "Deadlift")).toBe(1);
+    expect(nextSetNumber(null, "Squat")).toBe(1);
+  });
+
+  it("the streak ends today, or yesterday while today is not trained yet", () => {
+    expect(streakDays([dated("2026-12-03"), dated("2026-12-02"), dated("2026-11-30")], now)).toBe(2);
+    expect(streakDays([dated("2026-12-02"), dated("2026-12-01")], now)).toBe(2);
+    expect(streakDays([dated("2026-12-01")], now)).toBe(0);
+    expect(streakDays([], now)).toBe(0);
+  });
+
+  it("the Progress card's line: this week (7 days), streak, today's burn, the last exercise", () => {
+    expect(trainingSummary([], now)).toBeNull();
+    const sessions = [
+      dated("2026-11-20", { calories_burned: 300, sets: [{ exercise_name: "Old" }] }),
+      dated("2026-12-03", { calories_burned: 150.4, sets: [{ exercise_name: "Squat" }, { exercise_name: "Lunge" }] }),
+      dated("2026-12-03", { calories_burned: 50 }),
+      dated("2026-11-27", { calories_burned: null }),
+      // Seven days back is outside "this week" (today and the six before it).
+      dated("2026-11-26"),
+    ];
+    expect(trainingSummary(sessions, now)).toEqual({ sessionsThisWeek: 3, streak: 1, burnedToday: 200.4, lastExercise: "Lunge" });
+  });
+
+  it("newest first, and a tie keeps arrival order", () => {
+    const list = [
+      { id: "a", session_date: "2026-12-01" },
+      { id: "b", session_date: "2026-12-03" },
+      { id: "c", session_date: "2026-12-01" },
+    ];
+    expect(newestFirst(list).map((s) => s.id)).toEqual(["b", "a", "c"]);
+  });
+
+  it("the Today card: an open session outranks a finished one, which outranks the plan", () => {
+    const open = { id: "o", session_date: "2026-12-03", started_at: "x", ended_at: null };
+    const done = { id: "d", session_date: "2026-12-03", started_at: "x", ended_at: "y" };
+    expect(todayState([done, open], true)).toEqual({ kind: "progress", session: open });
+    expect(todayState([done], true)).toEqual({ kind: "done", session: done });
+    expect(todayState([], true)).toEqual({ kind: "planned" });
+    expect(todayState([], false)).toEqual({ kind: "rest" });
   });
 });

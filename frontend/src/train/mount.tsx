@@ -6,12 +6,11 @@ import { CardioSheet } from "./CardioSheet";
 import { ensureBodyweight } from "./bodyweight";
 import type { StoredCardio } from "./cardioModel";
 import { openCardioEditor, openNewCardio } from "./cardioSheetStore";
-import { MuscleMap } from "./MuscleMap";
 import { openRoutinesSheet } from "./routineSheetsStore";
 import { RoutineSheets } from "./RoutineSheets";
 import { SessionLogger } from "./SessionLogger";
+import { TrainTab } from "./TrainTab";
 import { openDiary, WorkoutDiary } from "./WorkoutDiary";
-import { WeekStrip } from "./WeekStrip";
 import { loadRoutines } from "./weeklyPlan";
 
 const mounted = new Set<string>();
@@ -30,10 +29,11 @@ function mountOnce(rootId: string, Component: ComponentType<object>): void {
   mountIsland(root, Component, {});
 }
 
+/** The tab itself (TrainTab.tsx), and the routine sheets its week strip
+ *  opens. */
 export function mountTrain(): void {
-  mountOnce("plan-week-strip", WeekStrip);
+  mountOnce("train-root", TrainTab);
   mountOnce("routine-sheets-root", RoutineSheets);
-  mountOnce("muscle-map-root", MuscleMap);
 }
 
 /** "Routines" in the Train tab header: whatever is cached at once, refreshed
@@ -44,7 +44,7 @@ export function openRoutines(): void {
   loadRoutines();
 }
 
-/** Opens the Workout Diary on the month of state.selectedDate. */
+/** Opens the Workout Diary on the month of the selected day. */
 export function openWorkoutDiaryView(): void {
   mountOnce("workout-diary-root", WorkoutDiary);
   openDiary();

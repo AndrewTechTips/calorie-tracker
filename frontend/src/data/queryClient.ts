@@ -39,6 +39,14 @@ export const bootKeys = {
 export type BootSlice = keyof typeof bootKeys;
 export const BOOT_SLICES = Object.keys(bootKeys) as BootSlice[];
 
+/** The Train tab's sessions (src/train/sessionsStore.ts). Not a boot slice:
+ *  js/app.js's state never holds them, so the legacy bridge has nothing to
+ *  publish, but they are persisted per account exactly like the boot data. */
+export const sessionsKey = ["workoutSessions"] as const;
+
+/** Every query written to disk for the offline cold start. */
+export const PERSISTED_KEYS: readonly (readonly string[])[] = [...Object.values(bootKeys), sessionsKey];
+
 export function createQueryClient(): QueryClient {
   const client = new QueryClient({
     defaultOptions: {
@@ -52,12 +60,12 @@ export function createQueryClient(): QueryClient {
       mutations: { networkMode: "always", retry: 0 },
     },
   });
-  // Boot slices keep the exact object they were given. Structural sharing
+  // Boot slices (and the sessions) keep the exact object they were given. Structural sharing
   // hands back the PREVIOUS object when the content is equal, and both the
   // legacy render() and the bridge (legacyBridge.ts) decide what changed by
   // reference: a swapped reference reads as a write from somewhere else and
   // costs a second render.
-  for (const key of Object.values(bootKeys)) client.setQueryDefaults(key, { structuralSharing: false });
+  for (const key of PERSISTED_KEYS) client.setQueryDefaults(key, { structuralSharing: false });
   return client;
 }
 

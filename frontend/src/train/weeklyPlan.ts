@@ -2,7 +2,7 @@
 // 3.2d). A routine is a reusable exercise template; each weekday can have at
 // most one assigned (sql/schema.sql's workout_routines / weekly_plan_days,
 // backend/routers/routines.py). Starting a planned day still goes through the
-// ordinary session flow (js/workouts/index.js::startRoutineToday); nothing
+// ordinary session flow (src/train/index.ts::startRoutineToday); nothing
 // here logs anything.
 //
 // No React import: app.js loads the plan on every boot for the dashboard's

@@ -170,7 +170,7 @@ export function warmBackend() {
  *  `status`; a transport failure (offline, DNS, dropped connection) has none.
  *  That distinction decides whether a failed write is QUEUED for replay or
  *  ROLLED BACK — queueing a genuine 409 would retry it forever. Lives here,
- *  next to the errors it classifies, so app.js's drain and js/workouts/'s
+ *  next to the errors it classifies, so app.js's drain and src/train/'s
  *  offline branches share one definition instead of two copies drifting. */
 export function isConnectivityError(err) {
   return err?.status === undefined;
@@ -279,7 +279,7 @@ export const api = {
 
   // Workout Diary — sessions (one per gym visit) + their per-set entries
   // (reps/weight/RPE), kept indefinitely, same pattern as measurements. See
-  // js/workouts/, backend/routers/workouts.py.
+  // src/train/, backend/routers/workouts.py.
   listWorkoutSessions: (params = {}) => request(`/workouts/sessions?${new URLSearchParams(params)}`),
   getWorkoutSession: (id) => request(`/workouts/sessions/${id}`),
   createWorkoutSession: (payload = {}) => request("/workouts/sessions", { method: "POST", json: payload }),

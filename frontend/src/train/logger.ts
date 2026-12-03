@@ -12,14 +12,10 @@ import { api, isConnectivityError } from "../../js/api.js";
 import { enqueueWrite } from "../../js/db.js";
 import { t } from "../../js/i18n.js";
 import { lockAppScroll, showToast, unlockAppScroll, vibrate } from "../../js/ui.js";
-import { renderCard } from "../../js/workouts/card.js";
-import { cacheSessions, PENDING_FLAG, tempId } from "../../js/workouts/offline.js";
-import { renderTrain } from "../../js/workouts/trainView.js";
-import { findSession, replaceSession, sessionsForDate, state } from "../../js/workouts/workoutState.js";
-import { isDiaryOpen } from "./diaryStore";
+import { isDiaryOpen, selectedDate } from "./diaryStore";
 import { withTrain } from "./lazy";
 import type { PlannedExercise } from "./sessionModel";
-import { notifyTrainChanged } from "./sessionsSignal";
+import { findSession, PENDING_FLAG, replaceSession, sessionsForDate, type StoredSession, tempId } from "./sessionsStore";
 
 export interface Exercise {
   name: string;
@@ -159,28 +155,21 @@ export function skipRest(): void {
 // ---------------------------------------------------------------------------
 // Starting a session
 // ---------------------------------------------------------------------------
-function repaint() {
-  notifyTrainChanged();
-  renderCard();
-  renderTrain();
-}
-
-/** Opens the session already on state.selectedDate, or creates one there.
+/** Opens the session already on the diary's selected day (today unless the
+ *  calendar picked another), or creates one there.
  *  Offline, the session is stood up locally and queued, so a workout can be
  *  started in a basement gym; a real rejection is a toast. */
 export async function startOrOpenSession(options: OpenOptions = {}): Promise<void> {
-  const date = state.selectedDate;
-  const existing = sessionsForDate(date)[0] as { id: string } | undefined;
+  const date = selectedDate();
+  const existing = sessionsForDate(date)[0];
   if (existing) {
     openSession(existing.id, options);
     return;
   }
   const payload = { session_date: date };
   try {
-    const session = (await api.createWorkoutSession(payload)) as { id: string };
+    const session = (await api.createWorkoutSession(payload)) as StoredSession;
     replaceSession(session);
-    repaint();
-    cacheSessions();
     showToast(t("workoutDiary.toastSessionCreated"), "success");
     openSession(session.id, options);
   } catch (err) {
@@ -189,7 +178,7 @@ export async function startOrOpenSession(options: OpenOptions = {}): Promise<voi
       return;
     }
     const now = new Date().toISOString();
-    const local = {
+    const local: StoredSession = {
       id: tempId("session"),
       session_date: date,
       name: null,
@@ -206,7 +195,6 @@ export async function startOrOpenSession(options: OpenOptions = {}): Promise<voi
     };
     replaceSession(local);
     enqueueWrite({ type: "createWorkoutSession", payload, tempId: local.id });
-    repaint();
     showToast(t("toast.queuedOffline"), "default");
     openSession(local.id, options);
   }

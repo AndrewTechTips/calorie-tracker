@@ -13,7 +13,7 @@
 // opened; 'ingredients'/'field'/'quota' because js/scan.js, the core
 // photo-scan flow, needs them too; 'workoutDiary'/'workouts'/'routines'/
 // 'rpe' because the dashboard routine banner (src/train/weeklyPlan.ts) is
-// rendered on every boot, and js/workouts/index.js is statically imported). The remaining namespaces live
+// rendered on every boot, and src/train/index.ts is statically imported). The remaining namespaces live
 // in js/i18n-chunks/*.js, one file per feature, registered into this same
 // live dictionary on demand via registerDictionary() below the first time
 // that feature's own module is dynamically imported (see app.js's

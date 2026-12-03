@@ -5,7 +5,7 @@
 import { describe, expect, test } from "vitest";
 import fixture from "../../../backend/tests/data/frontend_parity.json";
 import { calculateTargets } from "../../js/nutritionMath.js";
-import { estimateCardio } from "../../js/workouts/cardioMath.js";
+import { estimateCardio } from "../../src/train/cardioMath";
 
 function expectWithinOneUnit(actual: number, expected: number, unit: number) {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(unit + 1e-9);

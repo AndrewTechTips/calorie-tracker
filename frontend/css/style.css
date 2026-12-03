@@ -16836,7 +16836,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 }
 
 /* ===========================================================================
-   TRAIN TAB (Phase 1) — js/workouts/trainView.js
+   TRAIN TAB (Phase 1) — src/train/TrainTab.tsx since Phase 3.2f
    The bottom-nav destination that replaced Saved meals. Built on the app's
    existing vocabulary (.glass-strong, the workout accent, .log-list) rather
    than a new one: Phase 4 gives Workouts its own visual identity, and doing

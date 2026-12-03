@@ -1,15 +1,19 @@
 // Whether the Workout Diary (the month calendar and the selected day) is on
 // screen, and which month it shows (UPGRADE_PLAN.md Phase 3.2b). No React
-// import: src/train/logger.ts reads isDiaryOpen() from the first-load
-// bundle. The selected DATE stays in js/workouts/workoutState.js's
-// state.selectedDate, because starting a session reads it there.
+// import: src/train/logger.ts reads it from the first-load bundle, because
+// starting a session starts it on the selected day.
+import { todayIso } from "./sessionModel";
+
 export interface DiaryState {
   open: boolean;
   /** First day of the month on screen. */
   cursor: Date;
+  /** The day selected in the calendar (YYYY-MM-DD). The deep links and the
+   *  Train tab reset it to today before starting a session. */
+  selected: string;
 }
 
-let snapshot: DiaryState = { open: false, cursor: firstOfMonth(new Date()) };
+let snapshot: DiaryState = { open: false, cursor: firstOfMonth(new Date()), selected: todayIso() };
 const listeners = new Set<() => void>();
 
 export function firstOfMonth(date: Date): Date {
@@ -32,4 +36,13 @@ export function subscribeDiary(fn: () => void): () => void {
 
 export function isDiaryOpen(): boolean {
   return snapshot.open;
+}
+
+export function selectedDate(): string {
+  return snapshot.selected;
+}
+
+/** Back to today, closed: a sign-out, or a deep link straight to today. */
+export function resetDiary(): void {
+  setDiary({ open: false, cursor: firstOfMonth(new Date()), selected: todayIso() });
 }

@@ -3,13 +3,11 @@
 // segments. Same classes as js/workouts/cardio.js rendered, so style.css
 // styles it unchanged.
 //
-// The estimate is computed locally (js/workouts/cardioMath.js) so it moves as
+// The estimate is computed locally (src/train/cardioMath.ts) so it moves as
 // the inputs do; what is SAVED is always the backend's own figure.
 import { type ReactNode, useState } from "react";
 import { api } from "../../js/api.js";
 import { showToast, vibrate } from "../../js/ui.js";
-import { estimateSegments } from "../../js/workouts/cardioMath.js";
-import { sessionsForDate, todayIso } from "../../js/workouts/workoutState.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { useBodyweight } from "./bodyweight";
@@ -25,7 +23,10 @@ import {
   segmentPayload,
 } from "./cardioModel";
 import { closeCardioSheet, useCardioSheet } from "./cardioSheetStore";
+import { estimateSegments } from "./cardioMath";
 import { applySession } from "./reconcile";
+import { todayIso } from "./sessionModel";
+import { sessionsForDate } from "./sessionsStore";
 
 interface SavedSession {
   id: string;
@@ -106,10 +107,10 @@ function CardioForm({ initial, editingId, footer }: { initial: FormSegment[]; ed
       }
       // Cardio attaches to a session. Reuse today's open one: a bike finisher
       // after a lift belongs to the same session, not a second one beside it.
-      let session = (sessionsForDate(todayIso()) as { id: string; ended_at?: string | null }[]).find((s) => !s.ended_at) || null;
+      let session = sessionsForDate(todayIso()).find((s) => !s.ended_at) || null;
       if (!session) {
         session = await api.createWorkoutSession({ session_date: todayIso() });
-        if (session) applySession(session, { persist: false });
+        if (session) applySession(session);
       }
       if (!session) throw new Error(t("workoutDiary.toastError"));
       const saved: SavedSession = await api.addCardio(session.id, { segments: usable.map(segmentPayload), net: true });

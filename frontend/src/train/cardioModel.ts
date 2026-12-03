@@ -1,12 +1,12 @@
 // The cardio sheet's machines and the formatting of a stored cardio row
 // (UPGRADE_PLAN.md Phase 3.2c). Pure; moved from js/workouts/cardio.js and
-// cardioList.js. The equations themselves stay in js/workouts/cardioMath.js,
+// cardioList.js. The equations themselves are in src/train/cardioMath.ts,
 // the hand-synced mirror of backend/services/cardio_service.py that
 // tests/unit/parity.test.ts pins.
 //
 // MACHINE FIRST, because the machine decides which inputs exist: a treadmill
 // is speed and incline, a bike is watts, a rower is a split. Adding one is a
-// row here plus an entry in cardioMath.js's MACHINES.
+// row here plus an entry in cardioMath.ts's MACHINES.
 import type { CoreKey } from "../i18n";
 
 export type MachineId = "treadmill" | "stairmaster" | "bike" | "rower" | "elliptical" | "outdoor";

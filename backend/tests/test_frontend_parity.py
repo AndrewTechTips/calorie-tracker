@@ -1,6 +1,6 @@
 """Frontend <-> backend parity for the math that exists twice.
 
-Cardio pricing (services/cardio_service.py vs frontend/js/workouts/cardioMath.js)
+Cardio pricing (services/cardio_service.py vs frontend/src/train/cardioMath.ts)
 and target calculation (services/analytics_service.py's Mifflin-St Jeor
 constants vs frontend/js/nutritionMath.js's calculateTargets) are written once
 per language and kept in step by hand. Nothing tied them together, so a

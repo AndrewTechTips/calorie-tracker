@@ -14,10 +14,9 @@
 //     unfilled region tappable at all.
 import { type CSSProperties, type MouseEvent, type ReactElement, useState } from "react";
 import { translateExerciseName } from "../../js/exerciseI18n.js";
-import { allSetsFlat } from "../../js/workouts/workoutState.js";
 import { useLanguage, useT } from "../i18n";
 import { computeMuscleStats, daysSince, MUSCLE_HEATMAP_CATEGORIES, type MuscleGroup } from "./muscleStats";
-import { useTrainVersion } from "./useTrainVersion";
+import { useSessions } from "./useSessions";
 
 const VIEWBOX = "0 0 120 232";
 // A group is rarely worked with more than three or four movements a week, and
@@ -125,9 +124,9 @@ function Figure({
 export function MuscleMap() {
   const t = useT();
   const lang = useLanguage();
-  useTrainVersion();
+  const sessions = useSessions();
   const [picked, setPicked] = useState<MuscleGroup | null>(null);
-  const { stats, max } = computeMuscleStats(allSetsFlat());
+  const { stats, max } = computeMuscleStats(sessions.flatMap((s) => s.sets || []));
   const label = (group: MuscleGroup) => t(`muscleMap.group${group}` as GroupKey);
   // An emptied week drops the selection, so it does not come back by itself
   // when the week fills again (an undo). Setting state while rendering is

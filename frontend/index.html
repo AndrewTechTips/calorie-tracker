@@ -1274,7 +1274,7 @@
   <!-- ======================= TRAIN (Phase 1) =======================
        The bottom-nav tab that replaced Saved meals. Three zones, top to
        bottom, in the order a lifter actually needs them (see
-       see js/workouts/trainView.js):
+       src/train/TrainTab.tsx):
          1. TODAY — the hero. One card that answers "what am I doing right
             now" and starts it in a single tap.
          2. THIS WEEK — seven cells carrying the PLANNED split as a label and
@@ -1287,90 +1287,10 @@
        lives here, its day detail and routine list moved into the two sheets
        below. -->
   <main id="view-train" class="view" hidden>
-    <div class="section-heading">
-      <div class="section-heading-title">
-        <h2 data-i18n="train.heading">Train</h2>
-      </div>
-      <div class="section-heading-actions">
-        <button type="button" class="section-action-btn" id="train-routines-btn" data-i18n="train.routinesBtn">Routines</button>
-        <!-- Decision D2: the month calendar survives, demoted from "the first
-             thing you see" to "one tap away". It answers "what did I do in
-             March", which is a real question, just not the one this tab opens
-             on. -->
-        <button type="button" class="section-action-btn" id="train-history-btn" data-i18n="train.calendarBtn">Calendar</button>
-      </div>
-    </div>
-
-    <!-- ZONE 1 — TODAY. One card, four states, driven entirely by
-         js/workouts/trainView.js::renderToday(): planned-and-not-started,
-         in-progress, done, and rest day. The primary button is the only
-         thing on this tab a user needs to hit to start training. -->
-    <section class="train-today glass-strong wk-hero" id="train-today" data-accent="workout">
-      <div class="train-today-head">
-        <span class="train-today-eyebrow mono" id="train-today-eyebrow"></span>
-        <span class="train-today-badge" id="train-today-badge" hidden></span>
-      </div>
-      <h3 class="train-today-title" id="train-today-title"></h3>
-      <p class="train-today-sub" id="train-today-sub"></p>
-      <div class="train-today-exercises" id="train-today-exercises" hidden></div>
-      <div class="train-today-stats" id="train-today-stats" hidden>
-        <div class="train-today-stat">
-          <span class="train-today-stat-label" data-i18n="workoutDiary.summaryVolume">Volume</span>
-          <span class="train-today-stat-value mono" id="train-today-volume"></span>
-        </div>
-        <div class="train-today-stat">
-          <span class="train-today-stat-label" data-i18n="train.statSets">Sets</span>
-          <span class="train-today-stat-value mono" id="train-today-sets"></span>
-        </div>
-        <div class="train-today-stat">
-          <span class="train-today-stat-label" data-i18n="workoutDiary.summaryCalories">Est. calories</span>
-          <span class="train-today-stat-value mono" id="train-today-calories"></span>
-        </div>
-      </div>
-      <button type="button" class="btn btn-primary btn-block train-today-primary" id="train-today-primary"></button>
-      <div class="train-today-actions">
-        <button type="button" class="btn btn-ghost-sm train-today-secondary" id="train-today-secondary" data-i18n="train.freeSessionBtn">Free session</button>
-        <button type="button" class="btn btn-ghost-sm train-today-cardio" id="train-today-cardio" data-i18n="train.cardioBtn">+ Cardio</button>
-      </div>
-    </section>
-
-    <!-- ZONE 2 — THIS WEEK. src/train/WeekStrip.tsx renders the seven days
-         into #plan-week-strip (Phase 3.2d). Tapping a day opens
-         #plan-day-sheet. -->
-    <section class="train-week-section">
-      <p class="progress-group-label"><span data-i18n="train.thisWeekLabel">This week</span></p>
-      <div class="wd-week-strip train-week-strip" id="plan-week-strip"></div>
-    </section>
-
-    <!-- ZONE 3 — COVERAGE (Phase 4.1). The muscle map, replacing the six
-         horizontal bars that used to live two taps deep inside the Progress
-         tab — a chart about training, in the one tab that is not about
-         training. The figure itself is drawn by src/train/MuscleMap.tsx
-         (inline SVG, hand-authored, no library and no CSP change); everything
-         below it is the accessible half: a legend of real buttons carrying
-         each group's name and set count as text, and the "not trained this
-         week" line the old heatmap already produced. -->
-    <section class="train-muscle-section wk-card" id="train-muscle-map">
-      <div class="wk-card-head">
-        <p class="wk-card-label"><span data-i18n="muscleMap.label">This week's coverage</span></p>
-        <span class="wk-card-note mono" data-i18n="muscleMap.window">Last 7 days</span>
-      </div>
-      <!-- Rendered by src/train/MuscleMap.tsx (Phase 3.2a), mounted the
-           first time the Train tab is shown. -->
-      <div id="muscle-map-root"></div>
-    </section>
-
-    <!-- ZONE 4 — RECENT. The month calendar's replacement as the default
-         history view: the last few sessions, newest first, each tappable
-         straight into its own diary entry. -->
-    <section class="train-recent-section">
-      <p class="progress-group-label"><span data-i18n="train.recentLabel">Recent sessions</span></p>
-      <p class="empty-state" id="train-recent-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16M4 9v6M7 8v8M17 8v8M20 9v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-        <span data-i18n="train.recentEmpty">No sessions logged yet — your first one starts above.</span>
-      </p>
-      <ul class="log-list" id="train-recent-list"></ul>
-    </section>
+    <!-- The Train tab is React since Phase 3.2f: src/train/TrainTab.tsx
+         renders its four zones (Today, this week, coverage, recent) here,
+         mounted at the boot warm-up or on the first visit. -->
+    <div id="train-root"></div>
   </main>
 
   <main id="view-progress" class="view" hidden>
@@ -2878,9 +2798,9 @@
 
 <!-- ======================= WORKOUT DIARY (fullscreen) =======================
      This app's first non-tab, non-sheet top-level surface — see
-     js/workoutDiary.js and style.css's ".fullscreen-view" section for why.
-     Opened from #workout-diary-open-btn (Progress tab), never via
-     switchView(), so the bottom-nav's own active-tab state is untouched. -->
+     style.css's ".fullscreen-view" section for why. Opened from the Train
+     tab's "Calendar", never via switchView(), so the bottom-nav's own
+     active-tab state is untouched. -->
 <!-- The Workout Diary (month calendar + the selected day) is rendered here
      by src/train/WorkoutDiary.tsx (Phase 3.2b), the first time it opens. It
      stays at this position so the session view below still stacks above it. -->
@@ -3444,8 +3364,8 @@
                Train tab's own "This week" row now. Both routes collapsed into
                one: this summary stays (it is a useful glance while reading
                Progress), and the way in is the Train tab that owns all of it.
-               #workout-diary-open-btn keeps its id because js/workouts/index.js
-               still wires it to open the diary directly. -->
+               src/train/trainingCard.ts wires #workout-diary-open-btn to the
+               Train tab and renders the summary line above it. -->
           <button type="button" class="btn btn-primary btn-block" id="workout-diary-open-btn" data-i18n="train.openTrainBtn">Open Train</button>
         </div>
       </section>

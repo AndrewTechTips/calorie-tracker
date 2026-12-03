@@ -9,19 +9,18 @@
 //     animation) are rebuilt only when the month changes; a rebuild mid-month
 //     flashed every greyed-out day to full opacity.
 //   - A dot marks every day with at least one session, kept in step with the
-//     cached sessions on every notifyTrainChanged().
+//     cached sessions (src/train/sessionsStore.ts).
 import { useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
 import { lockAppScroll, unlockAppScroll } from "../../js/ui.js";
-import { renderTrain } from "../../js/workouts/trainView.js";
-import { parseIsoDate, sessionDateSet, sessionsForDate, state, todayIso } from "../../js/workouts/workoutState.js";
 import { useLanguage, useT } from "../i18n";
 import { monthCells, weekdayLabels } from "./calendarModel";
 import { firstOfMonth, getDiary, setDiary, subscribeDiary } from "./diaryStore";
 import { closeSession, openSession, startOrOpenSession } from "./logger";
 import { deleteSession } from "./sessionActions";
-import { notifyTrainChanged } from "./sessionsSignal";
-import { useTrainVersion } from "./useTrainVersion";
+import { parseIsoDate, todayIso } from "./sessionModel";
+import type { StoredSession } from "./sessionsStore";
+import { useSessions } from "./useSessions";
 
 interface DiarySession {
   id: string;
@@ -38,7 +37,7 @@ function sessionMeta(session: DiarySession, t: ReturnType<typeof useT>): string 
 }
 
 export function openDiary(): void {
-  setDiary({ open: true, cursor: firstOfMonth(parseIsoDate(state.selectedDate)) });
+  setDiary({ open: true, cursor: firstOfMonth(parseIsoDate(getDiary().selected)) });
   lockAppScroll();
 }
 
@@ -46,20 +45,14 @@ export function closeDiary(): void {
   setDiary({ open: false });
   unlockAppScroll();
   closeSession();
-  // The diary overlays the Train tab, whose Today card and week strip may
-  // both have changed while it was open.
-  renderTrain();
 }
 
 function selectDate(iso: string): void {
-  state.selectedDate = iso;
   const picked = parseIsoDate(iso);
   const { cursor } = getDiary();
-  if (picked.getMonth() !== cursor.getMonth() || picked.getFullYear() !== cursor.getFullYear()) {
-    setDiary({ cursor: firstOfMonth(picked) });
-  }
+  const otherMonth = picked.getMonth() !== cursor.getMonth() || picked.getFullYear() !== cursor.getFullYear();
+  setDiary(otherMonth ? { selected: iso, cursor: firstOfMonth(picked) } : { selected: iso });
   closeSession();
-  notifyTrainChanged();
 }
 
 function moveMonth(delta: number): void {
@@ -73,13 +66,12 @@ const CLOSE_ICON = (
   </svg>
 );
 
-function Calendar({ cursor }: { cursor: Date }) {
+function Calendar({ cursor, selected, sessions }: { cursor: Date; selected: string; sessions: StoredSession[] }) {
   const t = useT();
   useLanguage();
   const locale = getLocale();
-  const withSessions = sessionDateSet() as Set<string>;
+  const withSessions = new Set(sessions.map((s) => s.session_date));
   const today = todayIso();
-  const selected = state.selectedDate;
   return (
     <section className="wd-calendar wk-card" data-accent="workout">
       <div className="wd-calendar-nav">
@@ -118,16 +110,16 @@ function Calendar({ cursor }: { cursor: Date }) {
   );
 }
 
-function DayDetail() {
+function DayDetail({ selected, all }: { selected: string; all: StoredSession[] }) {
   const t = useT();
   useLanguage();
-  const sessions = sessionsForDate(state.selectedDate) as DiarySession[];
+  const sessions = all.filter((s) => s.session_date === selected) as DiarySession[];
   const open = (id: string) => openSession(id);
   return (
     <section className="wk-card" id="wd-day-detail" data-accent="workout">
       <div className="section-heading">
         <h2 className="mono" id="wd-day-detail-date">
-          {parseIsoDate(state.selectedDate).toLocaleDateString(getLocale(), { weekday: "long", month: "long", day: "numeric" })}
+          {parseIsoDate(selected).toLocaleDateString(getLocale(), { weekday: "long", month: "long", day: "numeric" })}
         </h2>
         <button type="button" className="section-action-btn wd-start-btn" id="wd-start-workout-btn" onClick={() => void startOrOpenSession()}>
           {t("workoutDiary.startWorkoutBtn")}
@@ -178,8 +170,8 @@ function DayDetail() {
 
 export function WorkoutDiary() {
   const t = useT();
-  const { open, cursor } = useSyncExternalStore(subscribeDiary, getDiary);
-  useTrainVersion();
+  const { open, cursor, selected } = useSyncExternalStore(subscribeDiary, getDiary);
+  const sessions = useSessions();
   return (
     <div id="workout-diary-view" className="fullscreen-view" hidden={!open}>
       <div className="fullscreen-view-header">
@@ -191,8 +183,8 @@ export function WorkoutDiary() {
       <div className="fullscreen-view-body" id="workout-diary-body">
         {open ? (
           <>
-            <Calendar cursor={cursor} />
-            <DayDetail />
+            <Calendar cursor={cursor} selected={selected} sessions={sessions} />
+            <DayDetail selected={selected} all={sessions} />
           </>
         ) : null}
       </div>

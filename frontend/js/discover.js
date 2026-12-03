@@ -6,7 +6,7 @@ import { api } from "./api.js";
 import { closeSheet, escapeHtml, openSheet, runOrDeferDuringSwipe, showToast, wirePillTabs } from "./ui.js";
 import { getLanguage, onLanguageChange, t } from "./i18n.js";
 import { openProductResult } from "./scan.js";
-import { openWorkoutDiary } from "./workouts/index.js";
+import { openWorkoutDiary } from "../src/train/index";
 import { cacheDiscoverList, getCachedDiscoverList } from "./db.js";
 import { asImplicitIngredient, createIngredientsEditor } from "./ingredientsList.js";
 import { translateMuscle } from "./exerciseI18n.js";

@@ -28,7 +28,6 @@ const STORE_AI_RESPONSE_CACHE = "aiResponseCache";
 const STORE_SAVED_MEAL_STATS = "savedMealStats";
 const STORE_SAVED_MEAL_PHOTOS = "savedMealPhotos";
 const STORE_WORKOUT_SESSIONS = "workoutSessions";
-const WORKOUT_SESSIONS_KEY = "latest";
 const RECENT_SCANS_LIMIT = 30;
 const AI_RESPONSE_CACHE_LIMIT = 30;
 const AI_RESPONSE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -106,8 +105,9 @@ function getDb() {
       // Pantry redesign proving the idea before anything durable is built for
       // it. The honest cost is that a second device starts from zero — see
       // savedMealStats.js's own header.
-      // Out-of-line key, one row under WORKOUT_SESSIONS_KEY — the whole
-      // session list is read and written as a single blob, exactly like
+      // Retired in Phase 3.2f (see clearWorkoutSessionsCache): kept only so
+      // the schema does not need a version bump. It held one row, the whole
+      // session list as a single blob, exactly like
       // STORE_SNAPSHOT above, never queried per session. Added in v8 so the
       // Workout Diary has something to render on a cold OFFLINE open: before
       // this, loadWorkoutSessions()'s catch set the list to [] and a user with
@@ -954,38 +954,14 @@ export async function deleteSavedMealPhoto(mealId) {
 }
 
 // ---------------------------------------------------------------------------
-// Workout sessions cache — the full retained session list as
-// js/workouts/index.js's loadWorkoutSessions() last saw it, so a cold start
-// with no connection renders the real diary instead of an empty one. Written
-// on every successful fetch, read only when that fetch fails. Same
-// best-effort, never-required posture as everything else in this file: a miss
-// just means the caller falls back to what it did before.
+// Workout sessions cache — RETIRED (UPGRADE_PLAN.md Phase 3.2f). The sessions
+// live in each account's own persisted query cache now
+// (src/train/sessionsStore.ts). This store had one key for the whole device
+// and was never cleared at sign-out, so a second account opening the app
+// offline was shown the first one's workouts. The store stays in the schema
+// (removing one needs a version bump for no gain); this only deletes what
+// earlier versions wrote into it.
 // ---------------------------------------------------------------------------
-export async function saveWorkoutSessions(sessions) {
-  try {
-    const db = await getDb();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_WORKOUT_SESSIONS, "readwrite");
-      tx.objectStore(STORE_WORKOUT_SESSIONS).put(sessions, WORKOUT_SESSIONS_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch (err) {
-    console.warn("[IndexedDB] Failed to cache workout sessions", err);
-  }
-}
-
-export async function readWorkoutSessions() {
-  try {
-    const db = await getDb();
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_WORKOUT_SESSIONS, "readonly");
-      const req = tx.objectStore(STORE_WORKOUT_SESSIONS).get(WORKOUT_SESSIONS_KEY);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
-  } catch (err) {
-    console.warn("[IndexedDB] Failed to read cached workout sessions", err);
-    return null;
-  }
+export function clearWorkoutSessionsCache() {
+  return clearStore(STORE_WORKOUT_SESSIONS);
 }

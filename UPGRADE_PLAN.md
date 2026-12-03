@@ -834,11 +834,11 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
           requests fewer). `check-bundle-size.mjs` now also budgets that real first load
           (index.html plus every file it loads, 274 kB). Verified: 204 unit, 109 browser
           tests (9 new), ten deliberate breakages each caught, screenshots in dark and light.
-- [ ] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular).
-      In parts, most self-contained first. Workout sessions stay in
-      `js/workouts/workoutState.js` until the logger moves; React parts re-read them on
-      `notifyTrainChanged()` (`src/train/sessionsSignal.ts`, no React import, so the
-      first-load `trainView.js` can call it), fired where `renderTrain()` used to repaint.
+- [x] **3.2** Train: session logger, routines, cardio, calendar, muscle map (already modular).
+      In parts, most self-contained first. Workout sessions stayed in
+      `js/workouts/workoutState.js` until 3.2f; until then React parts re-read them on
+      `notifyTrainChanged()`, fired where `renderTrain()` used to repaint. Since 3.2f they
+      are in the query cache and every part reads them with `useSessions()`.
   - [x] **3.2a** The muscle map → `src/train/MuscleMap.tsx`, mounted into
         `#muscle-map-root` the first time the Train tab is shown (`src/train/mount.tsx`,
         dynamic import from `trainView.js`). The pure counting moved to
@@ -986,8 +986,52 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         strengthened the rapid-sets test, which now lets the answers through one at a
         time;
         screenshots in dark and light.
-  - [ ] **3.2f** The Train tab shell (Today, Recent, `card.js`) and the folder's wiring;
-        sessions move into the query cache, `js/workouts/` deleted
+  - [x] **3.2f** The Train tab shell → `src/train/TrainTab.tsx`, one island in
+        `#train-root` holding the header, the Today card, the week strip, the muscle map
+        and Recent (same ids and classes; the tab's static markup is gone from
+        `index.html`). It is mounted from the boot warm-up when the browser is idle, so the
+        first visit shows a filled card, and again on a visit if that failed. The sessions
+        moved into the shared query cache (`src/train/sessionsStore.ts`, key
+        `workoutSessions`): every write is a new list, so React reads them with
+        `useSessions()` and `notifyTrainChanged()`, `renderTrain()` and `renderCard()` (each
+        write path had to remember all three) are gone. They are persisted with the boot
+        data, per account. The Progress tab's training line is `src/train/trainingCard.ts`
+        (plain DOM until Progress moves, 3.4) and follows the sessions by itself; the
+        public surface (deep links, the offline drain hooks, boot and sign-out) is
+        `src/train/index.ts`; `cardioMath.js` is `src/train/cardioMath.ts`; the dates,
+        streak, card line and Today state are in `sessionModel.ts` (unit-tested); the
+        selected diary day is in `diaryStore.ts`. Parity checklist, each row in
+        `e2e/train.spec.ts`: a rest day invites a session with cardio and no second free
+        button; a planned day names the routine, counts its exercises, previews four and
+        "+N more", starts it, and still offers a free session; in progress shows the badge
+        and totals, Continue opens it, and a logged set moves the totals at once; done shows
+        its totals and offers another; Recent is newest first whatever order the rows
+        arrive in, six at most, with date, sets and burn, a tap opens the session, an empty
+        list says so; Calendar opens on today even after another day was picked; a deleted
+        session leaves the card and Recent at once and comes back on undo; the Progress line
+        (week, streak, today's burn, last exercise, empty state) and "Open Train"; Romanian.
+        Fixed along the way, each with its own test: (1) the sessions' offline copy was one
+        IndexedDB key for the whole device and never cleared, so a second account opening
+        the app offline saw the first one's workouts — it is deleted at sign-in now and
+        the per-account cache replaces it; (2) the in-memory list survived sign-out, and a
+        fetch the previous account started could land after it — the cache is cleared, late
+        loads are discarded, and the logger and diary close; (3) a session started offline
+        vanished on a reload while still offline — it is persisted like the dashboard's
+        offline food logs, and the queued create replaces it on reconnect (tested); (4)
+        the Today card's date only moved when something else re-rendered it — every tab
+        visit re-renders it now (tested across midnight with a fake clock); (5) undoing a
+        session delete put back the whole earlier list, which would also undo anything
+        logged in that window — only that session comes back. Recent rows no longer play
+        the list's entrance animation (the diary's React list never did).
+        `js/workouts/` deleted (`card.js`, `index.js`, `offline.js`, `trainView.js`,
+        `workoutState.js`; `cardioMath.js` moved), with `sessionsSignal.ts` and
+        `useTrainVersion.ts`. `main.js` 69.5 → 84.2 kB gz because the `ui` and `db` chunks
+        it always loaded are folded into it (two fewer requests); the first load went down,
+        237.4 → 234.4 kB gz. Verified: 248 unit (20 new), 197 browser tests (14 new);
+        22 deliberate breakages each caught (four first survived: a boundary case the
+        unit test lacked, and three only visible without a reload or behind the drain's
+        refetch, now pinned in `tests/unit/trainIndex.test.ts`); screenshots in dark and
+        light.
 - [ ] **3.3** Discover: recipes, plans, exercises, products, cook mode, challenge
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics
 - [ ] **3.5** Pantry: saved meals, products, custom foods

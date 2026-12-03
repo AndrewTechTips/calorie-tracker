@@ -1552,3 +1552,282 @@ test.describe("session logger in Romanian", () => {
     await expect(page.getByRole("button", { name: "+ Adaugă set" })).toBeVisible();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Phase 3.2f: the tab itself (TrainTab.tsx), the Progress card
+// (trainingCard.ts), and the sessions in the per-account query cache.
+// ---------------------------------------------------------------------------
+const longToday = (locale: string) => new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+
+/** The ironlog-db object store the sessions used to be cached in. */
+const legacySessionsCopy = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open("ironlog-db");
+        open.onsuccess = () => {
+          const db = open.result;
+          if (!db.objectStoreNames.contains("workoutSessions")) return resolve(0);
+          const req = db.transaction("workoutSessions").objectStore("workoutSessions").count();
+          req.onsuccess = () => resolve(req.result);
+        };
+        open.onerror = () => resolve(-1);
+      }),
+  );
+
+test.describe("Train tab: the Today card", () => {
+  test("a rest day invites a session, offers cardio, and does not offer the free session twice", async ({ page, api, consoleErrors }) => {
+    await openTrain(page);
+    await expect(page.locator("#train-today-eyebrow")).toHaveText(longToday("en-US"));
+    await expect(page.locator("#train-today-badge")).toBeHidden();
+    await expect(page.locator("#train-today-title")).toHaveText("Free session");
+    await expect(page.locator("#train-today-sub")).toHaveText("Nothing planned for today — start whenever you're ready.");
+    await expect(page.locator("#train-today-exercises")).toBeHidden();
+    await expect(page.locator("#train-today-stats")).toBeHidden();
+    await expect(page.locator("#train-today-secondary")).toBeHidden();
+    await expect(page.locator("#train-today-cardio")).toBeVisible();
+    await page.locator("#train-today-primary").click();
+    await expect(logger(page)).toBeVisible();
+    expect(api.writes.filter((w) => w.key === "POST /workouts/sessions")).toHaveLength(1);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a planned day names the routine, previews four exercises, and still allows an off-plan session", async ({ page, api }) => {
+    const big = routine("r9", "Upper", [
+      ["Bench Press", "Chest", 4, 8],
+      ["Barbell Row", "Back", 4, 8],
+      ["Overhead Press", "Shoulders", 3, 10],
+      ["Barbell Curl", "Arms", 3, 12],
+      ["Tricep Pushdown", "Arms", 3, 12],
+      ["Plank", "Core", null, null],
+    ]);
+    api.routines = [big];
+    api.plan = [planned(TODAY_WD, big)];
+    await openTrain(page);
+    await expect(page.locator("#train-today-title")).toHaveText("Upper");
+    await expect(page.locator("#train-today-sub")).toHaveText("6 exercises planned");
+    await expect(page.locator("#train-today-exercises .train-today-chip")).toHaveText(["Bench Press", "Barbell Row", "Overhead Press", "Barbell Curl", "+2 more"]);
+    await expect(page.locator("#train-today-primary")).toHaveText("Start Upper");
+    await expect(page.locator("#train-today-secondary")).toBeVisible();
+    await page.locator("#train-today-secondary").click();
+    await expect(logger(page)).toBeVisible();
+    // The free session starts on the search, not on the routine's chips.
+    await expect(page.locator("#wd-routine-suggestions")).toBeHidden();
+  });
+
+  test("in progress: the badge and totals, Continue opens it, and a logged set moves them at once", async ({ page, api }) => {
+    const run = timedSession("run", 0, [["Bench Press", "Chest", 60, 8]], { minutes: 10, running: true });
+    run.calories_burned = 0;
+    api.sessions = [run];
+    await openTrain(page);
+    await expect(page.locator("#train-today-badge")).toHaveText("In progress");
+    await expect(page.locator("#train-today-badge")).toHaveAttribute("data-tone", "progress");
+    await expect(page.locator("#train-today-title")).toHaveText("Session in progress");
+    await expect(page.locator("#train-today-volume")).toHaveText("480 kg");
+    await expect(page.locator("#train-today-sets")).toHaveText("1");
+    await expect(page.locator("#train-today-calories")).toHaveText("—");
+    await expect(page.locator("#train-today-secondary")).toBeHidden();
+    await expect(page.locator("#train-today-primary")).toHaveText("Continue session");
+    await page.locator("#train-today-primary").click();
+    await expect(logger(page)).toBeVisible();
+    await rail(page).getByRole("tab", { name: "Bench Press" }).click();
+    await page.locator("#wd-set-weight").fill("100");
+    await page.locator("#wd-set-reps").fill("5");
+    await page.getByRole("button", { name: "+ Add set" }).click();
+    await page.locator("#ws-close-btn").click();
+    // Optimistic: the card already counts the set the server has not answered.
+    await expect(page.locator("#train-today-sets")).toHaveText("2");
+    await expect(page.locator("#train-today-volume")).toHaveText("980 kg");
+  });
+
+  test("done: the badge and totals, and another session can still be started", async ({ page, api }) => {
+    api.sessions = [{ ...timedSession("done", 0, [["Squat", "Legs", 100, 5]], { minutes: 40 }), name: "Leg day" }];
+    await openTrain(page);
+    await expect(page.locator("#train-today-badge")).toHaveText("Done");
+    await expect(page.locator("#train-today-badge")).toHaveAttribute("data-tone", "done");
+    await expect(page.locator("#train-today-title")).toHaveText("Leg day");
+    await expect(page.locator("#train-today-sub")).toHaveText("Nice work. Logged and counted.");
+    await expect(page.locator("#train-today-volume")).toHaveText("500 kg");
+    await expect(page.locator("#train-today-calories")).toHaveText("200 kcal");
+    await expect(page.locator("#train-today-primary")).toHaveText("Start another session");
+    await page.locator("#train-today-primary").click();
+    // Today already has a session, so "another" opens it rather than making
+    // a second one (startOrOpenSession's rule, unchanged).
+    await expect(logger(page)).toBeVisible();
+    expect(api.writes.filter((w) => w.key === "POST /workouts/sessions")).toHaveLength(0);
+  });
+});
+
+test.describe("Train tab: recent sessions and the header", () => {
+  test("newest first, six at most, each with its date, sets and burn; a tap opens it", async ({ page, api }) => {
+    api.sessions = Array.from({ length: 8 }, (_, i) => ({
+      ...workoutSession(`r${i}`, i + 1, [["Squat", "Legs"]]),
+      ...(i === 0 ? { name: "Heavy legs" } : i === 1 ? { calories_burned: 0 } : {}),
+    }));
+    // Sorted on the way out, whatever order the rows arrive in.
+    api.sessions.reverse();
+    await openTrain(page);
+    const rows = page.locator("#train-recent-list .log-item");
+    await expect(rows).toHaveCount(6);
+    expect(await rows.evaluateAll((li) => li.map((n) => (n as HTMLElement).dataset.id))).toEqual(["r0", "r1", "r2", "r3", "r4", "r5"]);
+    const date = (daysAgo: number) =>
+      new Date(Date.now() - daysAgo * 86400000).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
+    await expect(rows.nth(0).locator(".log-item-name")).toHaveText("Heavy legs");
+    await expect(rows.nth(0).locator(".log-item-meta")).toHaveText(`${date(1)} · 1 sets · 200 kcal`);
+    await expect(rows.nth(0).locator(".log-item-cal")).toHaveText("200 kcal");
+    await expect(rows.nth(1).locator(".log-item-name")).toHaveText("Workout");
+    await expect(rows.nth(1).locator(".log-item-meta")).toHaveText(`${date(2)} · 1 sets`);
+    await expect(rows.nth(1).locator(".log-item-cal")).toHaveText("");
+    await expect(page.locator("#train-recent-empty")).toHaveCount(0);
+    await rows.nth(2).click();
+    await expect(logger(page)).toBeVisible();
+    await expect(rail(page).getByRole("tab", { name: "Squat" })).toBeVisible();
+  });
+
+  test("no sessions shows the empty line; Calendar opens the diary on today", async ({ page, api: _api }) => {
+    await openTrain(page);
+    await expect(page.locator("#train-recent-empty")).toHaveText("No sessions logged yet — your first one starts above.");
+    await expect(page.locator("#train-recent-list .log-item")).toHaveCount(0);
+    await page.locator("#train-history-btn").click();
+    await expect(page.locator("#workout-diary-view")).toBeVisible();
+    const selected = page.locator(".wd-calendar-day.wd-selected");
+    await expect(selected).toHaveText(String(new Date().getDate()));
+    // Another day picked and the diary closed: Calendar still opens on today.
+    await page.locator(".wd-calendar-day:not(.wd-selected):not(.wd-other-month)").first().click();
+    await expect(selected).not.toHaveText(String(new Date().getDate()));
+    await page.locator("#workout-diary-close-btn").click();
+    await page.locator("#train-history-btn").click();
+    await expect(selected).toHaveText(String(new Date().getDate()));
+  });
+
+  test("the Today card moves to the next day when the tab is opened after midnight", async ({ page, api: _api }) => {
+    await page.clock.install({ time: new Date(2026, 11, 3, 23, 58) });
+    await openTrain(page);
+    await expect(page.locator("#train-today-eyebrow")).toHaveText("Thursday, December 3");
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await page.clock.fastForward("05:00");
+    await page.locator('.nav-btn[data-view="train"]').click();
+    await expect(page.locator("#train-today-eyebrow")).toHaveText("Friday, December 4");
+  });
+
+  test("a deleted session leaves Recent and the Today card at once, and comes back on undo", async ({ page, api }) => {
+    api.sessions = [timedSession("t", 0, [["Bench Press", "Chest"]], { minutes: 30 })];
+    await openTrain(page);
+    await expect(page.locator("#train-today-badge")).toHaveText("Done");
+    await page.locator("#train-history-btn").click();
+    await page.locator('#wd-session-list .log-item[data-id="t"] [data-action="delete-session"]').click();
+    await page.locator("#workout-diary-close-btn").click();
+    await expect(page.locator('#train-recent-list .log-item[data-id="t"]')).toHaveCount(0);
+    await expect(page.locator("#train-today-badge")).toBeHidden();
+    await page.locator("#toast-action").click();
+    await expect(page.locator('#train-recent-list .log-item[data-id="t"]')).toBeVisible();
+    await expect(page.locator("#train-today-badge")).toHaveText("Done");
+  });
+});
+
+test.describe("the Progress tab's training card", () => {
+  test("one line of this week, the streak, today's burn and the last exercise; Open Train goes to the tab", async ({ page, api }) => {
+    api.sessions = [workoutSession("a", 0, [["Bench Press", "Chest"]]), workoutSession("b", 1, [["Squat", "Legs"]]), workoutSession("c", 9, [["Row", "Back"]])];
+    await openApp(page);
+    await page.locator('.nav-btn[data-view="progress"]').click();
+    await page.locator("#bento-tile-training").click();
+    const line = page.locator("#workout-diary-card-summary");
+    await expect(line).toHaveText("2 this week · 2-day streak · 200 kcal burned today · Last: Bench Press");
+    await expect(page.locator("#workout-diary-card-empty")).toBeHidden();
+    await page.locator("#workout-diary-open-btn").click();
+    await expect(page.locator("#view-train")).toBeVisible();
+    await expect(page.locator("#progress-detail-sheet")).toBeHidden();
+  });
+
+  test("with no sessions it shows the empty line", async ({ page, api: _api }) => {
+    await openApp(page);
+    await page.locator('.nav-btn[data-view="progress"]').click();
+    await page.locator("#bento-tile-training").click();
+    await expect(page.locator("#workout-diary-card-empty")).toBeVisible();
+    await expect(page.locator("#workout-diary-card-summary")).toBeHidden();
+  });
+});
+
+test.describe("the sessions in the account's cache", () => {
+  test("an offline cold start shows this account's sessions, and the old device-wide copy is gone", async ({ page, api }) => {
+    test.setTimeout(60_000);
+    api.sessions = [workoutSession("kept", 1, [["Deadlift", "Back"]])];
+    await openApp(page);
+    // A copy an earlier version wrote into the device-wide store.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const open = indexedDB.open("ironlog-db");
+          open.onsuccess = () => {
+            const tx = open.result.transaction("workoutSessions", "readwrite");
+            tx.objectStore("workoutSessions").put([{ id: "someone-else" }], "latest");
+            tx.oncomplete = () => resolve();
+          };
+        }),
+    );
+    await page.locator('.nav-btn[data-view="train"]').click();
+    await expect(page.locator('#train-recent-list .log-item[data-id="kept"]')).toBeVisible();
+    // Written to disk under this account (the throttle is one second).
+    await page.waitForTimeout(1500);
+
+    api.down = true;
+    await page.reload();
+    // The reload comes back on the Train tab (the route is kept).
+    await expect(page.locator("#view-train")).toBeVisible({ timeout: 25_000 });
+    await expect(page.locator('#train-recent-list .log-item[data-id="kept"]')).toBeVisible({ timeout: 25_000 });
+    await expect.poll(() => legacySessionsCopy(page)).toBe(0);
+  });
+
+  test("a session started offline survives a reload while still offline", async ({ page, api }) => {
+    test.setTimeout(60_000);
+    await openTrain(page);
+    api.down = true;
+    await page.locator("#train-today-primary").click();
+    await expect(logger(page)).toBeVisible();
+    await page.locator("#ws-close-btn").click();
+    await expect(page.locator("#train-today-badge")).toHaveText("In progress");
+    await page.waitForTimeout(1500);
+    await page.reload();
+    // The reload comes back on the Train tab (the route is kept).
+    await expect(page.locator("#view-train")).toBeVisible({ timeout: 25_000 });
+    await expect(page.locator("#train-today-badge")).toHaveText("In progress", { timeout: 25_000 });
+
+    // Back online: the queued session reaches the server and replaces its
+    // local stand-in, not sits beside it.
+    api.down = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect.poll(() => api.writes.filter((w) => w.key === "POST /workouts/sessions").length).toBe(1);
+    await expect(page.locator("#train-recent-list .log-item")).toHaveCount(1);
+    await expect(page.locator('#train-recent-list .log-item[data-id^="temp-"]')).toHaveCount(0);
+    await expect(page.locator("#train-today-badge")).toHaveText("In progress");
+  });
+
+  test("signing out takes the sessions and the open logger with it", async ({ page, api }) => {
+    api.sessions = [workoutSession("mine", 1, [["Bench Press", "Chest"]])];
+    await openTrain(page);
+    await page.locator('#train-recent-list .log-item[data-id="mine"]').click();
+    await expect(logger(page)).toBeVisible();
+    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#logout-btn").click();
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    await expect(page.locator("#workout-session-view")).toBeHidden();
+    // Nothing of this account is left in the mounted tab, in memory or on screen.
+    await expect(page.locator("#train-recent-list .log-item")).toHaveCount(0);
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+  });
+});
+
+test.describe("Train tab in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("the Today card, Recent and the header follow the language", async ({ page, api }) => {
+    api.sessions = [timedSession("t", 0, [["Bench Press", "Chest"]], { minutes: 30, running: true }), workoutSession("y", 1, [["Squat", "Legs"]])];
+    await openTrain(page);
+    await expect(page.locator("#view-train h2").first()).toHaveText("Antrenament");
+    await expect(page.locator("#train-routines-btn")).toHaveText("Rutine");
+    await expect(page.locator("#train-today-eyebrow")).toHaveText(longToday("ro-RO"));
+    await expect(page.locator("#train-today-badge")).toHaveText("În curs");
+    await expect(page.locator("#train-today-primary")).toHaveText("Continuă antrenamentul");
+    await expect(page.locator(".train-today-stat-label")).toHaveText(["Volum", "Serii", "Calorii estimate"]);
+    await expect(page.locator('#train-recent-list .log-item[data-id="y"] .log-item-meta')).toContainText("1 serii · 200 kcal");
+  });
+});

@@ -10,15 +10,14 @@
 // pinned footer with the entry form and Finish. The two controls a lifter
 // reaches for between sets are never something to scroll to.
 //
-// What it reads, it reads at render time from the cached sessions, following
-// every notifyTrainChanged(): the set list, the rail's counts, the routine's
+// What it reads, it reads at render time from the cached sessions
+// (src/train/sessionsStore.ts), re-rendering when they change: the set list, the rail's counts, the routine's
 // checkmarks, the "last time" values, the 1RM card and the totals.
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { drawTrendLine } from "../../js/charts.js";
 import { translateExerciseName } from "../../js/exerciseI18n.js";
 import { oneRepMaxSeries } from "../../js/oneRepMax.js";
 import { vibrate } from "../../js/ui.js";
-import { allSetsFlat, findSession, state } from "../../js/workouts/workoutState.js";
 import { useLanguage, useT } from "../i18n";
 import { CardioList } from "./CardioList";
 import { ExerciseSearch } from "./ExerciseSearch";
@@ -40,7 +39,8 @@ import {
   setsFor,
   stepValue,
 } from "./sessionModel";
-import { useTrainVersion } from "./useTrainVersion";
+import { allSetsFlat, findSession, getSessions } from "./sessionsStore";
+import { useSessions } from "./useSessions";
 
 export function useLogger() {
   return useSyncExternalStore(subscribeLogger, getLogger);
@@ -235,7 +235,7 @@ function RoutineSuggestions({ session, routine }: { session: LoggerSession; rout
 function OneRepMaxCard({ exerciseName }: { exerciseName: string }) {
   const t = useT();
   const chartRef = useRef<SVGSVGElement>(null);
-  const series = oneRepMaxSeries(state.sessions, exerciseName) as { date: string; est: number }[];
+  const series = oneRepMaxSeries(getSessions(), exerciseName) as { date: string; est: number }[];
   const drawn = series.length >= 2;
   useLayoutEffect(() => {
     if (drawn && chartRef.current) drawTrendLine(chartRef.current, series, "est");
@@ -425,7 +425,7 @@ function SetEntryForm({ exerciseName, prefillReps }: { exerciseName: string; pre
 export function SessionLogger() {
   const t = useT();
   useLanguage();
-  useTrainVersion();
+  useSessions();
   const { sessionId, exercise, routine, selection, pickerOpens, prefillReps } = useLogger();
   const session = sessionId ? (findSession(sessionId) as LoggerSession | null) : null;
   const lang = useLanguage();

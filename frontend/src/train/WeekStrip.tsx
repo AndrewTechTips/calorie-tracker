@@ -1,17 +1,17 @@
 // The Train tab's "This week" row (UPGRADE_PLAN.md Phase 3.2d), rendered into
-// #plan-week-strip. Same markup and classes as js/workouts/routines.js built.
+// #plan-week-strip (inside TrainTab.tsx since 3.2f). Same markup and classes
+// as js/workouts/routines.js built.
 //
 // Each cell carries both halves of the week: the plan as its label, and
 // whether the day was actually trained as its state. `trained` is read from
-// the cached sessions, never from the plan, and follows every
-// notifyTrainChanged(), so it is current the moment a set is logged.
+// the cached sessions, never from the plan, so it is current the moment a
+// set is logged.
 import { getLocale } from "../../js/i18n.js";
-import { state } from "../../js/workouts/workoutState.js";
 import { useLanguage, useT } from "../i18n";
 import { usePlan } from "./planActions";
 import { trainedWeekdays, weekdayName } from "./planModel";
 import { openDay, useRoutineSheets } from "./routineSheetsStore";
-import { useTrainVersion } from "./useTrainVersion";
+import { useSessions } from "./useSessions";
 import { todayWeekday } from "./weeklyPlan";
 
 const CHECK = (
@@ -23,12 +23,12 @@ const CHECK = (
 export function WeekStrip() {
   const t = useT();
   useLanguage();
-  useTrainVersion();
+  const sessions = useSessions();
   const { plan } = usePlan();
   const { selected } = useRoutineSheets();
   const locale = getLocale();
   const today = todayWeekday();
-  const trained = trainedWeekdays(state.sessions as { session_date: string }[], new Date());
+  const trained = trainedWeekdays(sessions, new Date());
 
   return (
     <>

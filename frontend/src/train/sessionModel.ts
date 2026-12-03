@@ -165,3 +165,107 @@ export function stepValue(raw: string, placeholder: string, step: number, direct
   if (formatStep(next) === formatStep(current) && text !== "") return null;
   return formatStep(next);
 }
+
+// ---------------------------------------------------------------------------
+// Dates (UPGRADE_PLAN.md Phase 3.2f; were js/workouts/workoutState.js).
+// Plain local-clock dates (YYYY-MM-DD), matching the plain `date` column
+// workout_sessions.session_date is (sql/schema.sql). Deliberately simpler than
+// app.js's backend-timezone-aware "local today" (routers/day.py): a calendar's
+// "today" does not need to flip at the same instant as the dashboard's.
+// ---------------------------------------------------------------------------
+export function isoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function todayIso(now: Date = new Date()): string {
+  return isoDate(now);
+}
+
+export function parseIsoDate(iso: string): Date {
+  const [y = 0, m = 1, d = 1] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** The number the server will give the next set of this exercise. Mirrors
+ *  backend/routers/workouts.py: per EXERCISE within the session,
+ *  case-insensitively, not per session. Kept in sync by hand; a wrong guess is
+ *  cosmetic and corrected by the server's answer. */
+export function nextSetNumber(session: { sets?: { exercise_name?: string | null }[] } | null | undefined, exerciseName: string): number {
+  const name = (exerciseName || "").trim().toLowerCase();
+  return 1 + (session?.sets || []).filter((s) => (s.exercise_name || "").trim().toLowerCase() === name).length;
+}
+
+// ---------------------------------------------------------------------------
+// The Train tab and the Progress tab's training card
+// ---------------------------------------------------------------------------
+type Dated = { session_date: string };
+
+/** Consecutive days with a session, ending today, or yesterday when today has
+ *  none yet: today not trained yet does not zero an intact streak (the same
+ *  "today isn't over" rule backend/services/trends_service.py applies). */
+export function streakDays(sessions: Dated[], now: Date = new Date()): number {
+  const dates = new Set(sessions.map((s) => s.session_date));
+  const cursor = parseIsoDate(todayIso(now));
+  if (!dates.has(isoDate(cursor))) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (dates.has(isoDate(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+export interface TrainingSummary {
+  sessionsThisWeek: number;
+  streak: number;
+  /** Display only: burned calories never offset the daily budget (see
+   *  analytics_service.calculate_tdee_with_logged_activity). */
+  burnedToday: number;
+  lastExercise: string | null;
+}
+
+/** The Progress tab's one-line training card, or null with no sessions. */
+export function trainingSummary(
+  sessions: (Dated & { calories_burned?: number | null; sets?: { exercise_name: string }[] })[],
+  now: Date = new Date(),
+): TrainingSummary | null {
+  if (!sessions.length) return null;
+  const weekAgo = new Date(now);
+  weekAgo.setDate(weekAgo.getDate() - 6);
+  const weekAgoIso = isoDate(weekAgo);
+  const today = todayIso(now);
+  const newest = newestFirst(sessions)[0];
+  return {
+    sessionsThisWeek: sessions.filter((s) => s.session_date >= weekAgoIso).length,
+    streak: streakDays(sessions, now),
+    burnedToday: sessions.filter((s) => s.session_date === today).reduce((sum, s) => sum + (s.calories_burned || 0), 0),
+    lastExercise: newest?.sets?.[newest.sets.length - 1]?.exercise_name || null,
+  };
+}
+
+/** Newest date first. The API returns them so, but an offline session is
+ *  added at the front and a same-day pair can tie, so the order shown never
+ *  depends on how a row arrived. Stable for ties. */
+export function newestFirst<S extends Dated>(sessions: S[]): S[] {
+  return [...sessions].sort((a, b) => (a.session_date < b.session_date ? 1 : a.session_date > b.session_date ? -1 : 0));
+}
+
+export type TodayState =
+  | { kind: "progress"; session: LoggerSession }
+  | { kind: "done"; session: LoggerSession }
+  | { kind: "planned" }
+  | { kind: "rest" };
+
+/** The Today card's four states, in priority order. An OPEN session (no
+ *  ended_at, the same test the backend's duration estimate uses) outranks
+ *  everything: mid-workout, the only thing to offer is the way back in. */
+export function todayState(todays: LoggerSession[], hasPlan: boolean): TodayState {
+  const open = todays.find((s) => !s.ended_at);
+  if (open) return { kind: "progress", session: open };
+  const finished = todays.find((s) => s.ended_at);
+  if (finished) return { kind: "done", session: finished };
+  return hasPlan ? { kind: "planned" } : { kind: "rest" };
+}

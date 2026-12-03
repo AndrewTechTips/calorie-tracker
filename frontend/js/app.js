@@ -22,8 +22,9 @@ import { destinationFromParam, takeBootDestination } from "../src/router/routes"
 // (loadProgressModule/loadDiscoverModule/loadMealSuggesterModule/
 // loadCoachChatModule) for the loaders, and each of
 // those functions' own comments for exactly which UI action triggers it.
-// workouts/index.js stays static below despite being on the original "defer
-// this" list: it wires the always-visible dashboard routine banner, and
+// src/train/index.ts (was js/workouts/index.js) stays static below despite
+// being on the original "defer this" list: it wires the always-visible
+// dashboard routine banner and the Progress tab's training card, and
 // loadWeeklyPlan() (src/train/weeklyPlan.ts, a small module with no React) is
 // called unconditionally from this file's core loadAll(). ingredientsList.js (further
 // below) stays static for the same class of reason: js/scan.js, the core
@@ -31,11 +32,13 @@ import { destinationFromParam, takeBootDestination } from "../src/router/routes"
 import {
   applySyncedWorkoutSession,
   dropUnsyncableWorkoutSession,
-  initWorkoutDiary,
+  initTrain,
   loadWorkoutSessions,
   onTrainTabOpened,
+  prewarmTrain,
+  resetTrain,
   setOpenTrainTab,
-} from "./workouts/index.js";
+} from "../src/train/index";
 import { loadWeeklyPlan } from "../src/train/weeklyPlan";
 import {
   canOfferReminders,
@@ -110,6 +113,7 @@ import {
   enqueueWrite,
   getCachedFoodNames,
   clearDashboardSnapshot,
+  clearWorkoutSessionsCache,
   setQueueOwner,
   listQueuedWrites,
   removeQueuedWrite,
@@ -891,6 +895,10 @@ async function loadAll() {
   // exactly the CDN script + GLB it's meant to prefetch.
   const idleWarmup = window.requestIdleCallback || ((fn) => setTimeout(fn, 2000));
   idleWarmup(() => {
+    // The Train tab is React (src/train/TrainTab.tsx) in a lazy chunk; mounted
+    // here, into its still-hidden view, so the first visit shows a filled
+    // Today card instead of an empty tab while the chunk loads.
+    prewarmTrain();
     import("./modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer());
     // The model's BYTES only, into the HTTP cache. It is no longer attached
     // to the element until the coach sheet first opens (see ollie3d.js's
@@ -2097,11 +2105,10 @@ async function switchView(view, { skipTransition = false } = {}) {
       discoverMod.onDiscoverTabOpened();
     }
   }
-  // Train needs no lazy import — js/workouts/ is statically imported already
-  // (the dashboard routine banner needs it on every boot, see the note at
-  // the top of this file), so this is a synchronous re-render of data that is
-  // already in memory. Outside the !skipTransition block so a swipe-driven
-  // switch refreshes it too, matching how `saved` is handled below.
+  // The Train tab renders itself from the cached sessions (src/train/
+  // TrainTab.tsx); this only mounts it the first time and moves its Today
+  // card to the current day. Outside the !skipTransition block so a
+  // swipe-driven switch counts too, matching how `saved` is handled below.
   if (view === "train") onTrainTabOpened();
   // My Foods is part of the Saved tab's default (unfiltered) list now rather
   // than sitting behind its own tab, so it has to be loaded by the time that
@@ -5547,10 +5554,10 @@ initScan({
 // initMealSuggester/initDiscover all used to run unconditionally right here,
 // at boot. Each now runs from inside its own loadXModule() (top of file)
 // instead, the first time that module is actually dynamically imported —
-// see each loader's own comment for exactly when that is. initWorkoutDiary
-// stays here (still statically imported — see the import block's comment).
-initWorkoutDiary();
-// js/workouts/ must not import switchView (app.js imports IT, so that would
+// see each loader's own comment for exactly when that is. initTrain stays
+// here (still statically imported — see the import block's comment).
+initTrain();
+// src/train/ must not import switchView (app.js imports IT, so that would
 // close a cycle) — the one route it needs is injected here instead.
 setOpenTrainTab(() => switchView("train"));
 // analyticsContextBridge (not a direct setAnalyticsContext call) — analytics.js
@@ -5991,6 +5998,9 @@ initAuth({
     // The old device-wide snapshot (see loadAll's offline fallback) is not
     // read any more; delete what an earlier version left on disk.
     clearDashboardSnapshot();
+    // Same for the old device-wide copy of the workout sessions: they live in
+    // this account's query cache now (src/train/sessionsStore.ts).
+    clearWorkoutSessionsCache();
     // Left by the guided tutorial that tabTips.ts replaced (Phase 2.6b).
     try {
       localStorage.removeItem("ironlog_tutorial_seen");
@@ -6057,6 +6067,9 @@ initAuth({
   onSignedOut: () => {
     endFirstRun();
     resetNotificationState();
+    // The logger, the diary and any session fetch still in flight belong to
+    // the account that is leaving.
+    resetTrain();
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();
