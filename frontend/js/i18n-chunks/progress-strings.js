@@ -1,7 +1,7 @@
-// Lazy-loaded i18n chunk for the Progress tab (js/progress.js) — perf audit
-// Phase 2. Covers all four namespaces progress.js owns: progress (the tab's
+// Lazy-loaded i18n chunk for the Progress tab (src/progress/) — perf audit
+// Phase 2. Covers all four namespaces that tab owns: progress (the tab's
 // own copy), cardInfo (the "About this card" info-sheet copy — see
-// js/progress.js's CARD_INFO + #card-info-sheet-overlay in index.html for
+// src/progress/cardInfo.ts + CardInfoSheet.tsx for
 // where these render), milestones, and measurements. Registered into the
 // live dictionary via i18n.js's registerDictionary() the first time the
 // Progress tab is opened (see app.js's loadProgressModule()), not present

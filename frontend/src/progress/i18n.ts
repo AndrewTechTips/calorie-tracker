@@ -1,6 +1,6 @@
 // Typed t() for the Progress tab's strings (UPGRADE_PLAN.md Phase 3.4a). They
 // live in the lazy `progress` chunk, which js/app.js registers before
-// progress.js even starts, so there is no "still loading" state here.
+// the tab's index.ts even starts, so there is no "still loading" state here.
 import { useCallback } from "react";
 import { getLocale } from "../../js/i18n.js";
 import { t as legacyT } from "../../js/i18n.js";

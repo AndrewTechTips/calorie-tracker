@@ -1,5 +1,5 @@
 // The week's trends as the Calories and Macros detail sections read them
-// (UPGRADE_PLAN.md Phase 3.4b). progress.js publishes into it from
+// (UPGRADE_PLAN.md Phase 3.4b). index.ts publishes into it from
 // renderFromCache(): after a fetch, a live food log (syncLiveTotals) and a
 // language switch. Account data: resetTrends() at sign-out.
 import { useSyncExternalStore } from "react";
@@ -47,7 +47,7 @@ export function useTrends(): TrendsState {
   return useSyncExternalStore(subscribeTrends, getTrends);
 }
 
-/** progress.js patches its own days in place on a live food log, so the
+/** index.ts patches its own days in place on a live food log, so the
  *  store keeps copies. Whatever carries the same data as what is already
  *  here keeps the old reference, so nothing that depends on it renders
  *  again: the second paint of every tab visit (cache, then the refetch)
@@ -81,7 +81,7 @@ export function resetTrends(): void {
 }
 
 // Opening a day is app.js's (the day-detail sheet), handed in through
-// progress.js's initProgress.
+// index.ts's initProgress.
 let hooks: { onDayClick?: (day: TrendDay) => void } = {};
 
 export function setTrendsHooks(next: typeof hooks): void {

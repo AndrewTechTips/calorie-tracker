@@ -4,7 +4,7 @@
 // foods. The Adaptive goals block between them is still js/analytics.js's
 // static markup.
 //
-// All of it reads the trends store, which progress.js fills; nothing here
+// All of it reads the trends store, which index.ts fills; nothing here
 // fetches. The "show more" toggles stay ui.js's, as in BodySections.tsx.
 import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { updateCollapsibleList, wireCollapsibleListToggle } from "../../js/ui.js";

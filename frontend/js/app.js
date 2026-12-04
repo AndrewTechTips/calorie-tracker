@@ -15,7 +15,7 @@ import {
 import { createLogDayPicker } from "./logDayPicker.js";
 import { initBackButton } from "./backButton.js";
 import { destinationFromParam, takeBootDestination } from "../src/router/routes";
-// perf audit Phase 2 — progress.js, analytics.js, aiCoach.js, coachChat.js,
+// perf audit Phase 2 — the Progress tab (src/progress/index.ts), analytics.js, aiCoach.js, coachChat.js,
 // mealSuggester.js and discover.js are no longer statically
 // imported here. Each is dynamically import()'d the first time its own
 // screen is actually opened — see the "Code-split modules" section below
@@ -162,7 +162,7 @@ const el = (id) => document.getElementById(id);
 // ---------------------------------------------------------------------------
 // Code-split modules — perf audit Phase 2
 // ---------------------------------------------------------------------------
-// progress.js, analytics.js, discover.js, mealSuggester.js, coachChat.js,
+// the Progress tab (src/progress/), analytics.js, the Discover tab, mealSuggester.js, coachChat.js,
 // and aiCoach.js are no longer statically imported by this
 // file — each is fetched via a dynamic import() the first time its own
 // screen is actually needed, instead of being parsed as part of the same
@@ -216,9 +216,9 @@ const mealSuggesterDayLockBridge = makeContextBridge();
 const analyticsContextBridge = makeContextBridge();
 
 // Set once loadProgressModule() resolves — lets render() (below) skip
-// progress.js's syncLiveTotals() entirely while the module isn't loaded
+// the Progress tab's syncLiveTotals() entirely while the module isn't loaded
 // yet, rather than forcing it to load just to receive a data-sync call.
-// Safe to skip: progress.js's own renderProgress() already does a full
+// Safe to skip: its own renderProgress() already does a full
 // resync from scratch every time the Progress tab opens (see that
 // function's own comment) — skipping the live sync before the module has
 // ever loaded just means its first-ever render does a full resync instead
@@ -231,13 +231,13 @@ let progressLoadPromise = null;
 // and-forget, unchanged from before this split, see its own comment for
 // why), the Progress nav-btn (switchView), and the Progress-direction tab
 // swipe's pre-drag preload. Bundles analytics.js in too — Adaptive Goal
-// insights render inside the Progress tab, right alongside progress.js's
+// insights render inside the Progress tab, right alongside the Progress tab's
 // own content (see switchView's existing "both fire together" comment,
 // unchanged from before this split).
 function loadProgressModule() {
   if (!progressLoadPromise) {
     progressLoadPromise = Promise.all([
-      import("./progress.js"),
+      import("../src/progress/index"),
       import("./analytics.js"),
       import("./i18n-chunks/progress-strings.js"),
       import("./i18n-chunks/analytics-strings.js"),
@@ -825,7 +825,7 @@ async function loadAll() {
   // sitting there fully rendered by the time the user can react. By the time
   // a human actually navigates away from the dashboard they just landed on,
   // this has almost always long since resolved.
-  // Perf audit Phase 2 — progress.js/analytics.js are now dynamically
+  // Perf audit Phase 2 — the Progress tab and analytics.js are now dynamically
   // imported (loadProgressModule, top of file) rather than statically
   // bundled, so this warm-up now ALSO covers fetching+parsing their code,
   // not just their data — still fire-and-forget, still starts at this exact
@@ -833,7 +833,7 @@ async function loadAll() {
   // human actually navigates there" property above holds just as well as it
   // did when only the data fetch was async. This is deliberately NOT
   // reverted to a static import: a dynamic import here still keeps
-  // progress.js/analytics.js's code out of the SAME synchronous parse the
+  // the Progress tab's and analytics.js's code out of the SAME synchronous parse the
   // dashboard's own critical path is in, even though in practice it starts
   // fetching only moments after that critical path finishes.
   loadProgressModule().then(({ progressMod, analyticsMod }) => {
@@ -908,7 +908,7 @@ async function loadAll() {
     if (modelSrc) fetch(modelSrc, { priority: "low" }).catch(() => {});
     // Same root-cause fix as the model-viewer warm-up right above, for the
     // OTHER half of what a first tap on #ai-coach-btn used to pay for: unlike
-    // progress.js/discover.js (fire-and-forget imported the instant the
+    // the Progress and Discover tabs (fire-and-forget imported the instant the
     // dashboard's own data resolves, see loadProgressModule()/
     // loadDiscoverModule() above), coachChat.js's chunk (+ its own static
     // imports — aiCoach.js, ollie3d.js, petHud.js) had NO warm-up at all
@@ -1351,7 +1351,7 @@ export function render(highlightId, changed) {
   // Keeps Progress's own Daily History rollup (and everything derived from
   // it there — the calorie chart, macro consistency, streak, milestones) in
   // sync with every mutation here too, not just today's dashboard/day-detail
-  // list above — see progress.js's syncLiveTotals for why this used to only
+  // list above — see src/progress/index.ts's syncLiveTotals for why this used to only
   // catch up on the next full Progress-tab visit. progressModuleRef is null
   // until loadProgressModule() resolves (perf audit Phase 2) — skipped
   // rather than forced to load just for this; see that variable's own
@@ -1396,7 +1396,7 @@ export function render(highlightId, changed) {
     goalType: state.targets.goal_type || "maintain",
     // "Did they train today?" — any of today's food logs tagged as a pre/
     // post-workout meal is the only training signal this module can see
-    // (workout sessions live in progress.js's own state, not here). Good
+    // (workout sessions live in src/train/'s query cache, not here). Good
     // enough to let Discover's pick lean toward a post-workout refuel.
     trainedToday: logs.some((l) => l.workout_tag && l.workout_tag !== "regular"),
     loggedToday: logs.length > 0,

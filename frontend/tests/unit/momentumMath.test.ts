@@ -1,7 +1,7 @@
 // Momentum is deliberately forgiving: one quiet day barely moves it, and once
 // earned it never returns to zero. These pins hold that promise in place.
 import { describe, expect, test } from "vitest";
-import { computeMomentum, momentumTier } from "../../js/momentumMath.js";
+import { computeMomentum, momentumTier } from "../../src/progress/momentumMath";
 
 const onTrack = { calories: 2000, adherent: true };
 const offTrack = { calories: 2600, adherent: false };

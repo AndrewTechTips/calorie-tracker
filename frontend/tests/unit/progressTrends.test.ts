@@ -322,7 +322,7 @@ describe("signatures", () => {
 describe("trendsStore", () => {
   beforeEach(() => resetTrends());
 
-  test("keeps copies, so an in-place patch by progress.js is seen as a change", () => {
+  test("keeps copies, so an in-place patch by index.ts is seen as a change", () => {
     const days = [day("a", 100)];
     setTrends({ days, targets, logs: null, frozenDate: null });
     const stored = getTrends().days;

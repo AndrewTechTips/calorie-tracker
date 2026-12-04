@@ -5389,12 +5389,12 @@ input[type="time"] {
 }
 
 /* --- Phase 1: The Pulse — the hero's one orchestrated entrance. Fired once
-   per Progress open by progress.js's IntersectionObserver (initPulse), which
+   per Progress open by src/progress/pulse.ts's IntersectionObserver (observePulse), which
    also re-arms it on tab-away. `.is-entering` is the un-transitioned "from"
    state; `.is-entered` switches the transitions on so the compositor carries
    the dial arc, the 7-cell row and the two text blocks home. Compositor
    properties only (opacity / transform, plus the SVG stroke-dashoffset on
-   one small arc). progress.js early-returns the whole sequence under reduced
+   one small arc). pulse.ts early-returns the whole sequence under reduced
    motion, so these classes are never added then — the guards in the
    reduced-motion block below are belt-and-braces. --- */
 .momentum-hero.is-entering .momentum-day {
@@ -5423,7 +5423,7 @@ input[type="time"] {
 }
 
 /* One-shot swell on today's fill when a fresh log grows it while the hero is
-   on screen — progress.js adds .is-feeding, then removes it on animationend. */
+   on screen — pulse.ts adds .is-feeding, then removes it on animationend. */
 .momentum-day-fill.is-feeding { animation: momentum-fill-feed 0.5s var(--ease); }
 @keyframes momentum-fill-feed {
   0% { transform: scaleY(1); }
@@ -5479,7 +5479,7 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Phase 3 — Ollie, the 2D live witness on The Pulse. Inline-SVG owl in
    .momentum-top; never <model-viewer>. `data-mood` (the server-judged mood
-   string, set from progress.js's setPulsePet) drives both the expression
+   string, set from src/progress/index.ts's setPulsePet) drives both the expression
    (pure display toggles between the eye groups) and a tint that mirrors
    .ollie-3d-stage[data-mood] on the 3D model. `.is-reacting` is a one-shot
    hop fired by reactOllie when a live food log ticks Momentum up. Idle bob +
@@ -5793,10 +5793,12 @@ input[type="time"] {
    charts render, and only once they're on a real, visible width.
    All motion here is transform/opacity only, with a reduced-motion still.
 --------------------------------------------------------------------------- */
-/* React's host for the banner and the bento (src/progress/mount.tsx): no box
-   of its own, so they stay #view-progress's flex items and keep its gap. */
+/* React's hosts on the Progress tab (src/progress/mount.tsx): no box of their
+   own, so the cards stay #view-progress's flex items and keep its gap. */
+.progress-hero-root,
 .progress-bento-root,
-.progress-milestones-root { display: contents; }
+.progress-milestones-root,
+.progress-weeks-root { display: contents; }
 .progress-bento {
   display: grid;
   grid-template-columns: 1fr 1fr;

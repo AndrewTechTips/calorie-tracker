@@ -1,7 +1,7 @@
 // The week the Progress e2e specs share (progressTrends, progressBento).
 //
 // The week is built FROM the food logs: app.js re-derives the trends' daily
-// totals from state.logs on every render (progress.js's syncLiveTotals), so a
+// totals from state.logs on every render (src/progress/index.ts's syncLiveTotals), so a
 // GET /trends answer that disagreed with the logs would be overwritten.
 import type { components } from "../src/api/schema";
 

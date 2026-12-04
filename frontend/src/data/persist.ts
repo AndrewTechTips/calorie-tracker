@@ -82,6 +82,12 @@ interface Session {
 }
 let session: Session | null = null;
 
+/** The account whose cache is loaded, or null when signed out. Set by the
+ *  time js/app.js's loadAll() runs (it waits for startCacheSession). */
+export function cacheSessionUser(): string | null {
+  return session?.userId ?? null;
+}
+
 /** Sign-in: load this account's cache from disk, then keep it written.
  *  The in-memory cache is cleared first, so nothing from a previous account
  *  can survive into this one even if the sign-out path was skipped. */

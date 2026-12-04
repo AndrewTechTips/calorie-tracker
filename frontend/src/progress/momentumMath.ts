@@ -1,8 +1,6 @@
-// Momentum score + tier — the pure math behind the Progress tab's hero
-// (js/progress.js, Phase 1) and its weekly history (js/weekHistory.js,
-// Phase 2). Extracted into one place so both share a single definition and
-// it stays unit-testable in isolation (see momentumMath.test in the QA
-// sweep). No imports, no DOM, no i18n.
+// Momentum score + tier: the pure math behind the Progress tab's hero
+// (Momentum.tsx) and its weekly history (weekHistory.ts). Was js/momentumMath.js
+// (UPGRADE_PLAN.md Phase 3.4e). No DOM, no i18n.
 //
 // The model: a 0–100 score accumulated forward over a 7-day window. An
 // adherent day speeds it up, a logged-but-off day nudges it, an un-logged
@@ -11,7 +9,16 @@
 // days reaches "Flying", an all-logged-but-off week lands around "Rolling",
 // a window with no logging at all sits at a true 0 ("Just starting").
 
-const MOMENTUM_TIERS = [
+export type MomentumTierKey = "Flying" | "InGroove" | "Rolling" | "FindingFeet" | "JustStarting";
+
+export interface MomentumTier {
+  min: number;
+  /** The i18n suffix for the tier name (progress.momentumTier<Key>), Ollie's
+   *  live line (progress.momentumInsight<Key>) and the week nudge. */
+  key: MomentumTierKey;
+}
+
+const MOMENTUM_TIERS: readonly MomentumTier[] = [
   { min: 85, key: "Flying" },
   { min: 60, key: "InGroove" },
   { min: 35, key: "Rolling" },
@@ -25,24 +32,37 @@ const FIRST_MISS_DROP = 4; // first un-logged day after activity — "one bad da
 const MISS_DROP = 10; // each further consecutive un-logged day
 const FLOOR = 4; // once there's momentum, it never fully empties — no zero to dread
 
-// `key` is the i18n suffix for the tier name (progress.momentumTier<Key>),
-// Ollie's live line (progress.momentumInsight<Key>) and the week nudge.
-export function momentumTier(score) {
-  return MOMENTUM_TIERS.find((band) => score >= band.min) || MOMENTUM_TIERS[MOMENTUM_TIERS.length - 1];
+export function momentumTier(score: number): MomentumTier {
+  return MOMENTUM_TIERS.find((band) => score >= band.min) ?? (MOMENTUM_TIERS[MOMENTUM_TIERS.length - 1] as MomentumTier);
 }
 
-// days: chronological, oldest first. Each entry needs `adherent` (bool) plus
-// a "was anything logged" signal — the live Progress hero passes
-// `{ calories }` from GET /trends, a finished-week snapshot passes
-// `{ logged }` (it doesn't keep calorie totals). Both are accepted.
-//
-// finalDayComplete:
-//   false (default, the live hero) — the last entry is "today" and isn't
-//     over yet, so an empty today is skipped rather than judged, exactly
-//     like trends_service.py's own streak rule.
-//   true (a finished-week snapshot) — its last day is a completed day and
-//     is judged normally.
-export function computeMomentum(days, targetCalories, { finalDayComplete = false } = {}) {
+/** A day as either the live hero sees it (`calories` from GET /trends) or as
+ *  a finished-week snapshot keeps it (`logged`, no calorie totals). */
+export interface MomentumDay {
+  adherent?: boolean | null;
+  calories?: number | null;
+  logged?: boolean;
+}
+
+export interface Momentum {
+  score: number;
+  tier: MomentumTier;
+  onTrackDays: number;
+  judgedDays: number;
+  anyActivity: boolean;
+}
+
+/** `days`: chronological, oldest first.
+ *
+ *  `finalDayComplete`: false (the live hero) — the last entry is today and is
+ *  not over yet, so an empty today is skipped rather than judged, exactly like
+ *  trends_service.py's own streak rule; true (a finished-week snapshot) — its
+ *  last day is a completed day and is judged normally. */
+export function computeMomentum(
+  days: readonly MomentumDay[] | null | undefined,
+  targetCalories: number | null | undefined,
+  { finalDayComplete = false } = {},
+): Momentum {
   if (!days?.length || !targetCalories) {
     return { score: 0, tier: momentumTier(0), onTrackDays: 0, judgedDays: 0, anyActivity: false };
   }

@@ -1166,7 +1166,7 @@
 
   <main id="view-progress" class="view" hidden>
 
-    <!-- Shown until progress.js's renderFromCache() first actually paints
+    <!-- Shown until src/progress/index.ts's renderFromCache() first actually paints
          (either from a previous visit's cache, or the first real fetch) —
          same "cover the real content instead of leaving a blank/collapsed
          shell" convention as #dashboard-skeleton above, sized to roughly
@@ -1181,104 +1181,10 @@
       <div class="skeleton-block skeleton-row"></div>
     </div>
 
-    <!-- Zone 2 (Phase 2) — the Sunday check-in. Appears above the hero on the
-         first Progress open of a new week (progress.js's renderSundayCheckin,
-         data from js/weekHistory.js). Dismissible — NOT a modal. `hidden`
-         until there's a pending week; the whole thing degrades to nothing for
-         a user with no history. Text via textContent/t() only; strip cells
-         via createElement. -->
-    <section class="glass-strong sunday-checkin" id="sunday-checkin" hidden aria-labelledby="sunday-checkin-headline">
-      <div class="sunday-checkin-top">
-        <span class="sunday-checkin-eyebrow" data-i18n="progress.sundayCheckinEyebrow">Last week</span>
-        <button type="button" class="sunday-checkin-dismiss" id="sunday-checkin-dismiss" data-i18n="progress.sundayCheckinDismiss">Done</button>
-      </div>
-      <p class="sunday-checkin-headline" id="sunday-checkin-headline"></p>
-      <div class="momentum-week is-set" id="sunday-checkin-week" role="img" aria-label=""></div>
-      <p class="momentum-insight sunday-checkin-nudge">
-        <svg class="momentum-insight-owl" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 9c0-3 2.2-5 5-5 1.4 0 2 .6 3 .6s1.6-.6 3-.6c2.8 0 5 2 5 5 0 5-3.2 11-8 11S4 14 4 9Z" stroke="currentColor" stroke-width="1.5"/>
-          <circle cx="9.3" cy="10" r="1.4" fill="currentColor"/>
-          <circle cx="14.7" cy="10" r="1.4" fill="currentColor"/>
-          <path d="M10.8 13.4c.7.5 1.7.5 2.4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        <span id="sunday-checkin-nudge-text"></span>
-      </p>
-    </section>
-
-    <!-- Zone 1 — the "how's it going?" hero (Progress tab redesign, Phase 1).
-         Replaces the old flame day-streak card. A glance-first bento: the
-         Momentum score (0-100, word-tiered), the retention window as a row
-         of per-day state marks with today filling toward the calorie
-         target, and one honest line from Ollie. Momentum can slow but never
-         resets to zero, so a single missed day barely registers — see
-         progress.js's computeMomentum/renderMomentumZone. Every value below
-         is written via textContent/classList/style only (never innerHTML),
-         so there is no markup-injection surface here even though none of the
-         copy is user-supplied. -->
-    <section class="glass-strong momentum-hero" id="momentum-hero" aria-labelledby="momentum-tier">
-      <div class="momentum-top">
-        <div class="momentum-dial" aria-hidden="true">
-          <svg class="momentum-dial-svg" viewBox="0 0 76 76">
-            <circle class="momentum-dial-track" cx="38" cy="38" r="32" />
-            <circle class="momentum-dial-value" id="momentum-dial-value" cx="38" cy="38" r="32" />
-          </svg>
-          <span class="momentum-dial-num mono" id="momentum-score">0</span>
-        </div>
-        <div class="momentum-headline">
-          <span class="momentum-tier" id="momentum-tier"></span>
-          <span class="momentum-sub mono" id="momentum-sub"></span>
-        </div>
-
-        <!-- Phase 3 — Ollie, the live witness. A pure inline-SVG owl (never
-             <model-viewer>, which stays in the AI Coach sheet). data-mood is
-             the EFFECTIVE mood — the server's hearts verdict combined with
-             today's real hunger/hydration, see petHud.js's _syncMood — pushed
-             in from app.js's syncPet() via progress.js's setPulsePet, so this
-             Ollie and the 3D one always wear the same expression.
-             .is-reacting is a one-shot hop fired on any live food log, and
-             .is-sulking its mirror for a delete (reactOllie / sulkOllie /
-             maybeFlushOllieReact — queued if the change lands while the tab
-             is away). All motion is transform-only with a reduced-motion
-             still. -->
-        <div class="pulse-ollie" id="pulse-ollie" data-mood="happy" aria-hidden="true">
-          <!-- Composed from the SHARED <symbol> set at the top of this file —
-               the same component instance the landing screen's .auth-ollie
-               builds, at a different size. It replaced a THIRD, separately
-               hand-drawn 64x64 owl that lived inline here: same palette, but
-               a visibly different head-to-body ratio, wing shape and eye
-               geometry from the canonical drawing, so the Progress tab and
-               the auth screen were showing two different characters. One
-               drawing, one place to fix it.
-
-               Read the symbol block's own comment before touching the
-               classes below: <use> content renders into a SHADOW TREE, so
-               the .po-* selectors in style.css can only ever match the <use>
-               ELEMENTS here, never anything inside them — which is exactly
-               why each independently-toggled part (the three eye sets, the
-               brows) has to be its own <use>. The wings are drawn explicitly
-               because the base symbol deliberately omits them. -->
-          <svg class="pulse-ollie-svg" viewBox="0 0 120 152" aria-hidden="true" focusable="false">
-            <use class="po-wing po-wing-l" href="#ollie-2d-wing-l"/>
-            <use class="po-wing po-wing-r" href="#ollie-2d-wing-r"/>
-            <use class="po-base" href="#ollie-2d"/>
-            <use class="po-eyes po-eyes-open" href="#ollie-2d-eyes-open"/>
-            <use class="po-eyes po-eyes-happy" href="#ollie-2d-eyes-happy"/>
-            <use class="po-eyes po-eyes-sick" href="#ollie-2d-eyes-sick"/>
-            <use class="po-brows" href="#ollie-2d-brows"/>
-          </svg>
-        </div>
-      </div>
-
-      <!-- 7 .momentum-day cells built once by renderMomentumZone, then
-           updated in place so the "today" pulse never restarts on a
-           re-render. -->
-      <div class="momentum-week" id="momentum-week" role="img" aria-label=""></div>
-
-      <p class="momentum-insight">
-        <span id="momentum-insight-text"></span>
-      </p>
-    </section>
-
+    <!-- The Sunday check-in and the Momentum hero (with Ollie, the live
+         witness) are React (src/progress/Momentum.tsx, Weeks.tsx,
+         Phase 3.4e). The host draws no box. -->
+    <div class="progress-hero-root" id="progress-hero-root"></div>
 
     <!-- The target-review nudge and the bento (four glanceable tiles, each
          opening #progress-detail-sheet on its domain) are React
@@ -1289,18 +1195,9 @@
          (src/progress/Milestones.tsx, Phase 3.4d). The host draws no box. -->
     <div class="progress-milestones-root" id="progress-milestones-root"></div>
 
-    <!-- "The Rack" — finished weeks as a Phase 4 horizontal shelf of compact
-         week cards (mini 7-mark strip + date range + ending Momentum tier +
-         headline). Snapshotted client-side (js/weekHistory.js) because the
-         server's 7-day retention window means past weeks can't be re-fetched;
-         newest week is leftmost. Hidden until there's at least one week. Cards
-         are built with createElement in progress.js's renderPastWeeks. -->
-    <div class="progress-group" id="past-weeks-group" hidden>
-      <p class="progress-group-label"><svg class="group-label-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 4.5v15M17 4.5v15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-i18n="progress.pastWeeksLabel">Past weeks</span></p>
-      <div class="past-weeks-list" id="past-weeks-list"></div>
-    </div>
-
-    <p class="retention-note" id="progress-retention-note"></p>
+    <!-- The past-weeks rack and the retention note: React
+         (src/progress/Weeks.tsx, Phase 3.4e), in a host that draws no box. -->
+    <div class="progress-weeks-root" id="progress-weeks-root"></div>
   </main>
 
   <!-- ---------- BOTTOM NAV ---------- -->
@@ -1658,7 +1555,7 @@
                    with no room to explain itself. Reuses .card-info-btn's own
                    look (Progress tab) for a consistent "tap for more" affordance
                    app-wide, but wired independently — that shared sheet's click
-                   handling only initializes once js/progress.js loads, which
+                   handling only initializes once the Progress tab's module loads, which
                    Scan can't depend on. -->
               <button type="button" class="card-info-btn scan-trust-info-btn" id="scan-trust-info-btn" aria-label="What do these trust badges mean?" data-i18n-aria-label="scan.trustInfoAria">
                 <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5M12 7.5v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -2988,7 +2885,7 @@
      AND the meal-level badge above the hero ring, .scan-trust-info-btn).
      Deliberately its OWN sheet rather than a new entry in the Progress tab's
      shared #card-info-sheet-overlay above: that sheet's click-handling only
-     initializes once js/progress.js loads (loadProgressModule(), app.js),
+     initializes once the Progress tab's module loads (loadProgressModule(), app.js),
      which a user opening Scan may never have triggered this session. Static
      content throughout (data-i18n, no JS-rendered body) since — unlike that
      shared sheet, whose body changes per metric — this explanation never
@@ -3061,7 +2958,7 @@
      "Your Pantry" (#pantry-info-btn, wired in js/app.js).
      Its OWN sheet rather than a new CARD_INFO entry in #card-info-sheet-overlay
      above, for exactly the reason #trust-info-sheet-overlay gives for itself:
-     that sheet's dictionary and its click wiring both live in js/progress.js,
+     that sheet's dictionary and its click wiring both live in src/progress/,
      which only loads once the Progress tab is opened — a user who lives on
      Dashboard and Saved may never trigger it, and the ⓘ would do nothing.
      Structured rows rather than #card-info-sheet-overlay's single paragraph

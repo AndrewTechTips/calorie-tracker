@@ -1349,6 +1349,40 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         celebration counter below zero, which finds nothing just earned at mount), after
         one test gap they exposed was closed (the score's streak share) and one redundant
         prop was removed; first load 229.4 → 228.8 kB gz; screenshots in dark and light.
+  - [x] **3.4e** The top and the bottom of the tab → React, and `js/progress.js` deleted.
+        `Momentum.tsx` (the hero: dial, tier, the week's marks, the insight, the 2D Ollie;
+        same ids and classes) and `Weeks.tsx` (the Sunday check-in, the past-weeks rack,
+        the retention note), one island across two `display: contents` hosts so the
+        check-in's "Done" can fold the card away and then highlight the week it filed.
+        What moves (the dial, the count-up, the entrance, today's swell, Ollie's hop and
+        dip) stays imperative in `pulse.ts`, so a re-render can never undo an animation in
+        flight; the pure parts are `weekView.ts` and `momentumMath.ts` (was
+        `js/momentumMath.js`). The tab's entry is `src/progress/index.ts`, with the same
+        exports `progress.js` had; the detail-sheet shell stays imperative there until
+        3.4f. The skeleton fades only once the islands have mounted.
+        **The week history is per account** (`weekHistory.ts`, was `js/weekHistory.js`):
+        it was one device-wide localStorage key, so a second account on the device saw
+        the first one's weeks and recorded its own on top of them. Each account now has
+        `ironlog_week_history:<user id>`; the old record is adopted once by the first
+        account that has none of its own, then deleted. Signed out, nothing is read or
+        written. Parity checklist, each row in the new `e2e/progressMomentum.spec.ts`
+        (15 tests), first run against the old code: the score, tier, sub-line, insight,
+        the seven marks with their states and spoken summary, the arc, the empty week,
+        the entrance on every open, a meal logged on the tab (swell, hop, the arc
+        following) and one logged elsewhere (played on return), a rolled-back log (the
+        dip), Ollie's mood, the silent first week, a new week's check-in, Done folding it
+        into the rack (fresh, then not), the exit fallback, the retention note,
+        Romanian. Same on both but the intended differences: the per-account key and its
+        adoption, and sign-out now clearing the check-in, the rack and the hero's week
+        (the old code kept them behind the login screen). Verified: 479 unit (18 new),
+        366 browser tests (15 new); 42 deliberate breakages, all caught but three (a
+        second owner guard that `load`/`save` already enforce; removing the fill's hop
+        when the score's own hop fires too; dropping the rack's store subscription, which
+        its parent's re-render already covers), after four test gaps they exposed were
+        closed; first load 228.8 → 226.8 kB gz; screenshots in dark and light. **Found,
+        not fixed:** `js/streakFreeze.js` has the same device-wide-key problem
+        (`ironlog_streak_freeze`), so a second account shares the first one's freeze
+        cooldown; it moves with the dashboard (3.8).
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,

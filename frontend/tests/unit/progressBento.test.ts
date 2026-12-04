@@ -199,7 +199,7 @@ describe("targetReview", () => {
 });
 
 describe("bentoHooks", () => {
-  test("a tile and the banner reach what progress.js handed in, and nothing before that", () => {
+  test("a tile and the banner reach what index.ts handed in, and nothing before that", () => {
     openBentoDetail("macros");
     openTargetsFromReview();
     const openDetail = vi.fn();

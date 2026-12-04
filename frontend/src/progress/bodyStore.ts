@@ -1,4 +1,4 @@
-// The Weight and Measurements data (UPGRADE_PLAN.md Phase 3.4a). progress.js
+// The Weight and Measurements data (UPGRADE_PLAN.md Phase 3.4a). index.ts
 // loads it with the rest of the tab and pushes it in here; the React sections
 // in the Weight detail sheet read it, and the milestones and the AI Coach's
 // forecast read it back. Account data: resetBody() at sign-out.
@@ -96,7 +96,7 @@ export function resetBody(): void {
 
 let refreshHook: () => Promise<unknown> = async () => {};
 
-/** progress.js's full reload after a weigh-in or a measurement is saved. */
+/** index.ts's full reload after a weigh-in or a measurement is saved. */
 export function setBodyHooks(hooks: { refresh: () => Promise<unknown> }): void {
   refreshHook = hooks.refresh;
 }

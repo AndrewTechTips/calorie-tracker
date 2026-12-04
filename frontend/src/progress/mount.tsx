@@ -3,10 +3,14 @@
 // are siblings, and `.pd-block + .pd-block` draws the rule between them, so
 // they cannot be wrapped), with the measurements block portalled into its
 // own `.pd-block` and the measurement sheet into <body> (Sheet does that).
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { mountIsland } from "../react/island";
 import { Bento, TargetReviewBanner } from "./Bento";
 import { MilestoneSheet, MilestonesCard } from "./Milestones";
+import { MomentumHero } from "./Momentum";
+import { FRESH_WEEK_MS, PastWeeks, RetentionNote, SundayCheckin } from "./Weeks";
+import { getWeeks, type WeekSnapshot } from "./weekHistory";
 import { MeasurementSheet, MeasurementsSection, WeightSection } from "./BodySections";
 import { CardInfoSheet } from "./CardInfoSheet";
 import { CalorieChartBlock, DayHistoryBlock, MacroConsistencyBlock, TopFoodsBlock } from "./TrendSections";
@@ -98,4 +102,45 @@ export function mountMilestones(): void {
   const host = document.getElementById("progress-milestones-root");
   if (!host) return;
   unmountMilestones = mountIsland(host, MilestonesIsland, {});
+}
+
+// The top of the tab (Phase 3.4e): the Sunday check-in and the Momentum hero
+// in one host, the past-weeks rack and the retention note portalled into the
+// host at the bottom. Both hosts draw no box. The check-in and the rack share
+// the dismiss: the card folds away, then the week it filed is highlighted.
+function TopIsland({ weeksHost }: { weeksHost: Element }) {
+  const [leaving, setLeaving] = useState<WeekSnapshot | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const onGone = useCallback(() => {
+    setLeaving(null);
+    setFresh(getWeeks().find((w) => w.dismissed)?.key ?? null);
+  }, []);
+  useEffect(() => {
+    if (!fresh) return;
+    const timer = window.setTimeout(() => setFresh(null), FRESH_WEEK_MS);
+    return () => clearTimeout(timer);
+  }, [fresh]);
+  return (
+    <>
+      <SundayCheckin leaving={leaving} onLeave={setLeaving} onGone={onGone} />
+      <MomentumHero />
+      {createPortal(
+        <>
+          <PastWeeks fresh={fresh} />
+          <RetentionNote />
+        </>,
+        weeksHost,
+      )}
+    </>
+  );
+}
+
+let unmountTop: (() => void) | null = null;
+
+export function mountTop(): void {
+  if (unmountTop) return;
+  const host = document.getElementById("progress-hero-root");
+  const weeksHost = document.getElementById("progress-weeks-root");
+  if (!host || !weeksHost) return;
+  unmountTop = mountIsland(host, TopIsland, { weeksHost });
 }

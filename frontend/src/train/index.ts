@@ -1,7 +1,7 @@
 // The Train tab's public surface (UPGRADE_PLAN.md Phase 3.2f; was
 // js/workouts/index.js). This is what the rest of the app imports: app.js
-// (boot, the offline drain, sign-out, the tab switch), progress.js (the
-// sessions for its training tile) and discover.js (the "Log" deep links).
+// (boot, the offline drain, sign-out, the tab switch), src/progress/ (the
+// sessions for its training tile) and src/discover/ (the "Log" deep links).
 // Nothing outside src/train/ reaches past it.
 //
 // No React import: it is in the first-load bundle. The tab itself

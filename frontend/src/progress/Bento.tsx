@@ -3,7 +3,7 @@
 // their static markup). Same ids and classes as before.
 //
 // Each tile reads its own store, so it follows its own data: Calories and
-// Macros the trends (progress.js publishes them), Weight the body store,
+// Macros the trends (index.ts publishes them), Weight the body store,
 // Training the workout sessions. The old bento repainted only when the tab
 // did, so a session finished on the Train tab or a weigh-in deleted in the
 // Weight sheet waited for the next tab visit.
