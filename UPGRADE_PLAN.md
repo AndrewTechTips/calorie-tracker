@@ -1324,6 +1324,31 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         after two test gaps they exposed were closed (the weight window's order, an
         over run behind an under day); first load 230.0 → 229.4 kB gz; screenshots in dark
         and light.
+  - [x] **3.4d** Milestones → `src/progress/Milestones.tsx` (the card, its trophy shelf and
+        the badge sheet, same ids and classes), one island in a `display: contents` host
+        like the bento's. The pure parts (the 22 definitions, the water/fiber/pet-care
+        streaks, balanced days, the consistency score, the shelf's order and signature) →
+        `milestonesMath.ts`; what changed since the last shelf (the entrance on the first
+        one, what was just earned, a counter that fires the unlock moment once) →
+        `milestonesStore.ts`, fed by progress.js's `renderFromCache` and reset at sign-out.
+        The sheet is the shared `Sheet`, so it is a named dialog that Escape closes; the
+        tilt and the keyboard are delegated on the shelf as before. Parity checklist, each
+        row in the new `e2e/progressMilestones.spec.ts` (12 tests), first run against the
+        old code too: the shelf's order (closest with "X/Y", a divider, earned in order,
+        the rest by progress, ties in definition order), every class and badge name, the
+        consistency score with and without a streak, an empty shelf, a live food log
+        unlocking two badges with one toast and two bursts and nothing more on a later
+        paint or after a reload, the mouse tilt, a locked and an earned badge's sheet (by
+        click, Enter and Space), the info button, Romanian, a language switch, sign-out.
+        Fixed, each confirmed failing on the old code: Escape did not close the badge
+        sheet (it stayed open over the tab); the sheet had no role or name; at sign-out
+        the shelf kept the account's badges; the Ollie tap count read localStorage with
+        no guard. Verified: 461 unit (26 new), 351 browser tests (12 new); 47 deliberate
+        breakages, all caught but two equivalent (dropping the pet-care streak's explicit
+        break on an unlogged day, which the ±10% check already fails; starting the
+        celebration counter below zero, which finds nothing just earned at mount), after
+        one test gap they exposed was closed (the score's streak share) and one redundant
+        prop was removed; first load 229.4 → 228.8 kB gz; screenshots in dark and light.
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,

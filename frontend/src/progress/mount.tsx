@@ -6,6 +6,7 @@
 import { createPortal } from "react-dom";
 import { mountIsland } from "../react/island";
 import { Bento, TargetReviewBanner } from "./Bento";
+import { MilestoneSheet, MilestonesCard } from "./Milestones";
 import { MeasurementSheet, MeasurementsSection, WeightSection } from "./BodySections";
 import { CardInfoSheet } from "./CardInfoSheet";
 import { CalorieChartBlock, DayHistoryBlock, MacroConsistencyBlock, TopFoodsBlock } from "./TrendSections";
@@ -77,4 +78,24 @@ export function mountBento(): void {
   const host = document.getElementById("progress-bento-root");
   if (!host) return;
   unmountBento = mountIsland(host, BentoIsland, {});
+}
+
+// The Milestones card and its badge sheet (Phase 3.4d), in a host that draws
+// no box, like the bento's.
+function MilestonesIsland() {
+  return (
+    <>
+      <MilestonesCard />
+      <MilestoneSheet />
+    </>
+  );
+}
+
+let unmountMilestones: (() => void) | null = null;
+
+export function mountMilestones(): void {
+  if (unmountMilestones) return;
+  const host = document.getElementById("progress-milestones-root");
+  if (!host) return;
+  unmountMilestones = mountIsland(host, MilestonesIsland, {});
 }

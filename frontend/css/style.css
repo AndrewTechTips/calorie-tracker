@@ -5795,7 +5795,8 @@ input[type="time"] {
 --------------------------------------------------------------------------- */
 /* React's host for the banner and the bento (src/progress/mount.tsx): no box
    of its own, so they stay #view-progress's flex items and keep its gap. */
-.progress-bento-root { display: contents; }
+.progress-bento-root,
+.progress-milestones-root { display: contents; }
 .progress-bento {
   display: grid;
   grid-template-columns: 1fr 1fr;

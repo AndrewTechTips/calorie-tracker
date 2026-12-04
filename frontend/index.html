@@ -1285,25 +1285,9 @@
          (src/progress/Bento.tsx, Phase 3.4c). The host draws no box. -->
     <div class="progress-bento-root" id="progress-bento-root"></div>
 
-    <!-- Milestones — Phase 4 horizontal trophy shelf: the 2–3 closest unearned
-         badges pulled to the front with a live progress ring, then earned,
-         then the rest of the locked ones. One flat scroll (overflow-x, hidden
-         bar, snap). Built in progress.js's renderMilestones. -->
-    <section class="glass-strong progress-card progress-milestones" data-accent="achievements" id="milestones-card" aria-labelledby="milestones-card-title">
-      <div class="section-heading">
-        <span class="card-icon-badge" data-accent="achievements" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 5.6L19.5 10l-5.7 1.4L12 17l-1.8-5.6L4.5 10l5.7-1.4L12 3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
-        <span class="progress-card-header-content">
-          <span class="progress-card-header-title" id="milestones-card-title" data-i18n="milestones.title">Milestones</span>
-          <span class="progress-card-stat progress-card-stat-pill mono" id="consistency-score-stat"></span>
-        </span>
-        <div class="progress-card-header-actions">
-          <button type="button" class="card-info-btn" data-info-key="achievements" aria-label="About milestones" data-i18n-aria-label="milestones.sectionInfoAria">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="8.2" r="1" fill="currentColor"/></svg>
-          </button>
-        </div>
-      </div>
-      <div id="milestones-groups" class="milestone-shelf"></div>
-    </section>
+    <!-- Milestones: the card, its trophy shelf and the badge sheet are React
+         (src/progress/Milestones.tsx, Phase 3.4d). The host draws no box. -->
+    <div class="progress-milestones-root" id="progress-milestones-root"></div>
 
     <!-- "The Rack" — finished weeks as a Phase 4 horizontal shelf of compact
          week cards (mini 7-mark strip + date range + ending Momentum tier +
@@ -2838,11 +2822,6 @@
   </div>
 </div>
 
-<!-- ======================= MILESTONE DETAIL SHEET ======================= -->
-<!-- Tapping any badge in #milestones-list (progress.js) opens this — shows
-     the icon/title/description plus a progress bar (current/target, capped
-     at target). Populated fresh from MILESTONE_DEFINITIONS on every open, no
-     per-milestone markup needed. -->
 <!-- Phase 2 — the shared Progress detail sheet. One bottom sheet (same
      .sheet-overlay/.sheet chrome + swipe-to-dismiss via ui.js's SHEET_IDS as
      every other sheet). Holds four always-in-DOM sections; opening a bento
@@ -2999,21 +2978,7 @@
   </div>
 </div>
 
-<div id="milestone-detail-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass milestone-detail-sheet">
-    <div class="sheet-handle"></div>
-    <div class="milestone-detail-icon" id="milestone-detail-icon" aria-hidden="true"></div>
-    <span class="milestone-detail-tier" id="milestone-detail-tier"></span>
-    <h2 id="milestone-detail-title"></h2>
-    <span class="milestone-detail-status" id="milestone-detail-status"></span>
-    <p class="milestone-detail-desc" id="milestone-detail-desc"></p>
-    <div class="milestone-detail-progress">
-      <div class="milestone-detail-progress-track"><div class="milestone-detail-progress-fill" id="milestone-detail-progress-fill"></div></div>
-      <span class="milestone-detail-progress-label mono" id="milestone-detail-progress-label"></span>
-    </div>
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="milestone-detail-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
+<!-- The milestone sheet (#milestone-detail-sheet) is React: src/progress/Milestones.tsx. -->
 
 <!-- The "About this card" sheet (#card-info-sheet-overlay) is React:
      src/progress/CardInfoSheet.tsx, Phase 3.4b. -->

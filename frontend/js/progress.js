@@ -14,11 +14,12 @@ import { computeMomentum } from "./momentumMath.js";
 import * as weekHistory from "./weekHistory.js";
 import { computeWeightForecast } from "./nutritionMath.js";
 import { initSuggestions } from "./suggestions.js";
-import { getCachedSessions, getCachedSets, loadWorkoutSessions } from "../src/train/index";
+import { getCachedSessions, loadWorkoutSessions } from "../src/train/index";
 import { setContext as setAiCoachContext } from "./aiCoach.js";
-import { fireConfetti } from "./confetti.js";
 import { getBody, remeasureBodyCharts, resetBody, setBodyHooks, setMeasurements, setWeights, subscribeBody } from "../src/progress/bodyStore";
-import { FIBER_TOLERANCE, TARGET_TOLERANCE } from "../src/progress/trendsMath";
+import { TARGET_TOLERANCE } from "../src/progress/trendsMath";
+import { consistencyScore, milestoneStats } from "../src/progress/milestonesMath";
+import { resetMilestones, setMilestoneStats } from "../src/progress/milestonesStore";
 import { remeasureTrendCharts, resetTrends, setTrends, setTrendsHooks } from "../src/progress/trendsStore";
 import { openCardInfo } from "../src/progress/cardInfo";
 import { setBentoHooks } from "../src/progress/bentoHooks";
@@ -32,7 +33,6 @@ let currentTargets = null;
 let lastTrends = null;
 let lastLogs = null;
 let lastSavedMeals = null;
-let lastMilestoneStats = null;
 
 // ---------------------------------------------------------------------------
 // Zone 1 — Momentum + the 7-day week row (Progress tab redesign, Phase 1);
@@ -618,406 +618,18 @@ function dismissSundayCheckin() {
   vibrate(8);
 }
 
-// Generic consecutive-day streak counter, mirroring trends_service.py's own
-// calorie-streak algorithm exactly (reversed-loop, most-recent-day-first,
-// "today" skipped rather than judged if it has no activity yet — since the
-// day isn't over — otherwise breaking on the first day that misses target).
-// Reused for both the water streak (below) and the Fiber Streak milestone,
-// against whatever `valueKey` each of those cares about — no backend change
-// needed for either, `days` already carries everything both need (or, for
-// fiber, is pre-merged with it — see alignDailyFiberTotals below).
-// `tolerance` defaults to 0 (exact `>=`, today's existing behavior) — water
-// (the other caller below) stays exact, since "drank enough water" is
-// genuinely all-or-nothing in a way a macro isn't. The fiber streak passes
-// FIBER_TOLERANCE explicitly (see that constant's own comment, further down
-// this file) so a day a few grams short of the target doesn't snap an
-// otherwise-real streak — fiber is a soft recommendation, not a hard floor.
-function computeConsecutiveStreak(days, valueKey, target, tolerance = 0) {
-  if (!target || !days?.length) return 0;
-  let streak = 0;
-  for (let i = days.length - 1; i >= 0; i--) {
-    const day = days[i];
-    const isToday = i === days.length - 1;
-    const hasActivity = day.calories > 0;
-    if (isToday && !hasActivity) continue;
-    if (day[valueKey] >= target * (1 - tolerance)) {
-      streak++;
-    } else {
-      break;
-    }
-  }
-  return streak;
-}
-
-// lastTrends.days has no fiber field at all (trends_service.py's DayTrend
-// only carries calories/protein/carbs/fats/water_ml/weight_kg/adherent) —
-// so this builds a parallel {date, calories, fiber} array from the same
-// logs already fetched for "What's driving your calories" (lastLogs),
-// aligned to the exact same date range/order as `days`, for
-// computeConsecutiveStreak above to use exactly like any other day-array.
-function alignDailyFiberTotals(days, logs) {
-  const fiberByDate = new Map();
-  (logs || []).forEach((log) => {
-    fiberByDate.set(log.log_date, (fiberByDate.get(log.log_date) || 0) + (log.fiber || 0));
-  });
-  return days.map((day) => ({ date: day.date, calories: day.calories, fiber: fiberByDate.get(day.date) || 0 }));
-}
-
-// "Balanced Week" milestone: how many complete days hit the protein target
-// while keeping fats at/under 75% of theirs — the same "full protein, fats
-// still in check" combination coach.js's status.dialedIn message already
-// praises, just counted across the window instead of judged for one day.
-const FATS_DISCIPLINE_THRESHOLD = 0.75;
-function countBalancedDays(days, targets) {
-  const proteinTarget = targets?.daily_protein || 0;
-  const fatsTarget = targets?.daily_fats || 0;
-  if (!proteinTarget || !fatsTarget) return 0;
-  // Same ±10% "close enough is a hit" tolerance as macroOnTarget below —
-  // 1g short of the protein target on an otherwise dialed-in day shouldn't
-  // be the reason this milestone doesn't count it.
-  return days.filter((day) => day.protein >= proteinTarget * (1 - TARGET_TOLERANCE) && day.fats <= fatsTarget * FATS_DISCIPLINE_THRESHOLD)
-    .length;
-}
-
-// A single 0-100 blend of three already-known signals — how much of the
-// retention window the current streak covers, what fraction of days were
-// calorie-adherent, and what fraction had any logging at all — rather than
-// a new metric needing its own storage or backend computation. Shown next
-// to the Milestones heading (see renderFromCache).
-function computeConsistencyScore(days, streak) {
-  if (!days?.length) return 0;
-  const streakRatio = Math.min(streak / days.length, 1);
-  const adherentRatio = days.filter((d) => d.adherent).length / days.length;
-  const loggingRatio = days.filter((d) => d.calories > 0).length / days.length;
-  return Math.round(((streakRatio + adherentRatio + loggingRatio) / 3) * 100);
-}
-
-// Milestone badges — deliberately built only from data this app can
-// actually, honestly compute (no second table, no server-side "earned at"
-// tracking — see the module-level stats object in renderFromCache below,
-// which is everything this needs). Streak tiers stop at 7 because the streak
-// itself is mathematically capped at retention_days (see
-// backend/services/trends_service.py) — there's no "30-day streak" possible
-// with a 7-day rolling window, so this doesn't pretend otherwise. Weigh-ins,
-// measurements, and workouts are entities kept indefinitely (not subject to
-// that retention window — see sql/schema.sql), so their counts are real
-// lifetime totals, not just "this week".
-//
-// Each definition is `value(stats) >= target` rather than a boolean check()
-// — the numeric value/target pair is what powers the "3/7" progress readout
-// in the tappable detail sheet (renderMilestoneDetail below), not just an
-// earned/unearned flag.
-// firstLog deliberately reads s.logsCount, NOT s.streak: streak (and each
-// day's `adherent` flag it's built from — see ADHERENCE_TOLERANCE in
-// backend/services/trends_service.py) requires that day's *total* calories
-// land within ±10% of the daily target, not just "a log exists". That made
-// this specific badge silently unreachable for the exact case its own
-// description promises ("Log your first meal or snack") — logging one
-// modest snack against a full day's calorie target fails the ±10% check by
-// design (it's meant to, for the adherence-streak use case), so streak
-// stayed 0 and the badge never unlocked even though a first log genuinely
-// happened. logsCount (see lastMilestoneStats below) is a plain count of
-// logs in the retention window with no calorie-accuracy condition attached,
-// so this now fires the moment any first food/snack is logged, immediately
-// (syncLiveTotals below re-renders milestones on every log mutation).
-// `tier` (bronze/silver/gold/platinum) is a purely presentational rarity
-// ranking — mirrors a mobile-game trophy case so the grid isn't a flat wall
-// of identical chips: bronze for the low-effort/first-time badges, silver
-// for genuine but attainable consistency, gold for the long-haul ones, and
-// platinum reserved for wellRounded alone since it's the only badge that
-// demands every tracked category at once rather than depth in just one.
-// Styling keys off this via each card's [data-tier] attribute (style.css) —
-// it never affects earn logic, only which glow/gradient an earned card gets.
-// Ollie's "Perfect Caretaker" milestone mirrors backend/services/
-// pet_service.py's evaluate_day() day-by-day, purely client-side against the
-// same lastTrends.days array every other streak milestone above already
-// reads. Ollie's actual hearts value is a single current number with no
-// persisted daily history (pet_state only stores hearts +
-// last_evaluated_date — hearts move by exactly ±1 per judged day, but which
-// past days were "good" is never kept, see that table's own schema comment),
-// so there's no server-side streak to simply read back for this badge.
-// Re-deriving the same day judgment client-side (a food log exists, calories
-// land within TARGET_TOLERANCE of target — the same ±10% figure
-// pet_service.evaluate_day itself uses via ADHERENCE_TOLERANCE — and water is
-// at or above target) gives an honest count of "how many days in a row would
-// have kept Ollie's hearts climbing/maxed", without adding a new backend
-// table just for one milestone — same "computed at read time" principle
-// fiberStreak/countBalancedDays above already use.
-function computePetCareStreak(days, targets) {
-  const targetCalories = targets?.daily_calories || 0;
-  const targetWater = targets?.daily_water_ml || 0;
-  if (!targetCalories || !targetWater || !days?.length) return 0;
-  let streak = 0;
-  for (let i = days.length - 1; i >= 0; i--) {
-    const day = days[i];
-    const isToday = i === days.length - 1;
-    const hasLog = day.calories > 0;
-    if (isToday && !hasLog) continue;
-    if (!hasLog) break;
-    const withinCalories = Math.abs(day.calories - targetCalories) <= targetCalories * TARGET_TOLERANCE;
-    const metWater = day.water_ml >= targetWater;
-    if (withinCalories && metWater) {
-      streak++;
-    } else {
-      break;
-    }
-  }
-  return streak;
-}
-
 // Lifetime Ollie tap count, written by ollie3d.js's own pointerdown handler
 // into this same localStorage key (kept in sync via the shared key rather
 // than a direct import — see that module's own comment on
-// OLLIE_TAP_COUNT_KEY for why) — powers ollieFirstHello/ollieDevotedFriend
-// below.
+// OLLIE_TAP_COUNT_KEY for why) — powers ollieFirstHello/ollieDevotedFriend.
+// The milestones themselves are src/progress/milestonesMath.ts (Phase 3.4d).
 const OLLIE_TAP_COUNT_KEY = "ollieTapCount";
 function getOllieTapCount() {
-  return Number(localStorage.getItem(OLLIE_TAP_COUNT_KEY) || "0");
-}
-
-const MILESTONE_DEFINITIONS = [
-  { key: "firstLog", icon: "🌱", tier: "bronze", value: (s) => s.logsCount, target: 1 },
-  { key: "streak3", icon: "🔥", tier: "bronze", value: (s) => s.streak, target: 3 },
-  { key: "streak7", icon: "🏆", tier: "silver", value: (s) => s.streak, target: 7 },
-  { key: "firstWeighIn", icon: "⚖️", tier: "bronze", value: (s) => s.weighInsCount, target: 1 },
-  { key: "trackingPro", icon: "📈", tier: "silver", value: (s) => s.weighInsCount, target: 20 },
-  { key: "weightVeteran", icon: "🎯", tier: "gold", value: (s) => s.weighInsCount, target: 50 },
-  { key: "bodyTracker", icon: "📏", tier: "bronze", value: (s) => s.measurementsCount, target: 5 },
-  { key: "precisionTracker", icon: "🧭", tier: "silver", value: (s) => s.measurementsCount, target: 20 },
-  { key: "mealPrepper", icon: "⭐", tier: "bronze", value: (s) => s.savedMealsCount, target: 5 },
-  { key: "mealPrepMaster", icon: "👨‍🍳", tier: "silver", value: (s) => s.savedMealsCount, target: 15 },
-  { key: "firstWorkout", icon: "🏋️", tier: "bronze", value: (s) => s.workoutsCount, target: 1 },
-  { key: "consistentLifter", icon: "💪", tier: "silver", value: (s) => s.workoutsCount, target: 10 },
-  { key: "ironVeteran", icon: "🦾", tier: "gold", value: (s) => s.workoutsCount, target: 50 },
-  // Total training volume (sets x reps x weight) summed across every logged
-  // workout entry — a second, complementary way to recognize effort besides
-  // raw entry count, fitting for a hypertrophy-tracking app named Iron Log.
-  { key: "heavyHitter", icon: "🏔️", tier: "gold", value: (s) => Math.round(s.totalVolumeKg), target: 10000 },
-  // The only combined milestone: rewards actually using every tracked
-  // category together (nutrition streak + weight + measurements + workouts),
-  // not just going deep on one. value() counts how many of the 4 are active.
-  {
-    key: "wellRounded",
-    icon: "🌟",
-    tier: "platinum",
-    value: (s) => [s.streak >= 3, s.weighInsCount >= 1, s.measurementsCount >= 1, s.workoutsCount >= 1].filter(Boolean).length,
-    target: 4,
-  },
-  // Rewards exactly the "protein hit, fats still in check" combination
-  // coach.js's status.dialedIn message already praises for a single day —
-  // this counts how many days in the retained window pulled it off.
-  { key: "balancedWeek", icon: "🥗", tier: "bronze", value: (s) => s.balancedDaysCount, target: 5 },
-  // Fiber has no "too much" ceiling (see ui.js's BONUS_OVERAGE_MACROS) — a
-  // running streak of fiber-target days is a genuine win worth its own badge.
-  { key: "fiberStreak", icon: "🌾", tier: "silver", value: (s) => s.fiberStreak, target: 3 },
-  // Ollie-themed badges — reuse the exact same event data every badge above
-  // already reads (food logs, the water streak, targets); only
-  // ollieFirstHello/ollieDevotedFriend need a new signal at all (a plain tap
-  // counter — see getOllieTapCount above), since "feeding"/"hydrating" Ollie
-  // already IS logging food/water (see CLAUDE.md's Ollie module docstring:
-  // hunger/hydration are today's already-logged totals, not a second tracked
-  // thing), so grounding these in the same stats keeps them honest instead of
-  // inventing a parallel definition of "fed"/"hydrated" that could disagree
-  // with what the pet HUD itself shows.
-  { key: "ollieFirstHello", icon: "🦉", tier: "bronze", value: (s) => s.ollieTapCount, target: 1 },
-  { key: "ollieChef", icon: "🥣", tier: "bronze", value: (s) => s.logsCount, target: 1 },
-  { key: "ollieHydration", icon: "💧", tier: "silver", value: (s) => s.waterStreak, target: 3 },
-  { key: "ollieDevotedFriend", icon: "🐾", tier: "silver", value: (s) => s.ollieTapCount, target: 25 },
-  // "days in a row that would have kept Ollie's hearts climbing/maxed" — see
-  // computePetCareStreak's own comment above for why this is re-derived
-  // client-side rather than read from a hearts-history table that doesn't
-  // exist.
-  { key: "olliePerfectCaretaker", icon: "💖", tier: "gold", value: (s) => s.petCareStreak, target: 5 },
-];
-
-const MILESTONE_TIER_ICONS = { bronze: "🥉", silver: "🥈", gold: "🥇", platinum: "💎" };
-
-// Tracks which milestones were earned as of the *last* render, so a badge
-// that flips false→true gets a one-off "just earned" animation + haptic
-// instead of every already-earned badge replaying it on every re-render (or,
-// worse, on every fresh page load — see the initialized guard below, which
-// exists specifically so the very first render of a session only seeds this
-// set silently instead of "congratulating" the user for milestones they
-// earned days ago).
-let previousEarnedKeys = null;
-
-function milestoneBadgeHtml(m, { earned, justEarned, entering, progress, i, isClosest }) {
-  const name = t(`milestones.${m.key}`);
-  const status = earned
-    ? t("milestones.earned")
-    : `${t("milestones.notYetEarned")} — ${progress.shown}/${m.target}`;
-  // The "X / Y" figure is on the card itself only for the closest few (where
-  // "how close am I" is the point); everything else keeps it to the aria label
-  // + the detail sheet, same as before.
-  const progLine = isClosest ? `<span class="milestone-badge-progress mono" aria-hidden="true">${progress.shown}/${m.target}</span>` : "";
-  return `
-    <div class="milestone-badge${earned ? " earned" : ""}${!earned && progress.frac > 0.001 ? " has-progress" : ""}${isClosest ? " is-closest" : ""}${justEarned ? " just-earned" : ""}${entering ? " entering" : ""}" data-key="${m.key}" data-tier="${m.tier}" style="--i:${i};--progress:${progress.frac.toFixed(3)}" role="button" tabindex="0" aria-label="${name}, ${status}">
-      <span class="milestone-badge-medallion"><span class="milestone-badge-icon" aria-hidden="true">${m.icon}</span></span>
-      <span class="milestone-badge-label">${name}</span>
-      ${progLine}
-    </div>`;
-}
-
-// Phase 4 — the trophy SHELF: one flat horizontal scroll, ordered
-//   [2–3 closest unearned, with a live progress ring + "X/Y"]  →  divider  →
-//   [earned]  →  [remaining locked, most-progressed first]
-// Nothing is hidden (the reverted "earned drawer" lesson still holds) — the
-// closest few are just pulled to the front where they're actionable. Tapping
-// any badge still opens renderMilestoneDetail. The entrance stagger only
-// plays on this session's first paint; the unlock celebration only on a real
-// locked→earned transition. The paint-key guard skips the whole rebuild when
-// nothing that affects the shelf actually changed (renderFromCache runs
-// twice per tab visit + once per live log).
-const MILESTONE_CLOSEST_COUNT = 3;
-let lastMilestonesSig = "";
-function renderMilestones(stats) {
-  const isFirstRender = previousEarnedKeys === null;
-  const withVal = MILESTONE_DEFINITIONS.map((m) => {
-    const val = m.value(stats);
-    const earned = val >= m.target;
-    return { m, val, earned, frac: earned || m.target <= 0 ? 0 : Math.min(val / m.target, 1) };
-  });
-
-  const sig =
-    withVal.map((x) => `${x.m.key}:${x.earned ? "E" : Math.round(x.frac * 1000)}`).join(",") + "|" + getLanguage();
-  if (sig === lastMilestonesSig && el("milestones-groups").childElementCount) return;
-  lastMilestonesSig = sig;
-
-  const earnedKeys = new Set(withVal.filter((x) => x.earned).map((x) => x.m.key));
-  const justEarnedKeys = previousEarnedKeys
-    ? new Set([...earnedKeys].filter((key) => !previousEarnedKeys.has(key)))
-    : new Set();
-
-  const unearned = withVal.filter((x) => !x.earned);
-  const closest = [...unearned]
-    .filter((x) => x.frac > 0.001)
-    .sort((a, b) => b.frac - a.frac)
-    .slice(0, MILESTONE_CLOSEST_COUNT);
-  const closestKeys = new Set(closest.map((x) => x.m.key));
-  const earned = withVal.filter((x) => x.earned); // MILESTONE_DEFINITIONS order
-  const restLocked = unearned.filter((x) => !closestKeys.has(x.m.key)).sort((a, b) => b.frac - a.frac);
-
-  let i = 0;
-  const cell = (x, isClosest) =>
-    milestoneBadgeHtml(x.m, {
-      earned: x.earned,
-      justEarned: justEarnedKeys.has(x.m.key),
-      entering: isFirstRender,
-      progress: { frac: x.frac, shown: Math.min(x.val, x.m.target) },
-      i: i++,
-      isClosest,
-    });
-  const parts = closest.map((x) => cell(x, true));
-  if (closest.length && (earned.length || restLocked.length)) {
-    parts.push('<span class="milestone-shelf-divider" aria-hidden="true"></span>');
+  try {
+    return Number(localStorage.getItem(OLLIE_TAP_COUNT_KEY) || "0");
+  } catch {
+    return 0;
   }
-  [...earned, ...restLocked].forEach((x) => parts.push(cell(x, false)));
-  el("milestones-groups").innerHTML = parts.join("");
-
-  // Fire the full "achievement unlocked" moment — confetti from the badge, a
-  // toast, a celebratory vibration — only for real locked→earned transitions
-  // this render (justEarnedKeys is empty on isFirstRender).
-  if (justEarnedKeys.size > 0) {
-    vibrate([20, 60, 20]);
-    const firstKey = MILESTONE_DEFINITIONS.find((m) => justEarnedKeys.has(m.key))?.key;
-    if (firstKey) showToast(t("milestones.unlockedToast", { name: t(`milestones.${firstKey}`) }), "success");
-    justEarnedKeys.forEach((key) => {
-      const badgeEl = el("milestones-groups").querySelector(`.milestone-badge[data-key="${key}"]`);
-      if (badgeEl) fireConfetti(badgeEl);
-    });
-  }
-  previousEarnedKeys = earnedKeys;
-}
-
-// Populates and opens the tappable detail sheet for one milestone — the
-// "click on them and see the info" surface (title, description, and a
-// progress readout capped at the target so an over-achieved count like
-// "63/50" still just reads "50/50", the earned state already says the rest).
-function renderMilestoneDetail(key, stats) {
-  const m = MILESTONE_DEFINITIONS.find((def) => def.key === key);
-  if (!m) return;
-  const value = m.value(stats);
-  const earned = value >= m.target;
-  el("milestone-detail-icon").textContent = m.icon;
-  el("milestone-detail-icon").classList.toggle("earned", earned);
-  el("milestone-detail-icon").dataset.tier = m.tier;
-  const tierEl = el("milestone-detail-tier");
-  tierEl.textContent = `${MILESTONE_TIER_ICONS[m.tier]} ${t(`milestones.tier${m.tier[0].toUpperCase()}${m.tier.slice(1)}`)}`;
-  tierEl.dataset.tier = m.tier;
-  el("milestone-detail-title").textContent = t(`milestones.${m.key}`);
-  el("milestone-detail-desc").textContent = t(`milestones.${m.key}Desc`);
-  el("milestone-detail-status").textContent = earned ? t("milestones.earned") : t("milestones.notYetEarned");
-  el("milestone-detail-status").classList.toggle("earned", earned);
-  const capped = Math.min(value, m.target);
-  el("milestone-detail-progress-label").textContent = `${capped.toLocaleString()} / ${m.target.toLocaleString()}`;
-  el("milestone-detail-progress-fill").style.transform = `scaleX(${capped / m.target})`;
-  openSheet("milestone-detail-sheet");
-}
-
-// 3D tilt on the milestone grid — delegated on the list container (not one
-// listener per card) since renderMilestones fully replaces the list's
-// innerHTML on every re-render (every log/water/weight mutation via
-// syncLiveTotals), which would silently drop any per-card listener.
-//
-// Mouse/pen get a smooth, continuous tilt that tracks the live pointer
-// position. Touch deliberately does NOT track live finger position mid-
-// gesture the same way: doing that would require preventDefault on
-// touchmove to stop the browser from also scrolling the page underneath
-// the tilting finger, trading a real usability regression (a broken
-// vertical swipe on a grid that lives inside a normally-scrolling tab) for
-// a cosmetic flourish. Touch instead gets one fixed "pressed" tilt applied
-// for the duration of the touch (pointerdown -> pointerup/cancel), which
-// bubbles normally and never needs preventDefault — same 3D depth cue,
-// none of the scroll hijacking.
-function initMilestoneTilt() {
-  const TILT_MAX_DEG = 9;
-  // Delegated on the groups container — it survives every re-render (the
-  // per-group <ul>s inside it are what get rebuilt), and one listener covers
-  // every badge in every group.
-  const list = el("milestones-groups");
-  let activeCard = null;
-
-  const resetTilt = (card) => {
-    card.style.transform = "";
-    card.classList.remove("tilting");
-  };
-
-  list.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-    const card = e.target.closest(".milestone-badge");
-    if (card !== activeCard) {
-      if (activeCard) resetTilt(activeCard);
-      activeCard = card;
-    }
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    card.classList.add("tilting");
-    card.style.transform = `perspective(700px) rotateX(${(-py * TILT_MAX_DEG).toFixed(2)}deg) rotateY(${(px * TILT_MAX_DEG).toFixed(2)}deg) scale3d(1.04, 1.04, 1.04)`;
-  });
-  list.addEventListener("pointerleave", () => {
-    if (activeCard) resetTilt(activeCard);
-    activeCard = null;
-  });
-
-  list.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch") return;
-    const card = e.target.closest(".milestone-badge");
-    if (!card) return;
-    // Fixed tilt direction (there's no live finger position to track — see
-    // this function's own comment above) so every touched card pops the
-    // same visible amount regardless of exactly where it was touched.
-    card.classList.add("tilting");
-    card.style.transform = "perspective(700px) rotateX(-6deg) rotateY(6deg) scale3d(1.05, 1.05, 1.05)";
-  });
-  const releaseTouch = (e) => {
-    if (e.pointerType !== "touch") return;
-    const card = e.target.closest(".milestone-badge");
-    if (card) resetTilt(card);
-  };
-  list.addEventListener("pointerup", releaseTouch);
-  list.addEventListener("pointercancel", releaseTouch);
 }
 
 // ---------------------------------------------------------------------------
@@ -1170,7 +782,6 @@ function renderFromCache() {
   weekHistory.maybeSnapshotWeek(lastTrends.days, currentTargets);
   renderSundayCheckin();
   renderPastWeeks();
-  const waterStreak = computeConsecutiveStreak(lastTrends.days, "water_ml", currentTargets?.daily_water_ml);
   el("progress-retention-note").textContent = t("progress.retentionNote", { days: lastTrends.days.length });
   // Phase 2 — the heavy per-domain views (calorie / weight / measurement
   // charts, macro rows, daily history, muscle heatmap, top foods, analytics)
@@ -1179,30 +790,26 @@ function renderFromCache() {
   // tab paint now. renderBento() paints the always-visible glanceable
   // summary tiles; renderDetailSection re-runs for whichever detail sheet is
   // open so a live food log still updates it.
-  const cachedWorkoutSessions = getCachedSessions();
-  const cachedWorkoutSets = getCachedSets();
-  lastMilestoneStats = {
-    streak,
-    logsCount: lastLogs?.length || 0,
-    weighInsCount: getBody().weights?.length || 0,
-    measurementsCount: getBody().measurements?.length || 0,
-    savedMealsCount: lastSavedMeals?.length || 0,
-    workoutsCount: cachedWorkoutSessions.length,
-    totalVolumeKg: cachedWorkoutSets.reduce((sum, s) => sum + (s.weight_kg || 0) * (s.reps || 0), 0),
-    balancedDaysCount: countBalancedDays(lastTrends.days, currentTargets),
-    fiberStreak: computeConsecutiveStreak(alignDailyFiberTotals(lastTrends.days, lastLogs), "fiber", currentTargets?.daily_fiber, FIBER_TOLERANCE),
-    waterStreak,
-    ollieTapCount: getOllieTapCount(),
-    petCareStreak: computePetCareStreak(lastTrends.days, currentTargets),
-  };
-  renderMilestones(lastMilestoneStats);
+  // The milestone shelf (src/progress/Milestones.tsx) reads these.
+  const body = getBody();
+  setMilestoneStats(
+    milestoneStats({
+      days: lastTrends.days,
+      targets: currentTargets,
+      logs: lastLogs,
+      streak,
+      weighInsCount: body.weights?.length || 0,
+      measurementsCount: body.measurements?.length || 0,
+      savedMealsCount: lastSavedMeals?.length || 0,
+      sessions: getCachedSessions(),
+      ollieTapCount: getOllieTapCount(),
+    }),
+    consistencyScore(lastTrends.days, streak),
+  );
   // The Calories and Macros sections (src/progress/TrendSections.tsx) read
   // these. The store keeps copies, since syncLiveTotals patches the days in
   // place, and ignores a paint that changes nothing.
   setTrends({ days: lastTrends.days, targets: currentTargets, logs: lastLogs, frozenDate: freezeAppliedDate });
-  el("consistency-score-stat").textContent = t("progress.consistencyScore", {
-    score: computeConsistencyScore(lastTrends.days, streak),
-  });
   // A live food log (app.js render() -> syncLiveTotals) re-runs this — if a
   // detail sheet is open, re-render its section so the chart/list inside
   // stays in sync too.
@@ -1291,7 +898,7 @@ export async function renderProgress(targets, logs, savedMeals, { silent = false
   const hadCache = !!lastTrends;
   // SYNCHRONOUS, and it has to stay that way. This is the call that mounts the
   // tab's data — the momentum hero's score and week strip, the past-weeks rack,
-  // the milestone shelf, and through the stores the bento (React since 3.4c)
+  // and through the stores the bento (3.4c) and the milestone shelf (3.4d)
   // — and index.html ships the static ones with zero-state markup underneath
   // (`<span id="momentum-score">0`),
   // so a visit where this has not run yet does not look like a loading state.
@@ -1395,10 +1002,9 @@ export function resetProgress() {
   lastTrends = null;
   lastLogs = null;
   lastSavedMeals = null;
-  lastMilestoneStats = null;
-  // Otherwise the next account's first render would "newly earn" every
+  // Otherwise the next account's first shelf would "newly earn" every
   // milestone the previous account did not have, confetti included.
-  previousEarnedKeys = null;
+  resetMilestones();
   lastDisplayedScore = null;
   lastTodayPct = null;
   pulseEntranceArmed = true;
@@ -1416,15 +1022,6 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
   onDetailSheetOpenCb = onDetailSheetOpen || null;
   initBento();
   initPulse();
-  // The "About this card" sheet is React (src/progress/CardInfoSheet.tsx);
-  // the Milestones ⓘ opens it from here.
-  el("view-progress").addEventListener("click", (e) => {
-    const btn = e.target.closest(".card-info-btn");
-    if (!btn) return;
-    e.stopPropagation();
-    openCardInfo(btn.dataset.infoKey);
-  });
-
   initSuggestions({
     onLogFood: (mealId) => {
       const meal = (lastSavedMeals || []).find((m) => m.id === mealId);
@@ -1436,22 +1033,6 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
 
   // A Daily History row opens that day's entries (app.js's day-detail sheet).
   setTrendsHooks({ onDayClick });
-
-  // Tap (or keyboard-activate, since badges are role="button") any milestone —
-  // earned or locked — to see its requirement, earned state, and exact
-  // progress toward it.
-  const openMilestoneFromEvent = (e) => {
-    const badge = e.target.closest(".milestone-badge");
-    if (!badge || !lastMilestoneStats) return;
-    renderMilestoneDetail(badge.dataset.key, lastMilestoneStats);
-  };
-  el("milestones-groups").addEventListener("click", openMilestoneFromEvent);
-  el("milestones-groups").addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    openMilestoneFromEvent(e);
-  });
-  initMilestoneTilt();
 
   // The Weight detail sheet's halves and the measurement sheet are React
   // (src/progress/, Phase 3.4a). The body store is the one copy of the
@@ -1471,6 +1052,7 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
       m.mountBody();
       m.mountTrends();
       m.mountBento();
+      m.mountMilestones();
     })
     .catch(() => showToast(t("common.openFailed"), "error"));
 
