@@ -5501,6 +5501,9 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker
       .register("sw.js")
       .then((registration) => {
+        // A browser that blocks service workers (Playwright's
+        // serviceWorkers: "block") resolves with no registration.
+        if (!registration) return;
         // Standalone/installed PWAs can stay resident for days without a
         // real navigation, and browsers only auto-check a SW script for
         // updates on navigation (or at most every 24h) — neither happens

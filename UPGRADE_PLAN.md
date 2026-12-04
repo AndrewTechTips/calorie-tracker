@@ -1287,6 +1287,43 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         unit (33 new), 321 browser tests (16 new); 63 deliberate breakages, all caught,
         after one test gap was closed (a missed floor must never name a food); first load
         230.7 → 230.0 kB gz; screenshots in dark and light.
+  - [x] **3.4c** The bento and the target-review banner → `src/progress/Bento.tsx` (same
+        ids and classes), one island in a `display: contents` host so both stay
+        `#view-progress`'s flex items and keep its 16px gap (a hidden banner leaves none).
+        Each tile reads its own store: Calories and Macros the trends store, Weight the
+        body store, Training the workout sessions (`useSessions`), so a tile follows its
+        own data instead of waiting for the next tab paint. The pure parts (sparkline
+        geometry, macro rows, weight trend, the week's sessions and least-trained group,
+        the over/under run and its dismissal key) → `bentoMath.ts`; what a tap does →
+        `bentoHooks.ts` (opening a sheet stays progress.js's until 3.4f, Settings
+        app.js's). The banner's buttons are the `Button` primitive. Parity checklist, each
+        row in the new `e2e/progressBento.spec.ts` (18 tests), first run against the old
+        code too: the average and unit, the seven bars and their tints, the four macro
+        bars, weight value and trend (down, up, steady, too few), sessions this week and
+        the least-trained group, every tile's name and the sheet it opens, a live food log
+        moving the tile; the banner over and under, its place and gaps, Not now across a
+        reload, a flipped run showing again, Review targets opening Settings, today
+        extending the run; Romanian, a language switch, sign-out. The shared week moved to
+        `e2e/progressWeek.ts`. Fixed, each confirmed failing on the old code: a weight loss
+        read "↓ +0.3 kg/wk" (the verdict's rate is a magnitude, and the tile signed it);
+        the empty Calories tile kept an empty 30px sparkline (`hidden` set as a property on
+        an `<svg>`, which SVG elements do not have); every "Not now" left a localStorage
+        key behind for good (now only the current one is kept); at sign-out the bento kept
+        the account's numbers. **Found while building this: the 3.4b commit left
+        `renderBento` calling `computeMacroWeeklyStats`, which it had deleted** — a
+        ReferenceError at the end of every Progress paint with a logged day, which broke
+        nothing any test looked at. Never pushed. What let it through is closed for good:
+        Biome's `noUndeclaredVariables` is on (it found only that one), and every e2e test
+        now fails on an uncaught page exception, not only the ones that asked (13 tests
+        caught it; two harmless test-only exceptions it surfaced were fixed: the session
+        init script in an about:blank step back, and `registration.update()` where
+        Playwright blocks service workers and resolves no registration). The parity
+        harness's ghost button now compares against a still-legacy one. Verified: 435
+        unit (25 new), 339 browser tests (18 new); 48 deliberate breakages, all caught but
+        one equivalent (pruning the current dismissal key just before writing it again),
+        after two test gaps they exposed were closed (the weight window's order, an
+        over run behind an under day); first load 230.0 → 229.4 kB gz; screenshots in dark
+        and light.
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,

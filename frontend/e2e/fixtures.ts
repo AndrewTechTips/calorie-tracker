@@ -616,10 +616,16 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
   };
   await page.addInitScript(
     ({ key, value, lang }) => {
-      localStorage.setItem(key, value);
-      localStorage.setItem("ironlog_lang", lang);
-      localStorage.setItem("ironlog_auth_intro_seen", "1");
-      localStorage.setItem("ironlog_synced_timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+      // A history step back to about:blank runs this too, in a document with
+      // no storage at all; there is no app there to sign in.
+      try {
+        localStorage.setItem(key, value);
+        localStorage.setItem("ironlog_lang", lang);
+        localStorage.setItem("ironlog_auth_intro_seen", "1");
+        localStorage.setItem("ironlog_synced_timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+      } catch {
+        /* about:blank */
+      }
     },
     { key: `sb-${projectRef}-auth-token`, value: JSON.stringify(session), lang },
   );
@@ -655,9 +661,16 @@ export const test = base.extend<{ api: MockApi; consoleErrors: string[]; lang: "
     await use(errors);
   },
   api: async ({ page, lang }, use) => {
+    // An uncaught exception fails every test, not only the ones that ask for
+    // consoleErrors: a ReferenceError at the end of a render (3.4b's bento)
+    // leaves everything a test looks at correct and only breaks what came
+    // after it.
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.stack || err.message));
     const api = await installMocks(page, lang);
     await use(api);
     expect(api.unhandled, "API calls with no mock (add a fixture, or this is a bug)").toEqual([]);
+    expect(pageErrors, "uncaught exceptions on the page").toEqual([]);
   },
 });
 

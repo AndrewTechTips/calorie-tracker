@@ -1280,70 +1280,10 @@
     </section>
 
 
-    <!-- Dismissible target-review nudge — now directly under the hero, above
-         the bento. Computed client-side from the same trends data
-         (progress.js's countConsecutiveDirection), no AI call. -->
-    <section class="glass progress-card target-review-banner" id="target-review-banner" hidden>
-      <p class="target-review-text" id="target-review-text"></p>
-      <div class="target-review-actions">
-        <button type="button" class="btn btn-ghost-sm" id="target-review-open-btn" data-i18n="progress.targetReviewOpen">Review targets</button>
-        <button type="button" class="btn btn-ghost-sm" id="target-review-dismiss-btn" data-i18n="progress.targetReviewDismiss">Not now</button>
-      </div>
-    </section>
-
-    <!-- Phase 2 — the bento. Four glanceable .glass-strong tiles; core status
-         reads straight off the resting tile. Tapping one opens the shared
-         #progress-detail-sheet with that domain's full charts/lists, rendered
-         on open (progress.js's renderBento / openProgressDetail). The heavy
-         SVG charts live inside that sheet — off the scrolling page until a
-         tile is tapped. -->
-    <div class="progress-bento" id="progress-bento">
-      <button type="button" class="glass-strong bento-tile bento-tile-calories" id="bento-tile-calories" data-detail="calories" aria-label="Open calorie details" data-i18n-aria-label="progress.bentoCaloriesAria">
-        <span class="bento-tile-head">
-          <span class="bento-tile-label" data-i18n="progress.bentoCalories">Calories</span>
-          <svg class="bento-tile-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="bento-tile-main">
-          <span class="bento-tile-value mono" id="bento-cal-value">&mdash;</span>
-          <span class="bento-tile-unit mono" id="bento-cal-unit"></span>
-        </span>
-        <svg class="bento-sparkline" id="bento-cal-spark" viewBox="0 0 112 30" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <span class="bento-tile-empty" id="bento-cal-empty" data-i18n="progress.bentoCaloriesEmpty" hidden>Log a meal to see your week</span>
-      </button>
-
-      <button type="button" class="glass-strong bento-tile bento-tile-macros" id="bento-tile-macros" data-detail="macros" aria-label="Open macro details" data-i18n-aria-label="progress.bentoMacrosAria">
-        <span class="bento-tile-head">
-          <span class="bento-tile-label" data-i18n="progress.bentoMacros">Macros</span>
-          <svg class="bento-tile-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="bento-macro-rows" id="bento-macro-rows"></span>
-        <span class="bento-tile-empty" id="bento-macro-empty" data-i18n="progress.bentoMacrosEmpty" hidden>Log a meal to see your split</span>
-      </button>
-
-      <button type="button" class="glass-strong bento-tile bento-tile-weight" id="bento-tile-weight" data-detail="weight" aria-label="Open weight details" data-i18n-aria-label="progress.bentoWeightAria">
-        <span class="bento-tile-head">
-          <span class="bento-tile-label" data-i18n="progress.bentoWeight">Weight</span>
-          <svg class="bento-tile-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="bento-tile-main">
-          <span class="bento-tile-value mono" id="bento-weight-value">&mdash;</span>
-        </span>
-        <span class="bento-tile-sub mono" id="bento-weight-sub"></span>
-        <span class="bento-tile-empty" id="bento-weight-empty" data-i18n="progress.bentoWeightEmpty" hidden>Log a weigh-in to start</span>
-      </button>
-
-      <button type="button" class="glass-strong bento-tile bento-tile-training" id="bento-tile-training" data-detail="training" aria-label="Open training details" data-i18n-aria-label="progress.bentoTrainingAria">
-        <span class="bento-tile-head">
-          <span class="bento-tile-label" data-i18n="progress.bentoTraining">Training</span>
-          <svg class="bento-tile-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="bento-tile-main">
-          <span class="bento-tile-value mono" id="bento-training-value">&mdash;</span>
-        </span>
-        <span class="bento-tile-sub" id="bento-training-sub"></span>
-        <span class="bento-tile-empty" id="bento-training-empty" data-i18n="progress.bentoTrainingEmpty" hidden>Log a workout to start</span>
-      </button>
-    </div>
+    <!-- The target-review nudge and the bento (four glanceable tiles, each
+         opening #progress-detail-sheet on its domain) are React
+         (src/progress/Bento.tsx, Phase 3.4c). The host draws no box. -->
+    <div class="progress-bento-root" id="progress-bento-root"></div>
 
     <!-- Milestones — Phase 4 horizontal trophy shelf: the 2–3 closest unearned
          badges pulled to the front with a live progress ring, then earned,

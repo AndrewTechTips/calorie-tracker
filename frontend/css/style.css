@@ -5793,6 +5793,9 @@ input[type="time"] {
    charts render, and only once they're on a real, visible width.
    All motion here is transform/opacity only, with a reduced-motion still.
 --------------------------------------------------------------------------- */
+/* React's host for the banner and the bento (src/progress/mount.tsx): no box
+   of its own, so they stay #view-progress's flex items and keep its gap. */
+.progress-bento-root { display: contents; }
 .progress-bento {
   display: grid;
   grid-template-columns: 1fr 1fr;

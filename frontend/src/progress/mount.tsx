@@ -5,6 +5,7 @@
 // own `.pd-block` and the measurement sheet into <body> (Sheet does that).
 import { createPortal } from "react-dom";
 import { mountIsland } from "../react/island";
+import { Bento, TargetReviewBanner } from "./Bento";
 import { MeasurementSheet, MeasurementsSection, WeightSection } from "./BodySections";
 import { CardInfoSheet } from "./CardInfoSheet";
 import { CalorieChartBlock, DayHistoryBlock, MacroConsistencyBlock, TopFoodsBlock } from "./TrendSections";
@@ -54,4 +55,26 @@ export function mountTrends(): void {
   const foods = document.getElementById("progress-top-foods-root");
   if (!chart || !history || !macros || !foods) return;
   unmountTrends = mountIsland(chart, TrendsIsland, { hosts: { history, macros, foods } });
+}
+
+// The target-review banner and the bento (Phase 3.4c), into one host that
+// draws no box of its own (`display: contents`), so both stay direct flex
+// items of #view-progress and keep its 16px rhythm; a hidden banner leaves
+// no gap behind.
+function BentoIsland() {
+  return (
+    <>
+      <TargetReviewBanner />
+      <Bento />
+    </>
+  );
+}
+
+let unmountBento: (() => void) | null = null;
+
+export function mountBento(): void {
+  if (unmountBento) return;
+  const host = document.getElementById("progress-bento-root");
+  if (!host) return;
+  unmountBento = mountIsland(host, BentoIsland, {});
 }

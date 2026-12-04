@@ -1,89 +1,8 @@
 // The Progress tab's Calories and Macros detail sections and the "About this
-// card" sheet (UPGRADE_PLAN.md Phase 3.4b).
-//
-// The week is built FROM the food logs: app.js re-derives the trends' daily
-// totals from state.logs on every render (progress.js's syncLiveTotals), so a
-// GET /trends answer that disagreed with the logs would be overwritten.
+// card" sheet (UPGRADE_PLAN.md Phase 3.4b). The week: ./progressWeek.ts.
 import type { Page } from "@playwright/test";
-import type { components } from "../src/api/schema";
 import { expect, openApp, test } from "./fixtures";
-
-type Schemas = components["schemas"];
-
-const TARGET = 2200; // fixtures.targets.daily_calories
-const TODAY = new Date().toISOString().slice(0, 10);
-/** n days before today, as YYYY-MM-DD. */
-const dateAgo = (n: number) => {
-  const d = new Date(`${TODAY}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - n);
-  return d.toISOString().slice(0, 10);
-};
-const shortDate = (date: string, locale = "en-US") =>
-  new Date(`${date}T00:00:00`).toLocaleDateString(locale, { month: "short", day: "numeric" });
-const weekday = (date: string, locale = "en-US") => new Date(`${date}T00:00:00`).toLocaleDateString(locale, { weekday: "short" });
-
-let logId = 0;
-const food = (
-  name: string,
-  daysAgo: number,
-  calories: number,
-  protein: number,
-  carbs: number,
-  fats: number,
-  fiber: number,
-): Schemas["DailyLogResponse"] => ({
-  id: `l${++logId}`,
-  food_name: name,
-  weight_g: 100,
-  calories,
-  protein,
-  carbs,
-  fats,
-  fiber,
-  sodium: 0,
-  sugar: 0,
-  source: "manual",
-  custom_food_saved: false,
-  workout_tag: "regular",
-  log_date: dateAgo(daysAgo),
-  logged_at: `${dateAgo(daysAgo)}T12:00:00Z`,
-});
-
-/** Six days back to today: nothing 6 days ago, an over day, a short day the
- *  streak freeze bridges, three days on target, and nothing yet today. */
-function weekLogs() {
-  return [
-    food("Pizza", 5, 2600, 90, 300, 110, 5),
-    food("Salad", 4, 1000, 40, 80, 50, 12),
-    food("Chicken rice", 3, 1400, 110, 150, 30, 6),
-    food("Oats", 3, 800, 30, 130, 15, 10),
-    food("Chicken rice", 2, 1400, 110, 150, 30, 6),
-    food("Pizza", 2, 750, 25, 90, 28, 2),
-    food("Chicken rice", 1, 1400, 110, 150, 30, 6),
-    food("Oats", 1, 700, 25, 110, 12, 9),
-  ];
-}
-
-/** What GET /trends answers for those logs: the backend's own aggregation. */
-function trendsFor(logs: Schemas["DailyLogResponse"][]): Schemas["TrendsResponse"] {
-  const days = [6, 5, 4, 3, 2, 1, 0].map((n) => {
-    const date = dateAgo(n);
-    const rows = logs.filter((l) => l.log_date === date);
-    const sum = (k: "calories" | "protein" | "carbs" | "fats") => rows.reduce((s, l) => s + l[k], 0);
-    const calories = sum("calories");
-    return {
-      date,
-      calories,
-      protein: sum("protein"),
-      carbs: sum("carbs"),
-      fats: sum("fats"),
-      water_ml: 0,
-      calories_burned: 0,
-      adherent: rows.length > 0 && Math.abs(calories - TARGET) <= TARGET * 0.1,
-    };
-  });
-  return { days, streak: 3 };
-}
+import { dateAgo, food, seed, shortDate, TODAY, trendsFor, weekday } from "./progressWeek";
 
 const detail = (page: Page) => page.locator("#progress-detail-sheet");
 const chart = (page: Page) => page.locator("#calorie-trend-chart");
@@ -125,11 +44,6 @@ async function openDetail(page: Page, tile: "calories" | "macros", title: string
   await page.locator(`#bento-tile-${tile}`).click();
   await expect(detail(page)).toBeVisible();
   await expect(page.locator("#progress-detail-title")).toHaveText(title);
-}
-
-function seed(api: { logs: Schemas["DailyLogResponse"][]; trends: Schemas["TrendsResponse"] }) {
-  api.logs = weekLogs();
-  api.trends = trendsFor(api.logs);
 }
 
 test.describe("Progress → Calories", () => {

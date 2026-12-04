@@ -12,22 +12,16 @@ import { getLanguage, getLocale, onLanguageChange, t } from "./i18n.js";
 import { computeStreakWithFreeze } from "./streakFreeze.js";
 import { computeMomentum } from "./momentumMath.js";
 import * as weekHistory from "./weekHistory.js";
-import { computeWeightForecast, computeWeightVerdict } from "./nutritionMath.js";
+import { computeWeightForecast } from "./nutritionMath.js";
 import { initSuggestions } from "./suggestions.js";
 import { getCachedSessions, getCachedSets, loadWorkoutSessions } from "../src/train/index";
-import { MUSCLE_GROUPS } from "./exerciseI18n.js";
-import { computeMuscleHeatmap } from "../src/train/muscleStats";
 import { setContext as setAiCoachContext } from "./aiCoach.js";
 import { fireConfetti } from "./confetti.js";
-import { svgEl } from "./charts.js";
 import { getBody, remeasureBodyCharts, resetBody, setBodyHooks, setMeasurements, setWeights, subscribeBody } from "../src/progress/bodyStore";
 import { FIBER_TOLERANCE, TARGET_TOLERANCE } from "../src/progress/trendsMath";
 import { remeasureTrendCharts, resetTrends, setTrends, setTrendsHooks } from "../src/progress/trendsStore";
 import { openCardInfo } from "../src/progress/cardInfo";
-
-// Same six buckets src/train/muscleStats.ts counts into — aliased rather than re-listed,
-// for the bento tile below.
-const MUSCLE_HEATMAP_CATEGORIES = MUSCLE_GROUPS;
+import { setBentoHooks } from "../src/progress/bentoHooks";
 
 const el = (id) => document.getElementById(id);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -698,62 +692,6 @@ function computeConsistencyScore(days, streak) {
   return Math.round(((streakRatio + adherentRatio + loggingRatio) / 3) * 100);
 }
 
-// Full target review — reuses the same trends `days` already fetched for
-// the calorie chart to spot N consecutive complete days meaningfully over
-// or under the calorie target, and suggests revisiting targets rather than
-// silently saying nothing. Same simple-thresholds philosophy as coach.js —
-// no AI call, no new backend endpoint. "Complete" days only: an empty past
-// day breaks either streak (nothing to judge), and today itself is skipped
-// entirely if it has no logs yet (the day isn't over).
-const TARGET_REVIEW_OVER_RATIO = 1.1;
-const TARGET_REVIEW_UNDER_RATIO = 0.85;
-const TARGET_REVIEW_MIN_DAYS = 5;
-const TARGET_REVIEW_DISMISS_KEY = "ironlog_target_review_dismissed";
-
-function countConsecutiveDirection(days, targetCalories) {
-  let overCount = 0;
-  let underCount = 0;
-  for (let i = days.length - 1; i >= 0; i--) {
-    const day = days[i];
-    const isToday = i === days.length - 1;
-    if (day.calories <= 0) {
-      if (isToday) continue; // today just hasn't started yet — not a break
-      break; // a genuinely empty past day breaks either streak
-    }
-    const ratio = day.calories / (targetCalories || 1);
-    if (ratio > TARGET_REVIEW_OVER_RATIO && underCount === 0) {
-      overCount++;
-    } else if (ratio < TARGET_REVIEW_UNDER_RATIO && overCount === 0) {
-      underCount++;
-    } else {
-      break;
-    }
-  }
-  if (overCount >= TARGET_REVIEW_MIN_DAYS) return { direction: "over", count: overCount };
-  if (underCount >= TARGET_REVIEW_MIN_DAYS) return { direction: "under", count: underCount };
-  return { direction: null, count: 0 };
-}
-
-function renderTargetReviewBanner(days, targetCalories) {
-  const banner = el("target-review-banner");
-  const { direction, count } = countConsecutiveDirection(days, targetCalories);
-  if (!direction) {
-    banner.hidden = true;
-    return;
-  }
-  const today = days[days.length - 1]?.date || "";
-  const dismissKey = `${TARGET_REVIEW_DISMISS_KEY}:${today}:${direction}`;
-  if (localStorage.getItem(dismissKey)) {
-    banner.hidden = true;
-    return;
-  }
-  banner.hidden = false;
-  banner.dataset.dismissKey = dismissKey;
-  el("target-review-text").textContent = t(direction === "over" ? "progress.targetReviewOver" : "progress.targetReviewUnder", {
-    count,
-  });
-}
-
 // Milestone badges — deliberately built only from data this app can
 // actually, honestly compute (no second table, no server-side "earned at"
 // tracking — see the module-level stats object in renderFromCache below,
@@ -1107,138 +1045,6 @@ function initMilestoneTilt() {
 // tile and its sheet can't disagree.
 // ---------------------------------------------------------------------------
 
-// 7 thin bars into #bento-cal-spark (viewBox 0 0 112 30). Under/over target
-// tinting mirrors the full calorie chart; an unlogged day is a 2px stub so
-// the week still reads as seven days.
-function drawBentoSparkline(svg, days, targetCalories) {
-  const n = days.length || 1;
-  const gap = 3;
-  const w = (112 - gap * (n - 1)) / n;
-  const maxVal = Math.max(targetCalories, ...days.map((d) => d.calories), 1) * 1.1;
-  svg.replaceChildren(
-    ...days.map((d, i) => {
-      const h = d.calories > 0 ? Math.max((d.calories / maxVal) * 30, 2) : 2;
-      return svgEl("rect", {
-        x: (i * (w + gap)).toFixed(2),
-        y: (30 - h).toFixed(2),
-        width: Math.max(w, 1).toFixed(2),
-        height: h.toFixed(2),
-        rx: 1.5,
-        class: d.calories > targetCalories ? "bento-spark-bar over" : d.calories > 0 ? "bento-spark-bar" : "bento-spark-bar empty",
-      });
-    }),
-  );
-}
-
-function renderBento() {
-  if (!lastTrends) return;
-  const days = lastTrends.days;
-  const targets = currentTargets;
-  const targetCalories = targets?.daily_calories || 2000;
-  const loggedDays = days.filter((d) => d.calories > 0);
-
-  // --- Calories: weekly average of logged days + a 7-bar sparkline ---
-  const calMain = el("bento-cal-value").parentElement;
-  const calSpark = el("bento-cal-spark");
-  if (loggedDays.length) {
-    const avg = Math.round(loggedDays.reduce((s, d) => s + d.calories, 0) / loggedDays.length);
-    el("bento-cal-value").textContent = avg.toLocaleString();
-    el("bento-cal-unit").textContent = t("progress.bentoCalUnit", { target: Math.round(targetCalories).toLocaleString() });
-    drawBentoSparkline(calSpark, days, targetCalories);
-    el("bento-cal-empty").hidden = true;
-    calMain.hidden = false;
-    calSpark.hidden = false;
-  } else {
-    el("bento-cal-empty").hidden = false;
-    calMain.hidden = true;
-    calSpark.hidden = true;
-  }
-
-  // --- Macros: 4 mini bars, avg % of target this week ---
-  const macroRows = el("bento-macro-rows");
-  if (loggedDays.length && targets) {
-    const stats = computeMacroWeeklyStats(days, targets, lastLogs);
-    const letters = { protein: "P", carbs: "C", fats: "F", fiber: "Fb" };
-    macroRows.replaceChildren(
-      ...stats.map((row) => {
-        const r = document.createElement("span");
-        r.className = "bento-macro-row";
-        const lab = document.createElement("span");
-        lab.className = "bento-macro-letter mono";
-        lab.textContent = letters[row.key] || row.key;
-        const track = document.createElement("span");
-        track.className = "bento-macro-track";
-        const fill = document.createElement("span");
-        fill.className = "bento-macro-fill";
-        fill.dataset.macro = row.key;
-        fill.style.transform = `scaleX(${Math.max(0, Math.min(1, row.pct / 100)).toFixed(3)})`;
-        track.appendChild(fill);
-        const pct = document.createElement("span");
-        pct.className = "bento-macro-pct mono";
-        pct.textContent = row.loggedCount > 0 ? `${row.pct}%` : "—";
-        r.append(lab, track, pct);
-        return r;
-      }),
-    );
-    el("bento-macro-empty").hidden = true;
-    macroRows.hidden = false;
-  } else {
-    macroRows.replaceChildren();
-    el("bento-macro-empty").hidden = false;
-    macroRows.hidden = true;
-  }
-
-  // --- Weight: latest weigh-in + smoothed trend direction ---
-  const wMain = el("bento-weight-value").parentElement;
-  const wSub = el("bento-weight-sub");
-  const lastWeights = getBody().weights;
-  if (lastWeights?.length) {
-    el("bento-weight-value").textContent = `${lastWeights[0].weight_kg} kg`;
-    const v = computeWeightVerdict([...lastWeights].reverse());
-    if (v.kind === "insufficient") {
-      wSub.textContent = "";
-      wSub.dataset.dir = "none";
-    } else if (v.kind === "steady") {
-      wSub.textContent = t("progress.noChange");
-      wSub.dataset.dir = "steady";
-    } else {
-      const sign = v.ratePerWeek > 0 ? "+" : "";
-      wSub.textContent = `${v.kind === "down" ? "↓" : "↑"} ${t("progress.weightTrendRate", { rate: `${sign}${v.ratePerWeek}` })}`;
-      wSub.dataset.dir = v.kind;
-    }
-    el("bento-weight-empty").hidden = true;
-    wMain.hidden = false;
-    wSub.hidden = false;
-  } else {
-    el("bento-weight-empty").hidden = false;
-    wMain.hidden = true;
-    wSub.hidden = true;
-  }
-
-  // --- Training: sessions this week + least-trained muscle group ---
-  const tMain = el("bento-training-value").parentElement;
-  const tSub = el("bento-training-sub");
-  const weekAgo = new Date();
-  weekAgo.setDate(weekAgo.getDate() - 6);
-  const weekAgoIso = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, "0")}-${String(weekAgo.getDate()).padStart(2, "0")}`;
-  const weekSessions = getCachedSessions().filter((s) => s.session_date >= weekAgoIso).length;
-  if (weekSessions > 0) {
-    el("bento-training-value").textContent = t("progress.bentoTrainingWeek", { count: weekSessions });
-    const { counts } = computeMuscleHeatmap(getCachedSets());
-    const neglected = MUSCLE_HEATMAP_CATEGORIES.filter((c) => counts[c] === 0);
-    tSub.textContent = neglected.length
-      ? t("progress.bentoTrainingFocus", { name: t(`progress.muscleGroup${neglected[0]}`) })
-      : t("progress.bentoTrainingBalanced");
-    el("bento-training-empty").hidden = true;
-    tMain.hidden = false;
-    tSub.hidden = false;
-  } else {
-    el("bento-training-empty").hidden = false;
-    tMain.hidden = true;
-    tSub.hidden = true;
-  }
-}
-
 // Which detail sheet section (if any) is on screen right now — used by
 // renderFromCache to keep an open sheet live after a food log.
 function detailSheetOpenKey() {
@@ -1315,11 +1121,15 @@ function openProgressDetail(key) {
 
 function initBento() {
   initProgressScrollBlurPause();
-  el("progress-bento").addEventListener("click", (e) => {
-    const tile = e.target.closest(".bento-tile");
-    if (!tile) return;
-    openProgressDetail(tile.dataset.detail);
-    vibrate(8);
+  // The bento is React (src/progress/Bento.tsx); a tile opens its sheet here.
+  setBentoHooks({
+    openDetail: (key) => {
+      openProgressDetail(key);
+      vibrate(8);
+    },
+    // Reuses the Settings-open flow verbatim (the header gear's own button)
+    // rather than duplicating its "targets not loaded yet" retry logic.
+    openTargets: () => el("settings-btn").click(),
   });
   el("progress-detail-info-btn").addEventListener("click", () => {
     const key = el("progress-detail-info-btn").dataset.infoKey;
@@ -1348,7 +1158,6 @@ function renderFromCache() {
   // own comment in ui.js). Idempotent (safe to call again on every later
   // call), mirrors app.js's render()/#dashboard-skeleton.
   fadeOutSkeleton("progress-skeleton");
-  const targetCalories = currentTargets?.daily_calories || 2000;
   // The server streak is still computed — milestones (streak3/streak7/
   // wellRounded), the consistency score, and Daily History's frozen-day
   // marker all still read it — it just no longer has a card of its own.
@@ -1394,8 +1203,6 @@ function renderFromCache() {
   el("consistency-score-stat").textContent = t("progress.consistencyScore", {
     score: computeConsistencyScore(lastTrends.days, streak),
   });
-  renderTargetReviewBanner(lastTrends.days, targetCalories);
-  renderBento();
   // A live food log (app.js render() -> syncLiveTotals) re-runs this — if a
   // detail sheet is open, re-render its section so the chart/list inside
   // stays in sync too.
@@ -1484,8 +1291,9 @@ export async function renderProgress(targets, logs, savedMeals, { silent = false
   const hadCache = !!lastTrends;
   // SYNCHRONOUS, and it has to stay that way. This is the call that mounts the
   // tab's data — the momentum hero's score and week strip, the past-weeks rack,
-  // the milestone shelf, every bento tile — and index.html ships all of those
-  // with static zero-state markup underneath (`<span id="momentum-score">0`),
+  // the milestone shelf, and through the stores the bento (React since 3.4c)
+  // — and index.html ships the static ones with zero-state markup underneath
+  // (`<span id="momentum-score">0`),
   // so a visit where this has not run yet does not look like a loading state.
   // It looks like real data that says zero.
   //
@@ -1626,21 +1434,6 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
 
   el("sunday-checkin-dismiss").addEventListener("click", dismissSundayCheckin);
 
-  el("target-review-dismiss-btn").addEventListener("click", () => {
-    const key = el("target-review-banner").dataset.dismissKey;
-    if (key) localStorage.setItem(key, "1");
-    el("target-review-banner").hidden = true;
-  });
-  // Reuses the existing Settings-open flow verbatim (same button a manual
-  // tap on the header gear would trigger) rather than duplicating its
-  // "targets not loaded yet" retry logic here.
-  el("target-review-open-btn").addEventListener("click", () => {
-    const key = el("target-review-banner").dataset.dismissKey;
-    if (key) localStorage.setItem(key, "1");
-    el("target-review-banner").hidden = true;
-    el("settings-btn").click();
-  });
-
   // A Daily History row opens that day's entries (app.js's day-detail sheet).
   setTrendsHooks({ onDayClick });
 
@@ -1677,6 +1470,7 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
     .then((m) => {
       m.mountBody();
       m.mountTrends();
+      m.mountBento();
     })
     .catch(() => showToast(t("common.openFailed"), "error"));
 
