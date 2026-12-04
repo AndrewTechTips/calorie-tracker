@@ -1,16 +1,11 @@
 import { api } from "./api.js";
 import {
   closeSheet,
-  computeMacroContributions,
-  escapeHtml,
   fadeOutSkeleton,
-  initCollapsibleListToggles,
   openSheet,
-  reconcileList,
   runOrDeferDuringSwipe,
   showSkeleton,
   showToast,
-  updateCollapsibleList,
   vibrate,
 } from "./ui.js";
 import { getLanguage, getLocale, onLanguageChange, t } from "./i18n.js";
@@ -24,8 +19,11 @@ import { MUSCLE_GROUPS } from "./exerciseI18n.js";
 import { computeMuscleHeatmap } from "../src/train/muscleStats";
 import { setContext as setAiCoachContext } from "./aiCoach.js";
 import { fireConfetti } from "./confetti.js";
-import { sizeSvgToContainer, svgEl } from "./charts.js";
+import { svgEl } from "./charts.js";
 import { getBody, remeasureBodyCharts, resetBody, setBodyHooks, setMeasurements, setWeights, subscribeBody } from "../src/progress/bodyStore";
+import { FIBER_TOLERANCE, TARGET_TOLERANCE } from "../src/progress/trendsMath";
+import { remeasureTrendCharts, resetTrends, setTrends, setTrendsHooks } from "../src/progress/trendsStore";
+import { openCardInfo } from "../src/progress/cardInfo";
 
 // Same six buckets src/train/muscleStats.ts counts into — aliased rather than re-listed,
 // for the bento tile below.
@@ -33,21 +31,6 @@ const MUSCLE_HEATMAP_CATEGORIES = MUSCLE_GROUPS;
 
 const el = (id) => document.getElementById(id);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// One glyph per day-history status, replacing the old plain colored dot
-// (adherent/off/none all looked like the same "dot", just tinted — easy to
-// miss at a glance). A check for a day that hit target, a caution triangle
-// for a day that missed it, and a hollow calendar mark for a day nothing was
-// logged at all — each one legible on its own, no color-only signal.
-const DAY_STATUS_ICONS = {
-  adherent: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  off: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5L21 19H3L12 4.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4M12 16.5v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  none: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="15" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M4 9.5h16M8 3v3.5M16 3v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
-  // A missed day the streak-freeze (js/streakFreeze.js) bridged — visually
-  // distinct from "off" (this day didn't hurt the streak) but still not
-  // "adherent" (nothing was actually logged/on-target that day).
-  frozen: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 4v16M4.5 8l15 8M19.5 8l-15 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-};
 
 // Cached so a language switch or a weight add/delete can re-render instantly
 // from what we already have, instead of re-fetching from the server.
@@ -771,476 +754,6 @@ function renderTargetReviewBanner(days, targetCalories) {
   });
 }
 
-// Two vertical gradients (under/over target), redefined each render inside
-// the chart's own <defs> and referenced by each bar's fill attribute —
-// matches the gradient look of the macro bars/calorie ring elsewhere.
-function appendBarGradients(svg) {
-  const defs = svgEl("defs", {});
-  const under = svgEl("linearGradient", { id: "barGradUnder", x1: "0", y1: "0", x2: "0", y2: "1" });
-  under.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#6bffce" }));
-  under.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#33d6a6" }));
-  const over = svgEl("linearGradient", { id: "barGradOver", x1: "0", y1: "0", x2: "0", y2: "1" });
-  over.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#ff8095" }));
-  over.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#ff5470" }));
-  defs.appendChild(under);
-  defs.appendChild(over);
-  svg.appendChild(defs);
-}
-
-// A small inline-SVG bar chart — deliberately not a charting library/CDN
-// dependency, to keep the app's strict CSP untouched (see index.html).
-//
-// renderFromCache() (this chart's only caller) runs twice on every Progress
-// tab visit: once synchronously from cache the instant the tab is opened,
-// then again once the background GET /trends refetch resolves (see
-// renderProgress). Most of the time that refetch comes back with the exact
-// same days/target the cache already had — nothing actually changed since
-// the last visit — but svg.innerHTML = "" below unconditionally tore every
-// bar/label out and recreated them anyway, which both cost a reflow and
-// restarted the bars' CSS height/y transition (style.css's .chart-bar rule)
-// from scratch, reading as the whole chart "reloading" on every tab switch.
-// Skipping the rebuild when the data is byte-identical to what's already on
-// screen leaves the existing bars (and this session's real, already-settled
-// sizeSvgToContainer width) completely undisturbed.
-//
-// The data signature alone isn't quite enough to gate this, though: the
-// very first time this chart is EVER drawn in a session is usually the
-// boot-time silent warm-up (app.js's initial renderProgress(..., {silent:
-// true}) call), which runs while the Progress view is still hidden — no
-// measurable width yet, so it draws with whatever sizeSvgToContainer's
-// fallback returns. If the data-only signature were the sole check, that
-// first (possibly wrong-width) draw would satisfy every later "same data"
-// visit forever, since real usage rarely changes a whole week's trends
-// between visits — the chart would stay wrong-width for the rest of the
-// session instead of ever self-correcting once real layout is measurable.
-// Folding the *currently rendered* viewBox width into the comparison means
-// a redraw is still forced the moment a real measurement disagrees with
-// whatever width the last draw used (whether that was a guess or genuinely
-// stale), and only truly settles into "skip" once a draw has actually
-// happened at the real, visible container width.
-let lastRenderedCalorieChart = null;
-function renderCalorieChart(days, targetCalories) {
-  const svg = el("calorie-trend-chart");
-  const measuredWidth = Math.round(svg.getBoundingClientRect().width);
-  const renderedViewBoxWidth = Number((svg.getAttribute("viewBox") || "").split(" ")[2]) || 0;
-  const widthStable = !measuredWidth || measuredWidth === renderedViewBoxWidth;
-  const signature = JSON.stringify([days.map((d) => [d.date, d.calories]), targetCalories]);
-  if (signature === lastRenderedCalorieChart && widthStable && svg.childElementCount) return;
-  lastRenderedCalorieChart = signature;
-  svg.innerHTML = "";
-  appendBarGradients(svg);
-
-  const height = 152;
-  const width = sizeSvgToContainer(svg, height);
-  const topPad = 22; // extra headroom above the tallest bar for its value label
-  const bottomPad = 20;
-  const chartHeight = height - topPad - bottomPad;
-  const gap = 6;
-  const barWidth = (width - gap * (days.length + 1)) / days.length;
-  const maxVal = Math.max(targetCalories, ...days.map((d) => d.calories), 1) * 1.2;
-
-  // A faint full-height track behind every day, so a day with nothing logged
-  // still reads as "a day", not an empty gap in the chart.
-  days.forEach((_day, i) => {
-    const x = gap + i * (barWidth + gap);
-    svg.appendChild(svgEl("rect", { x, y: topPad, width: barWidth, height: chartHeight, rx: 4, class: "chart-bar-bg" }));
-  });
-
-  const todayIndex = days.length - 1;
-  days.forEach((day, i) => {
-    const barHeight = day.calories > 0 ? Math.max((day.calories / maxVal) * chartHeight, 3) : 0;
-    const x = gap + i * (barWidth + gap);
-    const y = topPad + chartHeight - barHeight;
-    const over = day.calories > targetCalories;
-    if (barHeight > 0) {
-      const classes = ["chart-bar", over ? "over" : "", i === todayIndex ? "today-bar" : ""].filter(Boolean).join(" ");
-      svg.appendChild(
-        svgEl("rect", {
-          x,
-          y,
-          width: barWidth,
-          height: barHeight,
-          rx: 4,
-          class: classes,
-          fill: over ? "url(#barGradOver)" : "url(#barGradUnder)",
-        })
-      );
-      // The actual kcal figure for that day, sitting right above its bar —
-      // previously the only number on this chart was the target line's, so
-      // there was no way to read off how much any given day actually was.
-      const valueLabel = svgEl("text", {
-        x: x + barWidth / 2,
-        y: Math.max(y - 4, 9),
-        "text-anchor": "middle",
-        class: ["chart-value-label", over ? "over" : "", i === todayIndex ? "today" : ""].filter(Boolean).join(" "),
-      });
-      valueLabel.textContent = Math.round(day.calories).toLocaleString();
-      svg.appendChild(valueLabel);
-    }
-
-    const label = svgEl("text", {
-      x: x + barWidth / 2,
-      y: height - 5,
-      "text-anchor": "middle",
-      class: i === todayIndex ? "chart-label today" : "chart-label",
-    });
-    // Labeled by weekday — each day.date is now a real, always-unique
-    // calendar date (see backend/services/trends_service.py), so within a
-    // 7-day window a short weekday name is unambiguous and more readable
-    // than a raw date string.
-    label.textContent = new Date(`${day.date}T00:00:00`).toLocaleDateString(getLocale(), { weekday: "short" });
-    svg.appendChild(label);
-  });
-
-  // Target line drawn last (on top of the bars) so it — and its label — are
-  // always visible even when a day's bar goes above it, instead of a tall
-  // "over" bar painting over and hiding the target figure underneath it.
-  const targetY = topPad + chartHeight * (1 - Math.min(targetCalories / maxVal, 1));
-  svg.appendChild(svgEl("line", { x1: 0, x2: width, y1: targetY, y2: targetY, class: "chart-target" }));
-  const targetLabel = svgEl("text", { x: 2, y: Math.max(targetY - 4, 9), class: "chart-target-label" });
-  targetLabel.textContent = Math.round(targetCalories).toLocaleString();
-  svg.appendChild(targetLabel);
-
-  // Weekly average is over days that actually have a log — an all-zero empty
-  // day dragging the average down would be misleading, not informative.
-  const loggedDays = days.filter((d) => d.calories > 0);
-  const avgStat = el("calorie-avg-stat");
-  if (!loggedDays.length) {
-    avgStat.textContent = "";
-    return;
-  }
-  const avgCalories = Math.round(loggedDays.reduce((sum, d) => sum + d.calories, 0) / loggedDays.length);
-  avgStat.textContent = `${t("progress.avgLabel")}: ${avgCalories.toLocaleString()} / ${Math.round(targetCalories).toLocaleString()}`;
-}
-
-// "Jul 21" for a bucket that has a known calendar date (i.e. has at least
-// one log); "" for a not-yet-logged day, which has no date to show yet.
-function formatDayDate(dateStr) {
-  if (!dateStr) return "";
-  return new Date(`${dateStr}T00:00:00`).toLocaleDateString(getLocale(), { month: "short", day: "numeric" });
-}
-
-// Weekly macro-consistency summary — replaces a previous per-day dot grid
-// that just duplicated Daily History below it (tapping any square opened the
-// exact same day-detail sheet a Daily History row already opens) without
-// adding anything a weekly aggregate couldn't say more clearly. `direction`
-// matters here: protein/fiber are "at least" targets (more is fine, there's
-// no ceiling — see ui.js's BONUS_OVERAGE_MACROS for fiber specifically), but
-// carbs/fats are budgets — coach.js already treats going over them as a
-// caution, not a win, so "on target" has to mean *under*, not over, or this
-// card would silently reward exactly the days coach.js is warning about.
-const MACRO_CONSISTENCY_ROWS = [
-  { key: "protein", nameKey: "dashboard.protein", target: (t) => t.daily_protein, direction: "min" },
-  { key: "carbs", nameKey: "dashboard.carbs", target: (t) => t.daily_carbs, direction: "max" },
-  { key: "fats", nameKey: "dashboard.fats", target: (t) => t.daily_fats, direction: "max" },
-  { key: "fiber", nameKey: "dashboard.fiber", target: (t) => t.daily_fiber, direction: "min" },
-];
-
-// A human reads "1g short of my protein target" or "1g over my carb budget"
-// as a day they basically nailed, not a miss — the old plain `>=`/`<=`
-// comparison here didn't allow for that, so a day at 99% of a "min" target
-// or 101% of a "max" one counted as a flat miss. TARGET_TOLERANCE mirrors
-// the same 10% band app.js's WEEK_ADHERENCE_TOLERANCE (and the backend's own
-// streak calc) already gives calories, applied here so "on target" means the
-// same generous thing for every macro, not just calories.
-const TARGET_TOLERANCE = 0.1; // ±10% still counts as "on target"
-// Fiber is explicitly a soft recommendation, not a hard floor (see
-// MACRO_CONSISTENCY_ROWS' own comment on why it shares protein's "min"
-// direction but not its stakes) — going over is already always fine, and
-// falling a bit short of "a reasonable amount" shouldn't read as a miss the
-// way meaningfully under on protein does. A wider band reflects that.
-const FIBER_TOLERANCE = 0.25;
-
-function macroOnTarget(value, target, direction, key) {
-  const tolerance = key === "fiber" ? FIBER_TOLERANCE : TARGET_TOLERANCE;
-  return direction === "min" ? value >= target * (1 - tolerance) : value <= target * (1 + tolerance);
-}
-
-// One row per macro: this week's average as a % of target (the bar), plus
-// how many of the days that actually had any logging landed "on target" by
-// that macro's own direction. Only days with *some* logging count toward the
-// average/hit-rate — an empty past day has nothing to average in, the same
-// "none isn't a miss" rule the old heatmap used.
-function computeMacroWeeklyStats(days, targets, logs) {
-  const fiberByDate = new Map();
-  (logs || []).forEach((log) => {
-    fiberByDate.set(log.log_date, (fiberByDate.get(log.log_date) || 0) + (log.fiber || 0));
-  });
-  const loggedDays = (days || []).filter((d) => d.calories > 0);
-
-  return MACRO_CONSISTENCY_ROWS.map((row) => {
-    const target = row.target(targets) || 0;
-    const values = loggedDays.map((d) => (row.key === "fiber" ? fiberByDate.get(d.date) || 0 : d[row.key] || 0));
-    const avg = values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
-    const hitCount = target ? values.filter((v) => macroOnTarget(v, target, row.direction, row.key)).length : 0;
-    return {
-      key: row.key,
-      name: t(row.nameKey),
-      direction: row.direction,
-      target,
-      avg,
-      pct: target ? Math.round((avg / target) * 100) : 0,
-      hitCount,
-      loggedCount: values.length,
-    };
-  });
-}
-
-// The single most useful thing this card can say in one sentence: which
-// macro needs attention, and — specifically for carbs/fats (a budget that
-// was *exceeded*, not a floor that was missed) — which logged food is
-// actually driving that overage, reusing the exact same per-food ranking
-// ui.js's dashboard macro-detail tap already computes (computeMacroContributions),
-// just pointed at the whole retention window instead of just today. A floor
-// macro (protein/fiber) coming up short doesn't have a single "culprit" food
-// the same way, so that case just names the macro and its hit-rate instead.
-function computeMacroInsight(rows, logs) {
-  const scored = rows.filter((r) => r.loggedCount > 0 && r.target > 0).map((r) => ({ ...r, ratio: r.hitCount / r.loggedCount }));
-  if (!scored.length) return null;
-  const weakest = scored.reduce((min, r) => (r.ratio < min.ratio ? r : min));
-  if (weakest.ratio >= 0.7) return { kind: "good" };
-  if (weakest.direction === "max") {
-    const top = computeMacroContributions(logs || [], weakest.key)[0];
-    if (top) return { kind: "overTop", macro: weakest.name, food: top.name, hit: weakest.hitCount, total: weakest.loggedCount };
-  }
-  return { kind: "weak", macro: weakest.name, hit: weakest.hitCount, total: weakest.loggedCount };
-}
-
-function renderMacroConsistency(days, targets, logs) {
-  const container = el("macro-consistency");
-  const overallStat = el("macro-consistency-stat");
-  const insightEl = el("macro-consistency-insight");
-  if (!targets || !days?.length) {
-    container.innerHTML = "";
-    overallStat.textContent = "";
-    insightEl.textContent = "";
-    return;
-  }
-
-  const rows = computeMacroWeeklyStats(days, targets, logs);
-
-  container.innerHTML = rows
-    .map((row) => {
-      const metaText = t("progress.macroAvgOfTarget", { avg: Math.round(row.avg), target: Math.round(row.target) });
-      const hitText = row.loggedCount > 0 ? t("progress.macroHitDays", { hit: row.hitCount, total: row.loggedCount }) : t("progress.noLogsShort");
-      return `
-      <div class="mc-row">
-        <div class="mc-row-top">
-          <span class="mc-row-label"><span class="mc-row-dot" data-macro="${row.key}"></span>${escapeHtml(row.name)}</span>
-          <span class="mc-row-pct mono" data-macro="${row.key}">${row.loggedCount > 0 ? `${row.pct}%` : "—"}</span>
-        </div>
-        <div class="mc-bar-track"><div class="mc-bar-fill" data-macro="${row.key}"></div></div>
-        <div class="mc-row-meta">
-          <span>${metaText}</span>
-          <span class="mc-row-meta-dot" aria-hidden="true"></span>
-          <span>${hitText}</span>
-        </div>
-      </div>
-    `;
-    })
-    .join("");
-
-  // Bar widths are a continuous percentage, set via real DOM style assignment
-  // (never baked into the innerHTML string above) — same CSP-safety reason as
-  // every other dynamically-sized bar in this app (see top-food-macro-bar
-  // above, ring-calories in ui.js).
-  const rowEls = container.querySelectorAll(".mc-row");
-  rows.forEach((row, i) => {
-    rowEls[i].querySelector(".mc-bar-fill").style.transform = `scaleX(${Math.max(Math.min(row.pct, 100), 0) / 100})`;
-  });
-
-  const avgPct = rows.length ? Math.round(rows.reduce((sum, r) => sum + Math.min(r.pct, 100), 0) / rows.length) : 0;
-  overallStat.textContent = rows.some((r) => r.loggedCount > 0) ? t("progress.macroConsistencyStat", { pct: avgPct }) : "";
-
-  const insight = computeMacroInsight(rows, logs);
-  insightEl.textContent = insight
-    ? insight.kind === "good"
-      ? t("progress.macroInsightGood")
-      : insight.kind === "overTop"
-        ? t("progress.macroInsightOverTop", { macro: insight.macro, food: insight.food })
-        : t("progress.macroInsightWeak", { macro: insight.macro, hit: insight.hit, total: insight.total })
-    : "";
-}
-
-// A readable, per-day list alongside the bar chart above — "Jul 22 you had
-// 2,140 kcal" is easier to scan than reading it off a bar's height. Reuses
-// the trends data already fetched for the chart (no extra network call) and
-// renders newest-first. Keyed by day.date — a real calendar date, unique by
-// construction (see backend/services/trends_service.py) — and reconciled in
-// place (see reconcileList in ui.js) rather than rebuilt from scratch on
-// every tab switch, so reopening Progress doesn't replay every row's
-// entrance animation each time. Tapping a row opens that day's individual
-// entries (see onDayClick, initProgress below) — the "edit a past day" flow.
-function renderDayHistory(days, targetCalories, frozenDate) {
-  const list = el("day-history-list");
-  const pAbbr = t("dashboard.macroAbbrProtein");
-  const cAbbr = t("dashboard.macroAbbrCarbs");
-  const fAbbr = t("dashboard.macroAbbrFats");
-  const reversedDays = [...days].reverse();
-
-  reconcileList(list, reversedDays, {
-    getId: (day) => day.date,
-    extraClass: (day) => {
-      const hasLogs = day.calories > 0 || day.protein > 0 || day.carbs > 0 || day.fats > 0;
-      const isFrozen = day.date === frozenDate;
-      const statusClass = isFrozen ? "status-frozen" : hasLogs ? (day.adherent ? "status-adherent" : "status-off") : "";
-      return ["day-history-item", statusClass, day === reversedDays[0] ? "today" : ""].filter(Boolean).join(" ");
-    },
-    buildHtml: (day) => {
-      const hasLogs = day.calories > 0 || day.protein > 0 || day.carbs > 0 || day.fats > 0;
-      const isCurrent = day === reversedDays[0];
-      const dateLabel = formatDayDate(day.date);
-      const label = isCurrent ? t("progress.today") : dateLabel;
-      const macroText = hasLogs
-        ? `${pAbbr}${Math.round(day.protein)} ${cAbbr}${Math.round(day.carbs)} ${fAbbr}${Math.round(day.fats)}`
-        : t("progress.noLogsShort");
-      const metaText = isCurrent ? `${dateLabel} · ${macroText}` : macroText;
-      const status = day.date === frozenDate ? "frozen" : hasLogs ? (day.adherent ? "adherent" : "off") : "none";
-      return `
-      <div class="log-item-icon day-history-status-icon status-${status}" aria-hidden="true">${DAY_STATUS_ICONS[status]}</div>
-      <div class="log-item-body">
-        <div class="log-item-name">${label}</div>
-        <div class="log-item-meta">${metaText}</div>
-      </div>
-      <div class="day-history-cal">
-        <span class="day-history-cal-value">${hasLogs ? Math.round(day.calories).toLocaleString() : "—"}</span>
-        ${hasLogs ? `<span class="day-history-cal-target">/ ${Math.round(targetCalories).toLocaleString()} kcal</span>` : ""}
-      </div>
-    `;
-    },
-  });
-  updateCollapsibleList("day-history-list", "day-history-list-toggle");
-}
-
-// Training log (sets/reps/weight/RPE, the Workout Diary) has moved to its
-// own module — see src/train/. progress.js just calls
-// loadWorkoutSessions() during its own boot (loadAll below) and reads back
-// the flattened set list for the achievements grid, same thin-context
-// pattern as suggestions.js/analytics.js.
-
-// "What's driving your calories" — groups the retention window's food logs
-// by name (exact match; this is an at-a-glance breakdown, not a precise
-// nutrition audit) and ranks by total calories contributed. `logs` is the
-// same full-window list app.js already holds for the dashboard (see
-// renderProgress below) — no separate fetch needed for this.
-const TOP_FOODS_LIMIT = 5;
-
-function computeTopFoods(logs) {
-  const totals = new Map();
-  let grandTotal = 0;
-  logs.forEach((log) => {
-    grandTotal += log.calories;
-    const entry = totals.get(log.food_name) || { calories: 0, protein: 0, carbs: 0, fats: 0, count: 0 };
-    entry.calories += log.calories;
-    entry.protein += log.protein || 0;
-    entry.carbs += log.carbs || 0;
-    entry.fats += log.fats || 0;
-    entry.count += 1;
-    totals.set(log.food_name, entry);
-  });
-  const items = [...totals.entries()]
-    .map(([name, e]) => ({
-      name,
-      calories: e.calories,
-      protein: e.protein,
-      carbs: e.carbs,
-      fats: e.fats,
-      count: e.count,
-      avgCalories: e.calories / e.count,
-      pct: grandTotal > 0 ? (e.calories / grandTotal) * 100 : 0,
-    }))
-    .sort((a, b) => b.calories - a.calories)
-    .slice(0, TOP_FOODS_LIMIT);
-  return items;
-}
-
-// Each row's macro bar is weighted by *calorie* contribution (protein/carbs
-// at 4 kcal/g, fat at 9 kcal/g), not gram counts — so a food that's mostly
-// fat still shows a wide fat segment even though its gram number looks small
-// next to protein/carbs. This is what actually drives the calorie total the
-// row is ranked by, which is the point of this section.
-function macroBarSegments(item) {
-  const proteinCal = item.protein * 4;
-  const carbsCal = item.carbs * 4;
-  const fatsCal = item.fats * 9;
-  const total = proteinCal + carbsCal + fatsCal;
-  if (total <= 0) return { protein: 0, carbs: 0, fats: 0 };
-  return {
-    protein: (proteinCal / total) * 100,
-    carbs: (carbsCal / total) * 100,
-    fats: (fatsCal / total) * 100,
-  };
-}
-
-function renderTopFoods(logs) {
-  const list = el("top-foods-list");
-  const empty = el("top-foods-empty");
-  if (!logs?.length) {
-    list.innerHTML = "";
-    empty.hidden = false;
-    updateCollapsibleList("top-foods-list", "top-foods-list-toggle");
-    return;
-  }
-  empty.hidden = true;
-  const items = computeTopFoods(logs);
-  // The macro-bar segment widths are a continuous percentage (not one of a
-  // handful of fixed values an attribute-selector could cover), so they're
-  // set via direct .style assignment on the real elements below, *after*
-  // this markup is inserted — never as a `style="width:...%"` string baked
-  // into the innerHTML itself. This app's CSP has no 'unsafe-inline' for
-  // style-src, which silently drops inline style *attributes* parsed from
-  // HTML (a real bug this project shipped with briefly); genuine DOM
-  // CSSOM property assignment (element.style.width = ...) is a completely
-  // different, unrestricted code path and is the only form used anywhere
-  // else in this app (e.g. ui.js's bar-fill/ring-calories widths).
-  list.innerHTML = items
-    .map((item, i) => {
-      const rank = i + 1;
-      const macroBarLabel = t("progress.topFoodsMacroBarLabel", {
-        protein: Math.round(item.protein),
-        carbs: Math.round(item.carbs),
-        fats: Math.round(item.fats),
-      });
-      return `
-      <li class="top-food-item">
-        <span class="top-food-rank rank-${rank}">${rank}</span>
-        <div class="top-food-main">
-          <div class="top-food-row">
-            <span class="top-food-name">${escapeHtml(item.name)}</span>
-            <span class="top-food-value mono">${Math.round(item.calories).toLocaleString()} kcal</span>
-          </div>
-          <div class="top-food-macro-bar" role="img" aria-label="${escapeHtml(macroBarLabel)}">
-            <span class="seg seg-protein"></span>
-            <span class="seg seg-carbs"></span>
-            <span class="seg seg-fats"></span>
-          </div>
-          <div class="top-food-meta">
-            <span>${t("progress.topFoodsPct", { pct: Math.round(item.pct) })}</span>
-            <span class="top-food-meta-dot" aria-hidden="true"></span>
-            <span>${t("progress.topFoodsCount", { count: item.count })}</span>
-            <span class="top-food-meta-dot" aria-hidden="true"></span>
-            <span>${t("progress.topFoodsAvg", { avg: Math.round(item.avgCalories) })}</span>
-          </div>
-        </div>
-      </li>
-    `;
-    })
-    .join("");
-
-  // Index-matched against `items`, in the exact same order they were just
-  // rendered above — simpler and safer than round-tripping each name through
-  // a data-attribute and a CSS-selector match.
-  const rows = list.querySelectorAll(".top-food-item");
-  items.forEach((item, i) => {
-    const seg = macroBarSegments(item);
-    const row = rows[i];
-    row.querySelector(".seg-protein").style.width = `${seg.protein}%`;
-    row.querySelector(".seg-carbs").style.width = `${seg.carbs}%`;
-    row.querySelector(".seg-fats").style.width = `${seg.fats}%`;
-  });
-  updateCollapsibleList("top-foods-list", "top-foods-list-toggle");
-}
-
 // Milestone badges — deliberately built only from data this app can
 // actually, honestly compute (no second table, no server-side "earned at"
 // tracking — see the module-level stats object in renderFromCache below,
@@ -1750,14 +1263,12 @@ const DETAIL_CONFIG = {
 // live food log keeps it current.
 function renderDetailSection(key) {
   if (!lastTrends) return;
-  const targetCalories = currentTargets?.daily_calories || 2000;
-  const { freezeAppliedDate } = computeStreakWithFreeze(lastTrends.days);
-  if (key === "calories") {
-    renderCalorieChart(lastTrends.days, targetCalories);
-    renderDayHistory(lastTrends.days, targetCalories, freezeAppliedDate);
-  } else if (key === "macros") {
-    renderMacroConsistency(lastTrends.days, currentTargets, lastLogs);
-    if (lastLogs) renderTopFoods(lastLogs);
+  if (key === "calories" || key === "macros") {
+    // React renders the Calories and Macros sections from the trends store
+    // (src/progress/TrendSections.tsx), which renderFromCache fills; an open
+    // only needs the chart and the two lists to measure themselves at the
+    // size the sheet is laid out at.
+    remeasureTrendCharts();
   } else if (key === "weight") {
     // React renders the weight and measurements halves from the body store
     // (src/progress/BodySections.tsx) whenever their data changes; all an
@@ -1876,6 +1387,10 @@ function renderFromCache() {
     petCareStreak: computePetCareStreak(lastTrends.days, currentTargets),
   };
   renderMilestones(lastMilestoneStats);
+  // The Calories and Macros sections (src/progress/TrendSections.tsx) read
+  // these. The store keeps copies, since syncLiveTotals patches the days in
+  // place, and ignores a paint that changes nothing.
+  setTrends({ days: lastTrends.days, targets: currentTargets, logs: lastLogs, frozenDate: freezeAppliedDate });
   el("consistency-score-stat").textContent = t("progress.consistencyScore", {
     score: computeConsistencyScore(lastTrends.days, streak),
   });
@@ -2062,99 +1577,6 @@ function initProgressScrollBlurPause() {
   );
 }
 
-// "About this card" info sheet — one shared sheet (#card-info-sheet-overlay
-// in index.html), populated per metric from this dictionary rather than one
-// sheet per card, so adding a new metric's explanation is a content-only
-// change. Each entry's icon SVG mirrors that same metric's own
-// .card-icon-badge markup on its card header, and `accent` matches the
-// data-accent value already used there (.card-icon-badge[data-accent=...]
-// in style.css), so the sheet's icon reads as a continuation of the card
-// that opened it rather than a generic popup. The actual English/Romanian
-// copy lives in i18n.js under `cardInfo.<key>.title` / `.body`.
-const CARD_INFO = {
-  streak: {
-    accent: "streak",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5c1.2 3 4.3 4.8 4.3 8.7a4.3 4.3 0 01-8.6 0c0-1.7.9-2.6 1.7-3.5-.1 1.4.7 2 1.5 1.5-.8-2.1.2-4.7 1.1-6.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-  },
-  calories: {
-    accent: "calories",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5c1.2 3 4.3 4.8 4.3 8.7a4.3 4.3 0 01-8.6 0c0-1.7.9-2.6 1.7-3.5-.1 1.4.7 2 1.5 1.5-.8-2.1.2-4.7 1.1-6.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-  },
-  macros: {
-    accent: "macros",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 4v8h8" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-  },
-  history: {
-    accent: "history",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 118 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 6v4.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  },
-  adaptive: {
-    accent: "adaptive",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
-  },
-  foods: {
-    accent: "foods",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 19V10M12 19V5M19 19v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  },
-  workout: {
-    accent: "workout",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 10v4M2.5 9v6M7 8v8M17 8v8M19.5 9v6M21.5 10v4M7 12h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  },
-  forecast: {
-    accent: "forecast",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 19l5-6 4 3 6-8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 8h4v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  },
-  weight: {
-    accent: "weight",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M12 9v3l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  },
-  measurements: {
-    accent: "measurements",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><rect x="8" y="3" width="8" height="18" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.5h3M8 11.5h4M8 15.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  },
-  achievements: {
-    accent: "achievements",
-    icon: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 5.6L19.5 10l-5.7 1.4L12 17l-1.8-5.6L4.5 10l5.7-1.4L12 3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
-  },
-};
-
-// Tracked so a language switch (Settings) made while this sheet happens to
-// be open re-renders its copy immediately, same as every other module that
-// registers onLanguageChange() for its own dynamic (non data-i18n) text.
-let openCardInfoKey = null;
-
-function renderCardInfoSheet() {
-  if (!openCardInfoKey) return;
-  el("card-info-sheet-title").textContent = t(`cardInfo.${openCardInfoKey}.title`);
-  el("card-info-sheet-body").textContent = t(`cardInfo.${openCardInfoKey}.body`);
-}
-
-// Opens the shared "About this card" sheet for one CARD_INFO key. Called
-// both by the delegated .card-info-btn listener inside #view-progress (the
-// Milestones ⓘ) and directly by the detail sheet's own ⓘ (#progress-detail-
-// info-btn, wired in initBento) — that button lives outside #view-progress.
-function openCardInfo(key) {
-  if (!CARD_INFO[key]) return;
-  openCardInfoKey = key;
-  const iconEl = el("card-info-sheet-icon");
-  iconEl.className = "card-info-sheet-icon card-icon-badge";
-  iconEl.dataset.accent = CARD_INFO[key].accent;
-  iconEl.innerHTML = CARD_INFO[key].icon;
-  renderCardInfoSheet();
-  openSheet("card-info-sheet-overlay");
-  vibrate(8);
-}
-
-function initCardInfoSheets() {
-  el("view-progress").addEventListener("click", (e) => {
-    const btn = e.target.closest(".card-info-btn");
-    if (!btn) return;
-    e.stopPropagation();
-    openCardInfo(btn.dataset.infoKey);
-  });
-  onLanguageChange(renderCardInfoSheet);
-}
-
 // Sign-out: everything this module cached belongs to the account that is
 // leaving. Without this the next account to sign in on the device saw the
 // previous one's trends, weigh-ins, measurements and milestones, because
@@ -2173,6 +1595,7 @@ export function resetProgress() {
   lastTodayPct = null;
   pulseEntranceArmed = true;
   resetBody();
+  resetTrends();
   setAiCoachContext({ weightForecast: null });
   showSkeleton("progress-skeleton");
 }
@@ -2185,7 +1608,14 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
   onDetailSheetOpenCb = onDetailSheetOpen || null;
   initBento();
   initPulse();
-  initCardInfoSheets();
+  // The "About this card" sheet is React (src/progress/CardInfoSheet.tsx);
+  // the Milestones ⓘ opens it from here.
+  el("view-progress").addEventListener("click", (e) => {
+    const btn = e.target.closest(".card-info-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    openCardInfo(btn.dataset.infoKey);
+  });
 
   initSuggestions({
     onLogFood: (mealId) => {
@@ -2193,11 +1623,6 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
       if (meal) onLogSuggestedMeal?.(meal);
     },
   });
-
-  initCollapsibleListToggles([
-    ["top-foods-list", "top-foods-list-toggle"],
-    ["day-history-list", "day-history-list-toggle"],
-  ]);
 
   el("sunday-checkin-dismiss").addEventListener("click", dismissSundayCheckin);
 
@@ -2216,12 +1641,8 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
     el("settings-btn").click();
   });
 
-  el("day-history-list").addEventListener("click", (e) => {
-    const item = e.target.closest(".day-history-item");
-    if (!item || !onDayClick) return;
-    const day = (lastTrends?.days || []).find((d) => String(d.date) === item.dataset.id);
-    if (day) onDayClick(day);
-  });
+  // A Daily History row opens that day's entries (app.js's day-detail sheet).
+  setTrendsHooks({ onDayClick });
 
   // Tap (or keyboard-activate, since badges are role="button") any milestone —
   // earned or locked — to see its requirement, earned state, and exact
@@ -2253,7 +1674,10 @@ export function initProgress({ onDayClick, onLogSuggestedMeal, onDetailSheetOpen
     setAiCoachContext({ weightForecast: computeWeightForecast([...weights].reverse()) });
   });
   import("../src/progress/mount")
-    .then((m) => m.mountBody())
+    .then((m) => {
+      m.mountBody();
+      m.mountTrends();
+    })
     .catch(() => showToast(t("common.openFailed"), "error"));
 
   onLanguageChange(renderFromCache);

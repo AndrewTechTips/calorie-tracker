@@ -1213,12 +1213,14 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
 - [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics.
       Split like 3.3, one commit each, `progress.js` working throughout and deleted in 3.4e:
       **3.4a** the Weight sheet's weight and measurement halves and the measurement sheet,
-      plus forgetting the account at sign-out; **3.4b** the Calories, Macros and Training
-      sheets (calorie chart, day history, macro consistency, top foods), the detail-sheet
-      shell and the card-info sheet; **3.4c** the bento and the target-review banner;
-      **3.4d** milestones (shelf, detail sheet, tilt); **3.4e** the Momentum hero and Ollie's
-      pulse, the Sunday check-in, past weeks, the retention note and the skeleton;
-      **3.4f** analytics (adaptive goals, the weight forecast) and the weekly recap.
+      plus forgetting the account at sign-out; **3.4b** the Calories and Macros sheets
+      (calorie chart, day history, macro consistency, top foods) and the card-info sheet
+      (the Training sheet's card was already `trainingCard.ts`, 3.2); **3.4c** the bento
+      and the target-review banner; **3.4d** milestones (shelf, detail sheet, tilt);
+      **3.4e** the Momentum hero and Ollie's pulse, the Sunday check-in, past weeks, the
+      retention note and the skeleton; **3.4f** analytics (adaptive goals, the weight
+      forecast), the weekly recap and the detail-sheet shell (moved from 3.4b: it holds
+      analytics.js's static blocks until then).
       Found while planning, to fix in their sub-phase: the past-weeks rack
       (`weekHistory.js`) is one device-wide localStorage key, so a second account on the
       device sees the first one's weeks (3.4e); `analytics.js` keeps the last account's
@@ -1255,6 +1257,36 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         rate is a regression over timestamps, so the order does not matter), after five
         test gaps they exposed were closed; first load 231.4 → 230.7 kB gz; screenshots in
         dark and light.
+  - [x] **3.4b** The Calories and Macros sections → `src/progress/TrendSections.tsx` (same
+        ids and classes), portalled from one island into four empty `.pd-block` hosts
+        (chart, day history, macro consistency, top foods), the analytics blocks between
+        them untouched; the card-info sheet → `CardInfoSheet.tsx` on the shared `Sheet`
+        (static markup and its `SHEET_IDS` entry gone; `cardInfo.ts` holds which one is
+        open). `trendsStore.ts` is the one copy of the week's days, targets and logs:
+        progress.js publishes from `renderFromCache()` (fetch, live food log, language
+        switch); it keeps copies because progress.js patches its days in place, and the
+        same data keeps the old reference. The pure maths (statuses, averages, macro
+        hit-rates and the insight, top foods, bar segments, chart geometry) →
+        `trendsMath.ts`; the chart → `calorieChart.ts`. `computeMacroContributions` moved
+        from ui.js to `nutritionMath.js` (ui.js re-exports it) so it loads in the unit
+        tests' node environment. About 470 lines left progress.js. Parity checklist, each
+        row in the new `e2e/progressTrends.spec.ts` (16 tests), first run against the old
+        code too: chart bars, over/today classes, target line and labels, the empty chart
+        still drawing its target; the history's statuses (none, adherent, frozen, off),
+        Show more, a row opening its day, a live log moving today's bar and the average;
+        macro rows and their capped bars, the insight's three forms, the average, nothing
+        logged; top foods, segments, empty line, a food name never read as markup; every
+        ⓘ opening its explainer, Escape and the backdrop closing it; Romanian, a language
+        switch with the sheet open, sign-out. Fixed: the chart's weekday labels stayed in
+        the old language after a switch; the Calories and Macros markup was left for the
+        next account at sign-out; the card-info sheet had no Escape, dialog role or
+        accessible name. All three confirmed failing on the old code. Found by the
+        screenshots and fixed before commit: the history and top-foods lists measured
+        their collapsed height while the sheet was hidden and showed 16px of rows; they now
+        re-measure on every open (a test asserts three rows are visible). Verified: 410
+        unit (33 new), 321 browser tests (16 new); 63 deliberate breakages, all caught,
+        after one test gap was closed (a missed floor must never name a food); first load
+        230.7 → 230.0 kB gz; screenshots in dark and light.
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,

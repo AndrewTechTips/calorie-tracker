@@ -6,6 +6,8 @@
 import { createPortal } from "react-dom";
 import { mountIsland } from "../react/island";
 import { MeasurementSheet, MeasurementsSection, WeightSection } from "./BodySections";
+import { CardInfoSheet } from "./CardInfoSheet";
+import { CalorieChartBlock, DayHistoryBlock, MacroConsistencyBlock, TopFoodsBlock } from "./TrendSections";
 
 function BodyIsland({ measurementsHost }: { measurementsHost: Element }) {
   return (
@@ -25,4 +27,31 @@ export function mountBody(): void {
   const measurementsHost = document.getElementById("progress-measurements-root");
   if (!weightHost || !measurementsHost) return;
   unmount = mountIsland(weightHost, BodyIsland, { measurementsHost });
+}
+
+// The Calories and Macros sections and the "About this card" sheet (Phase
+// 3.4b): one island in the chart's block, the other three blocks portalled
+// into their own `.pd-block`s, the sheet into <body>.
+function TrendsIsland({ hosts }: { hosts: { history: Element; macros: Element; foods: Element } }) {
+  return (
+    <>
+      <CalorieChartBlock />
+      {createPortal(<DayHistoryBlock />, hosts.history)}
+      {createPortal(<MacroConsistencyBlock />, hosts.macros)}
+      {createPortal(<TopFoodsBlock />, hosts.foods)}
+      <CardInfoSheet />
+    </>
+  );
+}
+
+let unmountTrends: (() => void) | null = null;
+
+export function mountTrends(): void {
+  if (unmountTrends) return;
+  const chart = document.getElementById("progress-calorie-chart-root");
+  const history = document.getElementById("progress-day-history-root");
+  const macros = document.getElementById("progress-macro-consistency-root");
+  const foods = document.getElementById("progress-top-foods-root");
+  if (!chart || !history || !macros || !foods) return;
+  unmountTrends = mountIsland(chart, TrendsIsland, { hosts: { history, macros, foods } });
 }

@@ -174,10 +174,19 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
 
 /** A button that closes the sheet it is in. Carries data-close, which is
  *  what the system back button presses to close a sheet the proper way. */
-export function SheetClose({ children, className = "btn btn-ghost-sm" }: { children: ReactNode; className?: string }) {
+export function SheetClose({
+  children,
+  className = "btn btn-ghost-sm",
+  label,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** The accessible name of an icon-only close button. */
+  label?: string;
+}) {
   const sheet = useContext(SheetContext);
   return (
-    <button type="button" className={className} data-close={sheet?.id} onClick={() => sheet?.close()}>
+    <button type="button" className={className} data-close={sheet?.id} aria-label={label} onClick={() => sheet?.close()}>
       {children}
     </button>
   );

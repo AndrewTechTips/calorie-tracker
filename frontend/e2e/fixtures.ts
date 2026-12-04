@@ -102,6 +102,8 @@ export interface MockApi {
   /** What GET /measurements answers, newest first; the measurement routes
    *  write into it. */
   measurements: Schemas["MeasurementResponse"][];
+  /** What GET /trends answers (the Progress tab's week, oldest day first). */
+  trends: Schemas["TrendsResponse"];
   /** The stored routines (GET /routines; the routine routes write into it). */
   routines: Schemas["RoutineResponse"][];
   /** The stored weekly plan (bootstrap and GET /routines/weekly-plan). */
@@ -144,6 +146,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     sessions: [],
     weights: [],
     measurements: [],
+    trends: { ...fixtures.trends, days: [...fixtures.trends.days] },
     routines: [],
     plan: [],
     exercises: [],
@@ -234,7 +237,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       return api.plans.filter((p) => !tag || p.tags.includes(tag)).map((p) => (ro ? { ...p, name: `${p.name} (ro)` } : p));
     },
     "GET /discover/products/search": () => api.products,
-    "GET /trends": () => fixtures.trends,
+    "GET /trends": () => api.trends,
     "GET /weight": () => api.weights,
     "GET /water/history": () => [],
     "GET /measurements": () => api.measurements,

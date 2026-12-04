@@ -2927,23 +2927,10 @@
     <div class="progress-detail-body">
 
       <section class="progress-detail-section" data-section="calories" hidden>
-        <div class="pd-block">
-          <svg id="calorie-trend-chart" class="trend-chart" viewBox="0 0 320 152"></svg>
-          <div class="chart-legend">
-            <span class="chart-legend-item"><span class="chart-legend-dot dot-under" aria-hidden="true"></span><span data-i18n="progress.legendUnder">Under target</span></span>
-            <span class="chart-legend-item"><span class="chart-legend-dot dot-over" aria-hidden="true"></span><span data-i18n="progress.legendOver">Over target</span></span>
-            <span class="chart-legend-item"><span class="chart-legend-dash" aria-hidden="true"></span><span data-i18n="progress.legendTarget">Target</span></span>
-          </div>
-          <p class="pd-stat mono" id="calorie-avg-stat"></p>
-        </div>
-        <div class="pd-block">
-          <h3 class="pd-block-title" data-i18n="progress.dayHistoryTitle">Daily history</h3>
-          <ul id="day-history-list" class="day-history-list"></ul>
-          <button type="button" class="list-collapse-toggle" id="day-history-list-toggle" hidden aria-expanded="false">
-            <span class="list-collapse-toggle-label"></span>
-            <svg class="list-collapse-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
+        <!-- The chart and the daily history are React (src/progress/TrendSections.tsx,
+             Phase 3.4b), mounted into these two blocks. -->
+        <div class="pd-block" id="progress-calorie-chart-root"></div>
+        <div class="pd-block" id="progress-day-history-root"></div>
         <div class="pd-block">
           <h3 class="pd-block-title" data-i18n="analytics.adaptiveTitle">Adaptive goals</h3>
           <p class="empty-state analytics-empty" id="analytics-adaptive-empty">
@@ -2990,23 +2977,9 @@
       </section>
 
       <section class="progress-detail-section" data-section="macros" hidden>
-        <div class="pd-block">
-          <div id="macro-consistency" class="macro-consistency"></div>
-          <p class="macro-consistency-insight" id="macro-consistency-insight"></p>
-          <p class="pd-stat mono" id="macro-consistency-stat"></p>
-        </div>
-        <div class="pd-block">
-          <h3 class="pd-block-title" data-i18n="progress.topFoodsTitle">Top Caloric Contributors</h3>
-          <ul id="top-foods-list" class="top-foods-list"></ul>
-          <button type="button" class="list-collapse-toggle" id="top-foods-list-toggle" hidden aria-expanded="false">
-            <span class="list-collapse-toggle-label"></span>
-            <svg class="list-collapse-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <p class="empty-state" id="top-foods-empty">
-            <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V10M12 19V5M19 19v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-            <span data-i18n="progress.topFoodsEmpty">Nothing logged in this window yet.</span>
-          </p>
-        </div>
+        <!-- React (src/progress/TrendSections.tsx, Phase 3.4b). -->
+        <div class="pd-block" id="progress-macro-consistency-root"></div>
+        <div class="pd-block" id="progress-top-foods-root"></div>
       </section>
 
       <section class="progress-detail-section" data-section="weight" hidden>
@@ -3102,29 +3075,8 @@
   </div>
 </div>
 
-<!-- Reusable "About this card" bottom sheet for the Progress tab's
-     progressive-disclosure info icons (see index.html's .card-info-btn on
-     every progress-card header and js/progress.js's initCardInfoSheets). One
-     shared sheet, not one per card: content is populated at open time from
-     the CARD_INFO dictionary keyed by the tapped button's data-info-key, so
-     adding a new metric's explanation later is a content-only change, no new
-     markup. Built on the same .sheet-overlay/.sheet chrome every other sheet
-     in this app uses (see that block's own comment) so it gets identical
-     entrance/exit animation, backdrop-click-to-close, and drag-to-dismiss for
-     free via ui.js's SHEET_IDS list — nothing bespoke to maintain here. -->
-<div id="card-info-sheet-overlay" class="sheet-overlay" hidden>
-  <div class="sheet glass card-info-sheet">
-    <div class="sheet-handle"></div>
-    <div class="card-info-sheet-header">
-      <span class="card-info-sheet-icon" id="card-info-sheet-icon" aria-hidden="true"></span>
-      <h2 id="card-info-sheet-title"></h2>
-      <button type="button" class="card-info-sheet-close" data-close="card-info-sheet-overlay" aria-label="Close" data-i18n-aria-label="common.close">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-    <p class="card-info-sheet-body" id="card-info-sheet-body"></p>
-  </div>
-</div>
+<!-- The "About this card" sheet (#card-info-sheet-overlay) is React:
+     src/progress/CardInfoSheet.tsx, Phase 3.4b. -->
 
 <!-- Trust Tiers info sheet — explains the confidence badges shown throughout
      the scan-result screen (the per-ingredient shield/sparkle/pencil glyphs

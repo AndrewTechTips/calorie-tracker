@@ -248,3 +248,23 @@ export function computeWeightForecast(entries) {
     })),
   };
 }
+
+// Which foods drove today's total for one specific macro — the tap-to-expand
+// detail under a dashboard macro row (app.js). Ranked by that macro's own
+// grams, not calories (contrast with src/progress/trendsMath.ts's computeTopFoods, which
+// ranks by calorie contribution across all macros for the Progress tab's
+// "What's driving your calories" list) — a different question ("what gave me
+// my protein today") deserves its own ranking, not a reuse of the calorie one.
+export function computeMacroContributions(logs, macroKey) {
+  const totals = new Map();
+  let grandTotal = 0;
+  logs.forEach((log) => {
+    const value = log[macroKey] || 0;
+    grandTotal += value;
+    totals.set(log.food_name, (totals.get(log.food_name) || 0) + value);
+  });
+  return [...totals.entries()]
+    .map(([name, value]) => ({ name, value, pct: grandTotal > 0 ? (value / grandTotal) * 100 : 0 }))
+    .filter((item) => item.value > 0)
+    .sort((a, b) => b.value - a.value);
+}
