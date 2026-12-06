@@ -52,16 +52,11 @@ import { initDamageControl, maybeTriggerDamageControl } from "./damageControl.js
 import { initFastingTimer } from "./fastingTimer.js";
 import { setSuggestionsContext } from "./suggestions.js";
 import {
-  bandFor,
   clearAllSavedMealStats,
   forgetSavedMealStat,
   loadSavedMealStats,
-  logCountFor,
-  monthlyRotation,
   recordSavedMealUse,
-  shouldGroupIntoBands,
   unrecordSavedMealUse,
-  wearTier,
 } from "./savedMealStats.js";
 import {
   attachPhotoFromLog,
@@ -93,7 +88,6 @@ import {
   renderNutritionSummary,
   renderRecipeIngredientList,
   renderWaterSummary,
-  renderPantryList,
   resetPillTabs,
   setGreeting,
   setStatusBannerTone,
@@ -397,11 +391,6 @@ export let state = {
   logs: [],
   water: { total_ml: 0, target_ml: 3000, entries: [] },
   savedMeals: [],
-  // Which Pantry filter chips are ON in the Saved view. A Set, not a single
-  // value, because the chips are additive: any combination is valid and an
-  // EMPTY set is the meaningful default — "show me everything I have saved",
-  // the state the old three-tab strip had no way to express.
-  savedFilters: new Set(), // subset of "meal" | "product" | "custom"
   // Saved > My Foods (public.custom_foods). Loaded lazily the first time
   // that tab is opened, never on boot — it is a management screen, not
   // something the dashboard needs. `customFoodsLoaded` distinguishes "never
@@ -451,7 +440,7 @@ let editingSavedMealId = null;
 // calls api.saveMeal() only: it never touches daily_logs/today's calories,
 // and never shows the "also save as favorite" checkbox (saving as a
 // favorite/template *is* the whole point already, in this mode). Defaults to
-// whichever kind the Saved tab is filtered to (state.savedFilters), so the
+// whichever kind the Pantry is filtered to (src/pantry/'s newSavedType), so the
 // new item lands in "that specific zone" the user was actually looking at.
 let creatingSavedMealType = null;
 
@@ -853,6 +842,9 @@ async function loadAll() {
   // Phase 2 — same dynamic-import-but-still-fire-and-forget-at-boot
   // reasoning as loadProgressModule() just above.
   loadDiscoverModule().then((discoverMod) => discoverMod.onDiscoverTabOpened());
+  // The Pantry's island, mounted ahead of the first visit for the same
+  // reason (src/pantry/, Phase 3.5a).
+  loadPantryModule().catch(() => {});
 
   // AI Coach's <model-viewer> library + assets/ollie_model.glb, warmed once
   // the browser is genuinely idle — fixes the reported "occasional
@@ -977,200 +969,10 @@ onExternalUpdate((slice, data) => {
   render();
 });
 
-// The Saved view's active pill-tab filter — savedMeals.type defaults to
-// "meal" client-side too (matches the backend's SavedMealResponse default)
-// so a saved item written before the type column existed still lands
-// somewhere sensible instead of vanishing from both tabs.
-// Sorted by how often each one has actually been logged in the retention
-// window (state.logs, matched by name since logs don't carry a saved-meal
-// id — a reasonable proxy, not exact per-id counts) rather than insertion
-// order, so real favorites surface above whatever was saved first. Ties
-// (most commonly "nothing logged from either yet") keep their original
-// relative order — Array.prototype.sort is a stable sort — so a saved-meals
-// list with no logging history yet looks completely unchanged from before.
-// How often each saved meal has actually been logged in the retention window
-// (state.logs, matched by name since logs don't carry a saved-meal id — a
-// reasonable proxy, not exact per-id counts). Shared by both orderings below.
-function savedMealLogFrequency() {
-  const frequency = new Map();
-  state.logs.forEach((log) => {
-    if (log.source !== "saved_meal") return;
-    frequency.set(log.food_name, (frequency.get(log.food_name) || 0) + 1);
-  });
-  return frequency;
-}
+// What the Pantry list shows and in what order is src/pantry/pantryModel.ts's
+// (Phase 3.5a).
 
-// The Saved tab's list, as one mixed, already-ordered array of
-// { kind, id, data } — see ui.js's renderPantryList, which is purely
-// presentational and takes this verbatim.
-//
-// An EMPTY filter set means everything, so both data sources can now appear
-// together, which the exclusive tabs never allowed. They are grouped rather
-// than interleaved (saved meals first, then My Foods) because they are
-// genuinely different objects: a saved meal logs when tapped, a custom food
-// is a per-100g reference value that opens its editor instead. Interleaving
-// two different tap behaviours through one list would be a mis-tap generator;
-// grouping keeps each run of cards behaving one way.
-//
-// Saved meals are ordered by how often they have ACTUALLY been logged
-// (savedMealStats' persistent tally), falling back to the 7-day log-window
-// frequency this used to sort by alone. The fallback is not vestigial: the
-// tally starts empty for everyone on the first load after this ships, so
-// without it the list would briefly lose the ordering it already had and look
-// shuffled. Ties keep insertion order — Array.prototype.sort is stable.
-//
-// Each meal also carries the two things Phase 3 adds: `wear` (0-3, rising
-// visual presence with the count) and `count` (the plain number, always shown
-// alongside the tint so the tier is never conveyed by colour alone).
-// The meal-id order the Pantry is currently DISPLAYING, held stable for as
-// long as the user stays on the screen. Null means "resolve it fresh on the
-// next paint".
-//
-// The library is ranked by how often you log each meal, which means logging one
-// changes its own rank — so re-sorting on the tap yanks the card out from under
-// the finger that just used it. Measured on a real 9-meal library: tapping the
-// bottom card moved it 460px up the screen, instantly and with no animation,
-// and displaced seven other cards on the way. That is the "una vine sus, una
-// vine jos" report, and it also strands the +kcal chip, which is attached to a
-// card that teleports out from under it mid-flight.
-//
-// Ranking is therefore resolved when the screen is ENTERED and held until it is
-// entered again — the moment the user is already looking at a fresh paint, so
-// the new order costs them nothing. Nothing else is frozen: the ×count badge,
-// the wear tier and the bands all keep reading live values and update in place
-// on the card where they are, which is where the user is looking.
-// { ids: string[] — the ranking; bands: Map<id, band> — which time band each
-// meal was in when the snapshot was taken; grouped: boolean }.
-//
-// The bands have to be part of the same snapshot, not read live. They are
-// derived from the very tally the tap increments, so a meal crossing
-// MIN_LOGS_FOR_BAND (2 logs) earns a band on the spot and jumps out of
-// "Anytime" into "Mornings" — a whole band's distance up the list, with the
-// ranking freeze doing nothing to stop it. Measured: tapping the last card
-// moved it past a band header and pushed the six rows below it down one place.
-// On a young library that is not an edge case, it is most taps, because most
-// meals sit at one log.
-let pantryOrder = null;
-
-// Called from switchView's applyChange. Not from renderPantry itself: that runs
-// on every log, and re-ranking there is precisely what this exists to stop.
-function refreshPantryOrder() {
-  pantryOrder = null;
-}
-
-function pantryItems() {
-  const active = state.savedFilters;
-  const showAll = active.size === 0;
-  const frequency = savedMealLogFrequency();
-
-  // Most-logged first, then by how often the name appears in the retention
-  // window — the actual ranking, unchanged. It is now consulted only to TAKE a
-  // snapshot, never to position cards directly.
-  const byUse = (a, b) => {
-    const byTally = logCountFor(b.id) - logCountFor(a.id);
-    if (byTally) return byTally;
-    return (frequency.get(b.name) || 0) - (frequency.get(a.name) || 0);
-  };
-
-  // Snapshot covers EVERY saved meal, not just the ones the current chips show,
-  // so toggling a filter off and back on cannot reshuffle what was already on
-  // screen.
-  // `ids.length`, not a plain null check: entering this screen before the saved
-  // meals have loaded (a cold start that opens straight onto Saved, or a slow
-  // first fetch) would otherwise snapshot an EMPTY list and keep it, because an
-  // empty array is still truthy — and the library would stay unranked and
-  // unbanded for the rest of the session. An empty snapshot means "nothing to
-  // freeze yet".
-  if (!pantryOrder?.ids.length) {
-    const ids = [...state.savedMeals].sort(byUse).map((m) => m.id);
-    pantryOrder = {
-      ids,
-      bands: new Map(ids.map((id) => [id, bandFor(id)])),
-      grouped: shouldGroupIntoBands(ids),
-    };
-  }
-  const rankOf = new Map(pantryOrder.ids.map((id, i) => [id, i]));
-
-  const meals = state.savedMeals
-    .filter((m) => showAll || active.has(m.type || "meal"))
-    // A meal saved since the snapshot has no place in it yet, and the top is
-    // where a just-created item belongs. Array.prototype.sort is stable, so
-    // several of them keep their own relative order.
-    .sort((a, b) => (rankOf.get(a.id) ?? -1) - (rankOf.get(b.id) ?? -1))
-    .map((m) => {
-      const count = logCountFor(m.id);
-      return { kind: "meal", id: m.id, data: m, count, wear: wearTier(count) };
-    });
-
-  const customs =
-    showAll || active.has("custom")
-      ? state.customFoods.map((f) => ({ kind: "custom", id: f.id, data: f, count: 0, wear: 0 }))
-      : [];
-
-  // The monthly rotation note (Phase 5) closes the list rather than opening
-  // it. The concept's prose put it at the top of the library; its own mockup
-  // drew it at the bottom, and the bottom is right — this is meant to be a
-  // quiet thing noticed in passing at the end of your own pantry, not a second
-  // band competing with Ready Now for the top of the screen.
-  //
-  // Only in the unfiltered view: it summarises the pantry as a whole, so
-  // showing it under a Products-only list would describe something that is not
-  // on screen. Only live meals are counted, so it can never name a meal the
-  // user has since deleted (see monthlyRotation).
-  const rotation = showAll ? monthlyRotation(state.savedMeals.map((m) => m.id)) : null;
-  const topMeal = rotation && state.savedMeals.find((m) => m.id === rotation.topMealId);
-  const closing =
-    rotation && topMeal ? [{ kind: "rotation", id: `rotation:${rotation.monthKey}`, rotation, topMeal }] : [];
-
-  return [...withBands(meals, pantryOrder), ...customs, ...closing];
-}
-
-// Inserts band headers between runs of meals, but ONLY once the library has
-// earned it (shouldGroupIntoBands). With little history every meal resolves to
-// "anytime", so banding would put a lone header over the same flat list — the
-// concept's own rule is that a new user sees one plain list and the bands
-// appear when they mean something.
-//
-// Custom foods are deliberately NOT banded: they are reference values that are
-// never logged, so they have no time-of-day pattern to derive one from, and
-// they keep their existing position at the end of the list.
-// `snapshot` is pantryOrder (see its comment): both WHETHER to group and WHICH
-// band each meal is in are read from it rather than recomputed, so neither can
-// change under a tap. A meal saved since the snapshot has no entry and falls
-// back to its live band, which is "anytime" for anything with under two logs —
-// i.e. exactly where a brand-new meal belongs anyway.
-function withBands(meals, snapshot) {
-  if (!snapshot.grouped) return meals;
-
-  // Chronological, with Anytime last — it is the "no particular time" bucket,
-  // not a fourth time of day, so it reads as the remainder rather than as
-  // something that happens after the evening.
-  const ORDER = ["morning", "midday", "evening", "anytime"];
-  const buckets = new Map(ORDER.map((band) => [band, []]));
-  meals.forEach((item) => buckets.get(snapshot.bands.get(item.id) ?? bandFor(item.id)).push(item));
-
-  const out = [];
-  ORDER.forEach((band) => {
-    const group = buckets.get(band);
-    if (!group.length) return;
-    out.push({ kind: "band", id: `band:${band}`, band, size: group.length });
-    out.push(...group);
-  });
-  return out;
-}
-
-// Which "nothing here" message actually applies. Three genuinely different
-// situations, and saying the wrong one is worse than saying nothing: telling
-// someone with 14 saved meals to "save a meal as a favorite" because they
-// filtered to Products and own none reads as the app having lost their data.
-function pantryEmptyTextKey() {
-  const active = [...state.savedFilters];
-  if (active.length === 1 && active[0] === "custom") return "saved.customEmpty";
-  if (active.length > 0) return "saved.emptyFiltered";
-  return "saved.empty";
-}
-
-// Same frequency-sort as pantryItems above, minus the chip filtering —
+// The saved meals by how often they appear in the log window —
 // Products tab filter — the day-detail "From Saved" picker (see
 // openDaySavedPickerSheet below) isn't tied to whichever pill the main Saved
 // tab happens to be on, so it offers every saved meal/product in one list.
@@ -1215,8 +1017,8 @@ getCachedFoodNames().then((names) => {
 // a device without IndexedDB just renders the flat, unworn list.
 loadSavedMealStats().then(() => renderPantry());
 // Saved-meal photos (savedMealPhotos.js) — same boot-time hydrate-then-repaint
-// as the tally above, and for the same reason: renderPantryList reads the
-// photo URL synchronously while building each card.
+// as the tally above, and for the same reason: the Pantry's cards read the
+// photo URL synchronously while they render.
 refreshSavedMealPhotos().then(() => renderPantry());
 
 function syncFoodNameOptions() {
@@ -2132,16 +1934,24 @@ async function switchView(view, { skipTransition = false } = {}) {
     maybeShowTabTip(view);
     // Has to be AFTER the un-hide above, not in the `view === "saved"` block
     // higher up: renderPantry() checks visibility, and up there this view is
-    // still hidden, so the call would drop straight back into the dirty
-    // branch and paint nothing. This is the one place both the transitioned
-    // and the skipTransition paths pass through.
+    // still hidden, so the call would paint nothing. This is the one place
+    // both the transitioned and the skipTransition paths pass through.
     // Entering the screen is the one moment the library is allowed to re-rank
-    // itself — see pantryOrder. The user is watching a fresh paint arrive, so a
+    // itself (src/pantry/pantryModel.ts's OrderSnapshot). The user is watching a fresh paint arrive, so a
     // new order costs them nothing here, whereas mid-session it would move the
     // card they are reaching for.
     if (view === "saved") {
-      refreshPantryOrder();
-      renderPantry();
+      if (pantryModuleRef) {
+        pantryModuleRef.onPantryEntered();
+        renderPantry();
+      } else {
+        loadPantryModule()
+          .then((mod) => {
+            mod.onPantryEntered();
+            renderPantry();
+          })
+          .catch(() => showToast(t("common.openFailed"), "error"));
+      }
     }
   };
 
@@ -2457,12 +2267,6 @@ el("opt-suggest").addEventListener("click", async () => {
   mealSuggesterMod.openMealSuggesterSheet();
 });
 
-// Phase 1.2: the Pantry's own way out, since it no longer owns a nav tab.
-// Dashboard specifically — it is where the Add Food sheet that opens the
-// Pantry lives, so this returns the user to where they started rather than to
-// an arbitrary tab.
-el("pantry-back-btn").addEventListener("click", () => switchView("dashboard"));
-
 el("opt-saved").addEventListener("click", () => {
   closeSheet("add-sheet");
   if (blockIfDayLocked()) return;
@@ -2473,33 +2277,6 @@ el("opt-manual").addEventListener("click", () => {
   closeSheet("add-sheet");
   if (blockIfDayLocked()) return;
   openManualSheet();
-});
-
-// "+ New"/"+ Add" from the Saved tab creates a saved meal directly — it must
-// never log anything to today, regardless of which macro fields are filled
-// in (see openManualSheet's creatingSavedMealType handling and the submit
-// handler below). Defaults the type to whichever KIND the user has filtered
-// down to, so the new item lands in the same "zone" they were looking at —
-// but only when that is unambiguous. With additive chips the filter can now
-// be empty (everything), or several kinds at once, or the one kind "+ New"
-// cannot create at all (My Foods is a different table, filled by correcting a
-// log, never by this button); all three of those fall back to "meal".
-el("new-saved-meal-btn").addEventListener("click", () => {
-  const only = [...state.savedFilters];
-  const type = only.length === 1 && only[0] === "product" ? "product" : "meal";
-  openManualSheet(null, null, null, type);
-});
-
-// The Pantry's ⓘ. Wired here rather than through progress.js's shared
-// CARD_INFO registry because that module only loads when the Progress tab is
-// opened, and this button has to work for a user who never goes there — the
-// same reason #trust-info-sheet-overlay exists separately (see index.html).
-// Its content is fully static data-i18n, so opening the sheet is the whole
-// behaviour; a language switch is handled by applyStaticTranslations like any
-// other markup.
-el("pantry-info-btn").addEventListener("click", () => {
-  openSheet("pantry-info-sheet-overlay");
-  vibrate(8);
 });
 
 // ---------------------------------------------------------------------------
@@ -4467,61 +4244,51 @@ async function reloadSavedMeals() {
   setSuggestionsContext({ savedMeals: state.savedMeals });
 }
 
-// Saved Meals is now strictly Meals/Products — reusable nutrition templates,
-// managed with plain edit/delete like any other list. Recent Scans (photo
-// history) used to have a third pill here sharing this section with a
-// completely different data source (local IndexedDB photos, not
-// state.savedMeals); it's moved out entirely and merged into Today's
-// Journal on the dashboard instead (see renderJournal/getScanThumbnailUrl),
-// where a scan photo actually belongs next to the log it documents rather
-// than sitting in a separate gallery beside meal *templates*.
-// Additive filter chips (see index.html's own comment on #saved-filter-chips
-// for why these replaced the exclusive pill tabs). Deliberately NOT
-// wirePillTabs — that helper implements single-selection with an `.active`
-// class, which is the exact behaviour being removed here. These are
-// independent toggle buttons carrying their own aria-pressed state.
-el("saved-filter-chips").addEventListener("click", (e) => {
-  const chip = e.target.closest("button[data-filter]");
-  if (!chip) return;
-  const key = chip.dataset.filter;
-  if (state.savedFilters.has(key)) state.savedFilters.delete(key);
-  else state.savedFilters.add(key);
-  vibrate(8);
-  renderPantry();
-});
+// The Pantry screen itself is React (src/pantry/, Phase 3.5a). This file keeps
+// the library (state.savedMeals, state.customFoods) and the writes; the screen
+// gets the data through publishPantry and reaches the writes through the hooks
+// loadPantryModule() hands it.
+let pantryModuleRef = null;
+let pantryLoadPromise = null;
 
-function syncFilterChips() {
-  el("saved-filter-chips")
-    .querySelectorAll("button[data-filter]")
-    .forEach((chip) => {
-      const on = state.savedFilters.has(chip.dataset.filter);
-      chip.setAttribute("aria-pressed", String(on));
-      chip.classList.toggle("is-on", on);
+// Loaded at boot after the dashboard's data (so the screen is mounted before
+// anyone opens it), and on the first entry to the screen.
+function loadPantryModule() {
+  if (!pantryLoadPromise) {
+    pantryLoadPromise = import("../src/pantry/index").then(async (mod) => {
+      await mod.initPantry({
+        logMeal: (meal) => logSavedItemWithUndo(meal),
+        editMeal: (meal) => openManualSheet(null, null, meal),
+        deleteMeal: (id) => deleteSavedMeal(id),
+        editCustomFood: (food) => openCustomFoodSheet(food),
+        deleteCustomFood: (food) => deleteCustomFood(food),
+        // "+ New" creates a saved meal directly; it never logs anything to
+        // today (see openManualSheet's creatingSavedMealType).
+        newSaved: (type) => openManualSheet(null, null, null, type),
+        newRecipe: () => openRecipeSheet(),
+        // The Pantry has no nav button: back is the dashboard, where the Add
+        // Food sheet that opened it lives.
+        back: () => switchView("dashboard"),
+      });
+      pantryModuleRef = mod;
+      renderPantry();
+      return mod;
     });
+    // A failed chunk load (offline) may be retried by the next entry.
+    pantryLoadPromise.catch(() => {
+      pantryLoadPromise = null;
+    });
+  }
+  return pantryLoadPromise;
 }
 
-// One entry point for the whole Saved list, so every caller that re-renders it
-// (a favourite added, a meal deleted, a language switch, a chip toggled) stays
-// a single call and none of them need to know how many kinds of item exist.
+// One entry point for every caller that changed the library (a favourite
+// added, a meal deleted, the tally or photos loaded). Skipped while the screen
+// is off: it is re-derived on every log, and switchView repaints it on entry
+// unconditionally, so painting a hidden screen would be cost with no product.
 function renderPantry() {
-  // Skipped outright while the Saved view is off-screen. render() fires on
-  // every log, water entry and optimistic reconcile, and this is not a cheap
-  // no-op when it does: it re-derives the whole item list (walking the log
-  // window, sorting every saved meal, banding them, running the monthly
-  // rotation across the entire tally) and then diffs ~60 rows — measured at
-  // ~6ms with a realistic library, spent producing pixels nobody can see
-  // because the user is on the Dashboard.
-  // Safe because switchView()'s applyChange — the only place any view is ever
-  // revealed, including the swipe commit — repaints the Pantry UNCONDITIONALLY
-  // on entry. That was deliberately chosen over a dirty flag: a flag is only
-  // correct while every mutation happens to route through render(), which is
-  // true today and is exactly the kind of invariant that rots silently. (It
-  // did: an early version of this guard left a stale count on screen.) One
-  // ~6ms repaint per tab entry is not worth defending against; ~6ms per log,
-  // painting a hidden view, is what this actually removes.
-  if (el("view-saved").hidden) return;
-  syncFilterChips();
-  renderPantryList(pantryItems(), { emptyTextKey: pantryEmptyTextKey() });
+  if (!pantryModuleRef || el("view-saved").hidden) return;
+  pantryModuleRef.publishPantry({ savedMeals: state.savedMeals, logs: state.logs, customFoods: state.customFoods });
 }
 
 // My Foods is fetched lazily — it is a rarely-touched management list, so it
@@ -4666,121 +4433,6 @@ async function undoLoggedItem(logPromise, mealId, loggedAt) {
   }
 }
 
-// The Pantry's answer to "what did my tap just do?" — a +kcal chip that lifts
-// off the card and fades (.pantry-pop, style.css, which carries the full
-// reasoning for why this is an appended element and not a class).
-//
-// Called AFTER the log, not before: logging renders synchronously all the way
-// through renderPantry(), and reconcileList rewrites each row's className on
-// the way past. Appending afterwards puts the chip on the settled card, where
-// only a genuine markup change could disturb it — and between the optimistic
-// insert and its reconcile there is none.
-// Slightly longer than .pantry-pop's own 1.25s, so it only ever fires for a
-// chip whose animationend genuinely never arrived. Keep the two in step.
-const PANTRY_POP_CLEANUP_MS = 2000;
-
-function popPantryCard(card, calories) {
-  const pop = document.createElement("span");
-  pop.className = "pantry-pop";
-  pop.setAttribute("aria-hidden", "true"); // the toast already announces the log
-  pop.textContent = t("saved.logPop", { calories });
-  // Any chip still in flight on this card is a previous tap's; drop it rather
-  // than stacking two at the same coordinates.
-  card.querySelectorAll(".pantry-pop").forEach((old) => old.remove());
-  card.appendChild(pop);
-
-  // animationend is the normal path, and a timer is the backstop — not
-  // defensiveness, a case that was reproduced: tap a card and immediately
-  // leave (lock the phone, switch apps, or just switch to another tab, which
-  // puts #view-saved at display:none). The animation freezes at currentTime 0
-  // and still reports playState "running", so animationend never fires and the
-  // chip stays in the DOM for the rest of the session — invisible, since the
-  // base style is opacity 0, but one orphan node per tap. Same belt-and-braces
-  // shape as playOneShot's own FALLBACK_CLEANUP_MS further down this file.
-  const remove = () => {
-    clearTimeout(timer);
-    pop.remove();
-  };
-  const timer = setTimeout(remove, PANTRY_POP_CLEANUP_MS);
-  pop.addEventListener("animationend", remove, { once: true });
-}
-
-el("saved-meals-list").addEventListener("click", async (e) => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  const card = btn.closest(".pantry-card");
-  if (!card) return;
-  const id = card.dataset.id;
-  const action = btn.dataset.action;
-
-  if (action === "pantry-more") return openPantryItemSheet(card.classList.contains("is-custom") ? "custom" : "meal", id);
-
-  if (action === "log-saved") {
-    const meal = state.savedMeals.find((m) => m.id === id);
-    if (!meal) return;
-    const logged = logSavedItemWithUndo(meal);
-    // null means nothing was logged (the day is ended) — the user gets that
-    // explanation from blockIfDayLocked's own toast, and celebrating a log
-    // that did not happen would contradict it.
-    if (logged !== null) popPantryCard(card, logged);
-    return;
-  }
-
-  if (action === "edit-custom") {
-    // A custom food is a per-100g reference value, not something you can log —
-    // so its card's primary tap opens the editor instead. See ui.js's
-    // customFoodCardHtml.
-    const food = state.customFoods.find((f) => f.id === id);
-    if (food) openCustomFoodSheet(food);
-  }
-});
-
-// ---------------------------------------------------------------------------
-// Per-item overflow sheet (#pantry-item-sheet) — Edit / Delete for whichever
-// card's "..." was tapped. One sheet for both kinds of item: the actions are
-// the same two, only the target table and the copy differ.
-// ---------------------------------------------------------------------------
-let pantryItemTarget = null; // { kind: "meal" | "custom", id }
-
-function openPantryItemSheet(kind, id) {
-  const data =
-    kind === "custom" ? state.customFoods.find((f) => f.id === id) : state.savedMeals.find((m) => m.id === id);
-  if (!data) return;
-  pantryItemTarget = { kind, id };
-  vibrate(8);
-  el("pantry-item-sheet-title").textContent = kind === "custom" ? data.display_name : data.name;
-  el("pantry-item-sheet-sub").textContent = t(kind === "custom" ? "saved.itemSheetSubCustom" : "saved.itemSheetSubMeal");
-  el("pantry-item-edit-desc").textContent = t(kind === "custom" ? "saved.editCustomDesc" : "saved.editMealDesc");
-  el("pantry-item-delete-desc").textContent = t(kind === "custom" ? "saved.deleteCustomDesc" : "saved.deleteMealDesc");
-  openSheet("pantry-item-sheet");
-}
-
-el("pantry-item-edit").addEventListener("click", () => {
-  const target = pantryItemTarget;
-  if (!target) return;
-  closeSheet("pantry-item-sheet");
-  if (target.kind === "custom") {
-    const food = state.customFoods.find((f) => f.id === target.id);
-    if (food) openCustomFoodSheet(food);
-  } else {
-    const meal = state.savedMeals.find((m) => m.id === target.id);
-    if (meal) openManualSheet(null, null, meal);
-  }
-});
-
-el("pantry-item-delete").addEventListener("click", async () => {
-  const target = pantryItemTarget;
-  if (!target) return;
-  closeSheet("pantry-item-sheet");
-  if (target.kind === "custom") {
-    const food = state.customFoods.find((f) => f.id === target.id);
-    if (food) await deleteCustomFood(food);
-    return;
-  }
-  const meal = state.savedMeals.find((m) => m.id === target.id);
-  if (meal) await deleteSavedMeal(target.id);
-});
-
 async function deleteSavedMeal(id) {
   await animateItemRemoval("saved-meals-list", id);
   vibrate(10);
@@ -4872,14 +4524,14 @@ function updateRecipeState() {
   }
 }
 
-el("new-recipe-btn").addEventListener("click", () => {
+function openRecipeSheet() {
   recipeSelectedIds = new Set();
   el("recipe-name").value = "";
   el("recipe-servings").value = "1";
   renderRecipeIngredientList(state.savedMeals, recipeSelectedIds);
   updateRecipeState();
   openSheet("recipe-sheet");
-});
+}
 
 el("recipe-ingredient-list").addEventListener("change", (e) => {
   const checkbox = e.target.closest("input[type='checkbox']");
@@ -6072,6 +5724,8 @@ initAuth({
     // milestones: it paints its cache before refetching, so without this the
     // next account to sign in would see this one's first.
     progressLoadPromise?.then(({ progressMod }) => progressMod.resetProgress()).catch(() => {});
+    // The Pantry's library, filters and order belong to this account too.
+    pantryLoadPromise?.then((m) => m.resetPantryScreen()).catch(() => {});
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();
@@ -6083,7 +5737,6 @@ initAuth({
       logs: [],
       water: { total_ml: 0, target_ml: 3000, entries: [] },
       savedMeals: [],
-      savedFilters: new Set(),
       // Per-user data — must not survive into the next account's session.
       customFoods: [],
       customFoodsLoaded: false,

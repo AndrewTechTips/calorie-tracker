@@ -1038,36 +1038,9 @@
        (see #log-list below), where a scan photo actually belongs next to the
        log it documents rather than beside meal *templates*. -->
   <main id="view-saved" class="view" hidden>
-    <div class="section-heading">
-      <!-- The ⓘ is paired with the screen's NAME rather than parked with the
-           two "+" buttons on the right, because it explains what this screen
-           IS — the saved/product split, where My Foods comes from, why Ready
-           now knows what to suggest — while those two create things inside it.
-           Same pairing, and the same .card-info-btn glyph, as the Progress
-           detail sheet's own header. The wrapper is needed because
-           .section-heading is space-between: without it the glyph becomes a
-           third flex child and gets pushed to the middle of the row, halfway
-           between the title it belongs to and the buttons it does not. -->
-      <div class="section-heading-title">
-        <!-- Phase 1.2: the Pantry is no longer a bottom-nav tab, so no nav
-             button lights up while it is open and there is nothing in the bar
-             showing where you are. Tapping another tab still works, but "go
-             back where I came from" needed to exist explicitly rather than
-             being inferred — this returns to the Dashboard the Add Food sheet
-             was opened from. -->
-        <button type="button" class="pantry-back-btn" id="pantry-back-btn" aria-label="Back to dashboard" data-i18n-aria-label="saved.backAria">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <h2 data-i18n="saved.heading">Your Pantry</h2>
-        <button type="button" class="card-info-btn" id="pantry-info-btn" aria-label="About your Pantry" data-i18n-aria-label="saved.infoAria">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="8.2" r="1" fill="currentColor"/></svg>
-        </button>
-      </div>
-      <div class="section-heading-actions">
-        <button id="new-recipe-btn" class="section-action-btn" data-i18n="saved.newRecipeBtn">+ Recipe</button>
-        <button id="new-saved-meal-btn" class="section-action-btn" data-i18n="saved.newBtn">+ New</button>
-      </div>
-    </div>
+    <!-- The heading (the way back, the name and its ⓘ, + Recipe and + New) is
+         React: src/pantry/PantryScreen.tsx (Phase 3.5a), portalled here. -->
+    <div class="pantry-head-root" id="pantry-head-root"></div>
     <!-- "Ready now" — Phase 1 of the Pantry redesign. This is the SAME
          client-side ranking as before (js/suggestions.js: the user's own
          saved meals scored against what's left of today's budget, never a
@@ -1108,37 +1081,9 @@
       </p>
     </section>
 
-    <!-- Additive filter chips, replacing the three exclusive pill tabs
-         (Phase 2 of the Pantry redesign). Tabs forced a choice the data
-         never justified: saved_meals.type's own schema comment says the
-         meal/product split is "purely a client-side filter label, no backend
-         behavior differs", and My Foods was not a peer category at all — it
-         is a different table (public.custom_foods: per-100g reference values
-         you correct, not meals you log). As tabs, picking one always hid the
-         other two.
-         These are toggle buttons (aria-pressed), not a tablist: any
-         combination can be on, and NONE on means the whole library — which is
-         the state the tab strip could never express and the one the Pantry
-         concept is actually about. -->
-    <div class="pantry-chips" id="saved-filter-chips" role="group" data-i18n-aria-label="saved.filterGroupLabel" aria-label="Filter your saved items">
-      <button type="button" class="pantry-chip" data-filter="meal" aria-pressed="false" data-i18n="saved.tabMeals">Meals</button>
-      <button type="button" class="pantry-chip" data-filter="product" aria-pressed="false" data-i18n="saved.tabProducts">Products</button>
-      <button type="button" class="pantry-chip" data-filter="custom" aria-pressed="false" data-i18n="saved.tabCustom">My Foods</button>
-    </div>
-
-    <ul id="saved-meals-list" class="pantry-list">
-      <!-- One empty state, not the two fixed ones the tab strip needed. With
-           additive chips there are now three genuinely different reasons this
-           list can be empty (nothing saved at all / nothing saved in the one
-           kind you filtered to / My Foods is empty because it fills itself as
-           a side effect of correcting a log), and which one applies is only
-           known at render time — so the text is set by ui.js's
-           renderPantryList, not by a data-i18n attribute. -->
-      <li class="empty-state" id="saved-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-        <span id="saved-empty-text">No saved meals yet. Save any logged item as a favorite for instant re-logging.</span>
-      </li>
-    </ul>
+    <!-- The filter chips and the list are React: src/pantry/PantryScreen.tsx
+         (Phase 3.5a). See src/pantry/pantryModel.ts for the order. -->
+    <div class="pantry-list-root" id="pantry-list-root"></div>
   </main>
 
   <!-- ---------- PROGRESS VIEW ---------- -->
@@ -2512,40 +2457,14 @@
   </div>
 </div>
 
+<!-- The Pantry's per-item sheet (#pantry-item-sheet) is React:
+     src/pantry/PantryScreen.tsx's ItemSheet (Phase 3.5a). -->
+
 <!-- ======================= SAVE FAVORITE CHOICE SHEET ======================= -->
 <!-- Opened by tapping the bookmark icon on a today's-log row — the row has
      no form context to attach a meal/product toggle to (unlike the manual
      entry and scan-result forms above), so this is a one-shot choice
      instead. See pendingFavoriteLog in app.js. -->
-<!-- Per-item overflow for a card in the Saved list (Phase 2 of the Pantry
-     redesign). Edit and Delete used to be two 17px icon buttons crammed onto
-     every row next to a third one for logging — three tap targets inside
-     ~54px of row, none of them comfortably thumb-sized. Now the CARD is the
-     primary action (tap logs it) and these two live behind one 44px "..."
-     control that opens this sheet.
-     A bottom sheet rather than an anchored popover on purpose: it is this
-     app's existing vocabulary for "pick an action", it needs no positioning
-     maths inside a scrolling list, and it cannot be clipped by an ancestor's
-     overflow. The item's own name is the title, so there is never any doubt
-     which row the actions apply to. -->
-<div id="pantry-item-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 id="pantry-item-sheet-title"></h2>
-    <p class="settings-hint" id="pantry-item-sheet-sub"></p>
-    <div class="add-options">
-      <button class="add-option" id="pantry-item-edit">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <div><strong data-i18n="common.edit">Edit</strong><span id="pantry-item-edit-desc"></span></div>
-      </button>
-      <button class="add-option pantry-item-danger" id="pantry-item-delete">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <div><strong data-i18n="common.delete">Delete</strong><span id="pantry-item-delete-desc"></span></div>
-      </button>
-    </div>
-    <button class="btn btn-ghost-sm sheet-close" data-close="pantry-item-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
 
 <div id="save-favorite-choice-sheet" class="sheet-overlay" hidden>
   <div class="sheet glass">
@@ -2789,69 +2708,8 @@
   </div>
 </div>
 
-<!-- Pantry info sheet — what the Saved tab actually is, opened by the ⓘ beside
-     "Your Pantry" (#pantry-info-btn, wired in js/app.js).
-     Its OWN sheet rather than a new CARD_INFO entry in #card-info-sheet-overlay
-     above, for exactly the reason #trust-info-sheet-overlay gives for itself:
-     that sheet's dictionary and its click wiring both live in src/progress/,
-     which only loads once the Progress tab is opened — a user who lives on
-     Dashboard and Saved may never trigger it, and the ⓘ would do nothing.
-     Structured rows rather than #card-info-sheet-overlay's single paragraph
-     because there are three genuinely separate things to tell apart here (what
-     gets saved, where My Foods comes from, what Ready now is ranking), not one
-     metric to narrate — same reasoning, same .trust-info-list markup, as the
-     Trust Tiers sheet. Icons are lifted from the surfaces they describe: the
-     bookmark is #saved-empty's own glyph, and the bookmark-with-a-check is
-     byte-identical to ingredientsList.js's CUSTOM_FOOD_GLYPH, so "My Foods"
-     reads here as the same concept the tag on the card does. -->
-<div id="pantry-info-sheet-overlay" class="sheet-overlay" hidden>
-  <div class="sheet glass card-info-sheet">
-    <div class="sheet-handle"></div>
-    <div class="card-info-sheet-header">
-      <!-- data-accent is what actually gives .card-icon-badge its tinted
-           rounded plate — without one it renders as a bare glyph. "calories"
-           is the Pantry's own colour: the kcal figure on every card, and the
-           first row's icon below, already carry it. -->
-      <span class="card-info-sheet-icon card-icon-badge" data-accent="calories" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-      </span>
-      <h2 data-i18n="saved.infoTitle">Your Pantry</h2>
-      <button type="button" class="card-info-sheet-close" data-close="pantry-info-sheet-overlay" aria-label="Close" data-i18n-aria-label="common.close">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-    <p class="card-info-sheet-body" data-i18n="saved.infoIntro">Everything you eat often, kept in one place so you never have to log it from scratch twice.</p>
-    <div class="trust-info-list">
-      <div class="trust-info-row">
-        <span class="trust-info-icon saved" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="trust-info-text">
-          <strong data-i18n="saved.infoSavedTitle">Meals and products</strong>
-          <span data-i18n="saved.infoSavedBody">Save any meal you log, then tap its card here to log it again instantly. Meals are full dishes, products are single items — the chips filter between them, and with none picked you see everything. The ×number on a card is how many times you've logged it.</span>
-        </span>
-      </div>
-      <div class="trust-info-row">
-        <span class="trust-info-icon custom" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="trust-info-text">
-          <strong data-i18n="saved.infoCustomTitle">My Foods</strong>
-          <span data-i18n="saved.infoCustomBody">Correct a food's numbers once — after a scan, or on a logged meal — and we keep them, per 100g, under your own name for it. From then on it's priced from your values at any weight, never a database average. These are reference values, not meals, so tapping one opens it for editing instead of logging it.</span>
-        </span>
-      </div>
-      <div class="trust-info-row">
-        <span class="trust-info-icon verified" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="trust-info-text">
-          <strong data-i18n="saved.infoReadyTitle">Ready now</strong>
-          <span data-i18n="saved.infoReadyBody">Your own saved meals, ranked against the calories you have left today. It reads what you've already eaten — nothing is sent to the AI, and no meal appears here that isn't already yours.</span>
-        </span>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- The Pantry info sheet (#pantry-info-sheet-overlay) is React:
+     src/pantry/PantryScreen.tsx's InfoSheet (Phase 3.5a). -->
 
 <!-- ======================= PHOTO LIGHTBOX ======================= -->
 <!-- Full-screen viewer for a Today's Journal meal photo — see

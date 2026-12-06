@@ -1419,7 +1419,44 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         gaps they exposed were closed; first load 226.8 → 222.4 kB gz; screenshots in
         dark and light. **Phase 3.4 done:** `js/progress.js`, `js/analytics.js`,
         `js/weeklyRecap.js`, `js/weekHistory.js` and `js/momentumMath.js` are gone.
-- [ ] **3.5** Pantry: saved meals, products, custom foods
+- [ ] **3.5** Pantry: saved meals, products, custom foods.
+      Split in two, one commit each: **3.5a** the library screen (the heading and its
+      buttons, the filter chips, the list with its bands, wear, photos and the rotation
+      note, tap-to-log with its +kcal chip, the … sheet, the info sheet); **3.5b** Ready
+      now (`js/suggestions.js`) and the recipe builder sheet. The writes stay in app.js
+      behind hooks until the screens they share move: logging a saved meal is the
+      dashboard's optimistic path (3.8), editing or creating one is the manual-entry
+      sheet and My Foods' editor is the ingredient editor (both 3.7).
+      Found while planning: the Pantry had no browser tests at all beyond "it opens".
+  - [x] **3.5a** The library screen → `src/pantry/` (same ids and classes):
+        `PantryScreen.tsx` (heading portalled above Ready now, chips and list in a
+        `display: contents` host, the two sheets on the shared `Sheet`), `pantryModel.ts`
+        (the order, bands, rotation note and empty line, pure, with the use tally passed
+        in), `pantryStore.ts` (filters, the order held while the screen is open, the
+        sheets, the +kcal chips, the hooks into app.js), `MacroMark.tsx` (the tile, on
+        the geometry `js/macroMark.js` now exports, checked byte-identical against the old
+        string). The list's rows glide on delete as before (`useFlip`, positions taken
+        relative to the list so a scroll is not read as movement). app.js publishes the
+        library into the store from `renderPantry()` (still skipped while the screen is
+        off), loads the module at boot like Discover, and ranks afresh on entry.
+        Parity checklist, each row in the new `e2e/pantry.spec.ts` (21 tests), first run
+        against the old code: the empty screen, every kind of card and its label, the
+        chips and the three empty lines, tap-to-log with the chip, the count and Undo, a
+        multi-serving recipe logging one serving (with its `saved_meal_id`), the order
+        held and re-ranked, wear, photo tiles, bands and the rotation note (seeded into
+        the app's own IndexedDB), the … sheet's edit and delete with Undo and without,
+        My Foods' editor and forgetting one, My Foods failing to load, the info sheet,
+        + New in each filter state (a product only when Products is the one chip on),
+        the way back, the rows gliding on delete, Romanian. Fixed, each confirmed failing
+        on the old code: at sign-out the library stayed in the page behind the login
+        screen; neither sheet was a named dialog or closed on Escape. Also: the macro
+        mark is a component, not an innerHTML string. Verified: 515 unit (21 new), 418
+        browser tests (21 new); 36 deliberate breakages, all caught,
+        after two test gaps they exposed were closed (a list update while the screen is
+        open; the mark's arcs); first load 222.4 → 218.2 kB gz; screenshots in dark and
+        light. **Found, not fixed:** an achievement toast ("First Log") replaces the
+        log's own Undo toast, so the very first log from the Pantry cannot be undone
+        from the toast (the toast system belongs to 3.8).
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
       drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with

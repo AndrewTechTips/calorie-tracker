@@ -57,19 +57,30 @@ function macroCalorieShares({ protein = 0, carbs = 0, fats = 0 } = {}) {
 // straight into reconcileList's buildHtml, which diffs on the markup string
 // and skips the innerHTML write entirely when a row hasn't changed — so this
 // runs once per row per data change, not once per render.
+// The three rings as numbers: radius, the macro's colour variable, and the
+// arc's length (null for a trace share, which draws only the track). One
+// source for this string version and the Pantry's React mark
+// (src/pantry/MacroMark.tsx), so the two can never drift.
+export function macroMarkArcs(macros) {
+  return macroCalorieShares(macros).map((share, i) => {
+    const r = RADII[i];
+    const circumference = 2 * Math.PI * r;
+    // stroke-linecap: round adds half a stroke-width of cap at each end, so
+    // a dash of ~0.9 * STROKE renders as a clean dot rather than a stub.
+    const length = share <= TRACE_SHARE ? null : Math.max(share * circumference * MAX_SWEEP, STROKE * 0.9);
+    return { r, circumference, length, colorVar: MACRO_VARS[i] };
+  });
+}
+
+export const MACRO_MARK_GEOMETRY = { viewBox: VIEWBOX, centre: CENTRE, stroke: STROKE };
+
 export function macroMarkSvg(macros, size = 40) {
-  const shares = macroCalorieShares(macros);
-  const arcs = shares
-    .map((share, i) => {
-      const r = RADII[i];
-      const circumference = 2 * Math.PI * r;
+  const arcs = macroMarkArcs(macros)
+    .map(({ r, circumference, length, colorVar }) => {
       const track = `<circle cx="${CENTRE}" cy="${CENTRE}" r="${r}" fill="none" stroke="currentColor" stroke-opacity="0.13" stroke-width="${STROKE}"/>`;
-      if (share <= TRACE_SHARE) return track;
-      // stroke-linecap: round adds half a stroke-width of cap at each end, so
-      // a dash of ~0.9 * STROKE renders as a clean dot rather than a stub.
-      const length = Math.max(share * circumference * MAX_SWEEP, STROKE * 0.9);
+      if (length === null) return track;
       const arc =
-        `<circle cx="${CENTRE}" cy="${CENTRE}" r="${r}" fill="none" stroke="var(${MACRO_VARS[i]})"` +
+        `<circle cx="${CENTRE}" cy="${CENTRE}" r="${r}" fill="none" stroke="var(${colorVar})"` +
         ` stroke-width="${STROKE}" stroke-linecap="round"` +
         ` stroke-dasharray="${length.toFixed(2)} ${(circumference - length).toFixed(2)}"` +
         ` transform="rotate(-90 ${CENTRE} ${CENTRE})"/>`;

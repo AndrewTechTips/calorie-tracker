@@ -21,8 +21,8 @@
 // uploaded, and no code path in this module touches the network.
 //
 // The object-URL map is the same shape as scan.js's thumbnailsByLogId, and for
-// the same reason: ui.js's renderPantryList builds card markup synchronously,
-// so the lookup it calls has to be synchronous too.
+// the same reason: the Pantry's cards (src/pantry/PantryScreen.tsx) read it
+// while they render, so the lookup has to be synchronous.
 
 import {
   SAVED_MEAL_PHOTOS_STORE,

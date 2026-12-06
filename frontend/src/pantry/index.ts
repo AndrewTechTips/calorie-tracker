@@ -1,0 +1,23 @@
+// The Pantry's entry (UPGRADE_PLAN.md Phase 3.5a). js/app.js lazy-imports it
+// (at boot, after the dashboard's data, and on the first entry to the
+// screen) and talks to it through these calls only.
+import { refreshPantryOrder, resetPantry, setPantryHooks } from "./pantryStore";
+
+export { publishPantry } from "./pantryStore";
+export type { PantryHooks } from "./pantryStore";
+
+/** Once: the writes the screen reaches through app.js, then the island. */
+export function initPantry(hooks: Parameters<typeof setPantryHooks>[0]): Promise<void> {
+  setPantryHooks(hooks);
+  return import("./mount").then((m) => m.mountPantry());
+}
+
+/** The screen was entered: the library is ranked afresh on this paint. */
+export function onPantryEntered(): void {
+  refreshPantryOrder();
+}
+
+/** Sign-out. Its sheets are closed by ui.js's closeAllSheets(). */
+export function resetPantryScreen(): void {
+  resetPantry();
+}

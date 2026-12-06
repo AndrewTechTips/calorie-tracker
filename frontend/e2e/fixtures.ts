@@ -129,6 +129,10 @@ export interface MockApi {
   recap: Schemas["WeeklyRecapResponse"] | null;
   /** Ollie's hearts and mood (GET /bootstrap and GET /pet/state). */
   pet: Schemas["PetStateResponse"];
+  /** The saved meals (GET /bootstrap, GET /meals); the meal routes write into it. */
+  savedMeals: Schemas["SavedMealResponse"][];
+  /** The custom foods (GET /foods/custom); PATCH/DELETE write into it. */
+  customFoods: Schemas["CustomFoodResponse"][];
 }
 
 function routeKey(method: string, url: URL) {
@@ -164,6 +168,8 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     insights: structuredClone(fixtures.insights),
     recap: null,
     pet: { ...fixtures.pet },
+    savedMeals: [],
+    customFoods: [],
   };
   let waterTotal = 0;
 
@@ -174,7 +180,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         targets: api.targets,
         logs: api.logs,
         water: { ...fixtures.water, total_ml: waterTotal },
-        saved_meals: [],
+        saved_meals: api.savedMeals,
         day: fixtures.day,
         pet: api.pet,
         weekly_plan: api.plan,
@@ -217,7 +223,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
     "GET /logs": () => api.logs,
     "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
-    "GET /meals": () => [],
+    "GET /meals": () => api.savedMeals,
     "GET /day": () => fixtures.day,
     "GET /pet/state": () => api.pet,
     "GET /routines/weekly-plan": () => api.plan,
@@ -232,7 +238,15 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /discover/activity": () => api.activity,
     "POST /meals": (_route, body) => {
       api.writes.push({ key: "POST /meals", body });
-      return { id: `meal-${api.writes.filter((w) => w.key === "POST /meals").length}`, servings: 1, created_at: NOW, ...(body as object) };
+      const meal = {
+        id: `meal-${api.writes.filter((w) => w.key === "POST /meals").length}`,
+        type: "meal",
+        servings: 1,
+        created_at: NOW,
+        ...(body as object),
+      } as Schemas["SavedMealResponse"];
+      api.savedMeals = [...api.savedMeals, meal];
+      return meal;
     },
     "GET /discover/challenge": (route) => {
       const ro = new URL(route.request().url()).searchParams.get("language") === "ro";
@@ -299,7 +313,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       return routine;
     },
     "GET /ai-usage": () => api.aiUsage,
-    "GET /foods/custom": () => [],
+    "GET /foods/custom": () => api.customFoods,
     "PUT /day/timezone": () => fixtures.day,
     "POST /logs": (_route, body) => {
       const payload = body as Partial<Schemas["DailyLogResponse"]>;
@@ -313,6 +327,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         fats: payload.fats ?? 0,
         fiber: payload.fiber ?? 0,
         source: payload.source ?? "manual",
+        saved_meal_id: payload.saved_meal_id ?? null,
         log_date: payload.log_date ?? TODAY,
         logged_at: NOW,
       } as Schemas["DailyLogResponse"];
@@ -387,10 +402,34 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     ({ weekday, routine_id: routine.id, routine_name: routine.name, exercises: routine.exercises }) satisfies Schemas["WeeklyPlanDayResponse"];
   const patterns: [RegExp, (match: RegExpMatchArray, body: unknown) => unknown][] = [
     [
+      /^DELETE \/meals\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /meals/:id", body: { meal: id } });
+        api.savedMeals = api.savedMeals.filter((m) => m.id !== id);
+        return NO_CONTENT;
+      },
+    ],
+    [
+      /^DELETE \/foods\/custom\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /foods/custom/:id", body: { food: id } });
+        api.customFoods = api.customFoods.filter((f) => f.id !== id);
+        return NO_CONTENT;
+      },
+    ],
+    [
+      /^DELETE \/logs\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /logs/:id", body: { log: id } });
+        api.logs = api.logs.filter((l) => l.id !== id);
+        return NO_CONTENT;
+      },
+    ],
+    [
       /^POST \/meals\/([^/]+)\/log$/,
       ([, id = ""], body) => {
         api.writes.push({ key: "POST /meals/:id/log", body: { meal: id, ...((body as object) ?? {}) } });
-        const meal = api.writes.filter((w) => w.key === "POST /meals")[Number(id.split("-")[1]) - 1]?.body as Partial<Schemas["DailyLogResponse"]> & { name?: string };
+        const meal = api.savedMeals.find((m) => m.id === id);
         const row = {
           id: `log-${api.logs.length + 1}`,
           food_name: meal?.name ?? "Meal",
@@ -401,6 +440,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
           fats: meal?.fats ?? 0,
           fiber: meal?.fiber ?? 0,
           source: "saved_meal",
+          saved_meal_id: id,
           log_date: TODAY,
           logged_at: NOW,
         } as Schemas["DailyLogResponse"];
