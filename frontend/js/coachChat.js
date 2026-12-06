@@ -11,7 +11,7 @@
 //    opens each page load.
 // 2. Preset question chips (aiCoach.js's QUESTIONS) — instant client-side
 //    math. (The weekly-recap chip is a third chip but it opens its own
-//    designed sheet — js/weeklyRecap.js — not a bubble reply.)
+//    designed sheet — src/recap/ — not a bubble reply.)
 // 3. The genuinely interactive free-text chat, capped at a small number of
 //    messages/day per user (backend/routers/coach.py's POST /coach/chat) so
 //    it can't drain the shared Gemini quota every AI feature in this app
@@ -38,7 +38,7 @@ import { openSheet, vibrate } from "./ui.js";
 import { onLanguageChange, t } from "./i18n.js";
 import { api } from "./api.js";
 import { QUESTIONS, computeInsight, waveOllie } from "./aiCoach.js";
-import { openWeeklyRecapSheet } from "./weeklyRecap.js";
+import { openWeeklyRecapSheet } from "../src/recap/index";
 import { isVoiceInputSupported, toggleVoiceInput, stopVoiceInput } from "./scan.js";
 import { initOllie3D, PetController } from "./ollie3d.js";
 import { PetHud } from "./petHud.js";
@@ -192,7 +192,7 @@ function setCapped(remaining) {
 
 // The shared "post a question, wait a beat, reveal the zero-cost local
 // answer" flow behind every suggestion chip except the weekly recap (that
-// chip opens the dedicated "Your week" sheet — js/weeklyRecap.js).
+// chip opens the dedicated "Your week" sheet — src/recap/).
 // Randomized within spec (0.5-1.5s) rather than a fixed duration so repeated
 // taps don't all feel identically timed, which would itself be a tell that
 // this isn't real.
@@ -208,7 +208,7 @@ async function triggerLocalExchange(label, answerFn) {
 }
 
 // The recap is no longer an Ollie chat line — the chip opens the dedicated
-// "Your week" sheet (js/weeklyRecap.js), a designed Wrapped-style summary.
+// "Your week" sheet (src/recap/), a designed Wrapped-style summary.
 function renderSuggestions() {
   const container = el("ai-coach-suggestions");
   container.replaceChildren(

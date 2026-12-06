@@ -1,8 +1,8 @@
 // The Calories and Macros detail sections (UPGRADE_PLAN.md Phase 3.4b; was
 // the middle of js/progress.js): the calorie chart and its average, the
 // daily history, the macro consistency rows with their insight, and the top
-// foods. The Adaptive goals block between them is still js/analytics.js's
-// static markup.
+// foods. The Adaptive goals block after them is AnalyticsBlocks.tsx's; all
+// of it sits in DetailSheet.tsx.
 //
 // All of it reads the trends store, which index.ts fills; nothing here
 // fetches. The "show more" toggles stay ui.js's, as in BodySections.tsx.

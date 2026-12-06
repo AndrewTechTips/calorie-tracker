@@ -1210,7 +1210,7 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         all caught but one that cannot be reached from the screen (the step clamp; the
         buttons are hidden at both ends), after three test gaps they exposed were closed;
         first load 232.5 → 231.4 kB gz; screenshots in dark and light. Phase 3.3 done.
-- [ ] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics.
+- [x] **3.4** Progress: momentum, bento, detail sheets, milestones, weekly recap, analytics.
       Split like 3.3, one commit each, `progress.js` working throughout and deleted in 3.4e:
       **3.4a** the Weight sheet's weight and measurement halves and the measurement sheet,
       plus forgetting the account at sign-out; **3.4b** the Calories and Macros sheets
@@ -1383,6 +1383,42 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         not fixed:** `js/streakFreeze.js` has the same device-wide-key problem
         (`ironlog_streak_freeze`), so a second account shares the first one's freeze
         cooldown; it moves with the dashboard (3.8).
+  - [x] **3.4f** Analytics, the detail-sheet shell and the weekly recap → React. The
+        shared detail sheet is `src/progress/DetailSheet.tsx` on the shared `Sheet`
+        (so a named dialog that Escape closes), with all four sections in it and the
+        training card's line (was `src/train/trainingCard.ts`, deleted) as a component;
+        `detailStore.ts` says which is open. Adaptive goals and the weight forecast are
+        `AnalyticsBlocks.tsx` over `analytics.ts` (was `js/analytics.js`, deleted), with
+        the forecast's line in `forecastChart.ts`. app.js imports `analytics.ts` where it
+        imported `analytics.js`, with the same `setContext`/`renderAnalyticsInsights`.
+        The recap is `src/recap/` (was `js/weeklyRecap.js`, deleted): `index.ts` mounts
+        its island on the first open, from the coach's chip or the push's deep link.
+        Parity checklist, each row in the new `e2e/progressAnalytics.spec.ts` (25 tests)
+        and `e2e/weeklyRecap.spec.ts` (9), first run against the old code: every tile's
+        section and title, the info button, the forecast's stats, projections, line,
+        method and excluded days, the training burn's note either way, the five
+        verdicts' tone and text, the suggested numbers and the locked pill, locking
+        (sent with the rest of the targets, then reloaded), None, a failed lock, two
+        quick taps, apply and a failed apply, a failed fetch, Romanian; the recap's
+        range, headline (three kinds), bars, target line, caption, insights, the four
+        cards and their comparisons, a failed load with Try again, the close button,
+        opening over the coach, Romanian. Fixed, each confirmed failing on the old code:
+        **the "Lock a macro" row was a `<label>` around the pills, so tapping its words
+        pressed the first pill and silently unlocked the macro** (sent
+        `locked_macro: null`); at sign-out the forecast and the suggestion stayed on
+        screen for the next account (and a save in flight could hand the old account's
+        targets over); the chart was drawn at a guessed width until the refetch landed;
+        neither sheet was a named dialog or closed on Escape. Also: the newest analytics
+        request now wins (three callers overlap); `Sheet`'s header now sits inside its
+        context, so a `SheetClose` placed there works (it silently did nothing); a
+        sheet's dialog no longer shows a focus ring round its whole edge when opened
+        without a tap (the recap from its notification). A 3.4e test (Ollie's mood) only
+        passed before 10:00, by the hunger signal, not the hearts: it now sets the pet
+        through the fixtures and fixes the clock. Verified: 494 unit (15 new), 397
+        browser tests (31 new); 44 deliberate breakages, all caught, after four test
+        gaps they exposed were closed; first load 226.8 → 222.4 kB gz; screenshots in
+        dark and light. **Phase 3.4 done:** `js/progress.js`, `js/analytics.js`,
+        `js/weeklyRecap.js`, `js/weekHistory.js` and `js/momentumMath.js` are gone.
 - [ ] **3.5** Pantry: saved meals, products, custom foods
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,

@@ -123,6 +123,12 @@ export interface MockApi {
   /** What GET /discover/challenge answers (title and description get a
    *  " (ro)" suffix when asked in Romanian). */
   challenge: Schemas["DiscoverChallengeResponse"];
+  /** What GET /analytics/insights answers (the forecast and adaptive goals). */
+  insights: Schemas["AnalyticsInsightsResponse"];
+  /** What GET /coach/weekly-recap answers (fail it with `failing`). */
+  recap: Schemas["WeeklyRecapResponse"] | null;
+  /** Ollie's hearts and mood (GET /bootstrap and GET /pet/state). */
+  pet: Schemas["PetStateResponse"];
 }
 
 function routeKey(method: string, url: URL) {
@@ -155,6 +161,9 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     recipes: [],
     activity: { ...fixtures.activity },
     challenge: { ...fixtures.challenge },
+    insights: structuredClone(fixtures.insights),
+    recap: null,
+    pet: { ...fixtures.pet },
   };
   let waterTotal = 0;
 
@@ -167,7 +176,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         water: { ...fixtures.water, total_ml: waterTotal },
         saved_meals: [],
         day: fixtures.day,
-        pet: fixtures.pet,
+        pet: api.pet,
         weekly_plan: api.plan,
         failed: [],
       }) satisfies Schemas["BootstrapResponse"],
@@ -210,7 +219,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
     "GET /meals": () => [],
     "GET /day": () => fixtures.day,
-    "GET /pet/state": () => fixtures.pet,
+    "GET /pet/state": () => api.pet,
     "GET /routines/weekly-plan": () => api.plan,
     "GET /notifications/preferences": () => api.notificationPrefs,
     "GET /foods/popular": () => ({ names: [] }),
@@ -241,7 +250,23 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /weight": () => api.weights,
     "GET /water/history": () => [],
     "GET /measurements": () => api.measurements,
-    "GET /analytics/insights": () => fixtures.insights,
+    "GET /analytics/insights": () => api.insights,
+    // Writes the suggestion into the profile, as the backend does.
+    "POST /analytics/apply-adaptive-goal": () => {
+      api.writes.push({ key: "POST /analytics/apply-adaptive-goal", body: null });
+      const goal = api.insights.adaptive_goal;
+      if (goal) {
+        api.targets = {
+          ...api.targets,
+          daily_calories: goal.suggested_daily_calories,
+          daily_protein: goal.suggested_protein,
+          daily_carbs: goal.suggested_carbs,
+          daily_fats: goal.suggested_fats,
+        };
+      }
+      return api.targets;
+    },
+    "GET /coach/weekly-recap": () => api.recap,
     "GET /workouts/sessions": () => api.sessions,
     "POST /workouts/sessions": (_route, body) => {
       api.writes.push({ key: "POST /workouts/sessions", body });

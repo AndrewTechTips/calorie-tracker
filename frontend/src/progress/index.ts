@@ -6,21 +6,21 @@
 //
 // Everything on the tab is React now (mount.tsx). What is left here is the
 // data: fetching the week, keeping the trends in step with the app's live
-// food logs, and publishing into the stores the islands read. The shared
-// detail sheet's shell (which section shows, its title, the info button) is
-// still driven from here until it moves to React with analytics in 3.4f.
+// food logs, and publishing into the stores the islands read, plus what a
+// detail sheet does as it opens (measure its charts, refresh its analytics).
 import { api } from "../../js/api.js";
 import { setContext as setAiCoachContext } from "../../js/aiCoach.js";
 import { t } from "../../js/i18n.js";
 import { computeWeightForecast } from "../../js/nutritionMath.js";
 import { computeStreakWithFreeze } from "../../js/streakFreeze.js";
 import { initSuggestions } from "../../js/suggestions.js";
-import { closeSheet, fadeOutSkeleton, openSheet, runOrDeferDuringSwipe, showSkeleton, showToast, vibrate } from "../../js/ui.js";
+import { fadeOutSkeleton, runOrDeferDuringSwipe, showSkeleton, showToast, vibrate } from "../../js/ui.js";
 import { cacheSessionUser } from "../data/persist";
 import { getCachedSessions, loadWorkoutSessions } from "../train/index";
+import { renderAnalyticsInsights, resetAnalytics } from "./analytics";
 import { type BentoTile, setBentoHooks } from "./bentoHooks";
 import { getBody, remeasureBodyCharts, resetBody, setBodyHooks, setMeasurements, setWeights, subscribeBody } from "./bodyStore";
-import { openCardInfo } from "./cardInfo";
+import { getDetail, openDetail, resetDetail, setDetailOpenedHook } from "./detailStore";
 import { consistencyScore, milestoneStats } from "./milestonesMath";
 import { resetMilestones, setMilestoneStats } from "./milestonesStore";
 import { resetPulse, setPulseMood } from "./pulse";
@@ -61,78 +61,49 @@ function getOllieTapCount(): number {
 }
 
 // ---------------------------------------------------------------------------
-// The shared detail sheet's shell (#progress-detail-sheet). A bento tile
-// opens it on its domain; the sections themselves are React.
+// The shared detail sheet (DetailSheet.tsx). A bento tile opens it on its
+// domain; this is what happens as it opens.
 // ---------------------------------------------------------------------------
 
-const DETAIL_CONFIG: Record<BentoTile, { titleKey: string; infoKey: string }> = {
-  calories: { titleKey: "progress.calorieTrendTitle", infoKey: "calories" },
-  macros: { titleKey: "progress.macroHeatmapTitle", infoKey: "macros" },
-  weight: { titleKey: "progress.weightSectionTitle", infoKey: "weight" },
-  training: { titleKey: "progress.groupTraining", infoKey: "workout" },
-};
-
 /** The section on screen, if the sheet is open: a live log keeps it current. */
-function detailSheetOpenKey(): string | null {
-  if (el("progress-detail-sheet")?.hidden !== false) return null;
-  return document.querySelector<HTMLElement>("#progress-detail-sheet .progress-detail-section:not([hidden])")?.dataset.section ?? null;
+function detailSheetOpenKey(): BentoTile | null {
+  const { open, key } = getDetail();
+  return open ? key : null;
 }
 
 /** The React sections render from their stores; an open only has to let the
  *  charts and lists measure the width the sheet is laid out at. */
-function renderDetailSection(key: string) {
-  if (!lastTrends) return;
-  if (key === "calories" || key === "macros") remeasureTrendCharts();
-  else if (key === "weight") remeasureBodyCharts();
+function renderDetailSection(key: BentoTile) {
+  if (key === "calories" || key === "macros") {
+    if (lastTrends) remeasureTrendCharts();
+  } else if (key === "weight") {
+    // The forecast line measures on this too, with or without the week.
+    remeasureBodyCharts();
+  }
 }
 
-// js/app.js refreshes the analytics blocks (adaptive goals in Calories, the
-// forecast in Weight) when their sheet opens.
-let onDetailSheetOpenCb: ((key: string) => void) | null = null;
-
-function openProgressDetail(key: BentoTile) {
-  const cfg = DETAIL_CONFIG[key];
-  if (!cfg) return;
-  for (const section of document.querySelectorAll<HTMLElement>("#progress-detail-sheet .progress-detail-section")) {
-    section.hidden = section.dataset.section !== key;
-  }
-  const title = el("progress-detail-title");
-  if (title) title.textContent = t(cfg.titleKey);
-  const info = el("progress-detail-info-btn");
-  if (info) info.dataset.infoKey = cfg.infoKey;
-  openSheet("progress-detail-sheet");
-  // Synchronous: openSheet lays the sheet out in this same task, so the
-  // content is on screen from the entrance's first frame; measured once more
+function onDetailOpened(key: BentoTile) {
+  // The sheet is already laid out (openSheet ran in this same task), so the
+  // content is right from the entrance's first frame; measured once more
   // when layout has settled.
   renderDetailSection(key);
   requestAnimationFrame(() => renderDetailSection(key));
-  onDetailSheetOpenCb?.(key);
+  // Adaptive goals (Calories) and the forecast (Weight) are fetched fresh
+  // each time they are opened, as they always were.
+  if (key === "calories" || key === "weight") renderAnalyticsInsights();
 }
 
 function initDetailSheet() {
+  setDetailOpenedHook(onDetailOpened);
   setBentoHooks({
     openDetail: (key) => {
-      openProgressDetail(key);
+      openDetail(key);
       vibrate(8);
     },
     // The header gear's own button, so its "targets not loaded yet" retry is
     // not duplicated.
     openTargets: () => el("settings-btn")?.click(),
   });
-  el("progress-detail-info-btn")?.addEventListener("click", () => {
-    const key = el("progress-detail-info-btn")?.dataset.infoKey;
-    if (key) openCardInfo(key);
-  });
-  // "Open Diary" navigates to a full-screen view (src/train/): close the
-  // sheet first so it is not left open behind it. Capture phase, so this runs
-  // before that opener locks scroll again.
-  el("progress-detail-sheet")?.addEventListener(
-    "click",
-    (e) => {
-      if ((e.target as Element | null)?.closest("#workout-diary-open-btn")) closeSheet("progress-detail-sheet");
-    },
-    true,
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -169,8 +140,8 @@ function renderFromCache() {
   // these. The store copies the days (syncLiveTotals patches them in place)
   // and ignores a paint that changes nothing.
   setTrends({ days, targets: currentTargets, logs: lastLogs, frozenDate: freezeAppliedDate });
-  const openDetail = detailSheetOpenKey();
-  if (openDetail) renderDetailSection(openDetail);
+  const openKey = detailSheetOpenKey();
+  if (openKey) renderDetailSection(openKey);
 }
 
 /** Keeps the week's per-day totals in step with a food log added, edited or
@@ -280,6 +251,9 @@ export function resetProgress(): void {
   resetPulse();
   resetBody();
   resetTrends();
+  resetAnalytics();
+  // closeAllSheets() has already closed it; this forgets which tile it was.
+  resetDetail();
   setWeekHistoryOwner(null);
   setAiCoachContext({ weightForecast: null });
   showSkeleton("progress-skeleton");
@@ -288,13 +262,10 @@ export function resetProgress(): void {
 export function initProgress({
   onDayClick,
   onLogSuggestedMeal,
-  onDetailSheetOpen,
 }: {
   onDayClick?: (day: TrendDay) => void;
   onLogSuggestedMeal?: (meal: SavedMeal) => void;
-  onDetailSheetOpen?: (key: string) => void;
 } = {}): void {
-  onDetailSheetOpenCb = onDetailSheetOpen || null;
   initScrollBlurPause();
   initDetailSheet();
   // app.js owns logging a saved meal; this only finds it by id.
@@ -319,8 +290,7 @@ export function initProgress({
   import("./mount")
     .then((m) => {
       m.mountTop();
-      m.mountBody();
-      m.mountTrends();
+      m.mountDetail();
       m.mountBento();
       m.mountMilestones();
     })

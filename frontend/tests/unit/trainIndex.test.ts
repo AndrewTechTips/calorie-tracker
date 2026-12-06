@@ -11,7 +11,6 @@ vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k, onLanguageChange: vi.f
 vi.mock("../../js/api.js", () => ({ api: {}, isConnectivityError: () => false }));
 vi.mock("../../js/db.js", () => ({ enqueueWrite: vi.fn() }));
 vi.mock("../../src/train/lazy", () => ({ withTrain: vi.fn() }));
-vi.mock("../../src/train/trainingCard", () => ({ initTrainingCard: vi.fn() }));
 
 import { queryClient } from "../../src/data/queryClient";
 import { getDiary, setDiary } from "../../src/train/diaryStore";

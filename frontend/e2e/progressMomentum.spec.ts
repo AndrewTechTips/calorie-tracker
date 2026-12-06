@@ -196,7 +196,10 @@ test.describe("Progress → the Momentum hero", () => {
 
   test("Ollie wears the pet's mood", async ({ page, api }) => {
     seed(api);
-    await page.route("**/pet/state", (route) => route.fulfill({ json: { hearts: 1, mood: "worried", max_hearts: 4 } }));
+    // Before 10:00 the mood is the hearts' alone; later in the day today's
+    // eating and drinking can make it worse (petHud.js's needMoodFor).
+    await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00`));
+    api.pet = { hearts: 1, mood: "worried", max_hearts: 4 };
     await openProgress(page);
     await expect(page.locator("#pulse-ollie")).toHaveAttribute("data-mood", "worried");
   });

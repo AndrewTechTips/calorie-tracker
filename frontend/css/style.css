@@ -892,6 +892,11 @@ button { cursor: pointer; }
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* A React sheet's dialog (src/components/Sheet.tsx) takes focus when it
+   opens, for screen readers; with tabindex="-1" it is never a Tab stop, so it
+   needs no ring. Without this, a sheet opened with no tap first (the weekly
+   recap from its notification link) showed one around its whole edge. */
+.sheet[tabindex="-1"]:focus-visible { outline: none; }
 
 /* ---------------------------------------------------------------------------
    Glass surface
@@ -5789,7 +5794,7 @@ input[type="time"] {
    The resting tile is the glanceable status — average + sparkline, four macro
    bars, latest weigh-in + trend, sessions this week + weakest group. Tapping
    one opens #progress-detail-sheet with that domain's real charts/lists
-   (progress.js's openProgressDetail) — the only place the heavy inline-SVG
+   (src/progress/DetailSheet.tsx) — the only place the heavy inline-SVG
    charts render, and only once they're on a real, visible width.
    All motion here is transform/opacity only, with a reduced-motion still.
 --------------------------------------------------------------------------- */
@@ -6536,7 +6541,7 @@ input[type="time"] {
 .chart-legend-dash-smoothed { border-top-style: solid; border-top-color: var(--c-protein); }
 
 /* ---------------------------------------------------------------------------
-   Predictive Analytics card (frontend/js/analytics.js) — the weight-forecast
+   Predictive Analytics card (src/progress/AnalyticsBlocks.tsx) — the weight-forecast
    stat row + 30/60/90-day projection tiles, and the Adaptive Goals
    suggestion row. Reuses .progress-card/.status-banner/.pill-tabs/.mono as
    its structural language, these rules only cover the layout that's new.
@@ -9346,7 +9351,7 @@ input[type="time"] {
   line-height: 1.25;
   padding: 10px 6px;
 }
-/* Set only while a pill's own async save is in flight (analytics.js's
+/* Set only while a pill's own async save is in flight (src/progress/analytics.ts's
    saveLockedMacro) — blocks a second tap from firing a second, overlapping
    request while the first is still resolving, which is what produced the
    reported "selecting none or looping" glitch: two in-flight requests could
@@ -14525,7 +14530,7 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Weekly Recap — the "Your week" sheet (js/weeklyRecap.js). A
+   Weekly Recap — the "Your week" sheet (src/recap/WeeklyRecap.tsx). A
    Spotify-Wrapped read: one big display-type hero number, a 7-day calorie
    sparkline (same visual vocabulary as Damage Control's), an optional
    1-line AI caption set apart as the app's own voice, the top 1-2

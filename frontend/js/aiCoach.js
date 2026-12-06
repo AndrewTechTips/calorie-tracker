@@ -4,7 +4,7 @@
 // already in memory. Zero cost, zero latency, works offline.
 //
 // (The weekly recap used to live here too; it's now its own designed sheet —
-// see js/weeklyRecap.js.)
+// see src/recap/.)
 //
 // This module does no DOM rendering of its own — coachChat.js owns the
 // entire AI Coach sheet (header, chat feed, suggestion chips, input) and

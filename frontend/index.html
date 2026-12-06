@@ -2433,23 +2433,9 @@
 </div>
 
 <!-- ======================= WEEKLY RECAP ("Your week") ======================= -->
-<!-- A Spotify-Wrapped-style summary of the past 7 days — opened from the
-     recap chip inside the AI Coach sheet (js/coachChat.js). Body is rendered
-     by js/weeklyRecap.js: a hero stat, a 7-day calorie sparkline, an
-     optional 1-2 sentence AI caption, the top 1-2 deterministic insights,
-     and a strip of metric cards with comparisons. Its own z-index (above
-     #ai-coach-sheet's 105) so it stacks cleanly on top of the coach sheet
-     it's launched from. Registered in ui.js's SHEET_IDS for scroll-lock +
-     drag-to-dismiss. -->
-<div id="weekly-recap-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass recap-sheet">
-    <div class="sheet-handle"></div>
-    <button type="button" class="recap-close-btn" id="weekly-recap-close-btn" data-i18n-aria-label="recap.close" aria-label="Close">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
-    <div class="recap-body" id="weekly-recap-body"></div>
-  </div>
-</div>
+<!-- The "Your week" recap sheet (#weekly-recap-sheet) is React:
+     src/recap/WeeklyRecap.tsx (Phase 3.4f), mounted here on first open. -->
+<div id="weekly-recap-root" hidden></div>
 
 <!-- The add/edit measurement sheet is src/progress/BodySections.tsx's
      MeasurementSheet (Phase 3.4a), portalled to the end of <body>. -->
@@ -2719,161 +2705,10 @@
   </div>
 </div>
 
-<!-- Phase 2 — the shared Progress detail sheet. One bottom sheet (same
-     .sheet-overlay/.sheet chrome + swipe-to-dismiss via ui.js's SHEET_IDS as
-     every other sheet). Holds four always-in-DOM sections; opening a bento
-     tile un-hides one and renders its charts (progress.js's
-     openProgressDetail). Heavy SVGs never touch the scrolling Progress page. -->
-<div id="progress-detail-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass-strong progress-detail-sheet">
-    <div class="sheet-handle"></div>
-    <!-- Ultra-clean header: the title with a minimalist info glyph paired
-         right beside it, and a borderless close button pushed to the far
-         right (CSS margin-left:auto). Both buttons are plain icons — no
-         chips, no borders. -->
-    <div class="progress-detail-head">
-      <h2 id="progress-detail-title"></h2>
-      <button type="button" class="progress-detail-info-btn" id="progress-detail-info-btn" aria-label="About this section" data-i18n-aria-label="progress.detailInfoAria">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8.2" r="1" fill="currentColor"/></svg>
-      </button>
-      <button type="button" class="progress-detail-close" data-close="progress-detail-sheet" aria-label="Close" data-i18n-aria-label="common.close">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-    <div class="progress-detail-body">
-
-      <section class="progress-detail-section" data-section="calories" hidden>
-        <!-- The chart and the daily history are React (src/progress/TrendSections.tsx,
-             Phase 3.4b), mounted into these two blocks. -->
-        <div class="pd-block" id="progress-calorie-chart-root"></div>
-        <div class="pd-block" id="progress-day-history-root"></div>
-        <div class="pd-block">
-          <h3 class="pd-block-title" data-i18n="analytics.adaptiveTitle">Adaptive goals</h3>
-          <p class="empty-state analytics-empty" id="analytics-adaptive-empty">
-            <span data-i18n="analytics.adaptiveEmpty">Log your weight to get a weekly evaluation of your targets.</span>
-          </p>
-          <div id="analytics-adaptive-content" hidden>
-            <div class="status-banner" id="analytics-adaptive-banner" data-tone="info">
-              <span class="status-banner-icon" id="analytics-adaptive-banner-icon" aria-hidden="true"></span>
-              <p class="status-banner-text" id="analytics-adaptive-banner-text"></p>
-            </div>
-
-            <div class="analytics-stat-row">
-              <div class="analytics-stat">
-                <span class="analytics-stat-label" data-i18n="analytics.suggestedCalories">Suggested calories</span>
-                <span class="analytics-stat-value mono" id="analytics-suggested-calories"></span>
-              </div>
-              <div class="analytics-stat">
-                <span class="analytics-stat-label" data-i18n="analytics.suggestedProtein">Protein</span>
-                <span class="analytics-stat-value mono" id="analytics-suggested-protein"></span>
-              </div>
-              <div class="analytics-stat">
-                <span class="analytics-stat-label" data-i18n="analytics.suggestedCarbs">Carbs</span>
-                <span class="analytics-stat-value mono" id="analytics-suggested-carbs"></span>
-              </div>
-              <div class="analytics-stat">
-                <span class="analytics-stat-label" data-i18n="analytics.suggestedFats">Fats</span>
-                <span class="analytics-stat-value mono" id="analytics-suggested-fats"></span>
-              </div>
-            </div>
-
-            <label class="field">
-              <span data-i18n="analytics.lockMacroLabel">Lock a macro (keeps it fixed, rebalances the rest)</span>
-              <div class="pill-tabs" id="analytics-lock-tabs" role="tablist">
-                <button type="button" class="pill-tab active" data-type="" data-i18n="analytics.lockNone">None</button>
-                <button type="button" class="pill-tab" data-type="protein" data-i18n="settings.protein">Protein</button>
-                <button type="button" class="pill-tab" data-type="carbs" data-i18n="settings.carbs">Carbs</button>
-                <button type="button" class="pill-tab" data-type="fats" data-i18n="settings.fats">Fats</button>
-              </div>
-            </label>
-
-            <button type="button" class="btn btn-primary btn-block" id="analytics-apply-btn" data-i18n="analytics.applyBtn">Apply suggested targets</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="progress-detail-section" data-section="macros" hidden>
-        <!-- React (src/progress/TrendSections.tsx, Phase 3.4b). -->
-        <div class="pd-block" id="progress-macro-consistency-root"></div>
-        <div class="pd-block" id="progress-top-foods-root"></div>
-      </section>
-
-      <section class="progress-detail-section" data-section="weight" hidden>
-        <!-- The weight block (current weight, the log form, the trend chart, the
-             history) is rendered here by src/progress/BodySections.tsx (Phase 3.4a). -->
-        <div class="pd-block" id="progress-weight-root"></div>
-        <div class="pd-block">
-          <h3 class="pd-block-title" data-i18n="analytics.forecastTitle">Weight forecast</h3>
-          <p class="empty-state analytics-empty" id="analytics-forecast-empty">
-            <span data-i18n="analytics.forecastEmpty">Log your weight at least once to unlock a forecast.</span>
-          </p>
-          <div id="analytics-forecast-content" hidden>
-            <div class="analytics-stat-row">
-              <div class="analytics-stat">
-                <span class="analytics-stat-label" data-i18n="analytics.currentWeight">Current</span>
-                <span class="analytics-stat-value mono" id="analytics-current-weight"></span>
-              </div>
-              <div class="analytics-stat">
-                <span class="analytics-stat-label" data-i18n="analytics.bmrLabel">Est. BMR</span>
-                <span class="analytics-stat-value mono" id="analytics-bmr"></span>
-              </div>
-              <div class="analytics-stat">
-                <span class="analytics-stat-label" data-i18n="analytics.tdeeLabel">Est. maintenance</span>
-                <span class="analytics-stat-value mono" id="analytics-tdee"></span>
-              </div>
-              <div class="analytics-stat" id="analytics-training-burn-stat" hidden>
-                <span class="analytics-stat-label" data-i18n="analytics.trainingBurnLabel">Training burn (7-day avg)</span>
-                <span class="analytics-stat-value mono" id="analytics-training-burn"></span>
-              </div>
-            </div>
-
-            <p class="settings-hint" id="analytics-training-burn-note" hidden></p>
-
-            <!-- .progress-card-panel-heavy — see calorie-trend-panel's
-                 identical comment; the projection row below stays
-                 outside it (a small, fixed-length list, not genuinely
-                 heavy). -->
-            <div class="progress-card-panel-heavy">
-              <svg id="analytics-forecast-chart" class="trend-chart" viewBox="0 0 320 140" hidden></svg>
-            </div>
-
-            <div class="analytics-projection-row" id="analytics-projection-list"></div>
-
-            <p class="settings-hint" id="analytics-method-note"></p>
-
-            <div class="status-banner tone-warning analytics-anomaly-note" id="analytics-anomaly-note" data-tone="warning" hidden>
-              <span class="status-banner-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              </span>
-              <p class="status-banner-text" id="analytics-anomaly-note-text"></p>
-            </div>
-          </div>
-        </div>
-        <!-- Body measurements: src/progress/BodySections.tsx (Phase 3.4a). -->
-        <div class="pd-block" id="progress-measurements-root"></div>
-      </section>
-
-      <section class="progress-detail-section" data-section="training" hidden>
-        <div class="pd-block">
-          <p class="empty-state" id="workout-diary-card-empty">
-            <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16M4 9v6M7 8v8M17 8v8M20 9v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-            <span data-i18n="workouts.cardEmpty">No workouts logged yet — start your first session.</span>
-          </p>
-          <p class="progress-card-stat" id="workout-diary-card-summary" hidden></p>
-          <!-- Phase 1: the second button here opened the Weekly Plan Builder,
-               a fullscreen view that no longer exists — its week strip is the
-               Train tab's own "This week" row now. Both routes collapsed into
-               one: this summary stays (it is a useful glance while reading
-               Progress), and the way in is the Train tab that owns all of it.
-               src/train/trainingCard.ts wires #workout-diary-open-btn to the
-               Train tab and renders the summary line above it. -->
-          <button type="button" class="btn btn-primary btn-block" id="workout-diary-open-btn" data-i18n="train.openTrainBtn">Open Train</button>
-        </div>
-      </section>
-
-    </div>
-  </div>
-</div>
+<!-- The shared Progress detail sheet (#progress-detail-sheet), the "About this
+     card" sheet and the measurement sheet are React: src/progress/DetailSheet.tsx
+     (Phase 3.4f) mounts here and portals all three to the end of <body>. -->
+<div id="progress-detail-root" hidden></div>
 
 <!-- The milestone sheet (#milestone-detail-sheet) is React: src/progress/Milestones.tsx. -->
 

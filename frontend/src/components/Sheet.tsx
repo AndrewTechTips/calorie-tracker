@@ -163,9 +163,12 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
         tabIndex={-1}
       >
         {handle ? <div className="sheet-handle" /> : null}
-        {header}
-        {title === undefined ? null : <h2 id={titleId}>{title}</h2>}
-        <SheetContext.Provider value={{ id, close: onClose }}>{children}</SheetContext.Provider>
+        {/* The header too, so a SheetClose placed in it works. */}
+        <SheetContext.Provider value={{ id, close: onClose }}>
+          {header}
+          {title === undefined ? null : <h2 id={titleId}>{title}</h2>}
+          {children}
+        </SheetContext.Provider>
       </div>
     </div>,
     document.body,

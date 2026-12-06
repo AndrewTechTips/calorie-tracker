@@ -15,7 +15,7 @@ import {
 import { createLogDayPicker } from "./logDayPicker.js";
 import { initBackButton } from "./backButton.js";
 import { destinationFromParam, takeBootDestination } from "../src/router/routes";
-// perf audit Phase 2 — the Progress tab (src/progress/index.ts), analytics.js, aiCoach.js, coachChat.js,
+// perf audit Phase 2 — the Progress tab (src/progress/index.ts) and its analytics (src/progress/analytics.ts), aiCoach.js, coachChat.js,
 // mealSuggester.js and discover.js are no longer statically
 // imported here. Each is dynamically import()'d the first time its own
 // screen is actually opened — see the "Code-split modules" section below
@@ -162,7 +162,7 @@ const el = (id) => document.getElementById(id);
 // ---------------------------------------------------------------------------
 // Code-split modules — perf audit Phase 2
 // ---------------------------------------------------------------------------
-// the Progress tab (src/progress/), analytics.js, the Discover tab, mealSuggester.js, coachChat.js,
+// the Progress tab (src/progress/, analytics included), the Discover tab, mealSuggester.js, coachChat.js,
 // and aiCoach.js are no longer statically imported by this
 // file — each is fetched via a dynamic import() the first time its own
 // screen is actually needed, instead of being parsed as part of the same
@@ -230,7 +230,7 @@ let progressLoadPromise = null;
 // Triggered by: the boot-time background warm-up (loadAll, below — fire-
 // and-forget, unchanged from before this split, see its own comment for
 // why), the Progress nav-btn (switchView), and the Progress-direction tab
-// swipe's pre-drag preload. Bundles analytics.js in too — Adaptive Goal
+// swipe's pre-drag preload. Bundles the analytics module in too — Adaptive Goal
 // insights render inside the Progress tab, right alongside the Progress tab's
 // own content (see switchView's existing "both fire together" comment,
 // unchanged from before this split).
@@ -238,7 +238,7 @@ function loadProgressModule() {
   if (!progressLoadPromise) {
     progressLoadPromise = Promise.all([
       import("../src/progress/index"),
-      import("./analytics.js"),
+      import("../src/progress/analytics"),
       import("./i18n-chunks/progress-strings.js"),
       import("./i18n-chunks/analytics-strings.js"),
     ]).then(([progressMod, analyticsMod, progressDict, analyticsDict]) => {
@@ -247,7 +247,6 @@ function loadProgressModule() {
       applyStaticTranslations();
       progressModuleRef = progressMod;
       analyticsContextBridge.bind(analyticsMod.setContext);
-      analyticsMod.initAnalytics();
       progressMod.initProgress({
         onDayClick: openDayDetailSheet,
         // Routed through the same function the Pantry cards use, so there is
@@ -260,12 +259,6 @@ function loadProgressModule() {
         // on the stored snapshot. No saved meal currently has servings > 1, so
         // nothing changes today; the fix belongs with that ranking, not here.
         onLogSuggestedMeal: (meal) => logSavedItemWithUndo(meal),
-        // The Adaptive Goals / Weight Forecast blocks now live inside the
-        // Progress detail sheet (Calories / Weight tiles) — analytics.js
-        // still owns them, so refresh it when one of those sheets opens.
-        onDetailSheetOpen: (key) => {
-          if (key === "calories" || key === "weight") analyticsMod.renderAnalyticsInsights();
-        },
       });
       return { progressMod, analyticsMod };
     });
@@ -312,13 +305,12 @@ function loadMealSuggesterModule() {
   return mealSuggesterLoadPromise;
 }
 
-// The Weekly Recap sheet (js/weeklyRecap.js) lives in the coachChat chunk,
+// The Weekly Recap sheet (src/recap/) is also reached from the coach sheet,
 // but the notification deep-link needs to open it WITHOUT dragging in Ollie
-// 3D / PetHud / the whole coach sheet — so it's imported on its own here.
-// weeklyRecap.js self-inits its listeners on first import (idempotent), so
-// this is safe whether it loads via this path or via the coach sheet first.
+// 3D / PetHud / the whole coach sheet, so it is imported on its own here.
+// Its React island mounts once, on whichever first open gets there first.
 function openWeeklyRecap() {
-  return import("./weeklyRecap.js")
+  return import("../src/recap/index")
     .then((mod) => mod.openWeeklyRecapSheet())
     .catch(() => {});
 }
@@ -825,7 +817,7 @@ async function loadAll() {
   // sitting there fully rendered by the time the user can react. By the time
   // a human actually navigates away from the dashboard they just landed on,
   // this has almost always long since resolved.
-  // Perf audit Phase 2 — the Progress tab and analytics.js are now dynamically
+  // Perf audit Phase 2 — the Progress tab and its analytics are now dynamically
   // imported (loadProgressModule, top of file) rather than statically
   // bundled, so this warm-up now ALSO covers fetching+parsing their code,
   // not just their data — still fire-and-forget, still starts at this exact
@@ -833,7 +825,7 @@ async function loadAll() {
   // human actually navigates there" property above holds just as well as it
   // did when only the data fetch was async. This is deliberately NOT
   // reverted to a static import: a dynamic import here still keeps
-  // the Progress tab's and analytics.js's code out of the SAME synchronous parse the
+  // the Progress tab's and its analytics' code out of the SAME synchronous parse the
   // dashboard's own critical path is in, even though in practice it starts
   // fetching only moments after that critical path finishes.
   loadProgressModule().then(({ progressMod, analyticsMod }) => {
@@ -842,7 +834,7 @@ async function loadAll() {
     // (hearts combined with today's real hunger/hydration — see syncPet).
     progressMod.setPulsePet({ ...state.pet, mood: PetHud.getMood() });
     // Same boot-time warm-up as renderProgress above — a passive card
-    // fetched fresh every time (see analytics.js's own comment), never
+    // fetched fresh every time (see src/progress/analytics.ts), never
     // gated behind a Progress-tab visit so it's already sitting there
     // rendered by the time a user actually navigates to it.
     analyticsMod.renderAnalyticsInsights();
@@ -5275,7 +5267,7 @@ export function syncProfileUi(targets) {
 
 // PUT /targets resets every field a request leaves out, so a partial update
 // resends the rest as saved (src/settings/targetsPayload.ts). Used at boot by
-// analytics.js's macro lock, which works without Settings ever being opened.
+// the analytics macro lock (src/progress/analytics.ts), which works without Settings ever being opened.
 export function currentTargetsPayload() {
   return targetsPayload(state.targets);
 }
@@ -5553,7 +5545,7 @@ initScan({
   onThumbnailsUpdated: () => render(),
   onReturnToEdit: returnToEditWithMergedIngredients,
 });
-// Perf audit Phase 2 — initProgress/initAnalytics/initCoachChat/
+// Perf audit Phase 2 — initProgress/initCoachChat/
 // initMealSuggester/initDiscover all used to run unconditionally right here,
 // at boot. Each now runs from inside its own loadXModule() (top of file)
 // instead, the first time that module is actually dynamically imported —
@@ -5563,9 +5555,9 @@ initTrain();
 // src/train/ must not import switchView (app.js imports IT, so that would
 // close a cycle) — the one route it needs is injected here instead.
 setOpenTrainTab(() => switchView("train"));
-// analyticsContextBridge (not a direct setAnalyticsContext call) — analytics.js
-// isn't loaded yet at this point in a cold boot; the bridge queues this and
-// forwards it the moment loadProgressModule() actually loads analytics.js
+// analyticsContextBridge (not a direct setAnalyticsContext call) — the
+// analytics module isn't loaded yet at this point in a cold boot; the bridge
+// queues this and forwards it the moment loadProgressModule() loads it
 // (see that loader's own comment).
 analyticsContextBridge.push({
   getTargetsPayload: () => (state.targets ? currentTargetsPayload() : null),

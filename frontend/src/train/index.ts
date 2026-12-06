@@ -14,7 +14,6 @@ import { withTrain } from "./lazy";
 import { activeSessionId, closeSession, renameOpenSession, startOrOpenSession } from "./logger";
 import { todayIso } from "./sessionModel";
 import { allSetsFlat, forgetSessionLoads, getSessions, loadSessions, removeSession, replaceSession, type StoredSession } from "./sessionsStore";
-import { initTrainingCard } from "./trainingCard";
 import { initRoutineBanner, type PlanDay } from "./weeklyPlan";
 
 function openFailed() {
@@ -135,11 +134,14 @@ export function setOpenTrainTab(fn: () => void): void {
   openTrainTab = fn;
 }
 
+/** Switches to the Train tab (the Progress training card's button). */
+export function goToTrainTab(): void {
+  openTrainTab?.();
+}
+
 export function initTrain(): void {
   // The dashboard's "Today is Push" banner follows the plan.
   initRoutineBanner((plan) => startRoutineToday(plan));
-  // The Progress tab's training card, and its "Open Train" button.
-  initTrainingCard(() => openTrainTab?.());
 }
 
 /** Sign-out: nothing of this account may stay on screen, and a fetch it

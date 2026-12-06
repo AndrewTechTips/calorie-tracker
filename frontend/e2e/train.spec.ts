@@ -1555,7 +1555,7 @@ test.describe("session logger in Romanian", () => {
 
 // ---------------------------------------------------------------------------
 // Phase 3.2f: the tab itself (TrainTab.tsx), the Progress card
-// (trainingCard.ts), and the sessions in the per-account query cache.
+// (now src/progress/DetailSheet.tsx's TrainingBlock), and the sessions in the per-account query cache.
 // ---------------------------------------------------------------------------
 const longToday = (locale: string) => new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
 
