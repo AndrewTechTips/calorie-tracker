@@ -3,7 +3,7 @@
 // screen) and talks to it through these calls only.
 import { refreshPantryOrder, resetPantry, setPantryHooks } from "./pantryStore";
 
-export { publishPantry } from "./pantryStore";
+export { publishPantry, setReadyNowContext } from "./pantryStore";
 export type { PantryHooks } from "./pantryStore";
 
 /** Once: the writes the screen reaches through app.js, then the island. */

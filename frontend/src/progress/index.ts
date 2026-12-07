@@ -13,7 +13,6 @@ import { setContext as setAiCoachContext } from "../../js/aiCoach.js";
 import { t } from "../../js/i18n.js";
 import { computeWeightForecast } from "../../js/nutritionMath.js";
 import { computeStreakWithFreeze } from "../../js/streakFreeze.js";
-import { initSuggestions } from "../../js/suggestions.js";
 import { fadeOutSkeleton, runOrDeferDuringSwipe, showSkeleton, showToast, vibrate } from "../../js/ui.js";
 import { cacheSessionUser } from "../data/persist";
 import { getCachedSessions, loadWorkoutSessions } from "../train/index";
@@ -261,20 +260,11 @@ export function resetProgress(): void {
 
 export function initProgress({
   onDayClick,
-  onLogSuggestedMeal,
 }: {
   onDayClick?: (day: TrendDay) => void;
-  onLogSuggestedMeal?: (meal: SavedMeal) => void;
 } = {}): void {
   initScrollBlurPause();
   initDetailSheet();
-  // app.js owns logging a saved meal; this only finds it by id.
-  initSuggestions({
-    onLogFood: (mealId: string) => {
-      const meal = (lastSavedMeals || []).find((m) => m.id === mealId);
-      if (meal) onLogSuggestedMeal?.(meal);
-    },
-  });
   // A Daily History row opens that day's entries (app.js's day-detail sheet).
   setTrendsHooks({ onDayClick });
   // A weigh-in or measurement saved reloads the tab; every change to the

@@ -10,6 +10,7 @@
 // setPantryHooks.
 import { useSyncExternalStore } from "react";
 import type { CustomFood, LogLike, OrderSnapshot, PantryFilter, SavedMeal } from "./pantryModel";
+import type { Remaining } from "./readyNow";
 
 export interface PantryState {
   savedMeals: readonly SavedMeal[];
@@ -26,6 +27,13 @@ export interface PantryState {
   infoOpen: boolean;
   /** One +kcal chip per card, keyed so a second tap restarts it. */
   pops: ReadonlyMap<string, { key: number; calories: number }>;
+  /** Ready now's inputs, pushed by app.js on every render that changes them
+   *  (unlike the library, also while the screen is off: it is cheap, and
+   *  opening the screen never shows a stale band). */
+  ready: { remaining: Remaining | null; savedMeals: readonly SavedMeal[] };
+  /** The recipe builder is open; `recipeSession` restarts its form. */
+  recipeOpen: boolean;
+  recipeSession: number;
 }
 
 const initial: PantryState = {
@@ -38,6 +46,9 @@ const initial: PantryState = {
   item: null,
   infoOpen: false,
   pops: new Map(),
+  ready: { remaining: null, savedMeals: [] },
+  recipeOpen: false,
+  recipeSession: 0,
 };
 
 let snapshot = initial;
@@ -115,11 +126,29 @@ export function removePop(id: string, key: number): void {
   set({ pops });
 }
 
+/** Either or both; the other keeps its last value. */
+export function setReadyNowContext({ remaining, savedMeals }: { remaining?: Remaining | null; savedMeals?: readonly SavedMeal[] }): void {
+  set({
+    ready: {
+      remaining: remaining === undefined ? snapshot.ready.remaining : remaining,
+      savedMeals: savedMeals === undefined ? snapshot.ready.savedMeals : savedMeals,
+    },
+  });
+}
+
+/** Each open starts an empty form (a new session remounts it). */
+export function openRecipe(): void {
+  set({ recipeOpen: true, recipeSession: snapshot.recipeSession + 1 });
+}
+export function closeRecipe(): void {
+  if (snapshot.recipeOpen) set({ recipeOpen: false });
+}
+
 /** Sign-out: nothing of this account stays on the screen, behind the login
  *  screen or for the next one. */
 export function resetPantry(): void {
   order = null;
-  set({ ...initial, orderEpoch: snapshot.orderEpoch + 1, version: snapshot.version + 1 });
+  set({ ...initial, orderEpoch: snapshot.orderEpoch + 1, version: snapshot.version + 1, recipeSession: snapshot.recipeSession + 1 });
 }
 
 export interface PantryHooks {
@@ -131,7 +160,8 @@ export interface PantryHooks {
   editCustomFood: (food: CustomFood) => void;
   deleteCustomFood: (food: CustomFood) => void;
   newSaved: (type: "meal" | "product") => void;
-  newRecipe: () => void;
+  /** Refetches the library after a recipe is saved. */
+  reloadSavedMeals: () => Promise<unknown>;
   back: () => void;
 }
 
@@ -143,7 +173,7 @@ let hooks: PantryHooks = {
   editCustomFood: noop,
   deleteCustomFood: noop,
   newSaved: noop,
-  newRecipe: noop,
+  reloadSavedMeals: () => Promise.resolve(),
   back: noop,
 };
 export function setPantryHooks(next: Partial<PantryHooks>): void {

@@ -1652,39 +1652,6 @@ export function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-// Recipe builder (app.js's "+ Recipe" flow) — a checkable list of the
-// user's existing saved meals/products, so a few of them can be combined
-// into one new saved meal. `selectedIds` is a Set the caller owns; this just
-// renders the checked state, app.js's own change listener updates the Set
-// and calls this again to reflect it (same "re-render from state" pattern
-// as everywhere else, not a form the DOM state can drift out of sync with).
-export function renderRecipeIngredientList(savedMeals, selectedIds) {
-  const list = el("recipe-ingredient-list");
-  const empty = el("recipe-ingredient-empty");
-
-  if (!savedMeals.length) {
-    empty.hidden = false;
-    list.querySelectorAll(".recipe-ingredient-item").forEach((n) => n.remove());
-    return;
-  }
-  empty.hidden = true;
-
-  reconcileList(list, savedMeals, {
-    getId: (meal) => meal.id,
-    itemClass: "recipe-ingredient-item",
-    extraClass: () => "log-item",
-    buildHtml: (meal) => `
-      <label class="recipe-ingredient-checkbox">
-        <input type="checkbox" data-id="${meal.id}" ${selectedIds.has(meal.id) ? "checked" : ""} />
-      </label>
-      <div class="log-item-body">
-        <div class="log-item-name">${escapeHtml(meal.name)}</div>
-        <div class="log-item-meta">${Math.round(meal.weight_g)}g · ${Math.round(meal.calories)} kcal</div>
-      </div>
-    `,
-  });
-}
-
 // The Daily History "edit a past day" sheet's entry list — the plain
 // .log-item row anatomy (icon / name+macros / calorie figure), not Today's
 // Journal's bigger photo card (renderJournal above) — edit/delete only, no
@@ -1906,7 +1873,6 @@ const SHEET_IDS = [
   "end-day-sheet",
   "day-detail-sheet",
   "save-favorite-choice-sheet",
-  "recipe-sheet",
   "trust-info-sheet-overlay",
   "routine-picker-sheet",
   "routine-editor-sheet",

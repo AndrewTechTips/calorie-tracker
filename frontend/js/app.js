@@ -50,7 +50,6 @@ import {
 import { PetHud } from "./petHud.js";
 import { initDamageControl, maybeTriggerDamageControl } from "./damageControl.js";
 import { initFastingTimer } from "./fastingTimer.js";
-import { setSuggestionsContext } from "./suggestions.js";
 import {
   clearAllSavedMealStats,
   forgetSavedMealStat,
@@ -86,7 +85,6 @@ import {
   renderDaySavedPickerList,
   renderJournal,
   renderNutritionSummary,
-  renderRecipeIngredientList,
   renderWaterSummary,
   resetPillTabs,
   setGreeting,
@@ -243,16 +241,6 @@ function loadProgressModule() {
       analyticsContextBridge.bind(analyticsMod.setContext);
       progressMod.initProgress({
         onDayClick: openDayDetailSheet,
-        // Routed through the same function the Pantry cards use, so there is
-        // exactly one place a saved item's use gets recorded (Phase 3's tally)
-        // rather than a call at every site. It also hands the Ready Now shelf
-        // the undo window the Pantry cards already had.
-        // KNOWN, deliberately not fixed here: for a multi-serving recipe this
-        // now logs ONE serving (what the Pantry does) while the shelf card
-        // still shows the whole batch's calories, because suggestions.js ranks
-        // on the stored snapshot. No saved meal currently has servings > 1, so
-        // nothing changes today; the fix belongs with that ranking, not here.
-        onLogSuggestedMeal: (meal) => logSavedItemWithUndo(meal),
       });
       return { progressMod, analyticsMod };
     });
@@ -261,6 +249,20 @@ function loadProgressModule() {
 }
 
 let discoverLoadPromise = null;
+// The Pantry (src/pantry/): set once loadPantryModule() resolves.
+let pantryModuleRef = null;
+let pantryLoadPromise = null;
+
+// Ready now's inputs (src/pantry/readyNow.ts): what is left of today's budget
+// and the saved meals. Kept here so the Pantry module gets the latest the
+// moment it loads, and pushed on every render that changes either. Either
+// field may be omitted; the other keeps its last value.
+let readyNowContext = { remaining: null, savedMeals: [] };
+function setSuggestionsContext({ remaining, savedMeals } = {}) {
+  if (remaining !== undefined) readyNowContext = { ...readyNowContext, remaining };
+  if (savedMeals !== undefined) readyNowContext = { ...readyNowContext, savedMeals };
+  pantryModuleRef?.setReadyNowContext(readyNowContext);
+}
 // Triggered by: the boot-time background warm-up (loadAll, below), the
 // Discover nav-btn (switchView), and the Discover-direction tab swipe's
 // pre-drag preload.
@@ -1195,15 +1197,14 @@ export function render(highlightId, changed) {
     trainedToday: logs.some((l) => l.workout_tag && l.workout_tag !== "regular"),
     loggedToday: logs.length > 0,
   });
-  // Pushed on every render (not just on a Progress-tab visit) — see
-  // suggestions.js's own module docstring for why sourcing this from
-  // already-live state.logs, right here where every other reactive surface
-  // (AI Coach, Discover, Meal Suggester) already gets fed, replaced the old
-  // network-fetch-driven path that made the Suggestions card go stale.
+  // Ready now (src/pantry/readyNow.ts) is fed from the already-live
+  // state.logs on every render, like every other reactive surface here; it
+  // once came from GET /trends on a Progress visit and went stale after a
+  // log made from the band itself.
   //
   // Gated (perf audit Sprint 4, RND-1) because this one is not a plain context
   // push like the bridges around it — setSuggestionsContext re-ranks and
-  // re-renders the Suggestions card synchronously. Its inputs are remaining
+  // re-renders Ready now. Its inputs are remaining
   // macros and the saved-meal list; water appears in neither, so a quick-add
   // was re-ranking the whole list to produce identical output.
   if (dirty("logs", "targets", "savedMeals")) {
@@ -4248,9 +4249,6 @@ async function reloadSavedMeals() {
 // the library (state.savedMeals, state.customFoods) and the writes; the screen
 // gets the data through publishPantry and reaches the writes through the hooks
 // loadPantryModule() hands it.
-let pantryModuleRef = null;
-let pantryLoadPromise = null;
-
 // Loaded at boot after the dashboard's data (so the screen is mounted before
 // anyone opens it), and on the first entry to the screen.
 function loadPantryModule() {
@@ -4265,12 +4263,13 @@ function loadPantryModule() {
         // "+ New" creates a saved meal directly; it never logs anything to
         // today (see openManualSheet's creatingSavedMealType).
         newSaved: (type) => openManualSheet(null, null, null, type),
-        newRecipe: () => openRecipeSheet(),
+        reloadSavedMeals: () => reloadSavedMeals(),
         // The Pantry has no nav button: back is the dashboard, where the Add
         // Food sheet that opened it lives.
         back: () => switchView("dashboard"),
       });
       pantryModuleRef = mod;
+      mod.setReadyNowContext(readyNowContext);
       renderPantry();
       return mod;
     });
@@ -4470,121 +4469,8 @@ async function deleteSavedMeal(id) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Recipe builder (Saved meals → "+ Recipe") — combines two or more existing
-// saved meals/products into one new saved meal whose macros are the simple
-// sum of its ingredients'. Reuses api.saveMeal() exactly as-is: a recipe's
-// numbers are just a sum, the backend has no idea (or need to know) how
-// they were derived, so this needed zero backend changes.
-// ---------------------------------------------------------------------------
-let recipeSelectedIds = new Set();
-
-function recipeSelectedMeals() {
-  return state.savedMeals.filter((m) => recipeSelectedIds.has(m.id));
-}
-
-function computeRecipeTotals(selected) {
-  return selected.reduce(
-    (acc, m) => ({
-      weight_g: acc.weight_g + m.weight_g,
-      calories: acc.calories + m.calories,
-      protein: acc.protein + m.protein,
-      carbs: acc.carbs + m.carbs,
-      fats: acc.fats + m.fats,
-      fiber: acc.fiber + (m.fiber || 0),
-    }),
-    { weight_g: 0, calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0 },
-  );
-}
-
-// Requires 2+ ingredients, not just 1 — combining exactly one saved meal into
-// a "new" one would just be a redundant copy of an existing favorite, not a
-// recipe.
-function updateRecipeState() {
-  const selected = recipeSelectedMeals();
-  const hasName = el("recipe-name").value.trim().length > 0;
-  el("recipe-save-btn").disabled = selected.length < 2 || !hasName;
-  el("recipe-preview").hidden = selected.length === 0;
-  if (!selected.length) return;
-
-  const totals = computeRecipeTotals(selected);
-  el("recipe-preview-calories").textContent = Math.round(totals.calories).toLocaleString();
-  el("recipe-preview-protein").textContent = `${Math.round(totals.protein)} g`;
-  el("recipe-preview-carbs").textContent = `${Math.round(totals.carbs)} g`;
-  el("recipe-preview-fats").textContent = `${Math.round(totals.fats)} g`;
-
-  // "Per serving" is purely informational here — the stored recipe always
-  // keeps the whole-batch numbers above as its source of truth (same as
-  // every other saved meal); servings only changes how *logging* it behaves
-  // later (see app.js's log-saved handler).
-  const servings = Math.max(Number(el("recipe-servings").value) || 1, 1);
-  el("recipe-preview-per-serving-row").hidden = servings <= 1;
-  if (servings > 1) {
-    el("recipe-preview-per-serving").textContent = `${Math.round(totals.calories / servings)} kcal`;
-  }
-}
-
-function openRecipeSheet() {
-  recipeSelectedIds = new Set();
-  el("recipe-name").value = "";
-  el("recipe-servings").value = "1";
-  renderRecipeIngredientList(state.savedMeals, recipeSelectedIds);
-  updateRecipeState();
-  openSheet("recipe-sheet");
-}
-
-el("recipe-ingredient-list").addEventListener("change", (e) => {
-  const checkbox = e.target.closest("input[type='checkbox']");
-  if (!checkbox) return;
-  if (checkbox.checked) recipeSelectedIds.add(checkbox.dataset.id);
-  else recipeSelectedIds.delete(checkbox.dataset.id);
-  updateRecipeState();
-});
-
-el("recipe-name").addEventListener("input", updateRecipeState);
-el("recipe-servings").addEventListener("input", updateRecipeState);
-
-el("recipe-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const selected = recipeSelectedMeals();
-  if (selected.length < 2) return;
-  const totals = computeRecipeTotals(selected);
-  const saveBtn = el("recipe-save-btn");
-  saveBtn.disabled = true;
-  try {
-    await api.saveMeal({
-      name: el("recipe-name").value.trim(),
-      weight_g: Math.round(totals.weight_g),
-      calories: Math.round(totals.calories),
-      protein: roundTo1(totals.protein),
-      carbs: roundTo1(totals.carbs),
-      fats: roundTo1(totals.fats),
-      fiber: roundTo1(totals.fiber),
-      // Each combined saved meal becomes its own ingredient row on the new
-      // recipe, rather than a single opaque aggregate — the breakdown is
-      // already known (it's exactly the source meals being combined), so
-      // this is free: no extra estimation needed.
-      ingredients: selected.map((m) => ({
-        food_name: m.name,
-        weight_g: m.weight_g,
-        calories: m.calories,
-        protein: m.protein,
-        carbs: m.carbs,
-        fats: m.fats,
-        fiber: m.fiber || 0,
-      })),
-      type: "meal",
-      servings: Math.max(Number(el("recipe-servings").value) || 1, 1),
-    });
-    await reloadSavedMeals();
-    closeSheet("recipe-sheet");
-    showToast(t("recipe.savedToast"), "success");
-  } catch (err) {
-    showToast(err.message || t("recipe.couldNotSave"), "error");
-  } finally {
-    saveBtn.disabled = false;
-  }
-});
+// The recipe builder (Saved meals → "+ Recipe") is React:
+// src/pantry/ReadyNowBand.tsx's RecipeSheet (Phase 3.5b).
 
 // ---------------------------------------------------------------------------
 // Water
@@ -5726,6 +5612,7 @@ initAuth({
     progressLoadPromise?.then(({ progressMod }) => progressMod.resetProgress()).catch(() => {});
     // The Pantry's library, filters and order belong to this account too.
     pantryLoadPromise?.then((m) => m.resetPantryScreen()).catch(() => {});
+    readyNowContext = { remaining: null, savedMeals: [] };
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();

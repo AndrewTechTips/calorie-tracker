@@ -5806,6 +5806,7 @@ input[type="time"] {
 .progress-weeks-root { display: contents; }
 /* The Pantry's two React hosts (src/pantry/, Phase 3.5a) draw no box either. */
 .pantry-head-root,
+.pantry-ready-root,
 .pantry-list-root { display: contents; }
 .progress-bento {
   display: grid;
@@ -9842,7 +9843,7 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Saved > "Ready now" — Phase 1 of the Pantry redesign (js/suggestions.js).
+   Saved > "Ready now" — Phase 1 of the Pantry redesign (src/pantry/ReadyNowBand.tsx).
    The same client-side ranking that used to sit in a collapsed pill BELOW
    the tabs; it now sits directly under the heading as the first content on
    the tab. See index.html's own comment on #ready-now for why this is a
@@ -9872,7 +9873,7 @@ input[type="time"] {
 }
 /* "2635 kcal left today" — states outright why these particular meals are
    the ones showing up, instead of leaving the connection implicit. Set at
-   render time; see suggestions.js's renderFoodSuggestions. */
+   render time; see src/pantry/ReadyNowBand.tsx. */
 .ready-now-stat {
   font-size: 11.5px;
   font-weight: 600;

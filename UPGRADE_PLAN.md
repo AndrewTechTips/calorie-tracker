@@ -1419,7 +1419,7 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         gaps they exposed were closed; first load 226.8 → 222.4 kB gz; screenshots in
         dark and light. **Phase 3.4 done:** `js/progress.js`, `js/analytics.js`,
         `js/weeklyRecap.js`, `js/weekHistory.js` and `js/momentumMath.js` are gone.
-- [ ] **3.5** Pantry: saved meals, products, custom foods.
+- [x] **3.5** Pantry: saved meals, products, custom foods.
       Split in two, one commit each: **3.5a** the library screen (the heading and its
       buttons, the filter chips, the list with its bands, wear, photos and the rotation
       note, tap-to-log with its +kcal chip, the … sheet, the info sheet); **3.5b** Ready
@@ -1457,6 +1457,32 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         light. **Found, not fixed:** an achievement toast ("First Log") replaces the
         log's own Undo toast, so the very first log from the Pantry cannot be undone
         from the toast (the toast system belongs to 3.8).
+  - [x] **3.5b** Ready now and the recipe builder → `src/pantry/ReadyNowBand.tsx` (same ids
+        and classes), on `readyNow.ts` (the ranking, was `js/suggestions.js`, deleted)
+        and `recipe.ts` (the sums and the payload). app.js still feeds Ready now on
+        every render that changes its inputs, now through the Pantry module
+        (`setReadyNowContext`, buffered until it loads); its taps log through the same
+        `logMeal` hook as the library's cards. The recipe sheet is the shared `Sheet`.
+        Parity checklist, each row in the new `e2e/pantryReady.spec.ts` (15 tests),
+        first run against the old code: the band hidden with nothing saved, three cards
+        most-protein-first with the budget said, carb/fat fit outranking protein,
+        protein met (biggest that fits, the calorie reason), a recipe ranked and shown
+        per serving and logging one serving, a tap logging with Undo and re-ranking
+        against what is left, a card that still fits coming back after its log, two
+        quick taps logging once, the budget spent, nothing fitting, Romanian; the recipe
+        builder empty, the summed preview with per-serving, the exact payload, the new
+        recipe joining the library, a failed save. Fixed, each confirmed failing on the
+        old code: **a reopened recipe builder still showed the last open's ticks while
+        counting none of them** (the list skipped rewriting rows whose markup it had
+        built before, and a tick is not markup); at sign-out the suggestions stayed in
+        the page; the sheet was not a named dialog and did not close on Escape; its
+        tick boxes had no names. Also: Ready now's taps worked only once the Progress
+        module had loaded (it wired them); the recipe name's placeholder was English
+        in both languages. Verified: 528 unit (13 new), 433 browser tests (15 new); 32
+        deliberate breakages, all caught, after three test gaps they exposed were
+        closed; first load 218.2 → 215.1 kB gz; screenshots in dark and light. Phase
+        3.5 done: `js/suggestions.js` is gone, and the Pantry's remaining static markup
+        is only `#view-saved` itself.
 - [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
       drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with

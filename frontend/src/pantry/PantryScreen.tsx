@@ -14,6 +14,7 @@ import { closeSheet, vibrate } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { MacroMark } from "./MacroMark";
+import { ReadyNow, RecipeSheet } from "./ReadyNowBand";
 import {
   type CustomFood,
   emptyTextKey,
@@ -32,6 +33,7 @@ import {
   heldOrder,
   openInfo,
   openItem,
+  openRecipe,
   pantryHooks,
   removePop,
   toggleFilter,
@@ -118,7 +120,7 @@ export function PantryHeading() {
         </button>
       </div>
       <div className="section-heading-actions">
-        <button type="button" id="new-recipe-btn" className="section-action-btn" onClick={() => pantryHooks().newRecipe()}>
+        <button type="button" id="new-recipe-btn" className="section-action-btn" onClick={() => openRecipe()}>
           {t("saved.newRecipeBtn")}
         </button>
         {/* Creates in the kind the screen is filtered to, when that is
@@ -578,15 +580,18 @@ export function InfoSheet() {
   );
 }
 
-/** The heading (portalled into its own host, above Ready now, which is
- *  still static until 3.5b), the chips and list, and the two sheets. */
-export function PantryIsland({ headHost }: { headHost: Element }) {
+/** The heading and Ready now (each portalled into its own host, so they
+ *  keep their place above the chips), the chips and the list, and the three
+ *  sheets. */
+export function PantryIsland({ headHost, readyHost }: { headHost: Element; readyHost: Element }) {
   return (
     <>
       {createPortal(<PantryHeading />, headHost)}
+      {createPortal(<ReadyNow />, readyHost)}
       <PantryList />
       <ItemSheet />
       <InfoSheet />
+      <RecipeSheet />
     </>
   );
 }

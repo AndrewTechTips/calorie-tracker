@@ -485,6 +485,7 @@ export interface CoreKeys {
   "recipe.couldNotSave": never;
   "recipe.hint": never;
   "recipe.nameLabel": never;
+  "recipe.namePlaceholder": never;
   "recipe.noIngredients": never;
   "recipe.perServing": never;
   "recipe.saveBtn": never;

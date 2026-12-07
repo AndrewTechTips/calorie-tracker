@@ -1041,45 +1041,9 @@
     <!-- The heading (the way back, the name and its ⓘ, + Recipe and + New) is
          React: src/pantry/PantryScreen.tsx (Phase 3.5a), portalled here. -->
     <div class="pantry-head-root" id="pantry-head-root"></div>
-    <!-- "Ready now" — Phase 1 of the Pantry redesign. This is the SAME
-         client-side ranking as before (js/suggestions.js: the user's own
-         saved meals scored against what's left of today's budget, never a
-         Gemini call) — what changed is that it stopped hiding. It used to be
-         a collapsed-by-default pill sitting BELOW the tabs, which meant the
-         one thing on this screen that knows what time it is was the one
-         thing you had to go looking for. It now sits directly under the
-         heading, above the tabs, as the first content on the tab.
-         A horizontal strip rather than a stack of full-width rows, for one
-         concrete reason: three stacked rows cost ~260px of vertical space
-         before you reach the saved-meals list you actually came for, while
-         the strip is a fixed ~150px no matter how many suggestions there
-         are. Card width is deliberately generous (not the 150px the other
-         shelves in this app use) because real meal names here are long
-         — "Bol shawarma cu pui și iaurt cu usturoi" — and a narrow tile
-         would truncate every one of them.
-         The whole card is the log button; there is no separate icon button,
-         so the tap target is the card. -->
-    <section class="ready-now" id="ready-now">
-      <div class="ready-now-head">
-        <h3 class="ready-now-title" data-i18n="suggestions.readyNowTitle">Ready now</h3>
-        <!-- Text set at render time from live remaining-budget state, not
-             data-i18n — see suggestions.js's renderFoodSuggestions. Makes
-             explicit *why* these particular meals are being suggested,
-             instead of leaving it implied. -->
-        <span class="ready-now-stat" id="suggestions-remaining-stat" hidden></span>
-      </div>
-      <ul id="suggestions-food-list" class="ready-now-strip"></ul>
-      <p class="ready-now-empty" id="suggestions-food-empty" hidden>
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-        <!-- Two of the three "nothing to suggest" reasons are shown here and
-             one is not: "you have no saved meals yet" is deliberately handled
-             by hiding this whole band (see renderFoodSuggestions), because
-             the saved-meals list directly below already says exactly that,
-             and stacking two identical empty states was the one regression
-             promoting this panel could have introduced. -->
-        <span id="suggestions-food-empty-text">Save a meal as a favorite to get suggestions here.</span>
-      </p>
-    </section>
+    <!-- Ready now (the user's own saved meals ranked against what is left
+         today) is React: src/pantry/ReadyNowBand.tsx (Phase 3.5b). -->
+    <div class="pantry-ready-root" id="pantry-ready-root"></div>
 
     <!-- The filter chips and the list are React: src/pantry/PantryScreen.tsx
          (Phase 3.5a). See src/pantry/pantryModel.ts for the order. -->
@@ -2571,58 +2535,8 @@
 
 <!-- ======================= TARGET CALCULATOR ======================= -->
 <!-- ======================= RECIPE BUILDER ======================= -->
-<!-- Combines two or more existing saved meals into one new saved meal whose
-     macros are the sum — e.g. a "meal prep bowl" built from already-saved
-     chicken + rice + broccoli. Reuses the existing POST /meals endpoint as-is
-     (a recipe's numbers are just a sum, the backend doesn't need to know how
-     they were derived), so this needed zero backend changes. -->
-<div id="recipe-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="recipe.title">Build a recipe</h2>
-    <p class="settings-hint" data-i18n="recipe.hint">Pick two or more saved meals to combine into one new saved meal.</p>
-    <ul id="recipe-ingredient-list" class="log-list recipe-ingredient-list">
-      <li class="empty-state" id="recipe-ingredient-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-        <span data-i18n="recipe.noIngredients">Save a couple of meals first — then you can combine them here.</span>
-      </li>
-    </ul>
-    <div class="calculator-preview" id="recipe-preview" hidden>
-      <div class="calculator-preview-row">
-        <span data-i18n="settings.calories">Calories (kcal)</span>
-        <span class="mono" id="recipe-preview-calories"></span>
-      </div>
-      <div class="calculator-preview-row">
-        <span data-i18n="settings.protein">Protein (g)</span>
-        <span class="mono" id="recipe-preview-protein"></span>
-      </div>
-      <div class="calculator-preview-row">
-        <span data-i18n="settings.carbs">Carbs (g)</span>
-        <span class="mono" id="recipe-preview-carbs"></span>
-      </div>
-      <div class="calculator-preview-row">
-        <span data-i18n="settings.fats">Fats (g)</span>
-        <span class="mono" id="recipe-preview-fats"></span>
-      </div>
-      <!-- Only shown once servings > 1 — the whole-batch numbers above stay
-           the primary figures, this is purely a "so what does one portion
-           look like" convenience. -->
-      <div class="calculator-preview-row" id="recipe-preview-per-serving-row" hidden>
-        <span data-i18n="recipe.perServing">Per serving</span>
-        <span class="mono" id="recipe-preview-per-serving"></span>
-      </div>
-    </div>
-    <form id="recipe-form" class="add-form">
-      <label class="field"><span data-i18n="recipe.nameLabel">Recipe name</span><input type="text" id="recipe-name" maxlength="200" placeholder="e.g. Meal prep bowl" required /></label>
-      <label class="field">
-        <span data-i18n="recipe.servingsLabel">Servings</span>
-        <input type="number" id="recipe-servings" min="1" max="100" step="1" value="1" inputmode="numeric" />
-      </label>
-      <button type="submit" class="btn btn-primary btn-block" id="recipe-save-btn" disabled data-i18n="recipe.saveBtn">Save recipe</button>
-      <button type="button" class="btn btn-ghost-sm sheet-close" data-close="recipe-sheet" data-i18n="common.cancel">Cancel</button>
-    </form>
-  </div>
-</div>
+<!-- The recipe builder (#recipe-sheet) is React: src/pantry/ReadyNowBand.tsx's
+     RecipeSheet (Phase 3.5b). -->
 
 <!-- The shared Progress detail sheet (#progress-detail-sheet), the "About this
      card" sheet and the measurement sheet are React: src/progress/DetailSheet.tsx
