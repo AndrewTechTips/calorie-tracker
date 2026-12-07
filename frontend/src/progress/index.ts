@@ -9,7 +9,7 @@
 // food logs, and publishing into the stores the islands read, plus what a
 // detail sheet does as it opens (measure its charts, refresh its analytics).
 import { api } from "../../js/api.js";
-import { setContext as setAiCoachContext } from "../../js/aiCoach.js";
+import { setContext as setAiCoachContext } from "../coach/coachInsight";
 import { t } from "../../js/i18n.js";
 import { computeWeightForecast } from "../../js/nutritionMath.js";
 import { computeStreakWithFreeze } from "../../js/streakFreeze.js";

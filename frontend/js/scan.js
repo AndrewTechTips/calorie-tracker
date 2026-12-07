@@ -75,7 +75,7 @@ let attachRetryTimeout = null;
 
 // ---------------------------------------------------------------------------
 // End Day lock — fed by app.js on every render() (same stashed-primitives
-// pattern as mealSuggester.js's/aiCoach.js's own setContext), since this
+// pattern as mealSuggester.js's/src/coach/coachInsight.ts's own setContext), since this
 // module has no access to app.js's `state`. Deliberately just the two raw
 // values rather than a single pre-computed "locked" boolean: whether a
 // given scan attempt is actually blocked also depends on scanEditContext/
@@ -470,7 +470,7 @@ function updateDescribeCharCount() {
 
 // Exported generic voice-input engine — the two mount points below
 // (describe field, photo context field) were the only two consumers until
-// coachChat.js's mic button became a third, so the engine itself takes a
+// src/coach/CoachLayer.tsx's mic button became a third, so the engine itself takes a
 // plain target config object (see VOICE_TARGETS' own shape) rather than
 // being hardcoded to this file's own fields. Every consumer shares the same
 // module-level `recognition`/`isListening`/`activeVoiceTarget` singleton
@@ -561,7 +561,7 @@ function startRecognition(Ctor) {
       network: t("scan.micErrorNetwork"),
     };
     // Routed through the target's own onError, not a hardcoded showScanError
-    // — the chat mic target (coachChat.js) has no #scan-error element to
+    // — the chat mic target (src/coach/CoachLayer.tsx) has no #scan-error element to
     // write into (that's inside the scan sheet, which isn't even open), so
     // each consumer gets to decide how its own error actually surfaces.
     target.onError(MIC_ERROR_MESSAGES[e.error] || t("scan.micError"));

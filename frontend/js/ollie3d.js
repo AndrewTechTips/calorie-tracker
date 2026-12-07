@@ -1,7 +1,7 @@
 // The 3D Ollie mascot inside the AI Coach sheet (index.html's #ollie-3d-model
 // <model-viewer>, rendering assets/ollie_model.glb — WildPoly3D's "Owl -
 // Animated Low Poly"). Kept in its own module rather than folded into
-// coachChat.js/aiCoach.js since it owns a genuinely different concern (a
+// src/coach/coachSheet.ts/src/coach/coachInsight.ts since it owns a genuinely different concern (a
 // WebGL element, its own baked animation clips, and its own "virtual pet"
 // state machine) from the chat feed those two already own — see index.html's
 // comment on the immersive sheet for how the two halves stay visually
@@ -9,7 +9,7 @@
 //
 // PetController owns EVERY piece of pet state: the model element, the 3D
 // hotspot speech bubble, which animation clip is playing, and the
-// spam-click cooldown. coachChat.js/petHud.js never reach into the bubble
+// spam-click cooldown. src/coach/coachSheet.ts/src/coach/petModel.ts never reach into the bubble
 // DOM or call model-viewer directly — they only ever call PetController's
 // methods (speak/showTyping/hideTyping/react/celebrate/dismissBubble/
 // setMood/setPokeResponder/reset), so there is exactly one place that can
@@ -35,7 +35,7 @@ const ANIMATION_CLIPS = {
   // and keeps the two AI-Coach states visually continuous.
   thinking: "talking",
   talking: "talking",
-  // celebrate()'s flourish — fired on every food/water log (petHud.js's
+  // celebrate()'s flourish — fired on every food/water log (src/coach/petModel.ts's
   // pulseFeed/pulseHydrate), which by volume makes this the most-seen
   // animation in the app — now gets its own wings-up cheer instead of
   // borrowing the poke clip. Sharing was only ever a workaround: the old
@@ -54,7 +54,7 @@ const ANIMATION_CLIPS = {
   // tap lock below is derived from this clip's own real duration, so the
   // gesture always finishes before another tap can restart it.
   poke: "flex",
-  // Opening the AI Coach sheet (greet(), from coachChat.js). Deliberately
+  // Opening the AI Coach sheet (greet(), from src/coach/coachSheet.ts). Deliberately
   // NOT the same clip as `reaction`: a wings-up cheer is the right size for
   // "you logged a meal" and much too big for "you opened a panel". The short
   // startled head-turn reads as "oh, you're here" and gets out of the way.
@@ -122,7 +122,7 @@ const REACTION_BUBBLE_MIN_MS = 5500;
 // rejected tap still gets _pokeBounce()'s squash, so the tap itself always visibly registers —
 // the cooldown paces Ollie's RESPONSE, it never swallows the input.
 //
-// What he SAYS is paced separately and one layer up, in petHud.js's
+// What he SAYS is paced separately and one layer up, in src/coach/petModel.ts's
 // _recallLine (escalating spam copy, then silence) — kept there because this
 // file deliberately knows nothing about what the lines mean.
 const TAP_DEBOUNCE_MS = 620;
@@ -215,9 +215,9 @@ export const PetController = {
   // A timestamp (performance.now()-scale) — the pure debounce window on the
   // tap listener (see TAP_DEBOUNCE_MS). 0 means "no debounce pending."
   _pokeDebounceUntil: 0,
-  // Injected by petHud.js (a plain () => string|null callback) — kept
+  // Injected by src/coach/petModel.ts (a plain () => string|null callback) — kept
   // domain-agnostic here on purpose, same separation as everything else in
-  // this file: ollie3d.js owns the 3D/bubble mechanics, petHud.js owns what
+  // this file: ollie3d.js owns the 3D/bubble mechanics, src/coach/petModel.ts owns what
   // Ollie should actually SAY (recalling the last logged action, or a
   // generic greeting when there isn't one yet).
   pokeResponder: null,
@@ -311,7 +311,7 @@ export const PetController = {
     // mobile devices: backgrounding the tab (app switch, screen lock) pauses
     // <model-viewer>'s internal render loop entirely, so a one-shot reaction
     // clip that's mid-flight at that moment never gets to fire its own
-    // 'finished' event — the sheet-close MutationObserver in coachChat.js
+    // 'finished' event — the sheet-close MutationObserver in src/coach/coachSheet.ts
     // only resets on the SHEET closing, not on the whole tab/app being
     // backgrounded while the sheet stays open. Left alone, that leaves
     // `isAnimating` stuck true forever, which is also why taps stop doing
@@ -394,7 +394,7 @@ export const PetController = {
     this.modelViewer.removeAttribute("src");
   },
 
-  // The other half: called on every real open (coachChat.js's openCoachSheet).
+  // The other half: called on every real open (src/coach/coachSheet.ts's openCoachSheet).
   // Safe and near-free to call when nothing was ever released — that is the
   // common case, and it is what makes the call site a single unconditional
   // line rather than a branch the caller has to reason about.
@@ -659,7 +659,7 @@ export const PetController = {
     );
   },
 
-  // Tap-to-interact's own contextual line — petHud.js's pokeResponder
+  // Tap-to-interact's own contextual line — src/coach/petModel.ts's pokeResponder
   // recalls the last logged action (or falls back to a generic greeting
   // when there isn't one yet this session). A no-op if nothing was
   // injected (pokeResponder never set) or it returns nothing to say.
@@ -722,7 +722,7 @@ export const PetController = {
 
   // The single entry point for "Ollie says something" — owns writing the
   // text into the 3D hotspot bubble, the TALKING animation pulse, AND now
-  // scheduling its own auto-hide, so callers (coachChat.js) never touch
+  // scheduling its own auto-hide, so callers (src/coach/chatStore.ts) never touch
   // bubble internals or timers directly; they just call speak(text).
   // autoHide: false is for callers that manage the bubble's lifetime
   // themselves (none currently do, kept as an escape hatch rather than a
@@ -760,7 +760,7 @@ export const PetController = {
 
   // One-shot "I noticed what you just did" reaction — the tie between real
   // nutrition logging (app.js's insertOptimisticLog/addWaterOptimistic, via
-  // petHud.js's pulseFeed/pulseHydrate) and Ollie feeling alive per the
+  // src/coach/petModel.ts's pulseFeed/pulseHydrate) and Ollie feeling alive per the
   // brief. Safe to call while the AI Coach sheet is closed (a Dashboard log
   // fires this regardless) — the bubble text shows instantly via react()'s
   // synchronous onSettled, so it's already correct by the time the sheet
@@ -773,11 +773,11 @@ export const PetController = {
     this.react({ onSettled: () => this._showReactionBubble(text) });
   },
 
-  // The AI Coach sheet's own open-moment greeting (coachChat.js's
+  // The AI Coach sheet's own open-moment greeting (src/coach/coachSheet.ts's
   // openCoachSheet) — same flourish+recall-speech shape as a manual poke
   // (react() + pokeResponder, see _speakPoke above), just fired automatically
   // the instant the sheet opens instead of waiting for a tap. This is what
-  // lets the badge/recall feature (petHud.js's _lastAction) actually surface
+  // lets the badge/recall feature (src/coach/petModel.ts's _lastAction) actually surface
   // "here's what you just logged" the moment Ollie is opened, not only if
   // the user happens to poke him too. Because react() always interrupts
   // whatever's currently playing (see its own comment), this unconditionally
@@ -789,7 +789,7 @@ export const PetController = {
     this.react({ clip: "greet", onSettled: () => this._speakPoke() });
   },
 
-  // Full reset for a fresh conversation (coachChat.js's resetConversation) —
+  // Full reset for a fresh conversation (src/coach/chatStore.ts's resetConversation) —
   // hides the bubble outright and returns to idle, clearing every pending
   // timer (talk pulse AND auto-hide) so neither can fire later and reopen a
   // bubble nobody asked for.
@@ -810,7 +810,7 @@ export const PetController = {
     this.setState("idle");
   },
 
-  // Ollie's resting look reacts to his own health — petHud.js calls this
+  // Ollie's resting look reacts to his own health — src/coach/petModel.ts calls this
   // with the same server-judged mood string that already drives its own HUD
   // caption (backend/services/pet_service.py's mood_for_hearts output is the
   // one shared source of truth). Purely a static CSS hook (a data attribute
@@ -820,7 +820,7 @@ export const PetController = {
     if (this.stageEl) this.stageEl.dataset.mood = mood || "happy";
   },
 
-  // Lets petHud.js supply what Ollie should say when poked (recalling the
+  // Lets src/coach/petModel.ts supply what Ollie should say when poked (recalling the
   // last logged action, or a generic greeting) without this file needing to
   // know anything about feeding/hydration/logging — keeps the
   // domain-agnostic split described at the top of this file intact.
@@ -878,11 +878,11 @@ export function initOllie3D() {
 
 // lazyLoadModelViewer() itself now lives in modelViewerLoader.js and is
 // deliberately NOT re-exported from here (a re-export is still a static
-// import as far as Rollup's chunking is concerned) — coachChat.js and
+// import as far as Rollup's chunking is concerned) — src/coach/coachSheet.ts and
 // app.js's idle-time warm-up both import it directly, dynamically, from
 // modelViewerLoader.js instead, which is what lets that file split into
 // its own small chunk rather than merging into this module's (and, via
-// coachChat.js/petHud.js's own static imports of THIS file, the rest of
+// src/coach/coachSheet.ts/src/coach/petModel.ts's own static imports of THIS file, the rest of
 // the AI Coach feature's) chunk. See modelViewerLoader.js's own comment
 // for the full Rollup chunking reasoning.
 //

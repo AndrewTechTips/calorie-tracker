@@ -745,12 +745,12 @@
              avatar reads to users as an unread-notification count regardless
              of what it's actually measuring (a persistent health readout was
              tried here first and dropped for exactly that confusion). This
-             pip appears the instant a food/water log lands (js/petHud.js's
+             pip appears the instant a food/water log lands (src/coach/petModel.ts's
              pulseFeed/pulseHydrate) and disappears the moment the user opens
              the sheet (sees the recall reaction) or the sheet is otherwise
              closed — see PetHud.clearUnseenAction(). Always either empty or
              "1", never a real accumulating count, since only the LATEST
-             logged action is ever tracked (js/petHud.js's _lastAction is
+             logged action is ever tracked (src/coach/petModel.ts's _lastAction is
              overwritten, not queued). -->
         <span class="ollie-mascot-notify-badge" id="ollie-mascot-notify-badge" aria-hidden="true"></span>
       </button>
@@ -1770,7 +1770,7 @@
 
 <!-- ======================= AI COACH SHEET ======================= -->
 <!-- "Immersive Overlay" Virtual-Pet architecture (js/ollie3d.js's
-     PetController, style.css's ".sheet-ollie-3d" section, js/coachChat.js).
+     PetController, style.css's ".sheet-ollie-3d" section, src/coach/coachSheet.ts).
      Still the exact same #ai-coach-sheet .sheet-overlay/.sheet the rest of
      the app already knows how to open/close/swipe-dismiss (see ui.js's
      SHEET_IDS) — only .sheet-ollie-3d turns it into a true fullscreen
@@ -1848,7 +1848,7 @@
      state transitions read as one fluid animal moving, not clips hard-
      cutting into each other. Poke reaction, baked-clip playback, and the
      idle/thinking/talking state machine all live in js/ollie3d.js's
-     PetController (states driven by js/coachChat.js at the points where it
+     PetController (states driven by src/coach/coachSheet.ts at the points where it
      already knows "a reply is in flight" vs "the bubble now holds text") —
      see that file's own TALKING_PULSE_MS comment for why "talking" is a
      timed 2-3s pulse back to idle rather than a state that lingers for as
@@ -1986,163 +1986,26 @@
     <div class="ollie-top-bar">
       <h2 class="ollie-top-bar-title" data-i18n="aiCoach.title">Ollie</h2>
       <div class="ollie-top-bar-actions">
-        <!-- Objective 4 — a small, unobtrusive "?" affordance sitting right
-             alongside the reset/close controls it already visually matches
-             (same .ollie-hud-btn treatment), rather than a separate floating
-             badge that would compete for attention with the HUD below it.
-             Opens #ollie-help-overlay (js/coachChat.js's initHelpModal). -->
-        <button type="button" class="icon-btn ollie-hud-btn" id="ollie-help-btn" aria-label="How Ollie works" data-i18n-aria-label="aiCoach.helpAriaLabel">
-          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M9.4 9.3a2.6 2.6 0 015.1.8c0 1.7-2.5 2.1-2.5 3.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.05" fill="currentColor"/></svg>
-        </button>
-        <button type="button" class="icon-btn ollie-hud-btn" id="ai-coach-chat-reset-btn" aria-label="Reset conversation" data-i18n-aria-label="aiCoach.chatResetAriaLabel">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 12V7M4 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+        <!-- Help and reset: src/coach/CoachLayer.tsx (TopActions). -->
+        <div id="ollie-actions-root" class="ollie-react-host"></div>
         <button type="button" class="ollie-hud-btn ollie-3d-close" data-close="ai-coach-sheet" aria-label="Close" data-i18n-aria-label="aiCoach.closeAriaLabel">
           <svg viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
     </div>
 
-    <!-- Tamagotchi HUD — Ollie's real-life-nutrition-linked health/care meters
-         (js/petHud.js's PetHud). A second floating row under .ollie-top-bar,
-         same z-index:10 overlay layer, same glass treatment as the rest of
-         this stage. pointer-events:none on the row itself (style.css) so it
-         never intercepts model-viewer's camera-controls drag or the
-         pointerdown poke-reaction handler underneath it — purely a status
-         readout, nothing here is tappable.
-         Hearts (0-3, PetHud.setHearts) come from GET /pet/state, judged once
-         a day server-side (backend/services/pet_scheduler.py) against real
-         daily_logs/water_logs — never client-writable. Hunger/hydration
-         (PetHud.render) are NOT fetched from the backend at all: they're
-         today's already-loaded calories/water totals expressed as a percent
-         of target, computed inline in app.js's own render() the same instant
-         every other dashboard number updates — see CLAUDE.md's Ollie section
-         for why this avoids a second, driftable source of truth. -->
-    <div class="ollie-pet-hud" id="ollie-pet-hud" aria-hidden="true">
-      <div class="ollie-pet-hearts" id="ollie-pet-hearts">
-        <span class="ollie-pet-heart" data-heart-index="0"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.2-4.4-9.8-9C.6 7.4 2.6 4 6.1 4c2 0 3.6 1.1 4.4 2.6C11.3 5.1 12.9 4 14.9 4c3.5 0 5.5 3.4 3.9 7-2.6 4.6-9.8 9-9.8 9z" fill="currentColor"/></svg></span>
-        <span class="ollie-pet-heart" data-heart-index="1"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.2-4.4-9.8-9C.6 7.4 2.6 4 6.1 4c2 0 3.6 1.1 4.4 2.6C11.3 5.1 12.9 4 14.9 4c3.5 0 5.5 3.4 3.9 7-2.6 4.6-9.8 9-9.8 9z" fill="currentColor"/></svg></span>
-        <span class="ollie-pet-heart" data-heart-index="2"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.2-4.4-9.8-9C.6 7.4 2.6 4 6.1 4c2 0 3.6 1.1 4.4 2.6C11.3 5.1 12.9 4 14.9 4c3.5 0 5.5 3.4 3.9 7-2.6 4.6-9.8 9-9.8 9z" fill="currentColor"/></svg></span>
-        <span class="ollie-pet-heart" data-heart-index="3"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.2-4.4-9.8-9C.6 7.4 2.6 4 6.1 4c2 0 3.6 1.1 4.4 2.6C11.3 5.1 12.9 4 14.9 4c3.5 0 5.5 3.4 3.9 7-2.6 4.6-9.8 9-9.8 9z" fill="currentColor"/></svg></span>
-      </div>
-      <span class="ollie-pet-mood" id="ollie-pet-mood" data-i18n="aiCoach.petMoodHappy">Happy</span>
-      <div class="ollie-pet-meters">
-        <div class="ollie-pet-meter ollie-pet-meter-hunger" aria-label="Hunger" data-i18n-aria-label="aiCoach.petHunger">
-          <!-- Fork+knife "hunger" glyph. The fork half used to be built from
-               two conflicting, overlapping subpaths (an old edit left a
-               duplicate tine-merge curve in the same `d` string) — harmless
-               at desktop sizes where the overlap just looked slightly bold,
-               but at this icon's real 13px render size (see
-               .ollie-pet-meter-icon in style.css) the doubled, near-coincident
-               hairlines anti-aliased into a blurry smudge instead of
-               recognizable tines on real mobile screens, which is what read
-               as "broken." Rebuilt as one clean set of 3 tines merging into a
-               single stem; the knife half (M17...) was already correct and
-               is untouched. -->
-          <svg class="ollie-pet-meter-icon" viewBox="0 0 24 24" fill="none"><path d="M6 3v6M9 3v6M12 3v6M6 9c0 2.5 1.5 4 3 4s3-1.5 3-4M9 13v8M17 3c-1.8 1.6-2 4-2 6.5S16.2 15 18 15v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div class="ollie-pet-meter-track"><div class="ollie-pet-meter-fill ollie-pet-meter-fill-hunger" id="ollie-pet-hunger-fill"></div></div>
-        </div>
-        <div class="ollie-pet-meter ollie-pet-meter-hydration" aria-label="Hydration" data-i18n-aria-label="aiCoach.petHydration">
-          <svg class="ollie-pet-meter-icon" viewBox="0 0 24 24" fill="none"><path d="M12 3s6 6.8 6 11.2A6 6 0 016 14.2C6 9.8 12 3 12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          <div class="ollie-pet-meter-track"><div class="ollie-pet-meter-fill ollie-pet-meter-fill-hydration" id="ollie-pet-hydration-fill"></div></div>
-        </div>
-      </div>
-      <!-- One-shot burst mount for PetHud.pulseFeed()/pulseHydrate() — kept
-           empty in markup; each call appends its own particle span and lets
-           it self-remove on its animationend (see petHud.js's _burst), so
-           rapid successive logs each get their own independent burst instead
-           of fighting over one shared, replayed element. -->
-      <div class="ollie-pet-burst-layer" id="ollie-pet-burst-layer" aria-hidden="true"></div>
-    </div>
+    <!-- Ollie's HUD (hearts, mood, hunger and hydration, reaction bursts):
+         src/coach/CoachLayer.tsx, the island's own root. Hearts come from
+         GET /pet/state (judged daily server-side); hunger and hydration are
+         today's totals as a share of target (src/coach/petModel.ts). -->
+    <div id="ollie-hud-root" class="ollie-react-host"></div>
 
-    <!-- The user's own last line — a small, self-dismissing bubble that pops
-         up near the composer and fades on its own (see coachChat.js's
-         showUserBubble); it's an ephemeral "message sent" echo, not a second
-         permanent transcript. -->
-    <div class="ollie-user-bubble" id="ollie-user-bubble" hidden></div>
+    <!-- The user's echo bubble and the dock (quick questions, the composer):
+         src/coach/CoachLayer.tsx (Dock). -->
+    <div id="ollie-dock-root" class="ollie-react-host"></div>
 
-    <!-- Bottom HUD dock — suggestion chips, status caption, and the floating
-         input bar, all anchored to the bottom edge over a soft scrim so they
-         stay legible regardless of what's rendered behind them. -->
-    <div class="ollie-bottom-dock">
-      <!-- Horizontally-scrollable "suggestion chips" — the old preset Q&A
-           grid and the weekly-recap button, unified into one floating row
-           directly above the input. Tapping any chip posts it as a real user
-           bubble, same as typing it in by hand. -->
-      <div class="ai-coach-suggestions" id="ai-coach-suggestions" role="group" aria-label="Suggested questions" data-i18n-aria-label="aiCoach.chatSuggestionsAriaLabel"></div>
-
-      <!-- Same voice-input engine as the AI Scan sheet (js/scan.js's
-           toggleVoiceInput/VOICE_TARGETS), just a third mount point — see
-           coachChat.js's own CHAT_VOICE_TARGET. Hidden by default, unhidden
-           by JS only when SpeechRecognition is actually supported (same
-           feature-detection scan.js already does for its own two mic
-           buttons). -->
-      <p class="ai-coach-chat-status ai-coach-chat-mic-hint" id="ai-coach-chat-mic-hint" data-i18n="scan.micListening" hidden>Listening…</p>
-      <p class="ai-coach-chat-status" id="ai-coach-chat-remaining"></p>
-
-      <form id="ai-coach-chat-form" class="ai-coach-chat-form ollie-floating-input">
-        <textarea id="ai-coach-chat-input" maxlength="500" rows="1" placeholder="Ask about your progress, goals, or nutrition…" data-i18n-placeholder="aiCoach.chatPlaceholder"></textarea>
-        <button type="button" id="ai-coach-chat-mic-btn" class="mic-btn" aria-label="Voice input" data-i18n-aria-label="scan.micAriaLabel" hidden>
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 11a6 6 0 0012 0M12 19v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
-        <button type="submit" class="icon-btn ai-coach-chat-send" id="ai-coach-chat-send-btn" aria-label="Send" data-i18n-aria-label="aiCoach.chatSendAriaLabel">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </form>
-    </div>
-
-    <!-- Objective 4 — "How to Play" help modal, opened by #ollie-help-btn
-         above (js/coachChat.js's initHelpModal). A bespoke glassmorphism
-         panel rather than the app's shared #card-info-sheet-overlay
-         (index.html elsewhere): that one uses the app's theme-reactive
-         tokens (--text-primary etc.) so it can sit on a normal light/dark
-         card, which would look wrong floating over this sheet's own fixed
-         dark cinematic scene — same reasoning .ollie-hud-btn/.ollie-bottom-
-         dock's chips already give for using fixed colors instead of theme
-         tokens. Sits at a higher z-index than every other overlay in this
-         stage (style.css) so it always sits on top; tapping the scrim
-         (not the panel itself) or the close/"Got it" controls dismisses it —
-         see initHelpModal's own click-target check. -->
-    <div class="ollie-help-overlay" id="ollie-help-overlay" hidden>
-      <div class="ollie-help-modal" role="dialog" aria-modal="true" aria-labelledby="ollie-help-title">
-        <button type="button" class="ollie-help-close" id="ollie-help-close" aria-label="Close" data-i18n-aria-label="aiCoach.closeAriaLabel">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        </button>
-        <h2 id="ollie-help-title" data-i18n="aiCoach.helpTitle">How Ollie works</h2>
-        <p class="ollie-help-intro" data-i18n="aiCoach.helpIntro">Ollie's a little mirror of your own habits — take care of yourself, and he thrives too.</p>
-        <div class="ollie-help-rows">
-          <div class="ollie-help-row">
-            <span class="ollie-help-row-icon" aria-hidden="true">🍽️</span>
-            <div>
-              <h3 data-i18n="aiCoach.helpFeedTitle">Feeding him</h3>
-              <p data-i18n="aiCoach.helpFeedBody">Every meal you log tops up his hunger meter for the day. Stay close to your calorie goal and he'll be a happy, well-fed owl.</p>
-            </div>
-          </div>
-          <div class="ollie-help-row">
-            <span class="ollie-help-row-icon" aria-hidden="true">💧</span>
-            <div>
-              <h3 data-i18n="aiCoach.helpHydrateTitle">Keeping him hydrated</h3>
-              <p data-i18n="aiCoach.helpHydrateBody">Logging water fills his hydration meter. Hit your daily water target and Ollie stays refreshed.</p>
-            </div>
-          </div>
-          <div class="ollie-help-row">
-            <span class="ollie-help-row-icon" aria-hidden="true">❤️</span>
-            <div>
-              <h3 data-i18n="aiCoach.helpHeartsTitle">His hearts</h3>
-              <!-- Deliberately NOT data-i18n: this line embeds {{max}} (the
-                   real hearts cap, from GET /pet/state — see petHud.js's
-                   getMaxHearts()), which applyStaticTranslations() can't
-                   interpolate. js/coachChat.js's initHelpModal renders it
-                   via t() at modal-open time instead, same "computed
-                   content needs its own call site" rule this app's other
-                   dynamic text already follows. -->
-              <p id="ollie-help-hearts-body">Ollie has 4 hearts. Each night, if you logged food, stayed close to your calorie goal, and hit your water target, he gains a heart back. Miss the mark — or forget to log — and he loses one. One good day is always enough to start healing.</p>
-            </div>
-          </div>
-        </div>
-        <button type="button" class="ollie-help-got-it" id="ollie-help-got-it" data-i18n="aiCoach.helpGotIt">Got it!</button>
-      </div>
-    </div>
+    <!-- "How Ollie works": src/coach/CoachLayer.tsx (HelpOverlay). -->
+    <div id="ollie-help-root" class="ollie-react-host"></div>
   </div>
 </div>
 
@@ -2501,7 +2364,7 @@
      whether AI Coach was ever opened. js/ollie3d.js::lazyLoadModelViewer()
      now injects this exact script tag (same SRI hash, same jsdelivr host
      already allow-listed in the CSP's script-src above, so no CSP change)
-     on demand, the first time coachChat.js's openCoachSheet() runs — same
+     on demand, the first time src/coach/coachSheet.ts's openCoachSheet() runs — same
      dynamic-script-injection pattern js/auth.js already uses for Turnstile
      and js/app.js's ensurePdfLibsLoaded() already uses for jsPDF. The
      <model-viewer> element in the AI Coach sheet below stays inert (an

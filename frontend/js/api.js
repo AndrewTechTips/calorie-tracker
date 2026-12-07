@@ -36,7 +36,7 @@ async function handleResponse(res) {
     //     {"detail": "..."} — a specific, friendly "you're out of X for
     //     today" message worth surfacing as-is rather than overwriting with
     //     the generic one above. `quotaExceeded` lets a caller (e.g.
-    //     coachChat.js) tell the two apart without string-matching.
+    //     src/coach/chatStore.ts) tell the two apart without string-matching.
     const quotaExceeded = typeof body?.detail === "string";
     const error = new Error(quotaExceeded ? body.detail : t("api.rateLimited"));
     error.status = 429;
@@ -327,7 +327,7 @@ export const api = {
   // real free-tier model call (Groq, then Mistral) behind it.
   getWeeklyRecap: () => request(`/coach/weekly-recap?language=${getLanguage()}`, { timeoutMs: 20000 }),
   // `history` is this module's own in-memory message list (see
-  // coachChat.js) — never fetched back from the server, since chat
+  // src/coach/chatStore.ts) — never fetched back from the server, since chat
   // transcripts aren't stored there (see backend/models.py's
   // CoachChatRequest docstring). 20s timeout, same reasoning as the recap
   // above: a real free-tier model call sits behind every turn.
@@ -411,6 +411,6 @@ export const api = {
   sendTestNotification: () => request(`/notifications/test?language=${getLanguage()}`, { method: "POST" }),
 
   // Pet (Ollie's Tamagotchi health) — hearts only; hunger/hydration are
-  // computed client-side from data already loaded (see petHud.js).
+  // computed client-side from data already loaded (see src/coach/petModel.ts).
   getPetState: () => request("/pet/state"),
 };

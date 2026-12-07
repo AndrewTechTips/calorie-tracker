@@ -2,7 +2,7 @@
 // The auth landing "stage" — the intro choreography, the light cone's
 // self-demo, and Ollie's live reactions to what the user is doing on the form.
 //
-// Kept out of auth.js on the same split that separates petHud.js from
+// Kept out of auth.js on the same split that separates src/coach/petModel.ts from
 // ollie3d.js: auth.js owns credentials, Supabase calls and error mapping, and
 // none of that should have to be read around a pile of animation timing.
 // auth.js calls into this module at the eight points where it already knows
@@ -243,7 +243,7 @@ export function initStage() {
   // above the card's top edge where there is nothing behind it to steal from.
   if (ollieSvg) {
     ollieSvg.style.pointerEvents = "auto";
-    // Same pacing shape petHud.js's _recallLine uses on the 3D Ollie, for the
+    // Same pacing shape src/coach/petModel.ts's _recallLine uses on the 3D Ollie, for the
     // same reason: repeating one identical line on every tap is what makes a
     // character read as a script rather than a someone. Rotate without an
     // immediate repeat, acknowledge sustained poking, then let him stop

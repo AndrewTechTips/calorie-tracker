@@ -1,6 +1,6 @@
 // The "Your week" recap sheet's entry (UPGRADE_PLAN.md Phase 3.4f; was
 // js/weeklyRecap.js, now deleted). Two callers open it: the recap chip in
-// the AI Coach sheet (js/coachChat.js) and the Sunday push's deep link
+// the AI Coach sheet (src/coach/coachSheet.ts) and the Sunday push's deep link
 // (js/app.js, ?view=weekly_recap). React mounts on the first open only, so
 // neither caller pays for it before then.
 import { openRecap } from "./recapStore";

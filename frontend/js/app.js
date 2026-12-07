@@ -15,7 +15,7 @@ import {
 import { createLogDayPicker } from "./logDayPicker.js";
 import { initBackButton } from "./backButton.js";
 import { destinationFromParam, takeBootDestination } from "../src/router/routes";
-// perf audit Phase 2 — the Progress tab (src/progress/index.ts) and its analytics (src/progress/analytics.ts), aiCoach.js, coachChat.js,
+// perf audit Phase 2 — the Progress tab (src/progress/index.ts) and its analytics (src/progress/analytics.ts), src/coach/coachInsight.ts, src/coach/coachSheet.ts,
 // mealSuggester.js and discover.js are no longer statically
 // imported here. Each is dynamically import()'d the first time its own
 // screen is actually opened — see the "Code-split modules" section below
@@ -47,7 +47,7 @@ import {
   resetNotificationState,
   turnOnDailyReminder,
 } from "./notifications.js";
-import { PetHud } from "./petHud.js";
+import { PetHud, resetPet } from "../src/coach/petModel";
 import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
 import { initFastingHeader } from "../src/coach/fastingModel";
 import {
@@ -154,8 +154,8 @@ const el = (id) => document.getElementById(id);
 // ---------------------------------------------------------------------------
 // Code-split modules — perf audit Phase 2
 // ---------------------------------------------------------------------------
-// the Progress tab (src/progress/, analytics included), the Discover tab, mealSuggester.js, coachChat.js,
-// and aiCoach.js are no longer statically imported by this
+// the Progress tab (src/progress/, analytics included), the Discover tab, src/coach/mealSuggester.ts, src/coach/coachSheet.ts,
+// and src/coach/coachInsight.ts are no longer statically imported by this
 // file — each is fetched via a dynamic import() the first time its own
 // screen is actually needed, instead of being parsed as part of the same
 // synchronous bundle the dashboard's own critical path is in. Two trigger
@@ -163,7 +163,7 @@ const el = (id) => document.getElementById(id);
 //   1. A handler this file already owns (a nav-btn click, the FAB's
 //      "Suggest a meal" option, the boot-time background warm-up below,
 //      the sign-in flow) just `await`s or `.then()`s the loader inline.
-//   2. loadCoachChatModule is different: coachChat.js wires its OWN click
+//   2. loadCoachChatModule is different: src/coach/coachSheet.ts wires its OWN click
 //      listeners on #ai-coach-btn/#status-banner internally, so there's no
 //      "before proceeding" moment in THIS file to hook — see that loader's
 //      own comment for the bootstrap-then-redispatch pattern it uses
@@ -177,7 +177,7 @@ const el = (id) => document.getElementById(id);
 // *ContextBridge below solves a different problem: render() (below) pushes
 // fresh context into several of these modules on EVERY state mutation, not
 // just while their screen is open — setAiCoachContext in particular feeds
-// js/petHud.js's dashboard-triggered feed/hydrate celebration, which can
+// src/coach/petModel.ts's dashboard-triggered feed/hydrate celebration, which can
 // fire before the user has ever opened AI Coach. A bridge queues the
 // latest context in a plain variable while the target module isn't loaded
 // yet, and forwards it to the module's real setContext() the moment that
@@ -351,28 +351,28 @@ if ("serviceWorker" in navigator) {
 let coachChatLoadPromise = null;
 // #ai-coach-btn (header avatar) and #status-banner (dashboard) both open
 // the same AI Coach sheet — but the code that decides what a click on
-// either one DOES lives entirely inside coachChat.js's own initCoachChat()
+// either one DOES lives entirely inside src/coach/coachSheet.ts's own initCoachChat()
 // (it wires both listeners itself). That means this file can't just
 // `await` this loader inline the way switchView does for progress/
 // discover — by the time this file would know to await anything,
-// coachChat.js's own click handler is what needed to exist already. The
+// src/coach/coachSheet.ts's own click handler is what needed to exist already. The
 // fix: two lightweight bootstrap listeners below do nothing but load the
 // module and, once initCoachChat() has attached its real listeners,
 // re-dispatch the SAME click — which then runs the real handler (vibrate,
-// press animation, opening the sheet) as if coachChat.js had been there to
+// press animation, opening the sheet) as if src/coach/coachSheet.ts had been there to
 // catch it the first time. Both bootstrap listeners are explicitly removed
 // the instant loading actually starts (not left to a `{ once: true }` on
 // just the one that got clicked) — otherwise, whichever button the user
 // did NOT click first would still have this bootstrap listener attached,
 // and ITS next real click would fire twice: once from the (now-instantly-
 // resolving) bootstrap trying to load-then-redispatch, and once from
-// coachChat.js's own already-attached real listener responding to that
+// src/coach/coachSheet.ts's own already-attached real listener responding to that
 // same original click.
 function loadCoachChatModule() {
   if (!coachChatLoadPromise) {
     el("ai-coach-btn").removeEventListener("click", coachChatBootstrap);
     el("status-banner")?.removeEventListener("click", coachChatBootstrap);
-    coachChatLoadPromise = Promise.all([import("./coachChat.js"), import("./aiCoach.js")]).then(
+    coachChatLoadPromise = Promise.all([import("../src/coach/coachSheet"), import("../src/coach/coachInsight")]).then(
       ([coachChatMod, aiCoachMod]) => {
         aiCoachContextBridge.bind(aiCoachMod.setContext);
         coachChatMod.initCoachChat();
@@ -585,7 +585,7 @@ function computeWeekAdherence() {
   return { adherentDays, loggedDays: caloriesByDate.size };
 }
 
-// A lightweight, always-available streak for the AI coach (aiCoach.js) —
+// A lightweight, always-available streak for the AI coach (src/coach/coachInsight.ts) —
 // deliberately NOT the freeze-aware one progress.js computes
 // (streakFreeze.js::computeStreakWithFreeze), because that one only exists
 // once Progress has been opened at least once this session (it's derived
@@ -855,7 +855,7 @@ async function loadAll() {
   // AI Coach's <model-viewer> library + assets/ollie_model.glb, warmed once
   // the browser is genuinely idle — fixes the reported "occasional
   // lag/stutter opening AI Coach". Root cause: modelViewerLoader.js's
-  // lazyLoadModelViewer() was only ever kicked off from coachChat.js's
+  // lazyLoadModelViewer() was only ever kicked off from src/coach/coachSheet.ts's
   // openCoachSheet(), the instant the sheet's own open animation starts —
   // on the very first tap in a session, that one call was doing the CDN
   // script fetch, model-viewer custom-element upgrade, WebGL context
@@ -876,7 +876,7 @@ async function loadAll() {
   // sheet's own hidden/visible state — that upgrade (and the GLB fetch it
   // triggers) is what this is actually front-loading to idle time.
   // Imports modelViewerLoader.js directly, NOT ollie3d.js — ollie3d.js is
-  // statically imported by coachChat.js/petHud.js, so a dynamic import of
+  // statically imported by src/coach/coachSheet.ts and petModel.ts, so a dynamic import of
   // it here would pull in that whole merged AI-Coach chunk instead of just
   // this loader (confirmed via Rollup's own INEFFECTIVE_DYNAMIC_IMPORT
   // build warning when this was first tried against ollie3d.js directly);
@@ -900,13 +900,13 @@ async function loadAll() {
     // OTHER half of what a first tap on #ai-coach-btn used to pay for: unlike
     // the Progress and Discover tabs (fire-and-forget imported the instant the
     // dashboard's own data resolves, see loadProgressModule()/
-    // loadDiscoverModule() above), coachChat.js's chunk (+ its own static
-    // imports — aiCoach.js, ollie3d.js, petHud.js) had NO warm-up at all
+    // loadDiscoverModule() above), src/coach/coachSheet.ts's chunk (+ its own static
+    // imports — src/coach/coachInsight.ts, ollie3d.js, src/coach/petModel.ts) had NO warm-up at all
     // before this: coachChatBootstrap (below) only ever started that
     // import() reactively, on the click itself. On a real device that
     // fetch+parse+eval is real main-thread time landing in the same tick as
     // the tap — and since coachChatBootstrap plays no press-feedback of its
-    // own (only the real handler coachChat.js goes on to attach does), the
+    // own (only the real handler src/coach/coachSheet.ts goes on to attach does), the
     // button visibly did nothing for that whole stall, then the
     // vibrate+pulse+220ms-open sequence all fired back-to-back right as the
     // (now-loaded) real handler finally ran — read by a user as "the app
@@ -928,7 +928,7 @@ async function loadAll() {
     // fixing. Prefetching bytes only, and leaving the listener swap to
     // coachChatBootstrap's own existing (already-correct) sequencing, avoids
     // that gap entirely.
-    Promise.all([import("./coachChat.js"), import("./aiCoach.js")]);
+    Promise.all([import("../src/coach/coachSheet"), import("../src/coach/coachInsight")]);
   });
 
   if (snapshotAge) {
@@ -1167,7 +1167,7 @@ export function render(highlightId, changed) {
   // override (see effectiveCalorieTarget). The streak/adherence reads below
   // deliberately keep using the raw daily_calories.
   const effCalTarget = effectiveCalorieTarget();
-  // Ollie's hunger/hydration meters and his mood (js/petHud.js) — see
+  // Ollie's hunger/hydration meters and his mood (src/coach/petModel.ts) — see
   // syncPet()'s own comment for why this is a named helper rather than an
   // inline call here.
   syncPet();
@@ -1329,14 +1329,14 @@ function syncPet() {
   // not an overflowed bar. And null, not 0, when a target isn't set at all:
   // an unset goal means the meter measures nothing, and PetHud must not read
   // that as "you've had nothing" and drop Ollie's mood for it (see
-  // needMoodFor in petHud.js).
+  // needMoodFor in src/coach/petModel.ts).
   PetHud.render({
     caloriesPct: effCalTarget ? Math.min(100, (todayTotals.calories / effCalTarget) * 100) : null,
     waterPct: state.water.target_ml ? Math.min(100, (state.water.total_ml / state.water.target_ml) * 100) : null,
   });
   // The Progress tab's Ollie is fed PetHud's EFFECTIVE mood, not state.pet's
   // raw hearts-only string. Those two disagree the moment hunger/hydration
-  // pull the face down (see petHud.js's _syncMood), and two instances of the
+  // pull the face down (see src/coach/petModel.ts's _syncMood), and two instances of the
   // same character wearing two different expressions on two tabs is worse
   // than either being wrong on its own.
   progressModuleRef?.setPulsePet?.({ ...state.pet, mood: PetHud.getMood() });
@@ -5621,6 +5621,13 @@ initAuth({
     resetDamageControl();
     // And the meal suggester's ideas, filters and budget.
     mealSuggesterLoadPromise?.then((m) => m.resetMealSuggester()).catch(() => {});
+    // And the AI Coach: the conversation (its history would be sent with the
+    // next account's first question), Ollie's hearts and what he last saw
+    // logged, and the coach's numbers (the Progress tab may have pushed a
+    // weight forecast even if the sheet was never opened).
+    coachChatLoadPromise?.then((m) => m.resetCoachSheet()).catch(() => {});
+    resetPet();
+    import("../src/coach/coachInsight").then((m) => m.resetContext()).catch(() => {});
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();

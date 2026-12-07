@@ -5808,6 +5808,10 @@ input[type="time"] {
 .pantry-head-root,
 .pantry-ready-root,
 .pantry-list-root { display: contents; }
+/* The AI Coach sheet's four React hosts (src/coach/CoachLayer.tsx, Phase
+   3.6c): the HUD, dock and help panel are positioned against .sheet, and the
+   top-bar buttons stay flex items of .ollie-top-bar-actions. */
+.ollie-react-host { display: contents; }
 .progress-bento {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -13218,14 +13222,14 @@ input[type="time"] {
 
 /* ---------------------------------------------------------------------------
    AI Coach — header avatar (Ollie, drawn from the shared #ollie-2d symbols)
-   + its sheet (frontend/js/aiCoach.js). Two halves: a row of tappable preset
+   + its sheet (frontend/src/coach/coachInsight.ts). Two halves: a row of tappable preset
    questions answered instantly from client-side data, and a weekly recap
    card populated from a (server-cached) Gemini call.
 --------------------------------------------------------------------------- */
 .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 #ai-coach-btn svg { width: 32px; height: 32px; }
 .ai-coach-btn:active { transform: scale(var(--press-scale)); }
-/* Tap flourish, fired by coachChat.js right before #ai-coach-sheet opens —
+/* Tap flourish, fired by src/coach/coachSheet.ts right before #ai-coach-sheet opens —
    same three-part vocabulary (flash + ring, overriding the shared
    .icon-btn.pulse vocabulary via this ID/class's higher specificity, same
    as #settings-btn.pulse and .fasting-header-btn.pulse above) for family
@@ -13260,7 +13264,7 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Ollie's shared "alive" behavior — `.ollie-mascot` marks any container that
    holds one of his SVGs (the persistent header button, and each mini avatar
-   coachChat.js attaches to a reply/typing indicator) so the exact same
+   src/coach/chatStore.ts attaches to a reply/typing indicator) so the exact same
    idle-breathing/blink/wave language plays everywhere he appears, not a
    one-off animation reinvented per spot.
 --------------------------------------------------------------------------- */
@@ -13278,8 +13282,8 @@ input[type="time"] {
   95% { transform: scaleY(0.12); }
 }
 .ai-coach-avatar-wing { transform-box: fill-box; transform-origin: top center; }
-/* One-shot wave reaction — toggled by aiCoach.js on every tap of the header
-   avatar (opening the sheet) and by coachChat.js on the header avatar plus
+/* One-shot wave reaction — toggled by src/coach/coachInsight.ts (waveOllie) on every tap of the header
+   avatar (opening the sheet) and by src/coach/coachSheet.ts on the header avatar plus
    each new reply's own mini avatar, so Ollie reads as reacting to the user
    rather than just sitting there. Class is removed again after it plays so
    it can replay on the next trigger (an animation left in place a second
@@ -13309,7 +13313,7 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
-   AI Coach sheet — "Immersive Overlay" Virtual-Pet rework (js/coachChat.js,
+   AI Coach sheet — "Immersive Overlay" Virtual-Pet rework (src/coach/CoachLayer.tsx,
    js/ollie3d.js own all of it now). The old split-screen "3D box on top,
    chat list below" layout is gone entirely: <model-viewer> is now the
    absolute full-bleed background of the whole sheet, and every other piece
@@ -13569,7 +13573,7 @@ input[type="time"] {
 }
 /* Objective 2 — "if his health is low, his default idle look/behavior
    should reflect that." js/ollie3d.js's PetController.setMood() (called by
-   petHud.js with the exact server-judged mood string GET /pet/state already
+   src/coach/petModel.ts with the exact server-judged mood string GET /pet/state already
    returns — backend/services/pet_service.py's mood_for_hearts, the one
    shared source of truth) writes this data-mood attribute onto
    .ollie-3d-stage. Deliberately two cheap, static hooks rather than a
@@ -13686,7 +13690,7 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Tamagotchi HUD (js/petHud.js's PetHud) — hearts + hunger/hydration meters,
+   Tamagotchi HUD (src/coach/petModel.ts's PetHud) — hearts + hunger/hydration meters,
    floating directly under .ollie-top-bar as a second row at the same z-index
    10 overlay layer. Same fixed near-black scrim + white text as
    .ollie-hud-btn above (not the theme-reactive --glass-bg tokens): this sits
@@ -13725,7 +13729,7 @@ input[type="time"] {
   color: var(--c-danger);
   filter: drop-shadow(0 0 4px rgba(var(--c-danger-rgb), 0.55));
 }
-/* One-shot "lost a heart" flourish — see petHud.js's setHearts(), fired only
+/* One-shot "lost a heart" flourish — see src/coach/petModel.ts's setHearts(), fired only
    on a decrease so it never plays on the initial GET /pet/state paint. */
 .ollie-pet-heart.heart-lost svg { animation: ollieHeartLost 0.5s var(--ease); }
 @keyframes ollieHeartLost {
@@ -13827,7 +13831,7 @@ input[type="time"] {
    to users regardless of what it's actually measuring, which is exactly the
    confusion this pip exists to avoid — Ollie's hearts are now only shown
    inside the sheet's own Tamagotchi HUD (#ollie-pet-hud). Transient by
-   design (js/petHud.js's pulseFeed/pulseHydrate show it, clearUnseenAction()
+   design (src/coach/petModel.ts's pulseFeed/pulseHydrate show it, clearUnseenAction()
    empties it) — always either empty or "1", never a real accumulating count.
    `:empty` collapses it to nothing, so no separate hidden-state bookkeeping
    is needed. */
@@ -13954,7 +13958,7 @@ input[type="time"] {
   border-radius: 0 0 4px 0;
   box-shadow: 3px 3px 6px -3px rgba(0, 0, 0, 0.25);
 }
-/* Fades in fresh on every new line (coachChat.js retriggers this class with
+/* Fades in fresh on every new line (src/coach/CoachLayer.tsx retriggers this class with
    the usual remove/reflow/re-add idiom) — same "materializes" feel the brief
    asked for, distinct from a plain instant swap. Safe to animate `transform`
    here (unlike on .ollie-speech-hotspot above) since this element's
@@ -14005,7 +14009,7 @@ input[type="time"] {
 
 /* The user's own last line — a small, self-dismissing echo (not a second
    permanent transcript) that pops up just above the composer and fades on
-   its own; see coachChat.js's showUserBubble(). Tinted to match the send
+   its own; see src/coach/CoachLayer.tsx's showUserBubble(). Tinted to match the send
    button/old outgoing bubble so it still reads as "you," distinct from
    Ollie's cream speech bubble above. */
 .ollie-user-bubble {
@@ -14119,7 +14123,7 @@ input[type="time"] {
 .ai-coach-chat-status { flex-shrink: 0; font-size: 12px; color: rgba(255, 255, 255, 0.7); margin: 0 0 8px; line-height: 1.4; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
 /* Same red as .mic-btn.listening's own pulse (style.css's shared rule) so
    the two read as one signal, not two — shown instead of (never alongside)
-   #ai-coach-chat-remaining, see coachChat.js's mic handlers. */
+   #ai-coach-chat-remaining, see src/coach/CoachLayer.tsx's mic handlers. */
 .ai-coach-chat-mic-hint { color: var(--c-danger); font-weight: 600; }
 /* Pure-CSS mutual exclusivity with the status caption right below it in the
    DOM — no JS needed to keep them from both being visible at once, the mic
@@ -14178,9 +14182,9 @@ input[type="time"] {
   box-sizing: border-box;
   /* min-height, not a fixed height: a fixed box never grows for the
      PLACEHOLDER text specifically, since placeholder rendering fires no
-     `input` event for coachChat.js's resize-on-input listener to react to —
+     `input` event for src/coach/CoachLayer.tsx's resize-on-input listener to react to —
      it only gets remeasured by the explicit resizeChatInput() calls on sheet
-     -open/language-change (see coachChat.js). A min-height still gives real
+     -open/language-change (see src/coach/CoachLayer.tsx). A min-height still gives real
      typed content the correct floor to grow up from on every keystroke.
      48px = 13px top padding + 13px bottom padding + 1px + 1px border +
      20px line-height — the previous 46px was short by exactly that 2px of
@@ -14195,7 +14199,7 @@ input[type="time"] {
   font-family: var(--font-body); /* textareas don't inherit the page font by default like inputs do */
   font-size: 14.5px;
   line-height: 20px;
-  resize: none; /* coachChat.js drives the height, a manual drag-handle would fight it */
+  resize: none; /* src/coach/CoachLayer.tsx drives the height, a manual drag-handle would fight it */
   overflow-y: auto;
   /* The scrollbar itself stays hidden — this only ever engages past the
      ~5-line max-height cap above, where the track/thumb chrome (especially
@@ -14244,7 +14248,7 @@ input[type="time"] {
 }
 .ai-coach-chat-send:disabled { opacity: 0.4; }
 .ai-coach-chat-send:active:not(:disabled) { transform: scale(var(--press-scale)); }
-/* A one-shot "message away" flourish — coachChat.js toggles this on every
+/* A one-shot "message away" flourish — src/coach/CoachLayer.tsx toggles this on every
    successful submit (the same remove/reflow/re-add idiom the FAB and
    settings icon use elsewhere in this app for a re-triggerable one-shot).
    Icon dips-and-launches on the send action itself, distinct from the
@@ -14261,7 +14265,7 @@ input[type="time"] {
 
 /* ---------------------------------------------------------------------------
    Objective 4 — "How to Play" help modal (index.html's #ollie-help-overlay,
-   js/coachChat.js's initHelpModal). A bespoke glassmorphism panel matching
+   src/coach/CoachLayer.tsx's initHelpModal). A bespoke glassmorphism panel matching
    this sheet's own fixed-dark-glass vocabulary (.ollie-floating-input's
    blur+translucent-white treatment), not the app's shared theme-reactive
    #card-info-sheet-overlay — see that element's own comment in index.html.

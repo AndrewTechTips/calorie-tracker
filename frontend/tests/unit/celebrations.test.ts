@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 
 vi.mock("../../js/ui.js", () => ({ showToast: vi.fn(), vibrate: vi.fn(), escapeHtml: (s: string) => s }));
 vi.mock("../../js/confetti.js", () => ({ fireConfetti: vi.fn() }));
-vi.mock("../../js/petHud.js", () => ({ PetHud: { pulseWorkout: vi.fn() } }));
+vi.mock("../../src/coach/petModel", () => ({ PetHud: { pulseWorkout: vi.fn() } }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
 
 import { evaluateSessionCelebrations as evaluate, headlineEvent as headline } from "../../src/train/celebrations";

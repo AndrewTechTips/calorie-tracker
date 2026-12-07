@@ -18,7 +18,7 @@
 // tap would read as a bug.
 import { fireConfetti } from "../../js/confetti.js";
 import { t } from "../../js/i18n.js";
-import { PetHud } from "../../js/petHud.js";
+import { PetHud } from "../coach/petModel";
 import { showToast, vibrate } from "../../js/ui.js";
 import { type CountedSet, computeMuscleHeatmap, MUSCLE_HEATMAP_CATEGORIES } from "./muscleStats";
 import { sessionVolume } from "./sessionModel";

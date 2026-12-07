@@ -137,6 +137,8 @@ export interface MockApi {
   damageControl: Schemas["DamageControlResponse"];
   /** What POST /coach/suggest-meals answers. */
   mealSuggestions: Schemas["MealSuggestionsResponse"];
+  /** Questions left after each POST /coach/chat; it answers "Reply N". */
+  chatRemaining: number;
 }
 
 function routeKey(method: string, url: URL) {
@@ -175,6 +177,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     savedMeals: [],
     customFoods: [],
     mealSuggestions: { suggestions: [] },
+    chatRemaining: 9,
     damageControl: {
       calories_over: 400,
       target_calories: 2200,
@@ -306,6 +309,11 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
     "GET /coach/weekly-recap": () => api.recap,
     "GET /coach/damage-control": () => api.damageControl,
+    "POST /coach/chat": (_route, body) => {
+      api.writes.push({ key: "POST /coach/chat", body });
+      const n = api.writes.filter((w) => w.key === "POST /coach/chat").length;
+      return { reply: `Reply ${n}`, messages_remaining_today: api.chatRemaining } satisfies Schemas["CoachChatResponse"];
+    },
     "POST /coach/suggest-meals": (_route, body) => {
       api.writes.push({ key: "POST /coach/suggest-meals", body });
       return api.mealSuggestions;

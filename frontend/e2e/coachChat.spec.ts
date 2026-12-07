@@ -1,0 +1,342 @@
+// The AI Coach sheet: its chat, the quick questions, Ollie's pet HUD and the
+// help panel (UPGRADE_PLAN.md Phase 3.6c). The 3D model is not under test
+// here (3.6d); its speech bubble is read as text.
+import type { Page } from "@playwright/test";
+import type { components } from "../src/api/schema";
+import { expect, openApp, test } from "./fixtures";
+
+type Schemas = components["schemas"];
+
+const sheet = (page: Page) => page.locator("#ai-coach-sheet");
+const ollieSays = (page: Page) => page.locator("#ollie-speech-bubble-text");
+const userSays = (page: Page) => page.locator("#ollie-user-bubble");
+const input = (page: Page) => page.locator("#ai-coach-chat-input");
+const send = (page: Page) => page.locator("#ai-coach-chat-send-btn");
+const chips = (page: Page) => page.locator("#ai-coach-suggestions .ai-coach-suggestion-chip");
+const chats = (api: { writes: { key: string; body: unknown }[] }) => api.writes.filter((w) => w.key === "POST /coach/chat").map((w) => w.body);
+const TODAY = new Date().toISOString().slice(0, 10);
+
+async function openCoach(page: Page) {
+  await page.locator("#ai-coach-btn").click();
+  await expect(sheet(page)).toBeVisible({ timeout: 10_000 });
+}
+
+async function closeCoach(page: Page) {
+  await page.locator(".ollie-3d-close").click();
+  await expect(sheet(page)).toBeHidden();
+}
+
+/** Today's opening insight lands after Ollie's short "typing" beat. */
+async function settled(page: Page) {
+  await expect(ollieSays(page)).not.toBeEmpty({ timeout: 10_000 });
+  await expect(input(page)).toBeEnabled({ timeout: 10_000 });
+}
+
+test.describe("the AI Coach", () => {
+  test("opens with today's insight, the quick questions, the recap chip and the hint", async ({ page, api: _api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await expect(ollieSays(page)).toHaveText(
+      "Nothing logged yet today — log your first meal and I'll start giving you real insights right here.",
+    );
+    await expect(chips(page)).toHaveText([
+      "How much can I still eat today?",
+      "How's my streak going?",
+      "Am I keeping up this week?",
+      "Have I had enough water?",
+      "What's been my biggest splurge today?",
+      "Where's my weight headed?",
+      "My weekly recap",
+    ]);
+    await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
+      "A few free-form questions a day — tap a suggestion or type your own.",
+    );
+    await expect(input(page)).toHaveAttribute("placeholder", "Ask about your progress, goals, or nutrition…");
+  });
+
+  test("a quick question is answered on the device, from today's numbers", async ({ page, api }) => {
+    api.logs = [
+      {
+        id: "t1",
+        food_name: "Pasta",
+        weight_g: 300,
+        calories: 700,
+        protein: 25,
+        carbs: 100,
+        fats: 15,
+        fiber: 4,
+        source: "manual",
+        log_date: TODAY,
+        logged_at: new Date().toISOString(),
+      } as Schemas["DailyLogResponse"],
+    ];
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await chips(page).first().click();
+    await expect(userSays(page)).toHaveText("How much can I still eat today?");
+    await expect(userSays(page)).toBeVisible();
+    await expect(ollieSays(page)).toContainText("1500 kcal left", { timeout: 10_000 });
+    await expect(ollieSays(page)).toContainText("2200 kcal target");
+    await expect(chips(page).nth(1)).toBeEnabled();
+    await chips(page).nth(4).click();
+    await expect(ollieSays(page)).toContainText("Pasta", { timeout: 10_000 });
+    expect(chats(api)).toHaveLength(0);
+  });
+
+  test("a typed question goes to the AI with the conversation so far; the reply and what is left show", async ({ page, api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("  Can I have pizza?  ");
+    await send(page).click();
+    await expect(userSays(page)).toHaveText("Can I have pizza?");
+    await expect(input(page)).toHaveValue("");
+    await expect(ollieSays(page)).toHaveText("Reply 1");
+    await expect(page.locator("#ai-coach-chat-remaining")).toHaveText("9 left today.");
+    await input(page).fill("And tomorrow?");
+    await input(page).press("Enter");
+    await expect(ollieSays(page)).toHaveText("Reply 2");
+    expect(chats(api)).toEqual([
+      { message: "Can I have pizza?", history: [], language: "en" },
+      {
+        message: "And tomorrow?",
+        history: [
+          { role: "user", content: "Can I have pizza?" },
+          { role: "coach", content: "Reply 1" },
+        ],
+        language: "en",
+      },
+    ]);
+  });
+
+  test("Shift+Enter is a new line, an empty question is not sent", async ({ page, api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).press("Enter");
+    await input(page).fill("   ");
+    await send(page).click();
+    await input(page).fill("line one");
+    await input(page).press("Shift+Enter");
+    await input(page).type("line two");
+    await expect(input(page)).toHaveValue("line one\nline two");
+    await page.waitForTimeout(300);
+    expect(chats(api)).toHaveLength(0);
+  });
+
+  test("the last free question of the day closes the field until midnight", async ({ page, api }) => {
+    api.chatRemaining = 0;
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("One more?");
+    await send(page).click();
+    await expect(ollieSays(page)).toHaveText("Reply 1");
+    await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
+      "You've used today's free-form questions — the quick suggestions are still free anytime. Resets at midnight.",
+    );
+    await expect(input(page)).toBeDisabled();
+    await expect(send(page)).toBeDisabled();
+    await expect(chips(page).first()).toBeEnabled();
+  });
+
+  test("a failed question says why, and the field works again", async ({ page, api }) => {
+    api.failing.add("POST /coach/chat");
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("Hello?");
+    await send(page).click();
+    await expect(ollieSays(page)).toHaveText("Something broke on our side");
+    await expect(input(page)).toBeEnabled();
+  });
+
+  test("reset starts the conversation over, with a fresh insight", async ({ page, api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("First");
+    await send(page).click();
+    await expect(ollieSays(page)).toHaveText("Reply 1");
+    await page.locator("#ai-coach-chat-reset-btn").click();
+    await expect(userSays(page)).toBeHidden();
+    await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
+      "A few free-form questions a day — tap a suggestion or type your own.",
+    );
+    await expect(ollieSays(page)).toContainText("Nothing logged yet today", { timeout: 10_000 });
+    await expect(input(page)).toBeEnabled({ timeout: 10_000 });
+    await input(page).fill("Again");
+    await send(page).click();
+    await expect(ollieSays(page)).toHaveText("Reply 2");
+    expect((chats(api)[1] as { history: unknown[] }).history).toEqual([]);
+  });
+
+  test("the recap chip opens the week on top", async ({ page, api }) => {
+    api.recap = {
+      week_start: "2026-11-23",
+      week_end: "2026-11-29",
+      caption: "",
+      insights: [],
+      metrics: {
+        headline: { kind: "quiet", value: 0 },
+        spark: [],
+        target_calories: 2200,
+        target_protein: 0,
+        target_water_ml: 0,
+        days_logged: 0,
+        days_adherent: 0,
+        adherence_pct: 0,
+        avg_calories: 0,
+        avg_protein: 0,
+        avg_water_ml: 0,
+        protein_hit_days: 0,
+        water_hit_days: 0,
+        window_days: 7,
+        streak: 0,
+        weigh_ins: 0,
+        baseline_days: 0,
+      },
+    };
+    await openApp(page);
+    await openCoach(page);
+    await chips(page).last().click();
+    await expect(page.locator("#weekly-recap-sheet")).toBeVisible();
+  });
+});
+
+test.describe("the AI Coach, in flight", () => {
+  test("a reply still on its way when the conversation is reset lands nowhere", async ({ page, api }) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await openApp(page);
+    // Registered after the fixture's, so it answers first: holds the reply.
+    await page.route(/\/coach\/chat$/, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      api.writes.push({ key: "POST /coach/chat", body: route.request().postDataJSON() });
+      await held;
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: JSON.stringify({ reply: "Stale reply", messages_remaining_today: 3 }),
+      });
+    });
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("Slow question");
+    await send(page).click();
+    await expect(input(page)).toBeDisabled();
+    await page.locator("#ai-coach-chat-reset-btn").click();
+    await settled(page);
+    const fresh = await ollieSays(page).textContent();
+    release();
+    await page.waitForResponse(/\/coach\/chat$/);
+    await page.waitForTimeout(300);
+    await expect(ollieSays(page)).toHaveText(fresh ?? "");
+    await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
+      "A few free-form questions a day — tap a suggestion or type your own.",
+    );
+    await expect(input(page)).toBeEnabled();
+  });
+});
+
+test.describe("Ollie's pet HUD", () => {
+  test("hearts, mood and today's hunger and hydration", async ({ page, api }) => {
+    api.pet = { hearts: 3, mood: "content", max_hearts: 4 };
+    api.logs = [
+      {
+        id: "t1",
+        food_name: "Pasta",
+        weight_g: 300,
+        calories: 1100,
+        protein: 25,
+        carbs: 100,
+        fats: 15,
+        fiber: 4,
+        source: "manual",
+        log_date: TODAY,
+        logged_at: new Date().toISOString(),
+      } as Schemas["DailyLogResponse"],
+    ];
+    // Before 10:00 the mood is the hearts' alone.
+    await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00`));
+    await openApp(page);
+    await openCoach(page);
+    await expect(page.locator("#ollie-pet-hearts > *")).toHaveCount(4);
+    await expect(page.locator("#ollie-pet-hearts > .is-full")).toHaveCount(3);
+    await expect(page.locator("#ollie-pet-mood")).toHaveText("Doing alright");
+    await expect(page.locator("#ollie-pet-hunger-fill")).toHaveAttribute("style", /width: 50%/);
+    await expect(page.locator("#ollie-pet-hydration-fill")).toHaveAttribute("style", /width: 0%/);
+  });
+
+  test("a log while the sheet is closed lights the header's badge; opening the sheet clears it", async ({ page, api: _api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await closeCoach(page);
+    await page.locator("#water-add-btn").click();
+    await expect(page.locator("#ollie-mascot-notify-badge")).toHaveText("1");
+    await openCoach(page);
+    await expect(page.locator("#ollie-mascot-notify-badge")).toHaveText("");
+  });
+
+  test("the help panel: what hearts mean, and four ways to close it", async ({ page, api }) => {
+    api.pet = { hearts: 4, mood: "happy", max_hearts: 5 };
+    await openApp(page);
+    await openCoach(page);
+    const help = page.locator("#ollie-help-overlay");
+    // As many hearts as the server says he can have.
+    await expect(page.locator("#ollie-pet-hearts > *")).toHaveCount(5);
+    await expect(page.locator("#ollie-pet-hearts > .is-full")).toHaveCount(4);
+    for (const close of ["#ollie-help-close", "#ollie-help-got-it", "backdrop", "Escape"]) {
+      await page.locator("#ollie-help-btn").click();
+      await expect(help).toBeVisible();
+      await expect(page.locator("#ollie-help-title")).toHaveText("How Ollie works");
+      await expect(page.locator("#ollie-help-hearts-body")).toContainText("Ollie has 5 hearts.");
+      await expect(page.locator("#ollie-help-close")).toBeFocused();
+      if (close === "backdrop") await help.click({ position: { x: 5, y: 5 } });
+      else if (close === "Escape") await page.keyboard.press("Escape");
+      else await page.locator(close).click();
+      await expect(help).toBeHidden();
+      await expect(sheet(page)).toBeVisible();
+      // Focus goes back to the button that opened it.
+      await expect(page.locator("#ollie-help-btn")).toBeFocused();
+    }
+  });
+});
+
+test.describe("the AI Coach in Romanian", () => {
+  test.use({ lang: "ro" });
+  test("chips, hint and the request follow the language", async ({ page, api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await expect(chips(page).first()).not.toHaveText("How much can I still eat today?");
+    await input(page).fill("Salut");
+    await send(page).click();
+    await expect(ollieSays(page)).toHaveText("Reply 1");
+    expect((chats(api)[0] as { language: string }).language).toBe("ro");
+  });
+});
+
+test.describe("the AI Coach at sign-out", () => {
+  test("the conversation does not carry over to the next account", async ({ page, api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("Private question");
+    await send(page).click();
+    await expect(ollieSays(page)).toHaveText("Reply 1");
+    await closeCoach(page);
+    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#logout-btn").click();
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    await expect(userSays(page)).not.toHaveText("Private question");
+    await expect(page.locator("#ollie-speech-bubble")).toBeHidden();
+    await expect(ollieSays(page)).toHaveText("");
+    expect(chats(api)).toHaveLength(1);
+  });
+});

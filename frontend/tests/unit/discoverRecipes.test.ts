@@ -23,7 +23,7 @@ vi.mock("../../js/db.js", () => ({
   cacheDiscoverList: async (type: string, lang: string, list: unknown) => void cached.set(`${type}|${lang}`, list),
   getCachedDiscoverList: async (type: string, lang: string) => cached.get(`${type}|${lang}`) ?? null,
 }));
-vi.mock("../../js/petHud.js", () => ({ PetHud: { pulseRecipe: (name: string) => pulseRecipe(name) } }));
+vi.mock("../../src/coach/petModel", () => ({ PetHud: { pulseRecipe: (name: string) => pulseRecipe(name) } }));
 
 import {
   COLLECTIONS,

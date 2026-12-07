@@ -1534,6 +1534,35 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         deliberate breakages, all caught, after two test gaps they exposed were closed;
         first load 213.1 → 211.9 kB gz; screenshots in dark and light.
         `js/mealSuggester.js` is deleted.
+  - [x] **3.6c** The AI Coach sheet's chat and Ollie's pet HUD → `src/coach/` (same ids
+        and classes). `coachSheet.ts` is the entry app.js lazy-loads on the first tap
+        of the avatar or the status banner; `CoachLayer.tsx` is one island on
+        `#ollie-hud-root` portalled into three more hosts in the static sheet (the top
+        bar's help/reset buttons, the dock with the user's echo bubble, the help panel);
+        `chatStore.ts` is the conversation; `coachInsight.ts` the on-device answers;
+        `petModel.ts` is `PetHud` with no React import, so app.js, `celebrations.ts`
+        and `recipes.ts` keep calling it at boot. The 3D model and its speech bubble
+        stay with `js/ollie3d.js` until 3.6d; the composer stays uncontrolled because
+        scan.js's voice engine writes it. Parity checklist, each row in the new
+        `e2e/coachChat.spec.ts` (14 tests), first run against the old code: today's
+        insight, the chips and the hint; a quick question answered on the device and no
+        AI call; a typed question sent with the conversation so far, the reply and
+        what is left; Shift+Enter and an empty question; the day's cap; a failed
+        question; reset; the recap chip on top; hearts, mood and the meters; the
+        header's dot; the help panel's four ways out; Romanian; sign-out. Fixed, each
+        confirmed failing on the old code: the HUD's hearts never painted when the
+        hearts arrived before the sheet's first open (the common case at boot); at
+        sign-out the conversation stayed, and its history would have been sent with
+        the next account's first question, Ollie still recalled the last account's
+        meal, and the speech bubble kept its last line. Also: a reply that lands after
+        a reset is dropped instead of overwriting the fresh insight; the HUD draws as
+        many hearts as the server allows (it was four whatever `max_hearts` said); the
+        weight question no longer throws without a 30-day point; the help panel moves
+        focus in and back out, and Escape closes it, not the sheet. Verified: 564 unit
+        (16 new), 473 browser tests (14 new); 28 deliberate breakages, all caught but
+        one, which exposed a redundant guard (`hasTotals`, removed); first load
+        211.9 → 208.3 kB gz; screenshots in dark and light. `js/coachChat.js`,
+        `js/aiCoach.js` and `js/petHud.js` are deleted.
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
       drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with
       tests first.

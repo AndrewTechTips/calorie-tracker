@@ -8,7 +8,7 @@
 // screens a session ever actually opens. It now holds only the ~40 "core"
 // namespaces genuinely needed before or during the always-visible
 // dashboard (plus everything a hard, unconditional dependency forces to
-// stay core — e.g. 'aiCoach' because js/petHud.js's dashboard-triggered
+// stay core — e.g. 'aiCoach' because src/coach/petModel.ts's dashboard-triggered
 // feed/hydrate celebration needs it immediately, not just once AI Coach is
 // opened; 'ingredients'/'field'/'quota' because js/scan.js, the core
 // photo-scan flow, needs them too; 'workoutDiary'/'workouts'/'routines'/

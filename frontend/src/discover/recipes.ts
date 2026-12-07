@@ -7,7 +7,7 @@ import { api } from "../../js/api.js";
 import { cacheDiscoverList, getCachedDiscoverList } from "../../js/db.js";
 import { getLanguage } from "../../js/i18n.js";
 import { roundTo1 } from "../../js/nutritionMath.js";
-import { PetHud } from "../../js/petHud.js";
+import { PetHud } from "../coach/petModel";
 import type { components } from "../api/schema";
 
 export type Recipe = components["schemas"]["RecipeResult"];
