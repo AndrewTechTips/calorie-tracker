@@ -1512,6 +1512,28 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         reached" check whose time is already zero outside a fast), after four test gaps
         they exposed were closed; first load 215.1 → 213.1 kB gz; screenshots in dark and
         light. `js/fastingTimer.js` and `js/damageControl.js` are deleted.
+  - [x] **3.6b** The meal suggester → `src/coach/` (same ids and classes):
+        `MealSuggesterSheet.tsx` on the shared `Sheet`, `suggesterStore.ts` (budget, End
+        Day lock, filters, the request and its cooldown, the cards and their typed
+        weights), `suggesterMath.ts` (normalising, scaling, what a log sends). app.js
+        still lazy-loads it on "Suggest a meal" with the same `setContext`/`setDayLocked`/
+        `initMealSuggester`/`openMealSuggesterSheet`; logging is still its own path.
+        An untouched ingredient keeps its exact suggested weight (the field shows it
+        rounded), as before. Parity checklist, each row in the new
+        `e2e/mealSuggester.spec.ts` (9 tests), first run against the old code: the
+        budget left (never negative), the filters sent in order, the cards' scaled totals
+        and ingredients, a suggestion without a breakdown, a changed weight rescaling its
+        row and card, logging exactly what is shown and leaving the sheet open, a zeroed
+        ingredient left out and all-zero refused, the busy button, the cycling loading
+        text, the cooldown, nothing found, a failure retried at once, Romanian. Fixed,
+        each confirmed failing on the old code: the sheet was not a named dialog and did
+        not close on Escape; at sign-out the last account's ideas, filters and budget
+        stayed. Also: the filter pills say which are on (`aria-pressed`); an ingredient
+        with no weight to scale from is zero, not Infinity; the dead `suggestedFilters`
+        entry is gone. Verified: 548 unit (7 new), 459 browser tests (10 new); 24
+        deliberate breakages, all caught, after two test gaps they exposed were closed;
+        first load 213.1 → 211.9 kB gz; screenshots in dark and light.
+        `js/mealSuggester.js` is deleted.
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
       drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with
       tests first.

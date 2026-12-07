@@ -1,4 +1,4 @@
-// Lazy-loaded i18n chunk for the Meal Suggester sheet (js/mealSuggester.js)
+// Lazy-loaded i18n chunk for the Meal Suggester sheet (src/coach/MealSuggesterSheet.tsx)
 // — perf audit Phase 2. Covers both namespaces it owns: mealSuggester (the
 // sheet's own copy) and nutrients (the nutrient-facts labels its results
 // list renders). Registered into the live dictionary via i18n.js's

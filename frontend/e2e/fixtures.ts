@@ -135,6 +135,8 @@ export interface MockApi {
   customFoods: Schemas["CustomFoodResponse"][];
   /** What GET /coach/damage-control answers (fail it with `failing`). */
   damageControl: Schemas["DamageControlResponse"];
+  /** What POST /coach/suggest-meals answers. */
+  mealSuggestions: Schemas["MealSuggestionsResponse"];
 }
 
 function routeKey(method: string, url: URL) {
@@ -172,6 +174,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     pet: { ...fixtures.pet },
     savedMeals: [],
     customFoods: [],
+    mealSuggestions: { suggestions: [] },
     damageControl: {
       calories_over: 400,
       target_calories: 2200,
@@ -303,6 +306,10 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
     "GET /coach/weekly-recap": () => api.recap,
     "GET /coach/damage-control": () => api.damageControl,
+    "POST /coach/suggest-meals": (_route, body) => {
+      api.writes.push({ key: "POST /coach/suggest-meals", body });
+      return api.mealSuggestions;
+    },
     "POST /coach/damage-control/trim-tomorrow": () => {
       api.writes.push({ key: "POST /coach/damage-control/trim-tomorrow", body: null });
       return { temp_calorie_override: api.damageControl.trimmed_tomorrow_target, temp_override_date: TODAY };

@@ -282,20 +282,24 @@ function loadDiscoverModule() {
 }
 
 let mealSuggesterLoadPromise = null;
-// Triggered by: the FAB add-sheet's "Suggest a meal" option, and Damage
-// Control's own suggestion callback — both funnel through this one loader.
+// Triggered by the FAB add-sheet's "Suggest a meal" option (src/coach/
+// mealSuggester.ts). Its strings register before the sheet mounts.
 function loadMealSuggesterModule() {
   if (!mealSuggesterLoadPromise) {
     mealSuggesterLoadPromise = Promise.all([
-      import("./mealSuggester.js"),
+      import("../src/coach/mealSuggester"),
       import("./i18n-chunks/mealSuggester-strings.js"),
-    ]).then(([mealSuggesterMod, mealSuggesterDict]) => {
+    ]).then(async ([mealSuggesterMod, mealSuggesterDict]) => {
       registerDictionary(mealSuggesterDict);
       applyStaticTranslations();
       mealSuggesterContextBridge.bind(mealSuggesterMod.setContext);
       mealSuggesterDayLockBridge.bind(mealSuggesterMod.setDayLocked);
-      mealSuggesterMod.initMealSuggester({ logSuggestion: logMealSuggestion });
+      await mealSuggesterMod.initMealSuggester({ logSuggestion: logMealSuggestion });
       return mealSuggesterMod;
+    });
+    // A failed chunk load (offline) may be retried by the next tap.
+    mealSuggesterLoadPromise.catch(() => {
+      mealSuggesterLoadPromise = null;
     });
   }
   return mealSuggesterLoadPromise;
@@ -1217,7 +1221,7 @@ export function render(highlightId, changed) {
     remainingFats: (state.targets.daily_fats || 0) - todayTotals.fats,
   });
   syncProfileUi(state.targets);
-  // Pushed on every render so scan.js/mealSuggester.js's own internal
+  // Pushed on every render so scan.js's and the meal suggester's own internal
   // day-lock guards (see their own comments) can never see a stale value —
   // same "fed by app.js, no direct state access" pattern as every other
   // setXContext call above.
@@ -1601,7 +1605,7 @@ async function logSavedMealOptimistic(meal) {
   return await savePromise;
 }
 
-// Smart Meal Suggester's "Log this Meal" action (mealSuggester.js's
+// Smart Meal Suggester's "Log this Meal" action (src/coach/MealSuggesterSheet.tsx's
 // logSuggestion callback) — a suggestion is already a complete, known
 // {name, weight_g, calories, protein, carbs, fats, fiber, sugar, sodium,
 // ingredients} snapshot (see backend/models.py's MealSuggestion), rescaled to
@@ -5615,6 +5619,8 @@ initAuth({
     readyNowContext = { remaining: null, savedMeals: [] };
     // So is Damage Control's card and its "already shown today".
     resetDamageControl();
+    // And the meal suggester's ideas, filters and budget.
+    mealSuggesterLoadPromise?.then((m) => m.resetMealSuggester()).catch(() => {});
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();

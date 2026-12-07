@@ -344,7 +344,7 @@ export const api = {
   // response's temp_* fields are folded straight into state.targets so the
   // dashboard ring retargets without a full reload.
   trimTomorrow: () => request("/coach/damage-control/trim-tomorrow", { method: "POST", timeoutMs: 8000 }),
-  // Smart Meal Suggester (mealSuggester.js) — filters is a subset of
+  // Smart Meal Suggester (src/coach/suggesterStore.ts) — filters is a subset of
   // ["high_protein", "low_fat", "budget", "fast_prep"], validated again
   // server-side against that same fixed enum (models.py's
   // MealSuggestionRequest) regardless of what this sends.

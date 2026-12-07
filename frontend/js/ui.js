@@ -1866,7 +1866,6 @@ const SHEET_IDS = [
   "add-sheet",
   "scan-sheet",
   "manual-sheet",
-  "meal-suggester-sheet",
   "water-sheet",
   "ai-coach-sheet",
   "end-day-sheet",
