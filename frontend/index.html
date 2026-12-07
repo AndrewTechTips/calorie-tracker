@@ -755,11 +755,11 @@
         <span class="ollie-mascot-notify-badge" id="ollie-mascot-notify-badge" aria-hidden="true"></span>
       </button>
       <!-- Intermittent Fasting's entire entry point on the dashboard now that
-           it's been pulled off the main scroll (see #fasting-sheet, js/
-           fastingTimer.js) — a persistent-but-tiny header icon rather than a
+           it's been pulled off the main scroll (see src/coach/FastingSheet.tsx)
+           — a persistent-but-tiny header icon rather than a
            full-width card, so users who don't fast never see it as anything
            more than one more small glyph next to Coach/Settings. .fast-active
-           (toggled by fastingTimer.js's render()) is the "subtle, elegant
+           (toggled by src/coach/fastingModel.ts's initFastingHeader) is the "subtle, elegant
            live cue": a small breathing dot, not a badge with a number or a
            second ring, since the goal is "notice it's running" at a glance,
            not a second dashboard's worth of detail living in the header. -->
@@ -1858,79 +1858,8 @@
   </div>
 </div>
 
-<!-- ======================= INTERMITTENT FASTING TIMER ======================= -->
-<!-- js/fastingTimer.js. Entirely localStorage-driven (ironlog_fasting_state) —
-     zero backend cost, works fully offline, never blocks on loadAll(). Two
-     "faces" of one physical ring (front = fasting, back = eating window),
-     3D-flipped between them on Start/Stop rather than just swapping colors,
-     so the state change reads as a real transition, not a repaint. Lives in
-     its own on-demand sheet (opened from #fasting-header-btn) rather than a
-     hardcoded dashboard card — fasting is an opt-in lifestyle choice, so the
-     default dashboard shouldn't carry its weight for users who never use it. -->
-<div id="fasting-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="fasting.title">Intermittent Fasting</h2>
-
-    <div class="fasting-flip" id="fasting-flip">
-      <div class="fasting-flip-inner" id="fasting-flip-inner">
-        <!-- FRONT — fasting in progress -->
-        <div class="fasting-face fasting-face-fasting" id="fasting-face-fasting">
-          <div class="fasting-ring-wrap">
-            <svg class="fasting-ring" viewBox="0 0 200 200">
-              <defs>
-                <linearGradient id="fastingRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="var(--c-fasting)" />
-                  <stop offset="100%" stop-color="var(--c-fasting-2)" />
-                </linearGradient>
-              </defs>
-              <circle class="fasting-ring-track" cx="100" cy="100" r="88" />
-              <circle class="fasting-ring-fill" id="fasting-ring-fasting" cx="100" cy="100" r="88" stroke="url(#fastingRingGradient)" />
-            </svg>
-            <div class="fasting-ring-center">
-              <span class="fasting-ring-time mono" id="fasting-time-fasting">00:00:00</span>
-              <span class="fasting-ring-label" data-i18n="fasting.fastingLabel">Fasting</span>
-              <span class="fasting-ring-sub" id="fasting-sub-fasting"></span>
-            </div>
-          </div>
-        </div>
-        <!-- BACK — eating window -->
-        <div class="fasting-face fasting-face-eating" id="fasting-face-eating">
-          <div class="fasting-ring-wrap">
-            <svg class="fasting-ring" viewBox="0 0 200 200">
-              <defs>
-                <linearGradient id="eatingRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="var(--c-eating)" />
-                  <stop offset="100%" stop-color="var(--c-eating-2)" />
-                </linearGradient>
-              </defs>
-              <circle class="fasting-ring-track" cx="100" cy="100" r="88" />
-              <circle class="fasting-ring-fill" id="fasting-ring-eating" cx="100" cy="100" r="88" stroke="url(#eatingRingGradient)" />
-            </svg>
-            <div class="fasting-ring-center">
-              <span class="fasting-ring-time mono" id="fasting-time-eating">00:00:00</span>
-              <span class="fasting-ring-label" data-i18n="fasting.eatingLabel">Eating Window</span>
-              <span class="fasting-ring-sub" id="fasting-sub-eating"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="pill-tabs fasting-goal-tabs" id="fasting-goal-tabs" role="tablist" aria-label="Fasting goal" data-i18n-aria-label="fasting.goalTabsAriaLabel">
-      <button type="button" class="pill-tab active" data-type="16">16:8</button>
-      <button type="button" class="pill-tab" data-type="18">18:6</button>
-      <button type="button" class="pill-tab" data-type="20">20:4</button>
-    </div>
-
-    <button type="button" class="btn btn-block fasting-toggle-btn" id="fasting-toggle-btn">
-      <svg class="fasting-toggle-icon" id="fasting-toggle-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path id="fasting-toggle-icon-path" d="M8 5v14l11-7-11-7z" fill="currentColor" /></svg>
-      <span id="fasting-toggle-label" data-i18n="fasting.startBtn">Start Fast</span>
-    </button>
-
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="fasting-sheet" data-i18n="common.close">Close</button>
-  </div>
-</div>
+<!-- The intermittent fasting sheet (#fasting-sheet) is React:
+     src/coach/FastingSheet.tsx (Phase 3.6a), opened from #fasting-header-btn. -->
 
 <!-- ======================= WATER SHEET ======================= -->
 <div id="water-sheet" class="sheet-overlay" hidden>
@@ -2671,7 +2600,7 @@
 
 <!-- ======================= DAMAGE CONTROL ======================= -->
 <!-- A calm, floating "note about today" card, not a sheet/modal — see
-     js/damageControl.js. Slides up above the bottom nav after a log that
+     src/coach/damageModel.ts. Slides up above the bottom nav after a log that
      pushes today's calories well past target. Deliberately outside the
      .sheet-overlay system (no backdrop/scrim, doesn't block the rest of the
      app, dismissible without losing whatever was on screen). 100%
@@ -2679,31 +2608,9 @@
      steady line), the deflation line, and the three locus-of-control actions
      are all built from server-computed numbers — no AI. role="status", not
      "alert": this is reassurance, not an emergency. -->
-<div id="damage-control-card" class="damage-control-card" hidden role="status" aria-live="polite">
-  <div class="damage-control-glow" aria-hidden="true"></div>
-  <div class="damage-control-header">
-    <div class="damage-control-title-wrap">
-      <strong data-i18n="damageControl.title">A note about today</strong>
-      <span class="damage-control-subtitle" id="damage-control-subtitle"></span>
-    </div>
-    <button type="button" class="damage-control-close" id="damage-control-dismiss-btn" data-i18n-aria-label="damageControl.dismiss" aria-label="Dismiss">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
-  </div>
-  <div class="damage-control-body">
-    <p class="damage-control-opener" id="damage-control-opener"></p>
-    <figure class="dc-sparkline-wrap" id="dc-sparkline-wrap">
-      <svg class="dc-sparkline" id="dc-sparkline" viewBox="0 0 320 88" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <figcaption class="dc-sparkline-caption" id="dc-sparkline-caption"></figcaption>
-    </figure>
-    <p class="damage-control-deflation" id="damage-control-deflation"></p>
-  </div>
-  <div class="damage-control-actions">
-    <button type="button" class="btn btn-ghost-sm dc-action" id="dc-coast-btn" data-i18n="damageControl.coast">Coast</button>
-    <button type="button" class="btn btn-ghost-sm dc-action" id="dc-trim-btn" data-i18n="damageControl.trimTomorrow">Trim tomorrow</button>
-    <button type="button" class="btn btn-primary btn-sm dc-action" id="dc-move-btn" data-i18n="damageControl.moveIt">Move it</button>
-  </div>
-</div>
+<!-- The Damage Control card is React: src/coach/DamageControlCard.tsx (Phase
+     3.6a), mounted here the first time it is needed, with the fasting sheet. -->
+<div id="damage-control-root"></div>
 
 <!-- Subresource Integrity pinned to the exact bytes of v2.110.8 — if the CDN
      ever served something other than what we reviewed (compromise, MITM),

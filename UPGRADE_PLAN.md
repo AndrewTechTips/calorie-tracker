@@ -1483,7 +1483,35 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         closed; first load 218.2 → 215.1 kB gz; screenshots in dark and light. Phase
         3.5 done: `js/suggestions.js` is gone, and the Pantry's remaining static markup
         is only `#view-saved` itself.
-- [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting
+- [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting.
+      Split in four, one commit each: **3.6a** fasting and Damage Control (two
+      self-contained tools); **3.6b** the meal suggester; **3.6c** the AI Coach sheet's
+      chat and Ollie's pet HUD; **3.6d** Ollie in 3D (`<model-viewer>`). Found while
+      planning: none of it had a browser test beyond the coach sheet opening.
+  - [x] **3.6a** Fasting and Damage Control → `src/coach/`. Each is a pure model with no
+        React (`fastingModel.ts`, `damageModel.ts`), which js/app.js imports at boot (the
+        header button's "a fast is running" dot; the trigger after every new log), plus a
+        component (`FastingSheet.tsx` on the shared `Sheet`, `DamageControlCard.tsx`) in
+        one island (`mountTools.tsx`) mounted the first time either is needed. Same ids
+        and classes. The fasting sheet ticks once a second only while it is open and a
+        fast is live; the card's chart, average and deflation arrive with the plan and
+        its actions wait for it, as before. Parity checklist, each row in the new
+        `e2e/coachTools.spec.ts` (17 tests), first run against the old code (with a fake
+        clock): the idle sheet, a fast starting, ticking, lighting the header, surviving
+        a reload and ending clean, the goal kept and reached, an eating window an older
+        version left running, corrupt stored state, Romanian; the card from one big meal
+        and from a day past 140% (once a day), a small meal doing nothing, the plan's
+        chart, average and deflation, the actions waiting for it, a failed plan and Move
+        it's local estimate, Coast, the ✕, Trim tomorrow and a failed trim, Move it with
+        its Undo, Romanian. Fixed, each confirmed failing on the old code: the fasting
+        sheet was not a named dialog and did not close on Escape; at sign-out the card
+        stayed on screen (and today's "already shown" carried over to the next
+        account). Also: the goal buttons say which is on (`aria-pressed`). Verified:
+        541 unit (13 new), 449 browser tests (17 new); 32 deliberate breakages, all
+        caught but two equivalent (a window floor no valid goal can reach; a "goal
+        reached" check whose time is already zero outside a fast), after four test gaps
+        they exposed were closed; first load 215.1 → 213.1 kB gz; screenshots in dark and
+        light. `js/fastingTimer.js` and `js/damageControl.js` are deleted.
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
       drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with
       tests first.

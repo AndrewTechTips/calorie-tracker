@@ -48,8 +48,8 @@ import {
   turnOnDailyReminder,
 } from "./notifications.js";
 import { PetHud } from "./petHud.js";
-import { initDamageControl, maybeTriggerDamageControl } from "./damageControl.js";
-import { initFastingTimer } from "./fastingTimer.js";
+import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
+import { initFastingHeader } from "../src/coach/fastingModel";
 import {
   clearAllSavedMealStats,
   forgetSavedMealStat,
@@ -1447,7 +1447,7 @@ function announceLoggedFood(payload) {
 // it stands the instant AFTER the optimistic insert (same "trust the
 // optimistic update" philosophy every other post-log side effect follows).
 // `whenPersisted` is the create-log network promise: the card shows
-// immediately, but damageControl.js waits on it before fetching the plan, so
+// immediately, but Damage Control (src/coach/damageModel.ts) waits on it before fetching the plan, so
 // the backend's daily_calorie_summary / daily_logs both already include the
 // triggering meal by the time it reads them. Skipped entirely for a
 // backdated entry — "the rest of today" is meaningless for a past day.
@@ -5112,7 +5112,7 @@ initNotifications();
 //     optimistic with an Undo toast, then refreshes the diary's own cache.
 //   - "Trim tomorrow": folds the one-day override response into state.targets
 //     so the dashboard ring retargets on the next render, no full reload.
-initDamageControl({
+setDamageControlHooks({
   openWorkout: async ({ activity, durationMinutes }) => {
     try {
       const session = await api.createWorkoutSession({ activity, duration_minutes: durationMinutes });
@@ -5148,7 +5148,7 @@ initDamageControl({
 // Zero backend dependency (localStorage-only) — doesn't need to wait for
 // loadAll()/sign-in like every other dashboard card here, so it's wired up
 // directly in the boot sequence rather than from onSignedIn below.
-initFastingTimer();
+initFastingHeader();
 initSheetDragToDismiss();
 // System back closes the top sheet, then returns to the dashboard, then
 // leaves — see backButton.js. After the sheets are wired, before sign-in.
@@ -5156,18 +5156,18 @@ initBackButton({ closeSheet });
 initJournalSwipe();
 initTabSwipe();
 // Same "zero backend dependency, wire up directly" reasoning as
-// initFastingTimer() above — capability detection + DOM wiring only, no
+// initFastingHeader() above — capability detection + DOM wiring only, no
 // network/auth involved, so there's no reason to gate this behind sign-in.
 initPhotoStore();
 initPhotoLightbox();
 initPdfArchiveStore();
 // Same "zero backend dependency, wire up directly" reasoning as
-// initFastingTimer() above — this is a pure document-level event delegation
+// initFastingHeader() above — this is a pure document-level event delegation
 // setup (see its own comment in ui.js), so it belongs in the boot sequence
 // rather than gated behind sign-in.
 initNumericInputGuards();
 // Same "zero backend dependency, wire up directly" reasoning as
-// initFastingTimer() above — pure DOM/scroll wiring, needed before the auth
+// initFastingHeader() above — pure DOM/scroll wiring, needed before the auth
 // screen's own scroll even happens.
 initScrollProgress();
 
@@ -5613,6 +5613,8 @@ initAuth({
     // The Pantry's library, filters and order belong to this account too.
     pantryLoadPromise?.then((m) => m.resetPantryScreen()).catch(() => {});
     readyNowContext = { remaining: null, savedMeals: [] };
+    // So is Damage Control's card and its "already shown today".
+    resetDamageControl();
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();

@@ -133,6 +133,8 @@ export interface MockApi {
   savedMeals: Schemas["SavedMealResponse"][];
   /** The custom foods (GET /foods/custom); PATCH/DELETE write into it. */
   customFoods: Schemas["CustomFoodResponse"][];
+  /** What GET /coach/damage-control answers (fail it with `failing`). */
+  damageControl: Schemas["DamageControlResponse"];
 }
 
 function routeKey(method: string, url: URL) {
@@ -170,6 +172,25 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     pet: { ...fixtures.pet },
     savedMeals: [],
     customFoods: [],
+    damageControl: {
+      calories_over: 400,
+      target_calories: 2200,
+      remaining_protein: 20,
+      remaining_carbs: 0,
+      remaining_fats: 0,
+      trailing_avg: 2257,
+      trailing_avg_excl_today: 2200,
+      trimmed_tomorrow_target: 2000,
+      walk_minutes: 25,
+      deflation: { per_day_kcal: 57, spread_days: 7, fat_equiv_g: 6 },
+      sparkline: Array.from({ length: 14 }, (_, i) => ({
+        date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+        calories: i === 13 ? 2600 : i === 5 ? 0 : 2100,
+        target: 2200,
+        is_today: i === 13,
+        logged: i !== 5,
+      })),
+    },
   };
   let waterTotal = 0;
 
@@ -281,6 +302,11 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       return api.targets;
     },
     "GET /coach/weekly-recap": () => api.recap,
+    "GET /coach/damage-control": () => api.damageControl,
+    "POST /coach/damage-control/trim-tomorrow": () => {
+      api.writes.push({ key: "POST /coach/damage-control/trim-tomorrow", body: null });
+      return { temp_calorie_override: api.damageControl.trimmed_tomorrow_target, temp_override_date: TODAY };
+    },
     "GET /workouts/sessions": () => api.sessions,
     "POST /workouts/sessions": (_route, body) => {
       api.writes.push({ key: "POST /workouts/sessions", body });

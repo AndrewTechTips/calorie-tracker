@@ -396,7 +396,7 @@ async function fetchSuggestions() {
   }
 }
 
-// `suggestedFilters` (optional): damageControl.js's "Find a lighter meal"
+// `suggestedFilters` (optional): Damage Control's "Find a lighter meal"
 // handoff opens straight into a sensible default (low-fat) instead of a
 // blank slate — every other entry point (the add-sheet's own "Suggest a
 // meal" option) omits this and leaves whatever filters were last picked this
@@ -404,7 +404,7 @@ async function fetchSuggestions() {
 // a reset every time.
 // Returns false (and shows the day-locked toast itself) instead of opening
 // anything when blocked — callers reached other than through app.js's own
-// pre-guarded "Suggest a meal" FAB option (e.g. damageControl.js's "Find a
+// pre-guarded "Suggest a meal" FAB option (e.g. Damage Control's "Find a
 // lighter meal" handoff) have no guard of their own, so this is the only
 // thing standing between them and the sheet.
 export function openMealSuggesterSheet({ suggestedFilters } = {}) {

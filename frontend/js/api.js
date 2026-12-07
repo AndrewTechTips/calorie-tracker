@@ -333,7 +333,7 @@ export const api = {
   // above: a real free-tier model call sits behind every turn.
   sendCoachChat: (message, history) =>
     request("/coach/chat", { method: "POST", json: { message, history, language: getLanguage() }, timeoutMs: 20000 }),
-  // "Damage Control" (damageControl.js) — 100% deterministic now: no AI, no
+  // "Damage Control" (src/coach/damageModel.ts) — 100% deterministic now: no AI, no
   // request body. Everything (the overage, the deflation math, the 14-day
   // zoom-out sparkline, the "Move it"/"Trim tomorrow" figures) is computed
   // server-side from this user's own rows (routers/coach.py::damage_control).

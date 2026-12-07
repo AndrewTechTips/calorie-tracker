@@ -46,7 +46,7 @@ import { PetHud } from "./petHud.js";
 const el = (id) => document.getElementById(id);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Same tap-flourish-before-sheet-opens pattern as #settings-btn/#fasting-header-btn
-// (see app.js's settingsPressPending / fastingTimer.js's headerPressPending) —
+// (see app.js's settingsPressPending / src/coach/fastingModel.ts's initFastingHeader) —
 // held here instead since this module already owns everything else about this
 // button. style.css's .ai-coach-btn.pulse themes the shared .icon-btn.pulse
 // flash+ring vocabulary to Ollie's own orange (var(--c-calories-rgb), the same

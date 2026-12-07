@@ -14351,7 +14351,7 @@ input[type="time"] {
 .ollie-help-got-it:active { transform: scale(var(--press-scale)); }
 
 /* ---------------------------------------------------------------------------
-   "Damage Control" (js/damageControl.js) — a calm, floating "note about
+   "Damage Control" (src/coach/DamageControlCard.tsx) — a calm, floating "note about
    today" card, deliberately NOT a .sheet-overlay: no backdrop/scrim, doesn't
    lock body scroll, dismissible without losing whatever the user was doing.
    Anchored bottom-center just above .bottom-nav, same safe-area-aware
@@ -15096,7 +15096,7 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Intermittent Fasting timer (js/fastingTimer.js) — a self-contained,
+   Intermittent Fasting timer (src/coach/FastingSheet.tsx) — a self-contained,
    localStorage-only widget living in its own on-demand #fasting-sheet
    (opened from the header's #fasting-header-btn, styled just below) rather
    than a permanent dashboard card, since fasting is opt-in and shouldn't
@@ -15114,7 +15114,7 @@ input[type="time"] {
    is what lets the live dot below anchor to its corner. */
 .fasting-header-btn { color: var(--c-fasting); }
 /* The "a fast is running in the background" cue: a small solid dot, hidden
-   by default and only shown while .fast-active (toggled by fastingTimer.js's
+   by default and only shown while .fast-active (toggled by src/coach/fastingModel.ts's
    render() whenever state.phase === "fasting"). A gentle breathing scale+
    opacity loop — transform/opacity only, so it's compositor-only and free
    to run continuously — makes it read as "live" at a glance without a
@@ -15143,7 +15143,7 @@ input[type="time"] {
   50% { opacity: 0.55; transform: scale(0.8); }
 }
 
-/* Tap flourish, fired by fastingTimer.js right before #fasting-sheet opens —
+/* Tap flourish, fired by src/coach/fastingModel.ts right before #fasting-sheet opens —
    this button used to have nothing but the shared .icon-btn:active scale, so
    sitting next to Coach's constant idle bob and Settings' own dedicated
    flourish (#settings-btn.pulse above) it read as the one "dead" icon in the
@@ -15275,7 +15275,7 @@ input[type="time"] {
   transition: background 0.5s var(--ease), transform 0.15s var(--ease), color 0.5s var(--ease);
 }
 .fasting-toggle-icon { width: 18px; height: 18px; flex-shrink: 0; }
-/* Retriggered by fastingTimer.js (remove/reflow/add, same idiom as every
+/* Retriggered by src/coach/FastingSheet.tsx (a remount, same idiom as every
    other one-shot class animation in this app) on every start/stop — the
    play<->stop path swap used to be an instant, silent cut with zero
    transition, which read as "did that tap even register" next to this
