@@ -1,13 +1,13 @@
 apscheduler==3.11.3
 tzdata==2026.6
-fastapi==0.162.2
-pydantic==2.14.3
-pydantic-settings==2.16.2
+fastapi==0.165.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
 slowapi==0.1.10
 supabase==2.34.1
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.55.0
 python-dotenv==1.2.4
-python-multipart==0.0.32
+python-multipart==0.0.34
 # Parses untrusted, user-uploaded image bytes in routers/scan.py before a
 # Gemini call is spent on them, so it is the one dependency sitting directly
 # behind attacker-controlled input — keep it current. 12.3.0 carried 39 known
@@ -47,18 +47,18 @@ fastembed==0.9.1
 # (or catch both), confirm thinking_level still applies on v1 — or pin
 # GOOGLE_GENAI_API_VERSION=beta — and re-run tests/test_gemini_timeout_fallover.py,
 # which is the suite that actually exercises the fallover seam.
-google-genai==2.19.0
+google-genai==2.34.0
 # Only reached through _call_openai_text (the free tier's Groq/Mistral calls
 # and the paid Mistral fallback). Already on httpx2, and its errors are caught
 # by broad `except Exception` clauses rather than by library-specific types, so
 # it carries none of google-genai's hazard above — 3.46.0 is a safe bump
 # whenever there is a reason for one. There is not one today.
-openai==3.3.1
+openai==3.60.0
 # openai's HTTP layer, pinned because it is not ours to float: left to
 # resolve freely, CI picked up 2.17.0 on 2026-12-02 while every machine that
 # had tested this code ran 2.13.1, and the two disagree about what a timeout
 # may be (see gemini_service._PROVIDER_REQUEST_TIMEOUT). Same version
 # locally, in CI and in the Docker image.
-httpx2==2.13.1
+httpx2==2.16.2
 sentry-sdk==2.68.0
-pywebpush==2.4.0
+pywebpush==2.5.0
