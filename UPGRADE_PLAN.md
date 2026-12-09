@@ -1665,7 +1665,15 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         28 caught, one equivalent (a redundant check, removed) and one not reachable from
         a browser test (the End Day lock re-checked when the barcode camera starts, with
         the sheet already open: a cross-tab race).
-  - [ ] **3.7d2** The scan review form → React.
+  - [x] **3.7d2** The scan review form → React. `scanReviewStore.ts` is its state (the
+        result's name, rows and trust tier, the favorite and timing choices, whether it is
+        appending and to which day), with no React, seeded and read by `js/scan.js`;
+        `ScanReview.tsx` renders it, mounted lazily by `scanReviewMount.ts`. The rendered
+        tree matches the old static form tag for tag (ids, classes, roles). `js/scan.js`
+        1378 → about 1180 lines; first load 200.5 → 196.9 kB gz. The parity harness's
+        segmented pair is gone: no legacy `.pill-tabs` is left to compare with. Verified:
+        659 unit (8 new), 539 browser tests (3 new); 26 deliberate breakages, all caught
+        after the 5 that first survived got tests.
   - [ ] **3.7d3** The upload, attach and loading stages → React; `js/scan.js` deleted.
 - [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs

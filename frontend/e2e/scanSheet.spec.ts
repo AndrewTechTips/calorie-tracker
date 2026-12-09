@@ -88,6 +88,11 @@ test.describe("a photo", () => {
       "No verified database match — this is the AI's own estimate. Double-check it or edit with the label's numbers.",
     );
     await expect(page.locator("#scan-bento-protein")).toHaveText("42g");
+    // Each bar is that macro's calories against the largest: carbs 232 kcal,
+    // protein 168, fats 99.
+    await expect(page.locator("#scan-bento-carbs-bar")).toHaveAttribute("style", /width: 100%/);
+    await expect(page.locator("#scan-bento-protein-bar")).toHaveAttribute("style", /width: 72%/);
+    await expect(page.locator("#scan-bento-fats-bar")).toHaveAttribute("style", /width: 43%/);
     await expect(page.locator("#scan-bento-fiber-sub")).toHaveText("≈10% of a 30g/day guideline");
     await expect(page.locator("#scan-micro-sodium")).toHaveText("380mg");
     await page.locator("#scan-nutrient-detail summary").click();
@@ -272,6 +277,30 @@ test.describe("the review", () => {
     await expect(toast(page)).toContainText("Enter a weight for at least one ingredient");
     await expect(sheet(page)).toBeVisible();
     expect(api.logs).toHaveLength(0);
+  });
+
+  test("adding a row is an edit too", async ({ page, api }) => {
+    api.describeResult = { ...api.scanResult };
+    await open(page);
+    await describe(page, "dinner");
+    await expect(page.locator("#scan-confidence-label")).toHaveText("Mixed Sources");
+    await page.locator("#scan-ingredients-add-btn").click();
+    await expect(page.locator("#scan-confidence-label")).toHaveText("Manually Verified");
+  });
+
+  test("a reopened sheet forgets the last review's favorite and timing", async ({ page, api: _api }) => {
+    await open(page);
+    await describe(page, "eggs");
+    await page.locator('#scan-workout-tag [data-type="post_workout"]').click();
+    await page.locator("#scan-save-favorite-row").click();
+    await page.locator('#scan-favorite-type [data-type="product"]').click();
+    await page.locator('#scan-sheet [data-close="scan-sheet"]:visible').click();
+    await page.locator("#fab-add").click();
+    await page.locator("#opt-scan").click();
+    await describe(page, "toast");
+    await expect(page.locator("#scan-save-favorite")).not.toBeChecked();
+    await expect(page.locator("#scan-favorite-type")).toBeHidden();
+    await expect(page.locator('#scan-workout-tag [data-type="regular"]')).toHaveClass(/active/);
   });
 
   for (const [name, result, label, tier, note] of [

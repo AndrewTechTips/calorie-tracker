@@ -1,16 +1,24 @@
 import { api } from "./api.js";
-import { closeSheet, escapeHtml, getActivePillType, openSheet, resetPillTabs, showToast, wirePillTabs } from "./ui.js";
-import { getLanguage, getLocale, onLanguageChange, t } from "./i18n.js";
+import { closeSheet, escapeHtml, openSheet, showToast } from "./ui.js";
+import { getLanguage, onLanguageChange, t } from "./i18n.js";
 import { createLogDayPicker, isWithinLogWindow } from "../src/log/dayPicker";
-import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
 import { scaleMacrosByWeight } from "./nutritionMath.js";
 import { getCachedAiResponse, putCachedAiResponse } from "./db.js";
 import { barcodeStreamEnded, startBarcodeScanner, stopBarcodeScanner } from "../src/log/barcodeScanner";
 import { describeCacheKey, photoCacheKey } from "../src/log/scanCacheKeys";
-import { CONFIDENCE_ICONS, CONFIDENCE_LABEL_KEYS, classifyConfidence, verifiedCount } from "../src/log/scanConfidence";
 import { attachErrorMessage, barcodeErrorMessage, scanErrorMessage } from "../src/log/scanErrors";
 import { compressImage } from "../src/log/scanImage";
 import { saveScanThumbnail } from "../src/log/scanThumbs";
+import { mountScanReview } from "../src/log/scanReviewMount";
+import {
+  getReview,
+  populateReview,
+  resetReview,
+  reviewIngredients,
+  setReviewCached,
+  setReviewContext,
+  setReviewHooks,
+} from "../src/log/scanReviewStore";
 import { isVoiceInputSupported, stopVoiceInput, toggleVoiceInput } from "../src/log/voiceInput";
 
 // The thumbnail cache and the voice engine moved out (src/log/scanThumbs.ts,
@@ -413,12 +421,10 @@ function setScanMode(mode) {
 
 // The on-device answer cache's keys are src/log/scanCacheKeys.ts.
 
-// Toggles the small, muted "Cached" pill in the hero tile — see
-// populateResultForm, which resets this to hidden on every fresh populate
-// (so it's never left showing stale from a previous result) before the two
-// cache-hit branches below turn it back on.
+// The "Cached" pill: this result came from the on-device answer cache. Every
+// populate resets it; only the two cache-hit branches turn it back on.
 function setCachedIndicator(fromCache) {
-  el("scan-cache-badge").hidden = !fromCache;
+  setReviewCached(fromCache);
 }
 
 // ---------------------------------------------------------------------------
@@ -625,103 +631,11 @@ function confirmAttachedItem() {
   renderAttachedItems();
 }
 
-// The ingredients editor is the single source of truth for weight/macros in
-// the result-review form — see src/log/IngredientsView.tsx. Mounted once; reseeded
-// via setIngredients() every time a new scan/describe/barcode result comes
-// back (populateResultForm below).
-// A common, general guideline — not the user's own daily_fiber target, which
-// this module has no access to (scan.js never imports app.js's state; see
-// style.css's own comment on .scan-hero-ring-fill for the same reasoning
-// applied to the calorie ring). Framing, not a claim of personalization.
-const GENERIC_DAILY_FIBER_TARGET_G = 30;
+// The review form is React (src/log/ScanReview.tsx); its state is
+// src/log/scanReviewStore.ts. populateResultForm seeds it with a result.
 
-// Drives every number/bar in the Bento hero tile, macro tiles, micro chips,
-// and nutrition-facts panel — the one place all of that reads from the
-// ingredients editor's own live totals. Passed as onTotalsChange below, so
-// it fires on first populate AND on every later add/remove/edit, exactly
-// like the old chip-strip rendering it replaces.
-function renderBentoTotals(agg) {
-  el("scan-hero-calories").textContent = agg.calories;
-  el("scan-hero-weight").textContent = t("scan.heroWeightTotal", { weight: agg.weight_g });
-
-  // Each bar reads that macro's own share of this meal's *calories*
-  // (4 kcal/g protein and carbs, 9 kcal/g fat), relative to whichever of the
-  // three contributes the most — a real, computable relationship the old
-  // flat chip strip never surfaced. Fiber isn't part of that calorie math,
-  // so its tile is framed against a general daily guideline instead.
-  const proteinKcal = agg.protein * 4;
-  const carbsKcal = agg.carbs * 4;
-  const fatsKcal = agg.fats * 9;
-  const maxKcal = Math.max(proteinKcal, carbsKcal, fatsKcal, 1);
-  el("scan-bento-protein").textContent = `${agg.protein}g`;
-  el("scan-bento-protein-bar").style.width = `${Math.round((proteinKcal / maxKcal) * 100)}%`;
-  el("scan-bento-carbs").textContent = `${agg.carbs}g`;
-  el("scan-bento-carbs-bar").style.width = `${Math.round((carbsKcal / maxKcal) * 100)}%`;
-  el("scan-bento-fats").textContent = `${agg.fats}g`;
-  el("scan-bento-fats-bar").style.width = `${Math.round((fatsKcal / maxKcal) * 100)}%`;
-  el("scan-bento-fiber").textContent = `${agg.fiber}g`;
-  el("scan-bento-fiber-sub").textContent = t("scan.fiberGuideline", {
-    pct: Math.round((agg.fiber / GENERIC_DAILY_FIBER_TARGET_G) * 100),
-    target: GENERIC_DAILY_FIBER_TARGET_G,
-  });
-
-  el("scan-micro-sugar").textContent = `${agg.sugar}g`;
-  el("scan-micro-sodium").textContent = `${agg.sodium}mg`;
-
-  // Nutrition-facts panel — same aggregate, fuller layout, plus a
-  // provenance line read straight off macro_source (backend/models.py's
-  // IngredientItem field, already used above for the confidence badge).
-  el("scan-nutri-calories").textContent = agg.calories;
-  el("scan-nutri-serving").textContent = t("nutrients.servingSize", { weight: agg.weight_g });
-  el("scan-nutri-protein").textContent = `${agg.protein}g`;
-  el("scan-nutri-carbs").textContent = `${agg.carbs}g`;
-  el("scan-nutri-sugar").textContent = `${agg.sugar}g`;
-  el("scan-nutri-fats").textContent = `${agg.fats}g`;
-  el("scan-nutri-fiber").textContent = `${agg.fiber}g`;
-  el("scan-nutri-sodium").textContent = `${agg.sodium}mg`;
-
-  const liveIngredients = scanIngredientsEditor.getIngredients();
-  const verified = verifiedCount(liveIngredients);
-  el("scan-nutri-provenance-row").hidden = verified === 0;
-  if (verified > 0) {
-    const provenanceKey = liveIngredients.length === 1 ? "scan.provenanceSingle" : "scan.provenancePlural";
-    el("scan-nutri-provenance").textContent = t(provenanceKey, { count: verified, total: liveIngredients.length });
-  }
-}
-
-const scanIngredientsEditor = createIngredientsEditor({
-  listEl: el("scan-ingredients-list"),
-  addBtnEl: el("scan-ingredients-add-btn"),
-  showTrust: true,
-  onTotalsChange: renderBentoTotals,
-});
-
-// Static content, no per-open rendering needed (see #trust-info-sheet-overlay's
-// own comment in index.html for why this is a separate sheet from the
-// Progress tab's data-driven #card-info-sheet-overlay) — just open it.
-el("scan-trust-info-btn").addEventListener("click", () => openSheet("trust-info-sheet-overlay"));
-
-// Which tier a result gets is src/log/scanConfidence.ts.
-
-// Single choke point for writing a confidence tier to both the badge (icon +
-// label + color) and the hero ring's dashed halo, so the two can never drift
-// out of sync with each other. `labelText` is passed in already-translated
-// (rather than resolved from CONFIDENCE_LABEL_KEYS here) so this can also
-// serve markResultManuallyCorrected's one-off "Manually Verified" label on
-// the shared db-verified tier/color.
-function setConfidenceBadge(tier, labelText, { updated = false } = {}) {
-  const badge = el("scan-confidence-badge");
-  el("scan-confidence-icon").innerHTML = CONFIDENCE_ICONS[tier];
-  el("scan-confidence-label").textContent = labelText;
-  badge.className = `confidence-badge confidence-${tier}${updated ? " badge-updated" : ""}`;
-  el("scan-hero-halo").setAttribute("class", `scan-hero-halo confidence-${tier}`);
-}
-
-// Fills the product-photo/brand header shared by the main result form and
-// the attach-a-product confirm card (see #scan-product-header/
-// #scan-attach-confirm-header in index.html) — both are the exact same
-// three-element shape (wrapper, image, brand text), just under different
-// ids, so one function drives either given its id prefix.
+// The attached product's photo and brand on its confirm card
+// (#scan-attach-confirm-header), when it has them.
 function populateProductHeader(idPrefix, result) {
   const wrap = el(`${idPrefix}-header`);
   const img = el(`${idPrefix}-image`);
@@ -739,71 +653,11 @@ function populateProductHeader(idPrefix, result) {
   wrap.hidden = !(result.image_url || result.brand);
 }
 
-// Whether the user has touched anything in the result-review form since the
-// AI/barcode result was first populated — see markResultManuallyCorrected
-// below. Reset every time populateResultForm seeds a fresh result.
-let resultManuallyCorrected = false;
-
-// Once a user has actually edited the name, weight, or any macro, the value
-// on screen is no longer "the AI's guess" — it's an exact, user-provided
-// number, exactly as trustworthy as a manual entry. Upgrading the badge to
-// High (or leaving a barcode result's own "Verified" badge alone — editing a
-// barcode result doesn't make it MORE verified than it already was) reflects
-// that instead of leaving a stale AI confidence label on a value the AI no
-// longer actually produced. Idempotent past the first edit so repeated
-// keystrokes don't keep rewriting the same DOM text.
-function markResultManuallyCorrected() {
-  if (resultManuallyCorrected) return;
-  const noteWrap = el("scan-confidence-note-wrap");
-  if (noteWrap.classList.contains("ai-note-verified")) return; // barcode result — already as trustworthy as this gets
-  resultManuallyCorrected = true;
-  // Shares the db-verified tier's color/icon — a user-typed exact value is
-  // exactly as trustworthy as a database-grounded one, just from a
-  // different source, so only the label text calls that out.
-  setConfidenceBadge("db-verified", t("scan.confidenceUserVerified"), { updated: true });
-  el("scan-confidence-note").textContent = t("scan.manuallyCorrectedNote");
-  el("scan-confidence-note").hidden = false;
-  noteWrap.hidden = false;
-}
-
-// isBarcode distinguishes a real Open Food Facts label match from an AI
-// estimate — the two need different treatment for the confidence badge
-// below, since a barcode match isn't a probabilistic guess the way Gemini's
-// confidence_note is (see src/log/scanConfidence.ts).
+// isBarcode: a barcode or catalog product is a real label, not a guess, so
+// it is "Verified Match" whatever its note says (see scanReviewStore.ts).
 function populateResultForm(result, { isBarcode = false } = {}) {
-  resultManuallyCorrected = false;
-  // Reset here, unconditionally — every populate defaults to "not cached";
-  // only the two cache-hit branches in the analyze handler turn it back on,
-  // right after calling this.
-  setCachedIndicator(false);
-  el("scan-result-name").value = result.food_name;
-  scanIngredientsEditor.setIngredients(
-    result.ingredients?.length ? result.ingredients : [asImplicitIngredient(result)]
-  );
-  populateProductHeader("scan-product", result);
-
-  const note = result.confidence_note || "";
-  // The tier drives both the badge (now living in the hero tile) and the
-  // hero ring's dashed halo via setConfidenceBadge — one computed value,
-  // two places it shows up, instead of the halo silently drifting out of
-  // sync with the badge it's supposed to echo.
-  if (isBarcode) {
-    setConfidenceBadge("verified", t("scan.verifiedBadge"));
-    el("scan-confidence-note").textContent = note;
-    el("scan-confidence-note").hidden = !note;
-  } else {
-    const tier = classifyConfidence(note, result.ingredients);
-    setConfidenceBadge(tier, t(CONFIDENCE_LABEL_KEYS[tier]));
-    // A note the model itself wrote always wins (it's more specific than
-    // the generic AI-estimate caveat below) — only fall back to explaining
-    // *why* the badge isn't Database Verified when macro_source is what
-    // pulled it down and the model left no note of its own to explain it.
-    const displayNote = note || (tier !== "db-verified" ? t("scan.aiEstimateNote") : "");
-    el("scan-confidence-note").textContent = displayNote;
-    el("scan-confidence-note").hidden = !displayNote;
-  }
-  el("scan-confidence-note-wrap").classList.toggle("ai-note-verified", isBarcode);
-  el("scan-confidence-note-wrap").hidden = false;
+  mountScanReview();
+  populateReview(result, { isProduct: isBarcode, genericNote: t("scan.aiEstimateNote") });
 }
 
 function resetScanSheet(mode = "photo") {
@@ -826,16 +680,9 @@ function resetScanSheet(mode = "photo") {
   el("open-photo-camera-btn").hidden = IS_POINTER_FINE;
   el("scan-context").value = "";
   el("scan-error").hidden = true;
-  el("scan-save-favorite").checked = false;
-  // Hidden entirely while editing (see setScanEditUi below) — this row and
-  // this reset both run before setScanEditUi has a chance to run, so it's
-  // unconditionally shown here first, then hidden again right after if this
-  // sheet is opening into an edit context.
-  el("scan-save-favorite-row").hidden = false;
-  el("scan-favorite-type").hidden = true;
-  resetPillTabs("scan-favorite-type");
-  el("scan-workout-tag-row").hidden = false;
-  resetPillTabs("scan-workout-tag", "regular");
+  // The review form back to its defaults: no favorite, regular timing, and
+  // neither appending nor backdated until openScanSheetFresh says so.
+  resetReview();
   el("scan-describe-text").value = "";
   updateDescribeCharCount();
   stopVoiceInput();
@@ -868,13 +715,6 @@ onLanguageChange(() => {
   // time the sheet is (re)opened.
   if (!el("dropzone").hidden) el("dropzone-label").textContent = dropzoneHint();
   updateAnalyzeButtonLabel();
-  updateConfirmButtonLabel();
-  // The static Bento labels (Protein/Carbs/.../Nutrition Facts/of which
-  // Sugars) are plain data-i18n markup, already covered by
-  // applyStaticTranslations()'s own onLanguageChange walk — only the
-  // JS-built strings with numbers baked in (hero weight, serving size, the
-  // provenance line) need an explicit re-render here.
-  renderBentoTotals(scanIngredientsEditor.getAggregate());
 });
 
 // Shrinking the photo before upload is src/log/scanImage.ts.
@@ -948,17 +788,11 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
   scanDayPicker = createLogDayPicker(el("scan-day-picker"), {
     onChange: (date) => {
       scanTargetDate = date;
-      updateConfirmButtonLabel();
+      setReviewContext({ targetDate: date });
       markSheetOpenForRecovery(); // persists the new day for draft recovery
     },
   });
-  updateConfirmButtonLabel(); // the button has no data-i18n — see index.html
-
-  el("scan-save-favorite").addEventListener("change", () => {
-    el("scan-favorite-type").hidden = !el("scan-save-favorite").checked;
-  });
-  wirePillTabs("scan-favorite-type");
-  wirePillTabs("scan-workout-tag");
+  setReviewHooks({ submit: () => submitReview() });
 
   el("scan-mode-tabs").addEventListener("click", (e) => {
     const btn = e.target.closest(".scan-mode-tab");
@@ -1180,26 +1014,15 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
     }
   });
 
-  // Any real edit to the food name or the ingredients editor (typing a new
-  // weight/macro value, adding/removing/duplicating a row) means the values
-  // on screen are no longer "the AI's guess" — see markResultManuallyCorrected.
-  // One delegated pair of listeners covers the static name field and every
-  // dynamically added/removed ingredient row alike.
-  el("scan-result-form").addEventListener("input", (e) => {
-    if (e.target.closest("#scan-result-name, #scan-ingredients-list")) markResultManuallyCorrected();
-  });
-  el("scan-result-form").addEventListener("click", (e) => {
-    if (e.target.closest("#scan-ingredients-list, #scan-ingredients-add-btn")) markResultManuallyCorrected();
-  });
-
-  el("scan-result-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  // The review's confirm (ScanReview.tsx calls it through setReviewHooks).
+  function submitReview() {
     // Belt-and-suspenders against the same rapid-toggle race as everywhere
     // else in this file — submitNewLog (app.js) guards too, but this form
     // also shows its own "Logged!" toast below before ever calling it.
     if (blockedByDayLock()) return;
-    const ingredients = scanIngredientsEditor.getIngredients();
-    const resultName = el("scan-result-name").value.trim();
+    const review = getReview();
+    const ingredients = reviewIngredients.getIngredients();
+    const resultName = review.name.trim();
     // A solo-ingredient result (most photos/descriptions are one food) never
     // shows its own per-ingredient name field, only this form's top-level
     // name field — see src/log/IngredientsView.tsx's isFlat — so that field is
@@ -1207,7 +1030,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
     if (ingredients.length === 1) ingredients[0] = { ...ingredients[0], food_name: resultName };
     const payload = {
       food_name: resultName,
-      ...scanIngredientsEditor.getAggregate(),
+      ...reviewIngredients.getAggregate(),
       ingredients,
       source: "ai",
     };
@@ -1252,9 +1075,9 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
     // before confirming), exactly like manual entry — so this can be logged
     // optimistically too instead of waiting on a network round trip before
     // the sheet closes and the dashboard updates.
-    payload.workout_tag = getActivePillType("scan-workout-tag", "regular");
-    const favoriteName = el("scan-save-favorite").checked ? payload.food_name : undefined;
-    const favoriteType = getActivePillType("scan-favorite-type");
+    payload.workout_tag = review.workoutTag;
+    const favoriteName = review.saveFavorite ? payload.food_name : undefined;
+    const favoriteType = review.favoriteType;
     announceLogged(payload);
     closeSheet("scan-sheet");
     clearDraft();
@@ -1275,26 +1098,12 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
     // now rather than leaving the Promise.all below waiting forever.
     if (!favoriteName) resolveFavorite(null);
     saveScanThumbnail(scannedFile, payload, Promise.resolve(logPromise), onThumbnailsUpdated, favoritePromise);
-  });
+  }
 }
 
 // The day picker under the sheet title (src/log/LogDayPicker.tsx) — created once
 // in initScan, re-synced on every open from scanTargetDate/scanEditContext.
 let scanDayPicker = null;
-
-const formatShortDate = (dateStr) =>
-  new Date(`${dateStr}T00:00:00`).toLocaleDateString(getLocale(), { month: "short", day: "numeric" });
-
-// The confirm button names the day whenever it is not today: on a long review
-// form the picker has usually scrolled out of view by the time the user
-// reaches this button, and it is the last moment a wrong day can be caught.
-function updateConfirmButtonLabel() {
-  el("scan-confirm-btn").textContent = scanEditContext
-    ? t("scan.confirmAppend")
-    : scanTargetDate
-      ? t("scan.confirmLogTo", { date: formatShortDate(scanTargetDate) })
-      : t("scan.confirmLog");
-}
 
 // Hidden while appending to an existing entry: the merged result goes back to
 // that entry's own edit form and keeps the entry's day (see onReturnToEdit).
@@ -1303,7 +1112,8 @@ function updateConfirmButtonLabel() {
 function syncDayPicker() {
   scanDayPicker?.setVisible(!scanEditContext);
   scanDayPicker?.setDate(scanTargetDate, { todayDate: dayEndedDate, locked: dayEnded });
-  updateConfirmButtonLabel();
+  // The confirm button names the day, or says "Add to entry" when appending.
+  setReviewContext({ appending: Boolean(scanEditContext), targetDate: scanTargetDate });
 }
 
 function draftTargetDate() {
@@ -1353,18 +1163,9 @@ export function openScanSheetFresh(mode = null, targetDate = null, editContext =
   scanEditContext = editContext;
   if (blockedByDayLock()) return false;
   syncDayPicker();
-  if (editContext) {
-    // "Also save as a favorite" doesn't apply here — this scan is being
-    // merged into an entry that already exists, not creating anything new
-    // to favorite — and the confirm button reads as a continuation of that
-    // edit ("Add to entry"), not a fresh "log it" action, so the two stay
-    // visually distinct even though this is the exact same sheet either way.
-    el("scan-save-favorite-row").hidden = true;
-    // Same reasoning — the merged entry keeps whatever meal-timing tag it
-    // already had (see onReturnToEdit, app.js); this scan is only
-    // contributing ingredients, not replacing the entry's own metadata.
-    el("scan-workout-tag-row").hidden = true;
-  }
+  // Appending to an entry being edited: no favorite (nothing new is
+  // created), no timing (the entry keeps its own), "Add to entry" on the
+  // button. syncDayPicker above already told the review.
   // An explicit mode means the caller wants that exact tool right now — skip
   // draft recovery, which exists for "the user reopened the FAB's own Scan
   // option" and could otherwise silently override this deliberate choice

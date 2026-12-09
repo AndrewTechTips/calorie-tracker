@@ -300,6 +300,11 @@ test.describe("Smart Tools", () => {
     await page.locator("#scan-describe-text").fill("two eggs and a slice of toast");
     await page.locator("#scan-analyze-btn").click();
     await expect(page.locator("#scan-confirm-btn")).toHaveText("Add to entry");
+    // Nothing new to favorite, and the entry keeps its own timing.
+    // The attribute, not toBeHidden(): the button has its text before the
+    // result arrives, while the whole stage is still hidden.
+    await expect(page.locator("#scan-save-favorite-row")).toHaveAttribute("hidden", "");
+    await expect(page.locator("#scan-workout-tag-row")).toHaveAttribute("hidden", "");
     await page.locator("#scan-confirm-btn").click();
     await expect(sheet(page)).toBeVisible();
     await expect(page.locator("#manual-sheet-title")).toHaveText("Edit food");

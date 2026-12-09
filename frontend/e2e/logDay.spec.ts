@@ -170,6 +170,25 @@ test.describe("the scan sheet", () => {
   });
 });
 
+test.describe("handed over from the manual sheet", () => {
+  test("a past day picked there is the scan's day: the pill, the button and the log", async ({ page, api }) => {
+    const bodies = logBodies(page);
+    await openApp(page);
+    await page.locator("#fab-add").click();
+    await page.locator("#opt-manual").click();
+    await pill(page, "manual-day-picker").click();
+    await chips(page, "manual-day-picker").nth(5).click();
+    await page.locator('#manual-smart-tools [data-scan-mode="describe"]').click();
+    await expect(pill(page, "scan-day-picker")).toHaveText(`Yesterday · ${short(YESTERDAY)}`);
+    await page.locator("#scan-describe-text").fill("two eggs");
+    await page.locator("#scan-analyze-btn").click();
+    await expect(page.locator("#scan-confirm-btn")).toHaveText(`Log to ${short(YESTERDAY)}`);
+    await page.locator("#scan-confirm-btn").click();
+    await expect.poll(() => api.logs.length).toBe(1);
+    expect(bodies[0]).toMatchObject({ log_date: YESTERDAY });
+  });
+});
+
 test.describe("in Romanian", () => {
   test.use({ lang: "ro" });
   test("the pill names the day in Romanian, capitalised", async ({ page, api: _api }) => {

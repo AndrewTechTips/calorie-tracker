@@ -8,7 +8,7 @@
 // markup, so a change to index.html or style.css is compared as shipped.
 import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, MacroBar, Ring, SegmentedControl } from "../../src/components/primitives";
+import { Button, MacroBar, Ring } from "../../src/components/primitives";
 import { Sheet, SheetClose } from "../../src/components/Sheet";
 
 interface Pair {
@@ -34,25 +34,9 @@ const PAIRS: Pair[] = [
   // No chip pair since Phase 3.3a: the only legacy chips were Discover's
   // plan filters, which are now rendered BY the Chip primitive, so there is
   // nothing legacy left to compare it with.
-  {
-    name: "segmented",
-    // The scan review's copy since Phase 3.7c moved the manual sheet's to React.
-    legacy: "#scan-favorite-type",
-    prepare: (l) => {
-      (l as HTMLElement).hidden = false;
-    },
-    react: (l) => (
-      <SegmentedControl
-        label="Type"
-        value="meal"
-        onChange={() => {}}
-        options={[...l.querySelectorAll<HTMLElement>(".pill-tab")].map((b) => ({
-          value: b.dataset.type ?? "",
-          label: b.textContent ?? "",
-        }))}
-      />
-    ),
-  },
+  // No segmented pair since Phase 3.7d2: the last legacy .pill-tabs (the
+  // scan review's favorite type) is React now, so there is nothing legacy
+  // left to compare the SegmentedControl with.
   {
     name: "ring",
     legacy: "#ring-wrap",
