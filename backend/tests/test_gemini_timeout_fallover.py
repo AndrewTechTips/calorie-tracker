@@ -748,7 +748,7 @@ async def test_a_normal_gemini_result_gets_no_backup_service_note(monkeypatch):
 
 
 def test_the_fallback_note_does_not_trip_the_frontend_uncertain_tier():
-    """frontend/js/scan.js's LOW_CONFIDENCE_PHRASES keyword-matches this note to
+    """frontend/src/log/scanConfidence.ts's LOW_CONFIDENCE_PHRASES keyword-matches this note to
     drop the confidence badge to the "uncertain" tier, and that list is
     ENGLISH-ONLY. Copy that tripped it would give an English user a warning
     triangle and a Romanian user a sparkle for the identical situation.

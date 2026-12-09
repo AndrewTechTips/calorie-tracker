@@ -66,6 +66,8 @@ export const fixtures = {
 type Handler = (route: Route, body: unknown) => unknown;
 /** A handler result meaning "204, no body", as the account routes answer. */
 const NO_CONTENT = Symbol("no content");
+/** Answered as a 404 with a detail message. */
+const NOT_FOUND = Symbol("not found");
 
 export interface MockApi {
   /** While true, every API request fails at the network level, as if the
@@ -89,6 +91,13 @@ export interface MockApi {
   targetsWriteFails: boolean;
   /** Routes ("METHOD /path") that answer 500 with a detail message. */
   failing: Set<string>;
+  /** Routes that answer a specific error: status, detail and headers
+   *  (a 503 with X-AI-Error, a quota 429). Checked before `failing`. */
+  failWith: Map<string, { status: number; detail?: unknown; headers?: Record<string, string> }>;
+  /** What POST /scan answers (the photo scan). */
+  scanResult: Schemas["ScanResult"];
+  /** Product per barcode for GET /scan/barcode/:code; an unknown code is a 404. */
+  barcodes: Record<string, Schemas["ScanResult"]>;
   /** This test's stored notification preferences (GET answers with them,
    *  PUT writes into them). */
   notificationPrefs: Schemas["NotificationPreferencesResponse"];
@@ -163,6 +172,24 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     writes: [],
     targetsWriteFails: false,
     failing: new Set(),
+    failWith: new Map(),
+    scanResult: {
+      food_name: "Chicken and rice",
+      weight_g: 350,
+      calories: 520,
+      protein: 42,
+      carbs: 58,
+      fats: 11,
+      fiber: 3,
+      sugar: 1,
+      sodium: 380,
+      confidence_note: null,
+      ingredients: [
+        { food_name: "Chicken breast", weight_g: 150, calories: 248, protein: 38, carbs: 0, fats: 6, fiber: 0, sugar: 0, sodium: 110, macro_source: "usda" },
+        { food_name: "White rice", weight_g: 200, calories: 272, protein: 4, carbs: 58, fats: 5, fiber: 3, sugar: 1, sodium: 270, macro_source: "ai_estimate" },
+      ],
+    } as Schemas["ScanResult"],
+    barcodes: {},
     notificationPrefs: { ...fixtures.notificationPrefs },
     aiUsage: { features: [] },
     sessions: [],
@@ -402,6 +429,10 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       api.writes.push({ key: "POST /notifications/test", body: null });
       return { sent: 1 };
     },
+    "POST /scan": () => {
+      api.writes.push({ key: "POST /scan", body: null });
+      return api.scanResult;
+    },
     // Describe-a-meal: one fixed answer, whatever was described.
     "POST /scan/describe": () =>
       api.describeResult ?? ({
@@ -466,6 +497,10 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         api.customFoods = api.customFoods.filter((f) => f.id !== id);
         return NO_CONTENT;
       },
+    ],
+    [
+      /^GET \/scan\/barcode\/([^/]+)$/,
+      ([, code = ""]) => api.barcodes[code] ?? NOT_FOUND,
     ],
     [
       // A correction. A food-name change alone stands for the backend's AI
@@ -695,6 +730,15 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     if (key === "PUT /targets" && api.targetsWriteFails) {
       return route.fulfill({ status: 500, body: '{"detail":"boom"}', headers: { "Access-Control-Allow-Origin": "*" } });
     }
+    const failure = api.failWith.get(key);
+    if (failure) {
+      return route.fulfill({
+        status: failure.status,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: failure.detail ?? "Failed" }),
+        headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-AI-Error, X-AI-Charged", ...failure.headers },
+      });
+    }
     if (api.failing.has(key)) {
       return route.fulfill({
         status: 500,
@@ -721,6 +765,9 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     }
     const result = handler(route, body);
     if (result === NO_CONTENT) return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
+    if (result === NOT_FOUND) {
+      return route.fulfill({ status: 404, contentType: "application/json", body: '{"detail":"Not found"}', headers: { "Access-Control-Allow-Origin": "*" } });
+    }
     return route.fulfill({
       status: request.method() === "POST" ? 201 : 200,
       contentType: "application/json",

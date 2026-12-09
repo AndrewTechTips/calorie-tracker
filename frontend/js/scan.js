@@ -4,9 +4,19 @@ import { getLanguage, getLocale, onLanguageChange, t } from "./i18n.js";
 import { createLogDayPicker, isWithinLogWindow } from "../src/log/dayPicker";
 import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
 import { scaleMacrosByWeight } from "./nutritionMath.js";
-import { addRecentScan, deleteRecentScanByLogId, getCachedAiResponse, listRecentScans, putCachedAiResponse } from "./db.js";
-import { putHeroPhoto, removeHeroPhoto } from "./photoStore.js";
-import { attachPhotoBlob } from "./savedMealPhotos.js";
+import { getCachedAiResponse, putCachedAiResponse } from "./db.js";
+import { barcodeStreamEnded, startBarcodeScanner, stopBarcodeScanner } from "../src/log/barcodeScanner";
+import { describeCacheKey, photoCacheKey } from "../src/log/scanCacheKeys";
+import { CONFIDENCE_ICONS, CONFIDENCE_LABEL_KEYS, classifyConfidence, verifiedCount } from "../src/log/scanConfidence";
+import { attachErrorMessage, barcodeErrorMessage, scanErrorMessage } from "../src/log/scanErrors";
+import { compressImage } from "../src/log/scanImage";
+import { saveScanThumbnail } from "../src/log/scanThumbs";
+import { isVoiceInputSupported, stopVoiceInput, toggleVoiceInput } from "../src/log/voiceInput";
+
+// The thumbnail cache and the voice engine moved out (src/log/scanThumbs.ts,
+// src/log/voiceInput.ts); re-exported so their callers are unchanged.
+export { getScanThumbnailUrl, refreshThumbnailCache, replaceScanThumbnail } from "../src/log/scanThumbs";
+export { isVoiceInputSupported, stopVoiceInput, toggleVoiceInput } from "../src/log/voiceInput";
 
 const el = (id) => document.getElementById(id);
 
@@ -240,75 +250,17 @@ function updateAnalyzeButtonLabel() {
   el("scan-analyze-btn").textContent = scanMode === "describe" ? t("scan.analyzeBtnDescribe") : t("scan.analyzeBtn");
 }
 
-// ---------------------------------------------------------------------------
-// Barcode camera — native BarcodeDetector only (see gemini_service.py's
-// sibling decision for the AI prompt: keep new features off the CSP/CDN
-// surface wherever a browser-native API can do the job instead). Where the
-// browser doesn't support it, this fails visibly with a clear message
-// pointing at the alternatives — never a silent dead end.
-// ---------------------------------------------------------------------------
-let barcodeStream = null;
-let barcodeDetector = null;
-let barcodeLoopHandle = null;
-let barcodeActive = false;
-let barcodeRetryTimeout = null;
-let barcodeReadTimeoutHandle = null;
-
-// How many consecutive frames the same code has to show up in before it's
-// accepted. Without this, detection was firing on literally the first frame
-// a code was visible — including a blurry glimpse while the phone was still
-// being aimed — which read as "so fast I can't even tell what it scanned."
-// A few frames' agreement (well under a second) is enough to filter that out
-// without feeling sluggish.
-const BARCODE_CONFIRM_FRAMES = 3;
-let barcodeCandidate = null;
-let barcodeCandidateStreak = 0;
-
-// How long the camera can run without confirming a single code before the
-// static hint ("Point your camera at a barcode") upgrades to an actionable
-// one — bad lighting/angle/steadiness are the actual common causes, plus a
-// pointer at the always-available manual-entry escape hatch. The camera
-// itself is never stopped for this — it's just the hint text catching up to
-// what's actually going on, so a code that resolves at second 11 isn't
-// interrupted by anything.
-const BARCODE_READ_TIMEOUT_MS = 8000;
-
-// Tracks whichever video element the currently (or most recently) active
-// barcode session is/was bound to — the standalone Barcode tab's
-// #barcode-video, or the "attach a product" overlay's #attach-barcode-video.
-// Only one of the two is ever active at once (the attach overlay is only
-// reachable from photo/describe mode, never while the Barcode tab itself is
-// showing), so one shared set of camera state variables is enough for both.
+// The barcode camera is src/log/barcodeScanner.ts. This module keeps which
+// video it is bound to (the Barcode tab's #barcode-video or the attach
+// overlay's #attach-barcode-video: only one ever runs) and the hint under it.
 let barcodeVideoElId = "barcode-video";
+let barcodeRetryTimeout = null;
 
 function stopBarcodeCamera() {
-  barcodeActive = false;
-  if (barcodeLoopHandle) cancelAnimationFrame(barcodeLoopHandle);
-  barcodeLoopHandle = null;
+  stopBarcodeScanner();
   clearTimeout(barcodeRetryTimeout);
   clearTimeout(attachRetryTimeout);
-  clearTimeout(barcodeReadTimeoutHandle);
-  barcodeReadTimeoutHandle = null;
   resetBarcodeHint(barcodeVideoElId);
-  barcodeCandidate = null;
-  barcodeCandidateStreak = 0;
-  if (barcodeStream) {
-    barcodeStream.getTracks().forEach((track) => track.stop());
-    barcodeStream = null;
-  }
-  const video = el(barcodeVideoElId);
-  if (video) video.srcObject = null;
-}
-
-// A quick green "got it" beat on whichever viewport just confirmed a code
-// (see .barcode-frame-success in style.css) before the caller tears the
-// camera down and moves on — otherwise the frame just vanishes outright with
-// no acknowledgment that anything was actually recognized.
-function flashBarcodeFrame(videoElId) {
-  const frame = el(videoElId)?.closest(".barcode-viewport")?.querySelector(".barcode-frame");
-  if (!frame) return;
-  frame.classList.add("barcode-frame-success");
-  setTimeout(() => frame.classList.remove("barcode-frame-success"), 400);
 }
 
 function showElError(elId, message) {
@@ -320,103 +272,10 @@ function showScanError(message) {
   showElError("scan-error", message);
 }
 
-// Backend error detail text is English-only (api.js attaches `.status` so
-// callers can recognize well-known conditions instead — see its comment).
-// The two conditions below are common, everyday outcomes here (the shared
-// AI quota runs out under normal use, and a blurry photo/vague description
-// is routine), not rare edge cases, so they get this app's own localized
-// copy; anything else falls back to the backend's raw (English) message,
-// same accepted gap as everywhere else that hits truly unexpected errors.
-function scanErrorMessage(err, { describeMode = false } = {}) {
-  // Only a real capacity stop gets the "at capacity" copy. Every other 503
-  // (a deadline, an unusable answer) was refunded server-side and is worth
-  // retrying — telling that user "AI is at capacity" while their counter
-  // still reads 5 of 5 was the 2026-09-30 report. A 503 with no code (an
-  // older backend) is far more likely one of those than a real capacity
-  // stop, so it gets the retry copy too.
-  if (err?.status === 503) {
-    if (err.aiError === "capacity") return t("quota.atCapacity");
-    // Past the daily refund cap a failure stays charged — the usual copy
-    // promises it didn't count, which would then be false.
-    if (err.aiCharged) return t(describeMode ? "scan.aiRetryDescribeCharged" : "scan.aiRetryPhotoCharged");
-    return t(describeMode ? "scan.aiRetryDescribe" : "scan.aiRetryPhoto");
-  }
-  if (err?.status === 422) return t(describeMode ? "scan.couldNotIdentifyDescription" : "scan.couldNotIdentifyPhoto");
-  // 429 is two different things (api.js tells them apart): this user's own
-  // daily AI allowance (ai_usage_service, a string `detail`) or the
-  // per-minute flood limiter. The backend's quota text is English-only, so
-  // the daily cap gets its own copy here instead of reaching a Romanian UI
-  // verbatim; the flood limiter keeps api.js's already-localized message.
-  if (err?.status === 429) {
-    if (err.quotaExceeded) return t(describeMode ? "scan.dailyLimitDescribe" : "scan.dailyLimitPhoto");
-    return err.message;
-  }
-  // A provider/AI-chain failure that isn't the model's own "couldn't
-  // identify this" verdict (422) or a capacity ceiling (503) — routers/scan.py
-  // returns this as a plain 500 with an English-only `detail` (backend error
-  // strings are deliberately not localized, see CLAUDE.md's i18n section).
-  // That's an accepted gap for genuinely rare/unexpected errors, but a scan
-  // provider chain failing outright is common enough in normal use (a
-  // transient outage, an expired provider key) that showing raw English text
-  // in an otherwise-Romanian UI reads as a real bug, not an edge case — so
-  // this gets the same localized-copy treatment 503/422 already get above,
-  // instead of falling through to `err.message`.
-  if (err?.status === 500) return t(describeMode ? "scan.errorGenericDescribe" : "scan.errorGeneric");
-  return err.message || t(describeMode ? "scan.errorGenericDescribe" : "scan.errorGeneric");
-}
+// What a failure says is src/log/scanErrors.ts.
 
-// Every *backend-originated* branch here resolves to this app's own
-// localized string, never `err.message` — that's the raw backend `detail`
-// text (English-only by design, see api.js/CLAUDE.md), and surfacing it
-// directly is exactly the "mixed Romanian/English, overly technical" failure
-// mode this was built to avoid (e.g. a 429's detail reads like "20 per 1
-// minute", not a sentence). 400 is a malformed/unreadable code (barcode.py's
-// own pattern check on a misdetected symbology); 422 is a well-formed code
-// whose product is simply missing nutrition data on Open Food Facts; 503 is
-// barcode_lookup.py's own catch-all for a genuine Open Food Facts transport/
-// parsing failure — distinct causes, distinct copy, distinct HTTP status so
-// this doesn't have to guess from text.
-//
-// The one deliberate exception is the `err.status === undefined` branch
-// below: that shape means the request never reached the backend at all — a
-// client-side fetch timeout or "server unreachable" thrown from api.js's own
-// `request()` catch block (see its comment), not a barcode-specific
-// condition the backend recognized. api.js already localizes that message
-// correctly ("Nu am putut contacta serverul…"/"Serverul răspunde prea
-// greu…"), so surfacing it here is accurate — unlike every other branch,
-// falling through to barcodeReadFailed ("Couldn't read that code — try
-// better lighting") in that case was actively *wrong*: it told a user whose
-// phone simply lost signal that their camera/lighting was the problem,
-// which is the exact "feels broken" misdiagnosis this function exists to
-// prevent (a real, reported case: a scan that failed for a network reason
-// read as "the whole scanner is broken" instead of "try again in a
-// moment").
-function barcodeErrorMessage(err) {
-  if (err?.status === 404) return t("scan.barcodeNotFound");
-  if (err?.status === 503) return t("scan.barcodeServiceUnavailable");
-  if (err?.status === 422) return t("scan.barcodeIncompleteData");
-  if (err?.status === 400) return t("scan.barcodeReadFailed");
-  if (err?.status === 429) return t("scan.barcodeRateLimited");
-  if (err?.status === undefined) return err.message || t("scan.barcodeReadFailed");
-  return t("scan.barcodeReadFailed");
-}
-
-// ---------------------------------------------------------------------------
-// Voice input — browser-native Web Speech API only, same "native API over
-// CDN/backend round trip" preference this file already applies to barcode
-// detection above. No CSP change needed: like getUserMedia (already used for
-// both cameras in this file), the browser handles the actual speech
-// recognition at the OS/browser level, not via a page-initiated fetch/XHR
-// this app's connect-src would need to cover.
-//
-// Two independent mount points share this one recognition engine: describe
-// mode's free-text field, and photo mode's optional context field (e.g. "no
-// oil, extra sauce") — same convenience, same UX, just a different target
-// field/button/hint/length-cap. VOICE_TARGETS holds that per-field config;
-// activeVoiceTarget tracks which one (if any) is currently listening, so
-// switching scan modes or tapping the other mic button cleanly stops
-// whichever was running instead of the two fighting over one text field.
-// ---------------------------------------------------------------------------
+// Voice input is src/log/voiceInput.ts. Two of its mount points are here:
+// the description and the photo's context field.
 const VOICE_TARGETS = {
   describe: {
     fieldId: "scan-describe-text",
@@ -440,167 +299,9 @@ const VOICE_TARGETS = {
   },
 };
 
-let recognition = null;
-let isListening = false;
-let activeVoiceTarget = null;
-let voiceBaseText = "";
-// Chrome's cloud speech service quite often reports a spurious "network"
-// error on the very first start() right after a fresh mic permission grant —
-// same underlying timing quirk as the "not-allowed" case below, just a
-// different error code — and a second attempt milliseconds later typically
-// succeeds with no user action needed. One silent auto-retry absorbs that;
-// if it fails twice in a row back to back it's a real problem worth showing.
-// Two flags, not one: micRetryUsed tracks whether this listening session has
-// already spent its one retry (so a second "network" error doesn't loop
-// forever); micRetryPending is only true for the brief window between
-// scheduling that retry and it actually firing, so onend can tell "the
-// failed attempt is tearing down, a restart is coming" apart from "this
-// session genuinely ended" — without that distinction, the retry's own
-// later, real onend would also get suppressed.
-let micRetryUsed = false;
-let micRetryPending = false;
-
-function getSpeechRecognitionCtor() {
-  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
-}
-
 function updateDescribeCharCount() {
   el("scan-describe-count").textContent = `${el("scan-describe-text").value.length} / 800`;
 }
-
-// Exported generic voice-input engine — the two mount points below
-// (describe field, photo context field) were the only two consumers until
-// src/coach/CoachLayer.tsx's mic button became a third, so the engine itself takes a
-// plain target config object (see VOICE_TARGETS' own shape) rather than
-// being hardcoded to this file's own fields. Every consumer shares the same
-// module-level `recognition`/`isListening`/`activeVoiceTarget` singleton
-// state, which is deliberate: only one SpeechRecognition session should ever
-// be live at a time regardless of which sheet/field started it, and this is
-// what lets starting a NEW one cleanly stop whichever was already running
-// instead of two sessions fighting over the mic.
-export function isVoiceInputSupported() {
-  return !!getSpeechRecognitionCtor();
-}
-export function stopVoiceInput() {
-  stopVoiceRecognition();
-}
-// Tap to start, speak, and it auto-stops on a pause in speech (continuous =
-// false) — or tap again to stop early. Interim results are shown live so the
-// field fills in as the user talks, not just once at the end. New speech is
-// appended to whatever was already in the field (not replaced), so a user
-// who typed part of it and wants to add more by voice doesn't lose what they
-// already wrote. Tapping a DIFFERENT target's mic while one is already
-// listening stops the first before starting the new one, so only one
-// recognition session (and one text field) is ever active at a time.
-export function toggleVoiceInput(target) {
-  const Ctor = getSpeechRecognitionCtor();
-  if (!Ctor) return;
-  if (isListening) {
-    const wasSameTarget = activeVoiceTarget === target;
-    stopVoiceRecognition();
-    if (wasSameTarget) return;
-  }
-  activeVoiceTarget = target;
-  voiceBaseText = el(target.fieldId).value.trim();
-  micRetryUsed = false;
-  startRecognition(Ctor);
-}
-
-function stopVoiceRecognition() {
-  micRetryUsed = false;
-  micRetryPending = false;
-  if (isListening && recognition) recognition.stop(); // triggers onend, which does the rest of the cleanup
-  isListening = false;
-  if (activeVoiceTarget) {
-    el(activeVoiceTarget.micBtnId).classList.remove("listening");
-    el(activeVoiceTarget.hintId).hidden = true;
-  }
-  activeVoiceTarget = null;
-}
-
-function startRecognition(Ctor) {
-  const target = activeVoiceTarget;
-  recognition = new Ctor();
-  recognition.lang = getLanguage() === "ro" ? "ro-RO" : "en-US";
-  recognition.continuous = false;
-  recognition.interimResults = true;
-
-  recognition.onresult = (e) => {
-    let transcript = "";
-    for (let i = 0; i < e.results.length; i++) transcript += e.results[i][0].transcript;
-    const combined = [voiceBaseText, transcript.trim()].filter(Boolean).join(" ");
-    el(target.fieldId).value = combined.slice(0, target.maxLength);
-    target.onUpdate();
-  };
-  recognition.onerror = (e) => {
-    // "no-speech" (silence timeout) and "aborted" (we called .stop()
-    // ourselves) are routine, not failures worth surfacing.
-    if (e.error === "no-speech" || e.error === "aborted") return;
-    if (e.error === "network" && !micRetryUsed) {
-      micRetryUsed = true;
-      micRetryPending = true;
-      setTimeout(() => {
-        micRetryPending = false;
-        if (isListening) startRecognition(Ctor);
-      }, 400);
-      return;
-    }
-    // Logged for diagnosability (remote debugging a user's device is hard
-    // otherwise) — the exact SpeechRecognitionErrorEvent.error code, not
-    // just "it failed".
-    console.warn("[scan] SpeechRecognition error:", e.error);
-    const MIC_ERROR_MESSAGES = {
-      // Chrome's very first mic request on a page can fail with this even
-      // right after the user taps "Allow" — the permission prompt was still
-      // resolving when start() fired. A second tap (permission already
-      // granted by then) recovers cleanly, so the message says so instead
-      // of implying the permission attempt itself failed.
-      "not-allowed": t("scan.micErrorNotAllowed"),
-      "service-not-allowed": t("scan.micErrorNotAllowed"),
-      "audio-capture": t("scan.micErrorNoMic"),
-      network: t("scan.micErrorNetwork"),
-    };
-    // Routed through the target's own onError, not a hardcoded showScanError
-    // — the chat mic target (src/coach/CoachLayer.tsx) has no #scan-error element to
-    // write into (that's inside the scan sheet, which isn't even open), so
-    // each consumer gets to decide how its own error actually surfaces.
-    target.onError(MIC_ERROR_MESSAGES[e.error] || t("scan.micError"));
-  };
-  recognition.onend = () => {
-    // A retry is already scheduled — this "end" is the failed first attempt
-    // tearing down, not the user stopping or the session really being over.
-    // Leave the listening UI in place; startRecognition() (called shortly by
-    // the retry timeout) picks up right where this left off.
-    if (micRetryPending) return;
-    isListening = false;
-    el(target.micBtnId).classList.remove("listening");
-    el(target.hintId).hidden = true;
-    activeVoiceTarget = null;
-  };
-
-  try {
-    recognition.start();
-    isListening = true;
-    el(target.micBtnId).classList.add("listening");
-    el(target.hintId).hidden = false;
-  } catch {
-    /* start() throws if called while already starting/started — nothing to
-       recover, onend/onerror handle any real failure */
-  }
-}
-
-// Retail food packaging is EAN-13/EAN-8/UPC-A/UPC-E only — `code_128` was
-// dropped from this list: it's a logistics/shipping-label symbology, never
-// used on a retail food product, and detecting one just meant the camera
-// occasionally locked onto a non-numeric warehouse code that could never
-// match anything on Open Food Facts anyway (whose lookup key is purely
-// numeric — see backend/routers/barcode.py's own _CODE_PATTERN), producing
-// a confusing "not found" for a code the user never intended to scan.
-// Narrowing the format set is a real accuracy win, not just a cleanup: fewer
-// candidate symbologies means fewer chances for BarcodeDetector to lock onto
-// the wrong thing in a cluttered frame (nutrition label barcodes, a nearby
-// product on a shelf, etc.).
-const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
 
 function barcodeHintEl(videoElId) {
   return el(videoElId)?.closest(".barcode-viewport")?.parentElement?.querySelector(".barcode-hint") || null;
@@ -615,82 +316,15 @@ async function startBarcodeCamera(onDetected, videoElId = "barcode-video", error
   if (blockedByDayLock()) return;
   barcodeVideoElId = videoElId;
   resetBarcodeHint(videoElId);
-
-  if (!("BarcodeDetector" in window)) {
-    showElError(errorElId, t("scan.barcodeUnsupported"));
-    return;
-  }
-
-  try {
-    barcodeDetector = new window.BarcodeDetector({ formats: BARCODE_FORMATS });
-  } catch {
-    showElError(errorElId, t("scan.barcodeUnsupported"));
-    return;
-  }
-
-  try {
-    // A higher ideal resolution and continuous autofocus both matter more
-    // for barcode reading than for the photo-capture camera above: a dense
-    // EAN-13 at a normal scanning distance needs enough real pixels across
-    // its narrowest bars to resolve at all, and a phone that's locked focus
-    // on whatever was in frame when the stream opened (rather than
-    // continuously refocusing as the user aims) is a common cause of "it
-    // just won't lock on" on cheaper Android devices. `advanced` entries are
-    // soft/optional per spec — a device that doesn't support `focusMode`
-    // simply ignores that entry rather than failing the whole request, so
-    // this is safe to request unconditionally.
-    barcodeStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "environment",
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-        advanced: [{ focusMode: "continuous" }],
-      },
-    });
-  } catch {
-    showElError(errorElId, t("scan.barcodeCameraError"));
-    return;
-  }
-
-  clearTimeout(barcodeReadTimeoutHandle);
-  barcodeReadTimeoutHandle = setTimeout(() => {
-    const hintEl = barcodeHintEl(videoElId);
-    if (hintEl) hintEl.textContent = t("scan.barcodeReadTimeoutHint");
-  }, BARCODE_READ_TIMEOUT_MS);
-
-  const video = el(videoElId);
-  video.srcObject = barcodeStream;
-  await video.play().catch(() => {});
-
-  barcodeActive = true;
-  barcodeCandidate = null;
-  barcodeCandidateStreak = 0;
-  const loop = async () => {
-    if (!barcodeActive) return;
-    try {
-      const codes = await barcodeDetector.detect(video);
-      const code = codes[0]?.rawValue;
-      if (code && code === barcodeCandidate) {
-        barcodeCandidateStreak++;
-      } else {
-        barcodeCandidate = code || null;
-        barcodeCandidateStreak = code ? 1 : 0;
-      }
-      if (barcodeCandidateStreak >= BARCODE_CONFIRM_FRAMES) {
-        const confirmedCode = barcodeCandidate;
-        flashBarcodeFrame(videoElId);
-        // A short beat so the success flash is actually visible before the
-        // caller (handleBarcodeDetected/handleAttachBarcodeDetected) tears
-        // the camera down and swaps to the loading stage.
-        setTimeout(() => onDetected(confirmedCode), 220);
-        return; // detection loop stops here — the caller decides whether to restart it
-      }
-    } catch {
-      /* a frame not being ready yet is common and transient — keep looping */
-    }
-    barcodeLoopHandle = requestAnimationFrame(loop);
-  };
-  loop();
+  await startBarcodeScanner(el(videoElId), {
+    onDetected,
+    onError: (kind) => showElError(errorElId, t(kind === "unsupported" ? "scan.barcodeUnsupported" : "scan.barcodeCameraError")),
+    // The static hint turns actionable; the camera keeps running.
+    onSlow: () => {
+      const hintEl = barcodeHintEl(videoElId);
+      if (hintEl) hintEl.textContent = t("scan.barcodeReadTimeoutHint");
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -766,7 +400,7 @@ function setScanMode(mode) {
   el("scan-attach-section").hidden = mode === "barcode";
   el("scan-error").hidden = true;
   stopPhotoCamera();
-  stopVoiceRecognition();
+  stopVoiceInput();
   updateAnalyzeButtonLabel();
   updateAnalyzeButtonState();
 
@@ -777,54 +411,7 @@ function setScanMode(mode) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// AI response cache — a same-device, 24h, best-effort cache keyed by a hash
-// of exactly what would be sent to the AI (photo bytes, or normalized
-// description text, plus whatever else shapes the answer: context text,
-// attached barcode items, output language). A cache hit resolves the
-// result-review stage instantly — no loading stage, no network round trip,
-// no AI-quota spend — see the analyze button handler below for where this
-// is actually checked/written. Storage side (TTL, cap, eviction) lives in
-// db.js's getCachedAiResponse/putCachedAiResponse; this file only ever
-// builds the key. Barcode lookups are never cached here — they're already a
-// deterministic external lookup, not an AI call, with no variability worth
-// caching against.
-//
-// Hashing failures (an unsupported crypto.subtle, a file read error) are
-// swallowed by every caller below and just skip the cache lookup/write for
-// that one request — a cache miss is always a safe fallback to the normal
-// AI call, never a reason to block scanning.
-// ---------------------------------------------------------------------------
-async function sha256Hex(bytes) {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// A stable summary of the attached barcode items (see scanAttachedItems) —
-// these already carry the user-confirmed weight and scaled macros, so two
-// requests with the same attached product(s) at the same weight really are
-// the same request as far as caching is concerned.
-function attachedItemsCacheFingerprint(items) {
-  return items.map((i) => `${i.food_name}:${i.weight_g}:${i.calories}`).join("|");
-}
-
-async function photoCacheKey(file, contextText, attachedItems) {
-  const fileHash = await sha256Hex(await file.arrayBuffer());
-  const metaHash = await sha256Hex(
-    new TextEncoder().encode(
-      `${contextText.trim().toLowerCase()}|${attachedItemsCacheFingerprint(attachedItems)}|${getLanguage()}`
-    )
-  );
-  return `photo:${fileHash}:${metaHash}`;
-}
-
-async function describeCacheKey(description, attachedItems) {
-  const normalized = description.trim().toLowerCase().replace(/\s+/g, " ");
-  const metaHash = await sha256Hex(
-    new TextEncoder().encode(`${normalized}|${attachedItemsCacheFingerprint(attachedItems)}|${getLanguage()}`)
-  );
-  return `describe:${metaHash}`;
-}
+// The on-device answer cache's keys are src/log/scanCacheKeys.ts.
 
 // Toggles the small, muted "Cached" pill in the hero tile — see
 // populateResultForm, which resets this to hidden on every fresh populate
@@ -945,13 +532,6 @@ async function handleBarcodeDetected(code) {
 // _merge_attached_items/_sum_attached_items — rather than re-estimating a
 // component that's already known exactly).
 // ---------------------------------------------------------------------------
-function attachBarcodeErrorMessage(err) {
-  if (err?.status === 404) return t("scan.attachNotFound");
-  if (err?.status === 503) return t("scan.attachServiceUnavailable");
-  if (err?.status === 422) return t("scan.attachIncompleteData");
-  return err.message || t("scan.errorGeneric");
-}
-
 function renderAttachedItems() {
   const container = el("scan-attached-items");
   container.innerHTML = scanAttachedItems
@@ -1005,7 +585,7 @@ async function handleAttachBarcodeDetected(code) {
     el("scan-attach-confirm-weight").value = 100;
     updateAttachConfirmPreview();
   } catch (err) {
-    showElError("scan-attach-camera-error", attachBarcodeErrorMessage(err));
+    showElError("scan-attach-camera-error", attachErrorMessage(err));
     // Same beat-before-resuming pattern as the standalone Barcode tab
     // (handleBarcodeDetected above) — only restart if the overlay is still
     // actually showing (the user might have hit Cancel in the meantime).
@@ -1101,13 +681,11 @@ function renderBentoTotals(agg) {
   el("scan-nutri-sodium").textContent = `${agg.sodium}mg`;
 
   const liveIngredients = scanIngredientsEditor.getIngredients();
-  const verifiedCount = liveIngredients.filter(
-    (i) => i.macro_source === "usda" || i.macro_source === "openfoodfacts" || i.macro_source === "user_stated"
-  ).length;
-  el("scan-nutri-provenance-row").hidden = verifiedCount === 0;
-  if (verifiedCount > 0) {
+  const verified = verifiedCount(liveIngredients);
+  el("scan-nutri-provenance-row").hidden = verified === 0;
+  if (verified > 0) {
     const provenanceKey = liveIngredients.length === 1 ? "scan.provenanceSingle" : "scan.provenancePlural";
-    el("scan-nutri-provenance").textContent = t(provenanceKey, { count: verifiedCount, total: liveIngredients.length });
+    el("scan-nutri-provenance").textContent = t(provenanceKey, { count: verified, total: liveIngredients.length });
   }
 }
 
@@ -1123,84 +701,7 @@ const scanIngredientsEditor = createIngredientsEditor({
 // Progress tab's data-driven #card-info-sheet-overlay) — just open it.
 el("scan-trust-info-btn").addEventListener("click", () => openSheet("trust-info-sheet-overlay"));
 
-// Gemini's response only ever carries a free-text caveat (confidence_note) —
-// there is no structured/numeric confidence field in its response schema
-// (see gemini_service.py) — so High/Medium/Low here is inferred client-side:
-// no note at all reads as nothing worth flagging (High); a note containing
-// one of these plain-language uncertainty markers reads as Low; any other
-// non-empty note (a portion-size caveat, an assumption, etc.) is Medium —
-// present, but not necessarily a sign the estimate is shaky.
-const LOW_CONFIDENCE_PHRASES = [
-  "hard to tell",
-  "hard to see",
-  "difficult to",
-  "couldn't fully",
-  "could not fully",
-  "partially obscured",
-  "low light",
-  "blurry",
-  "rough estimate",
-  "uncertain",
-  "not clearly visible",
-  "guess",
-  "unclear",
-];
-
-function estimateConfidence(note) {
-  if (!note) return "high";
-  const lower = note.toLowerCase();
-  return LOW_CONFIDENCE_PHRASES.some((phrase) => lower.includes(phrase)) ? "low" : "medium";
-}
-
-// Icon glyphs for the confidence badge/halo, keyed by the same tier string
-// used for both elements' class names (see classifyConfidence below and
-// setConfidenceBadge) — shield-check for anything backed by a real
-// database/label match (including a barcode result and a manual
-// correction, which are exactly as trustworthy), layers for a blend of
-// grounded and ungrounded ingredients, a sparkle for a plain AI recall with
-// nothing else flagged, and a warning triangle for the one tier that means
-// the model itself flagged real doubt. Inlined here (not in index.html)
-// since the icon has to change per result, not just the label/color.
-const CONFIDENCE_ICONS = {
-  verified:
-    '<path d="M12 3l7 3v6c0 4.97-3.13 8.66-7 10-3.87-1.34-7-5.03-7-10V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12.3l2 2 4-4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-  "db-verified":
-    '<path d="M12 3l7 3v6c0 4.97-3.13 8.66-7 10-3.87-1.34-7-5.03-7-10V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12.3l2 2 4-4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-  mixed:
-    '<path d="M12 3l8 4.5-8 4.5-8-4.5L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 12l8 4.5 8-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  "ai-estimated": '<path d="M12 2.5l1.7 5.8 5.8 1.7-5.8 1.7-1.7 5.8-1.7-5.8L4.5 10l5.8-1.7L12 2.5z" fill="currentColor"/>',
-  uncertain:
-    '<path d="M12 3.5l9.5 16.5H2.5L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-};
-
-// tier -> i18n label key, for every non-barcode tier classifyConfidence can
-// return (verified's own label is set directly at its one call site, since
-// it never goes through this map).
-const CONFIDENCE_LABEL_KEYS = {
-  "db-verified": "confidenceDbVerified",
-  mixed: "confidenceMixed",
-  "ai-estimated": "confidenceAiEstimated",
-  uncertain: "confidenceUncertain",
-};
-
-// One tier out of the AI-scan result's two independent confidence reads —
-// replaces the old flat high/medium/low severity scale (combineConfidence)
-// with a classification that actually says *why* a result isn't fully
-// trusted, not just *how much*. noteConfidence === "low" (the model's own
-// prose flagged real doubt — a blurry photo, an obscured plate) always wins
-// regardless of macro_source, matching the old "the more cautious signal
-// always wins" rule — a database-grounded macro figure doesn't help if the
-// AI wasn't sure it identified the right food or portion in the first
-// place. Otherwise the tier is read straight off macro_source, since that's
-// the one signal that's actually verifiable (see macroSourceConfidence's
-// own comment).
-function classifyConfidence(note, ingredients) {
-  if (estimateConfidence(note) === "low") return "uncertain";
-  const sourceConfidence = macroSourceConfidence(ingredients);
-  if (sourceConfidence === "high") return "db-verified";
-  if (sourceConfidence === "medium") return "mixed";
-  return "ai-estimated";
-}
+// Which tier a result gets is src/log/scanConfidence.ts.
 
 // Single choke point for writing a confidence tier to both the badge (icon +
 // label + color) and the hero ring's dashed halo, so the two can never drift
@@ -1214,35 +715,6 @@ function setConfidenceBadge(tier, labelText, { updated = false } = {}) {
   el("scan-confidence-label").textContent = labelText;
   badge.className = `confidence-badge confidence-${tier}${updated ? " badge-updated" : ""}`;
   el("scan-hero-halo").setAttribute("class", `scan-hero-halo confidence-${tier}`);
-}
-
-// macro_source ("usda"/"openfoodfacts"/"user_stated" vs "ai_estimate", see
-// backend gemini_service.py::_resolve_ingredient's trust order) is the ONE
-// signal that actually distinguishes a macro figure verified against a real
-// nutrition database from the model recalling one from memory with nothing
-// to check it against — confidence_note above is free text the model writes
-// about its OWN identification/portion-size uncertainty, which says nothing
-// about whether the underlying number is grounded. Before this, macro_source
-// was computed by the backend for exactly this purpose and then silently
-// discarded here — every AI-recalled ingredient displayed identically to a
-// verified database match as long as the model's prose didn't happen to
-// self-flag uncertainty, which a confidently wrong estimate (the actual
-// hallucination failure mode) never does. This must be combined with, never
-// override, estimateConfidence's own text-based read — see
-// classifyConfidence above.
-function macroSourceConfidence(ingredients) {
-  if (!ingredients?.length) return "high";
-  // A null/missing macro_source means "not tagged" (a manually-added row, or
-  // an attached barcode item — see models.py::IngredientItem's own comment),
-  // never "guessed" — it must be ignored here, not treated as an untrusted
-  // AI estimate, or a user typing their own ingredient row would wrongly get
-  // flagged as low-confidence.
-  const sources = ingredients.map((i) => i.macro_source).filter(Boolean);
-  if (!sources.length) return "high";
-  const verified = (s) => s === "usda" || s === "openfoodfacts" || s === "user_stated";
-  if (sources.every(verified)) return "high";
-  if (sources.some(verified)) return "medium";
-  return "low"; // every TAGGED ingredient's macros are an ungrounded AI recall
 }
 
 // Fills the product-photo/brand header shared by the main result form and
@@ -1297,7 +769,7 @@ function markResultManuallyCorrected() {
 // isBarcode distinguishes a real Open Food Facts label match from an AI
 // estimate — the two need different treatment for the confidence badge
 // below, since a barcode match isn't a probabilistic guess the way Gemini's
-// confidence_note is (see estimateConfidence's own comment).
+// confidence_note is (see src/log/scanConfidence.ts).
 function populateResultForm(result, { isBarcode = false } = {}) {
   resultManuallyCorrected = false;
   // Reset here, unconditionally — every populate defaults to "not cached";
@@ -1321,7 +793,7 @@ function populateResultForm(result, { isBarcode = false } = {}) {
     el("scan-confidence-note").hidden = !note;
   } else {
     const tier = classifyConfidence(note, result.ingredients);
-    setConfidenceBadge(tier, t(`scan.${CONFIDENCE_LABEL_KEYS[tier]}`));
+    setConfidenceBadge(tier, t(CONFIDENCE_LABEL_KEYS[tier]));
     // A note the model itself wrote always wins (it's more specific than
     // the generic AI-estimate caveat below) — only fall back to explaining
     // *why* the badge isn't Database Verified when macro_source is what
@@ -1366,7 +838,7 @@ function resetScanSheet(mode = "photo") {
   resetPillTabs("scan-workout-tag", "regular");
   el("scan-describe-text").value = "";
   updateDescribeCharCount();
-  stopVoiceRecognition();
+  stopVoiceInput();
   scanAttachedItems = [];
   pendingAttachResult = null;
   renderAttachedItems();
@@ -1405,148 +877,7 @@ onLanguageChange(() => {
   renderBentoTotals(scanIngredientsEditor.getAggregate());
 });
 
-// 1280, down from 1600. This was introduced as a BILLING lever and IT IS NOT
-// ONE — the arithmetic it was built on does not describe what this model
-// charges. Keeping the cap anyway, for the reasons below.
-//
-// WHAT THE COMMENT USED TO SAY. That Gemini bills 258 input tokens per 768x768
-// tile, so an image costs ceil(w/768) * ceil(h/768) * 258 — putting a raw
-// 4032x3024 phone photo at 24 tiles ($0.00464) against this cap's 4 tiles
-// ($0.00077), a ~6x saving. That model is real for some Gemini vision models.
-// It is not how gemini-3.8-flash, the model this app actually calls, bills.
-//
-// MEASURED 2026-09-11 with client.models.count_tokens (free — it does not
-// generate), on three real meal photos, seven encodings each:
-//
-//   3000x4000  24 tiles by the formula = 6192 tokens  ->  ACTUAL 1064
-//   1536x2048   6 tiles                = 1548 tokens  ->  ACTUAL 1064
-//    960x1280   4 tiles (this cap)     = 1032 tokens  ->  ACTUAL 1064
-//    768x1024   2 tiles                =  516 tokens  ->  ACTUAL 1064
-//    576x 768   1 tile                 =  258 tokens  ->  ACTUAL 1064
-//
-// Flat. An image costs ~1064-1100 input tokens on this model at every size
-// from 288x384 to 3000x4000 (the small variation tracks aspect ratio, not
-// pixels), and the same flat figure shows up in real scans' own
-// usage_metadata: the identical photo sent at 960x1280 and at 3000x4000
-// reports the same prompt_token_count. Resizing saves ZERO Gemini spend here,
-// and 1024 would save nothing either — there is no step left to drop.
-//
-// SO WHY KEEP COMPRESSING. Three reasons that survive, none of them the bill:
-//   1. UPLOAD BYTES. 932KB -> 284KB on a real phone photo. That is the "smooth
-//      on a phone, especially on cellular" win, and it is the honest headline
-//      reason this function exists.
-//   2. HEIC -> JPEG conversion earns the upload a real Pillow pixel
-//      verification in routers/scan.py (PIL_VERIFIABLE_TYPES excludes HEIC).
-//   3. Latency, mildly and inconsistently — see below.
-//
-// AND WHY 1280 SPECIFICALLY, rather than raising it now that pixels are free.
-// Measured the same day, paired A/B through the real analyze_food_image,
-// 1280px vs original resolution, byte-exact compressImage() output from a real
-// Chromium canvas (not a PIL approximation):
-//   - IDENTIFICATION is unchanged. Both photos returned exactly 3 ingredients
-//     in every one of 34 runs, the same foods, all database-grounded. Nothing
-//     was found at full resolution that 1280 missed.
-//   - PORTION MASS moved on one photo of two: the plate estimated 423.8g at
-//     1280 against 371.7g at original (-12%, p=0.012, n=8/6); the omelette did
-//     not move at all (243.5g vs 246.0g). There is no ground truth for either,
-//     and portion mass is not recoverable from a photograph at ANY resolution
-//     — see src/log/portionPresets.ts for the 54-98g MAE that whole file exists for.
-//     So this is a real difference with no known correct side, not a reason to
-//     move the cap.
-//   - LATENCY slightly favours 1280 (median 10.8s vs 12.2s end to end).
-// STILL UNTESTED: a thin garnish, a sauce, a small side dish — the fine-detail
-// cases where a resolution drop would show up first. Neither available test
-// photo has one. Do not read "no difference" as covering those.
-//
-// HOW TO MEASURE A CHANGE HERE. Not with backend/tests/test_retrieval_eval.py
-// — that eval starts one stage DOWNSTREAM of the photo (50 frozen TEXT queries
-// plus the database candidates each returned, no image, no vision call), so it
-// is structurally blind to this constant. Verified by running it at 1280 and
-// at 1024: byte-identical output both times. A test that cannot observe a
-// change will happily report "no regression" after one.
-// backend/scripts/eval_vision_resolution.py is the real instrument: a paired
-// A/B over real photos through analyze_food_image at each cap. It spends real
-// Gemini quota, which is why it is a script you invoke deliberately. Give it
-// REPEATS per condition — a single run per resolution cannot see past this
-// workload's own sampling variance and will report a difference that is not
-// there, which is exactly what happened before this was measured properly.
-const MAX_DIMENSION = 1280;
-const JPEG_QUALITY = 0.85;
-
-// Phone cameras routinely produce 8-20MB photos; shrinking that client-side
-// before upload is the single biggest win for "smooth on a phone, especially
-// on cellular data" — both for upload time and for what the scan costs to
-// run. This is a pure optimization, never a requirement: any failure
-// anywhere in this path falls back to the original file, so scanning can
-// never be *blocked* by a browser that can't do this.
-//
-// TWO GATES WERE REMOVED HERE, BOTH OF WHICH LEAKED FULL-RESOLUTION PHOTOS:
-//
-//   1. `file.size <= 1.5MB -> return file`. Gemini bills on DIMENSIONS, not
-//      bytes. A modern phone encoder routinely fits 4032x3024 into ~1.2MB,
-//      and every one of those sailed through this gate at 24 tiles — 6x the
-//      image cost of the 1600px cap the constant above claimed to enforce.
-//      Byte size was never a proxy for the thing being paid for.
-//   2. `file.type === "image/heic" -> return file`. HEIC is the iPhone
-//      CAMERA DEFAULT, i.e. precisely the largest photos this app sees, and
-//      they were the one format guaranteed to skip compression entirely.
-//
-// Both are replaced by "decode first, then decide". createImageBitmap is the
-// only thing that actually knows whether this browser can read the file, so
-// it is now the test: Safari/iOS decodes HEIC natively and those photos get
-// resized like any other, while a browser that cannot throws and we fall
-// back to the original exactly as before. Nothing regresses; the formats
-// that can be shrunk now are.
-//
-// Converting HEIC out to JPEG has a second, unrelated benefit: routers/scan.py
-// can only pixel-verify formats Pillow decodes (PIL_VERIFIABLE_TYPES, which
-// excludes HEIC), so a photo that arrives as JPEG gets a real
-// "does this decode as the image it claims to be" check that a HEIC upload
-// skips.
-// Exported so MAX_DIMENSION's tile arithmetic above can be checked against
-// THIS function rather than a copy of it — from the browser console on a
-// running app: `(await import("/js/scan.js")).compressImage(file)`. That
-// comment is a claim about money, and a claim about money should be
-// verifiable. Nothing else in the app imports this.
-export async function compressImage(file) {
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-  } catch {
-    // Unreadable by this browser (HEIC outside Safari, an exotic codec, a
-    // corrupt file). Send the original and let the backend judge it.
-    return file;
-  }
-
-  try {
-    const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
-    // Already inside the cap. Return the ORIGINAL rather than re-encoding it:
-    // a needless second JPEG pass costs quality and buys no tiles back.
-    if (scale >= 1) return file;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY));
-    if (!blob) return file;
-
-    // Deliberately NOT `blob.size >= file.size -> keep the original`, which
-    // is what the old version did. That check optimises for bytes, and bytes
-    // are not what is being paid for: a file that got marginally larger on
-    // re-encode but went from 24 tiles to 4 is a large win, and rejecting it
-    // would reinstate gate (1) above by the back door. Upload size still
-    // falls in practice — this only stops a rare re-encode from undoing the
-    // resize.
-    return new File([blob], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" });
-  } catch {
-    return file;
-  } finally {
-    bitmap?.close?.();
-  }
-}
+// Shrinking the photo before upload is src/log/scanImage.ts.
 
 // Drops the preview photo and frees the Blob behind it (perf audit Sprint 1,
 // MEM-1). Both <img> elements that can be pointing at the URL are cleared
@@ -1592,158 +923,7 @@ async function selectFile(file) {
   el("scan-error").hidden = true;
 }
 
-// ---------------------------------------------------------------------------
-// Recent-scans thumbnail cache — a small, near-zero-cost local history of
-// past scan photos (see db.js's recentScans store), merged directly into
-// Today's Journal cards on the dashboard (see ui.js's renderJournal and this
-// module's getScanThumbnailUrl) rather than living in its own separate
-// gallery view. Still meaningfully smaller than the already-compressed
-// upload itself (compressImage above targets "good enough for Gemini"), but
-// this is 100% local IndexedDB storage with no server cost, so there's no
-// real reason to squeeze it down to a blurry postage stamp — a sharp,
-// detailed thumbnail is worth the extra few KB per entry even at 30+ stored
-// locally. Saved at CONFIRM time (the submit handler below), not when the
-// analysis result first comes back — a scan the user reviews and then
-// cancels/backs out of was never actually logged, so it shouldn't show up in
-// a history of what was eaten. Each entry also carries the real backend log
-// id (once the optimistic create reconciles — see submitNewLog's return
-// value in app.js), which is the join key getScanThumbnailUrl below matches
-// a Journal card against; a scan saved before this field existed, or whose
-// source log has since aged out of the retention window / been deleted,
-// simply never matches anything and that entry's slot in the (capped, self-
-// pruning) IndexedDB store just goes unseen rather than needing its own
-// cleanup path.
-// ---------------------------------------------------------------------------
-const THUMB_MAX_DIMENSION = 480;
-const THUMB_JPEG_QUALITY = 0.82;
-
-async function makeRecentScanThumbnail(file) {
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, THUMB_MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", THUMB_JPEG_QUALITY));
-  } catch {
-    return null; // best-effort — a missing thumbnail never blocks the scan itself
-  } finally {
-    bitmap?.close?.();
-  }
-}
-
-// Object URLs from the previous cache refresh, revoked before creating the
-// next batch so this can't leak memory across repeated refreshes over a long
-// session. `thumbnailsByLogId` is the live, synchronously-readable cache
-// getScanThumbnailUrl reads from — populated by refreshThumbnailCache below
-// and never touched anywhere else, so there's exactly one place this can get
-// out of sync with IndexedDB.
-let scanObjectUrls = [];
-let thumbnailsByLogId = new Map();
-// Called once at app boot (see app.js's loadAll) and again every time a new
-// scan is confirmed (saveRecentScanThumbnail below) — cheap (a capped-at-30
-// IndexedDB read) and idempotent, so there's no harm calling it opportunis-
-// tically rather than trying to track finer-grained invalidation.
-export async function refreshThumbnailCache() {
-  const scans = await listRecentScans(30);
-  scanObjectUrls.forEach((url) => URL.revokeObjectURL(url));
-  scanObjectUrls = [];
-  const next = new Map();
-  // scans is newest-first (see listRecentScans) — skip any logId already
-  // seen so a duplicate (there shouldn't normally be one; replaceScanThumbnail
-  // above always deletes a log's old thumbnail before adding its new one,
-  // but this stays correct even if that were ever violated some other way)
-  // resolves to its newest photo, not whichever happened to be iterated
-  // last, and this also skips creating an object URL for an entry that
-  // would just be immediately overwritten anyway.
-  scans.forEach((scan) => {
-    if (!scan.logId || next.has(scan.logId)) return;
-    const url = URL.createObjectURL(scan.thumbnail);
-    scanObjectUrls.push(url);
-    next.set(scan.logId, url);
-  });
-  thumbnailsByLogId = next;
-}
-
-// The one lookup Today's Journal cards need — synchronous by design (see
-// thumbnailsByLogId's own comment) so ui.js's renderJournal can call this
-// directly while building each card's HTML, same as any other plain field
-// read off the log object itself. Returns undefined (never null) for "no
-// photo," so a template literal's `${getScanThumbnailUrl(id) || ""}`-style
-// usage stays simple.
-export function getScanThumbnailUrl(logId) {
-  return thumbnailsByLogId.get(logId);
-}
-
-// Fire-and-forget from the confirm handler below — never awaited there, so a
-// slow thumbnail encode or a still-in-flight create-log request can't delay
-// closing the sheet/showing the toast, which already happened synchronously
-// before this was called. `logPromise` is submitNewLog's own return value —
-// it never rejects (submitNewLog handles its own errors internally), it just
-// resolves to `undefined` on failure/offline-queue, which the `?.id` below
-// already tolerates. `onThumbnailReady` (initScan's own callback, ultimately
-// app.js's render()) re-paints the dashboard once the cache actually has
-// this scan's photo, so it appears on its Journal card without needing a
-// manual refresh — the log itself may already be showing (from the
-// optimistic insert), just without a photo yet until this resolves.
-// `favoritePromise` (Phase 4) resolves to the saved meal this same confirm
-// created via the sheet's "save as favourite" checkbox, or to null when it was
-// unchecked. It is gathered here rather than attached from app.js because this
-// is the one place that holds the thumbnail bytes: the favourite and the
-// thumbnail are written independently, so having app.js read the photo back by
-// log id would be a race against this very function. Waiting on both here
-// removes the race entirely and re-uses the blob already in hand.
-function saveRecentScanThumbnail(file, payload, logPromise, onThumbnailReady, favoritePromise) {
-  if (!file) return; // describe-mode/barcode confirms have no photo to save
-  Promise.all([makeRecentScanThumbnail(file), logPromise, favoritePromise || null]).then(([thumbnail, createdLog, favorite]) => {
-    if (!thumbnail) return;
-    if (favorite?.id) attachPhotoBlob(favorite.id, thumbnail).then(() => onThumbnailReady?.());
-    addRecentScan({
-      thumbnail,
-      foodName: payload.food_name,
-      calories: payload.calories,
-      logId: createdLog?.id || null,
-    })
-      .then(refreshThumbnailCache)
-      .then(() => onThumbnailReady?.());
-    // Persists the full-quality photo backing the lightbox (see
-    // photoStore.js) — `file` here is already the compressed upload copy
-    // (compressImage() above), reused as-is rather than re-encoded, so this
-    // is a zero-extra-compute upgrade over the old thumbnail-only storage.
-    // Fire-and-forget: a failed/skipped hero write never blocks the
-    // thumbnail path above, it just means the lightbox stays thumbnail-only
-    // for this entry.
-    if (createdLog?.id) putHeroPhoto(createdLog.id, file, createdLog.logged_at);
-  });
-}
-
-// The edit-flow counterpart to saveRecentScanThumbnail above — called by
-// app.js only when a Smart Tools edit (see scanEditContext) captured a
-// genuinely NEW photo for an entry that already exists, e.g. re-taking a
-// blurry photo rather than appending by voice/text. Deletes whatever
-// thumbnail that log already had first, then adds the new one — never just
-// adds alongside, which would leave two thumbnails racing for the same
-// logId (and, since refreshThumbnailCache reads newest-first, the OLDER one
-// would silently win). Voice/text/barcode edits never call this at all —
-// see onReturnToEdit's own comment on why that's exactly what preserves the
-// original hero photo untouched when no new one was captured.
-export async function replaceScanThumbnail(logId, file, foodName, calories, loggedAt, onThumbnailReady) {
-  if (!file || !logId) return;
-  const thumbnail = await makeRecentScanThumbnail(file);
-  if (!thumbnail) return;
-  await deleteRecentScanByLogId(logId);
-  await addRecentScan({ thumbnail, foodName, calories, logId });
-  await refreshThumbnailCache();
-  // Same delete-then-add ordering as the thumbnail above, for the same
-  // reason (see this function's own comment) — never leaves two hero photos
-  // racing for one logId.
-  await removeHeroPhoto(logId);
-  putHeroPhoto(logId, file, loggedAt); // fire-and-forget, same as saveRecentScanThumbnail's confirm-time path
-  onThumbnailReady?.();
-}
+// The Journal's scan photos are src/log/scanThumbs.ts.
 
 // Jumps straight to the result-review stage with an already-known result —
 // used by discover.js when a Discover product card is tapped, so a product
@@ -1802,7 +982,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
   // Feature-detected, not assumed universal (Firefox desktop lacks it) — same
   // hide-on-unsupported pattern this file already uses for BarcodeDetector.
   // Shared across both mount points (describe field + photo context field).
-  if (getSpeechRecognitionCtor()) {
+  if (isVoiceInputSupported()) {
     el("scan-mic-btn").hidden = false;
     el("scan-photo-mic-btn").hidden = false;
   }
@@ -1832,7 +1012,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
   const stopAllCameras = () => {
     stopBarcodeCamera();
     stopPhotoCamera();
-    stopVoiceRecognition();
+    stopVoiceInput();
     clearDraft();
   };
   el("scan-sheet").querySelectorAll("[data-close='scan-sheet']").forEach((btn) => {
@@ -1887,7 +1067,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
     if (!el("photo-camera-viewport").hidden && photoStream?.getTracks().some((tr) => tr.readyState === "ended")) {
       startPhotoCamera();
     }
-    if (barcodeActive && barcodeStream?.getTracks().some((tr) => tr.readyState === "ended")) {
+    if (barcodeStreamEnded()) {
       const attaching = barcodeVideoElId === "attach-barcode-video";
       startBarcodeCamera(
         attaching ? handleAttachBarcodeDetected : handleBarcodeDetected,
@@ -1934,13 +1114,13 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
       // routers/scan.py::_sum_attached_items); with neither, there's nothing
       // to analyze.
       if (!description && scanAttachedItems.length === 0) return;
-      stopVoiceRecognition();
+      stopVoiceInput();
 
       // Cache lookup — best-effort; any hashing failure just skips straight
       // to the normal AI call below, same as a genuine cache miss.
       let cacheKey = null;
       try {
-        cacheKey = await describeCacheKey(description, scanAttachedItems);
+        cacheKey = await describeCacheKey(description, scanAttachedItems, getLanguage());
       } catch {
         /* no cache lookup this time — falls through to a normal call */
       }
@@ -1972,7 +1152,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
 
     let cacheKey = null;
     try {
-      cacheKey = await photoCacheKey(selectedFile, el("scan-context").value.trim(), scanAttachedItems);
+      cacheKey = await photoCacheKey(selectedFile, el("scan-context").value.trim(), scanAttachedItems, getLanguage());
     } catch {
       /* no cache lookup this time — falls through to a normal call */
     }
@@ -2094,7 +1274,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
     // Unticked checkbox: nothing will ever resolve that promise, so settle it
     // now rather than leaving the Promise.all below waiting forever.
     if (!favoriteName) resolveFavorite(null);
-    saveRecentScanThumbnail(scannedFile, payload, Promise.resolve(logPromise), onThumbnailsUpdated, favoritePromise);
+    saveScanThumbnail(scannedFile, payload, Promise.resolve(logPromise), onThumbnailsUpdated, favoritePromise);
   });
 }
 

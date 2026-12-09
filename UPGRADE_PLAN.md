@@ -1647,6 +1647,26 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         survived (Smart Tools hidden for a template, the button disabled while a rename
         is re-estimated, the backdrop forgetting the draft, a failed saved-meal update
         leaving a working button); first load 201.0 → 200.3 kB gz.
+  - [x] **3.7d1** The scan sheet's engines → `src/log/`, behaviour unchanged, so the
+        two React steps after it port only UI: photo compression and thumbnails
+        (`scanImage.ts`), the Journal's photo cache (`scanThumbs.ts`), the answer cache's
+        keys (`scanCacheKeys.ts`, byte-identical so cached answers stay valid), the error
+        copy (`scanErrors.ts`), the trust tiers (`scanConfidence.ts`), voice input
+        (`voiceInput.ts`) and the barcode camera (`barcodeScanner.ts`). `js/scan.js`
+        2198 → 1378 lines. Parity first: a new `e2e/scanSheet.spec.ts` (32 tests, run
+        against the old sheet, stable over 3 repeats) with stand-in camera, barcode reader
+        and speech (`e2e/scanDevices.ts`): a photo picked and resized to 1280, analyzed,
+        reviewed and logged with its Journal photo, the answer cache, the live camera and
+        a refused one, every AI failure's copy, a description with its count, favorite
+        and timing, the draft surviving a reload, a manual edit becoming "Manually
+        Verified", each trust tier, a barcode held steady, an unknown one, no reader, the
+        slow-read hint, a product attached to a meal, voice in both fields, and the End
+        Day lock. Verified: 651 unit (21 new), 536 browser tests; 30 deliberate breakages,
+        28 caught, one equivalent (a redundant check, removed) and one not reachable from
+        a browser test (the End Day lock re-checked when the barcode camera starts, with
+        the sheet already open: a cross-tab race).
+  - [ ] **3.7d2** The scan review form → React.
+  - [ ] **3.7d3** The upload, attach and loading stages → React; `js/scan.js` deleted.
 - [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
