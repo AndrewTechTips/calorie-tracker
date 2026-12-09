@@ -4,13 +4,14 @@
 // sheets hand off to the Train tab's logger: an exercise from either opens
 // today's session on that exercise. The recipe sheet logs the recipe, or
 // opens cook mode on it.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { translateMuscle } from "../../js/exerciseI18n.js";
-import { asImplicitIngredient, createIngredientsEditor } from "../../js/ingredientsList.js";
 import { closeSheet } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { toast } from "../components/toast";
 import { useLanguage, useT } from "../i18n";
+import { IngredientRows, IngredientTotals } from "../log/IngredientsView";
+import { asImplicitIngredient, createIngredientsModel } from "../log/ingredientsModel";
 import { openWorkoutDiary } from "../train/index";
 import { DEFAULT_PLAN_ICON, DETAIL_IMAGE_WIDTH, iconKeyFor, wikimediaThumb } from "./art";
 import { DetailHero } from "./DiscoverCard";
@@ -134,7 +135,6 @@ export function ExerciseDetailSheet() {
   );
 }
 
-type PortionEditor = { setIngredients: (rows: unknown[]) => void; getAggregate: () => Portion };
 
 export function RecipeDetailSheet() {
   const t = useT();
@@ -142,28 +142,24 @@ export function RecipeDetailSheet() {
   const { recipe, recipeOpen } = useDiscover();
   const [logging, setLogging] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
-  const totalsRef = useRef<HTMLDivElement>(null);
-  const editor = useRef<PortionEditor | null>(null);
+  const getList = useCallback(() => listRef.current, []);
+  const [portion] = useState(createIngredientsModel);
 
-  // The portion is the shared ingredient editor (ingredientsList.js, also
-  // the scan and manual sheets'), seeded with one row: the whole recipe, one
-  // serving. Its weight rescales the rest, so "I ate more than a serving" is
-  // one edit. It owns the two containers' contents, which React leaves
-  // alone (it renders no children into them). Re-seeded on every open, and
-  // before paint, so a reopened sheet never shows the last portion.
+  // The portion is the shared ingredient editor (src/log/, also the scan and
+  // manual sheets'), seeded with one row: the whole recipe, one serving. Its
+  // weight rescales the rest, so "I ate more than a serving" is one edit.
+  // Re-seeded on every open, and before paint, so a reopened sheet never
+  // shows the last portion.
   useLayoutEffect(() => {
     if (!recipeOpen || !recipe) return;
-    if (!editor.current && listRef.current && totalsRef.current) {
-      editor.current = createIngredientsEditor({ listEl: listRef.current, totalsEl: totalsRef.current, addBtnEl: null, onTotalsChange: null }) as PortionEditor;
-    }
-    editor.current?.setIngredients([asImplicitIngredient({ ...recipe, food_name: recipe.name })]);
-  }, [recipeOpen, recipe]);
+    portion.setIngredients([asImplicitIngredient({ ...recipe, food_name: recipe.name })]);
+  }, [recipeOpen, recipe, portion]);
 
   const log = async () => {
-    if (!recipe || !editor.current || logging) return;
+    if (!recipe || logging) return;
     setLogging(true);
     try {
-      await persistRecipeLog(recipe, editor.current.getAggregate());
+      await persistRecipeLog(recipe, portion.getAggregate() satisfies Portion);
       toast(dt("discover.recipeLogged"), { variant: "success" });
       closeRecipe();
     } catch (err) {
@@ -189,9 +185,13 @@ export function RecipeDetailSheet() {
     >
       {recipe ? <Tags items={recipe.tags} label={tagLabel} /> : null}
       <p className="settings-hint discover-section-spaced">{dt("discover.portionHint")}</p>
-      <div className="ingredients-totals" id="recipe-detail-totals" ref={totalsRef} />
+      <div className="ingredients-totals" id="recipe-detail-totals">
+        <IngredientTotals model={portion} />
+      </div>
       <div className="ingredients-editor">
-        <div className="ingredients-list" id="recipe-detail-portion-list" ref={listRef} />
+        <div className="ingredients-list" id="recipe-detail-portion-list" ref={listRef}>
+          <IngredientRows model={portion} container={getList} />
+        </div>
       </div>
       {recipe ? (
         <>

@@ -26,7 +26,7 @@ import { destinationFromParam, takeBootDestination } from "../src/router/routes"
 // being on the original "defer this" list: it wires the always-visible
 // dashboard routine banner and the Progress tab's training card, and
 // loadWeeklyPlan() (src/train/weeklyPlan.ts, a small module with no React) is
-// called unconditionally from this file's core loadAll(). ingredientsList.js (further
+// called unconditionally from this file's core loadAll(). src/log/IngredientsView.tsx (further
 // below) stays static for the same class of reason: js/scan.js, the core
 // photo-scan flow, needs it unconditionally.
 import {
@@ -97,7 +97,7 @@ import {
 import { applyStaticTranslations, getLocale, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
 import { getCalorieStatus } from "./coach.js";
 import { roundTo1 } from "./nutritionMath.js";
-import { asImplicitIngredient, createIngredientsEditor } from "./ingredientsList.js";
+import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
 import {
   cacheFoodNames,
   countQueuedWrites,
@@ -2402,7 +2402,7 @@ function openManualSheet(existingLog = null, targetDate = null, existingSavedMea
   // top-level name field as the only place to name it (see the submit
   // handler below syncing this into that sole ingredient's own food_name).
   // Only once a second ingredient exists does the editor grow full per-row
-  // cards — see ingredientsList.js's isFlat.
+  // cards — see src/log/IngredientsView.tsx's isFlat.
   el("manual-name").value = (existingSavedMeal ? existingSavedMeal.name : existingLog?.food_name) || "";
   manualIngredientsEditor.setIngredients(
     source?.ingredients?.length ? source.ingredients : source ? [asImplicitIngredient(source)] : []
@@ -2720,7 +2720,7 @@ const manualIngredientsEditor = createIngredientsEditor({
     el("manual-detail-sugar").textContent = `${agg.sugar}g`;
     el("manual-detail-sodium").textContent = `${agg.sodium}mg`;
   },
-  // The only mount site for this tool — see ingredientsList.js's own comment
+  // The only mount site for this tool — see src/log/IngredientsView.tsx's own comment
   // on enableScaleTool. This sheet has no AI/recipe baseline to auto-rescale
   // from, so "Scale from label" is the only way to derive macros from a
   // nutrition label here rather than a redundant, conflicting second path.
@@ -2762,7 +2762,7 @@ el("manual-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const foodName = el("manual-name").value.trim();
   const ingredients = manualIngredientsEditor.getIngredients();
-  // A solo-ingredient entry (the flat/default case — see ingredientsList.js's
+  // A solo-ingredient entry (the flat/default case — see src/log/IngredientsView.tsx's
   // isFlat) never shows its own per-ingredient name field, only this form's
   // one top-level name field, so that field is authoritative for the sole
   // ingredient's name too — keeps them from ever silently diverging now that

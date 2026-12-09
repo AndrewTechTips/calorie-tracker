@@ -1589,6 +1589,31 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
       drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with
       tests first.
+  - [x] **3.7a** The ingredient editor → `src/log/` (React and TypeScript). It is the
+        piece every logging surface shares (scan review, manual entry and edit, custom
+        food, Discover's recipe portion), so it goes first, with tests first.
+        `ingredientsModel.ts` is the state and arithmetic, with no React and no DOM
+        (seeding, the rescale-by-weight snapshot, Scale from label, 4/4/9, rows, what
+        is sent); `IngredientsView.tsx` renders it with the same classes, `data-idx`
+        and ARIA as before; `ingredientsEditor.ts` keeps `createIngredientsEditor`'s
+        API for js/app.js and js/scan.js, answers synchronously from the model, and
+        mounts the view lazily (at idle or on the first `setIngredients`, the moment
+        a sheet opens). Discover renders `IngredientRows`/`IngredientTotals` itself.
+        Number fields keep their own text while typed in ("12." stays), and add and
+        Scale-from-label render inside the tap so the focus they move opens a phone's
+        keyboard. `portionPresets.ts` is the measures' data. Parity: a new
+        `e2e/ingredients.spec.ts` (10 tests) written and first run against the old
+        editor: the flat row and its totals, the resting zero, household measures,
+        Scale from label, adding/duplicating/removing and what is sent, rescaling a
+        seeded row, the scan review's trust cards, the manual draft surviving a
+        reload, and the measures row's scroll hints. Found while porting and fixed: a
+        row whose name gained food-specific measures scrolled itself to its end,
+        because the browser re-snapped to the chip it rested on (the chips are now
+        keyed by position); the measures now follow a row's name as it is typed (they
+        only did after the next full re-render). Verified: 606 unit (36 new for the
+        model and measures), 484 browser tests; first load 205.7 → 201.5 kB gz (the
+        editor's view is lazy now). `js/ingredientsList.js` and `js/portionPresets.js`
+        are deleted.
 - [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn

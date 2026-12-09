@@ -5,7 +5,7 @@ const { api, showToast } = vi.hoisted(() => ({ api: { suggestMeals: vi.fn() }, s
 vi.mock("../../js/api.js", () => ({ api }));
 vi.mock("../../js/ui.js", () => ({ showToast }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
-vi.mock("../../js/ingredientsList.js", () => ({
+vi.mock("../../src/log/ingredientsModel", () => ({
   computeAggregate: (ings: { [k: string]: number }[]) => {
     const sum = (f: string) => ings.reduce((t, i) => t + (Number(i[f]) || 0), 0);
     return { weight_g: sum("weight_g"), calories: Math.round(sum("calories")), protein: sum("protein"), carbs: sum("carbs"), fats: sum("fats"), fiber: sum("fiber"), sugar: sum("sugar"), sodium: Math.round(sum("sodium")) };

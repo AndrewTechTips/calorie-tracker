@@ -1,7 +1,7 @@
 // The meal suggester's portion maths (UPGRADE_PLAN.md Phase 3.6b; was
 // js/mealSuggester.js). Each suggestion's ingredients are rescaled from the
 // weights the user dials in; what is logged is exactly what the card shows.
-import { computeAggregate } from "../../js/ingredientsList.js";
+import { computeAggregate } from "../log/ingredientsModel";
 import { scaleMacrosByWeight } from "../../js/nutritionMath.js";
 import type { components } from "../api/schema";
 

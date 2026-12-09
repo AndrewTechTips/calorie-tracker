@@ -7,7 +7,7 @@ export const roundTo1 = (n) => Math.round(n * 10) / 10;
 
 // Standard Atwater energy-density factors (kcal per gram) — the same
 // textbook conversion nutrition labels themselves are built from. Used by
-// the ingredients editor (ingredientsList.js) to keep a row's own calories
+// the ingredients editor (src/log/IngredientsView.tsx) to keep a row's own calories
 // field reactive to its protein/carbs/fats: editing a macro by hand
 // recomputes calories from this formula instantly, instead of leaving a
 // user to do kcal = protein*4 + carbs*4 + fats*9 in their head every time.
@@ -45,7 +45,7 @@ export function scaleMacrosByWeight(original, newWeightG) {
 
 // The keyword-bucketed fiber estimator that used to live here (
 // estimateFiberFraction / estimateFiberFromCarbs) was deleted 2026-09-10.
-// Its only caller was ingredientsList.js's weight-edit handler, where it
+// Its only caller was src/log/IngredientsView.tsx's weight-edit handler, where it
 // filled in a fiber value whenever the original ingredient had none — which
 // meant guessing a number the BACKEND had deliberately declined to guess.
 // nutrition_db_service.lookup() omits fiber/sugar/sodium when the winning

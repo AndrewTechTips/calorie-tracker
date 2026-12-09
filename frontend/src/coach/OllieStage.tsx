@@ -12,7 +12,6 @@ import { getPet, subscribePet } from "./petModel";
 import { bubbleFadedOut, dismissBubble, getBubble, subscribeBubble } from "./speechBubble";
 
 declare module "react" {
-  // biome-ignore lint/style/noNamespace: JSX's intrinsic elements are declared on this namespace
   namespace JSX {
     interface IntrinsicElements {
       "model-viewer": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & Record<string, unknown>;

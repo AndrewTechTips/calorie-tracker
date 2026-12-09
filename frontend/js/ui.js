@@ -67,7 +67,7 @@ export function runOrDeferDuringSwipe(fn) {
 }
 
 // Global numeric-input guard rail. This app has no shared/central place that
-// validates typed numbers before they're used (grammage in ingredientsList.js,
+// validates typed numbers before they're used (grammage in src/log/IngredientsView.tsx,
 // targets in app.js, etc. each just do their own `Number(input.value) || 0`)
 // — the actual bug this closes: a mistyped extra digit (e.g. "100000" into a
 // weight field) both (a) sends an absurd value into the reactive macro math
@@ -75,9 +75,9 @@ export function runOrDeferDuringSwipe(fn) {
 // sized to a normal 2-4 digit value. Delegated once at the document level
 // (capture phase — 'blur' doesn't bubble at all, and capture also guarantees
 // this clamp runs and settles input.value BEFORE any other listener attached
-// closer to the input, e.g. ingredientsList.js's own reactive-math handler,
+// closer to the input, e.g. src/log/IngredientsView.tsx's own reactive-math handler,
 // reads it for the same event) so every input[type=number] is covered
-// automatically, including ones ingredientsList.js/mealSuggester.js render
+// automatically, including ones src/log/IngredientsView.tsx/mealSuggester.js render
 // well after this runs — no per-call-site wiring needed anywhere else.
 const BLOCKED_NUMERIC_KEYS = new Set(["e", "E", "+", "-"]);
 const NATIVE_VALUE_SETTER = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;

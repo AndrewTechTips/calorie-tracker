@@ -2,7 +2,7 @@ import { api } from "./api.js";
 import { closeSheet, escapeHtml, getActivePillType, openSheet, resetPillTabs, showToast, wirePillTabs } from "./ui.js";
 import { getLanguage, getLocale, onLanguageChange, t } from "./i18n.js";
 import { createLogDayPicker, isWithinLogWindow } from "./logDayPicker.js";
-import { asImplicitIngredient, createIngredientsEditor } from "./ingredientsList.js";
+import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
 import { scaleMacrosByWeight } from "./nutritionMath.js";
 import { addRecentScan, deleteRecentScanByLogId, getCachedAiResponse, listRecentScans, putCachedAiResponse } from "./db.js";
 import { putHeroPhoto, removeHeroPhoto } from "./photoStore.js";
@@ -1046,7 +1046,7 @@ function confirmAttachedItem() {
 }
 
 // The ingredients editor is the single source of truth for weight/macros in
-// the result-review form — see ingredientsList.js. Mounted once; reseeded
+// the result-review form — see src/log/IngredientsView.tsx. Mounted once; reseeded
 // via setIngredients() every time a new scan/describe/barcode result comes
 // back (populateResultForm below).
 // A common, general guideline — not the user's own daily_fiber target, which
@@ -1450,7 +1450,7 @@ onLanguageChange(() => {
 //     1280 against 371.7g at original (-12%, p=0.012, n=8/6); the omelette did
 //     not move at all (243.5g vs 246.0g). There is no ground truth for either,
 //     and portion mass is not recoverable from a photograph at ANY resolution
-//     — see js/portionPresets.js for the 54-98g MAE that whole file exists for.
+//     — see src/log/portionPresets.ts for the 54-98g MAE that whole file exists for.
 //     So this is a real difference with no known correct side, not a reason to
 //     move the cap.
 //   - LATENCY slightly favours 1280 (median 10.8s vs 12.2s end to end).
@@ -2022,7 +2022,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
     const resultName = el("scan-result-name").value.trim();
     // A solo-ingredient result (most photos/descriptions are one food) never
     // shows its own per-ingredient name field, only this form's top-level
-    // name field — see ingredientsList.js's isFlat — so that field is
+    // name field — see src/log/IngredientsView.tsx's isFlat — so that field is
     // authoritative for the sole ingredient's name too.
     if (ingredients.length === 1) ingredients[0] = { ...ingredients[0], food_name: resultName };
     const payload = {

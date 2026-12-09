@@ -127,6 +127,8 @@ export interface MockApi {
   insights: Schemas["AnalyticsInsightsResponse"];
   /** What GET /coach/weekly-recap answers (fail it with `failing`). */
   recap: Schemas["WeeklyRecapResponse"] | null;
+  /** What POST /scan/describe answers instead of the default omelette. */
+  describeResult: Schemas["ScanResult"] | null;
   /** Ollie's hearts and mood (GET /bootstrap and GET /pet/state). */
   pet: Schemas["PetStateResponse"];
   /** The saved meals (GET /bootstrap, GET /meals); the meal routes write into it. */
@@ -173,6 +175,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     challenge: { ...fixtures.challenge },
     insights: structuredClone(fixtures.insights),
     recap: null,
+    describeResult: null,
     pet: { ...fixtures.pet },
     savedMeals: [],
     customFoods: [],
@@ -395,7 +398,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
     // Describe-a-meal: one fixed answer, whatever was described.
     "POST /scan/describe": () =>
-      ({
+      api.describeResult ?? ({
         food_name: "Omelette with toast",
         weight_g: 180,
         calories: 320,
@@ -409,7 +412,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
           { food_name: "Omelette (2 eggs)", weight_g: 120, calories: 200, protein: 14, carbs: 1, fats: 15, fiber: 0, sugar: 1, sodium: 180 },
           { food_name: "Toast", weight_g: 60, calories: 120, protein: 5, carbs: 17, fats: 4, fiber: 2, sugar: 2, sodium: 220 },
         ],
-      }) satisfies Schemas["ScanResult"],
+      } satisfies Schemas["ScanResult"]),
     "POST /water": (_route, body) => {
       const amount = (body as { amount_ml: number }).amount_ml;
       waterTotal += amount;

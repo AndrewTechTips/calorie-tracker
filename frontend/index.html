@@ -1595,7 +1595,7 @@
 <!-- =================== CUSTOM FOOD EDIT SHEET =================== -->
 <!-- Corrects one saved food from Saved > My Foods. The body is the SAME
      flat ingredients editor every other food form in this app uses
-     (js/ingredientsList.js) rather than a bespoke set of inputs — mounted
+     (src/log/IngredientsView.tsx) rather than a bespoke set of inputs — mounted
      with the row's weight pinned to 100g, so "one ingredient weighing 100g"
      and "the per-100g reference" are literally the same object. That also
      means the editor's existing weight-rescale works in the user's favour:
@@ -2111,7 +2111,7 @@
      look, but a structured list body (icon + title + one-line description
      per tier) instead of a single paragraph, since there are several
      distinctly-named tiers to actually tell apart here, not one metric to
-     narrate in prose. Icons are byte-identical to ingredientsList.js's own
+     narrate in prose. Icons are byte-identical to src/log/IngredientsView.tsx's own
      TRUST_GLYPH_VERIFIED/ESTIMATE/MANUAL so a tier reads as the same visual
      concept here as it does on the actual ingredient rows. -->
 <div id="trust-info-sheet-overlay" class="sheet-overlay" hidden>
@@ -2130,7 +2130,7 @@
     <div class="trust-info-list">
       <!-- Listed FIRST because it outranks Database Verified: a saved label
            describes this exact product, where USDA is an averaged reference
-           for a whole category. See js/ingredientsList.js::trustGlyphInfo. -->
+           for a whole category. See src/log/IngredientsView.tsx::trustOf. -->
       <div class="trust-info-row">
         <span class="trust-info-icon custom" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -9013,7 +9013,7 @@ input[type="time"] {
   margin-top: 1px; /* optical nudge — centers against .trust-info-text's title line, not the empty space above the whole two-line block */
 }
 .trust-info-icon svg { width: 16px; height: 16px; }
-/* Same three tiers, same colors, as ingredientsList.js's .trust-glyph — see
+/* Same three tiers, same colors, as src/log/IngredientsView.tsx's .trust-glyph — see
    this sheet's own top-level comment in index.html on why the icons here
    are byte-identical to those, not just similarly-themed. */
 .trust-info-icon.verified { background: rgba(var(--c-protein-rgb), 0.14); color: var(--c-protein); }
@@ -11913,11 +11913,11 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Bento AI-output system (js/scan.js's Review Scan result stage) — replaces
    the old flat .ingredients-totals chip strip for this one mount only (see
-   ingredientsList.js's createIngredientsEditor `showTrust` option; every
+   src/log/IngredientsView.tsx's createIngredientsEditor `showTrust` option; every
    other mount site — manual entry, the recipe portion editor — is
    untouched and still renders the plain chip strip). Every dynamic value
    here (bar widths, ring stroke, per-ingredient trust-bar segments) is set
-   via element.style.* from scan.js/ingredientsList.js, never a literal
+   via element.style.* from scan.src/log/IngredientsView.tsx, never a literal
    style="" attribute in markup — this app's own authoring convention (see
    .skeleton-block's own comment above) even on the pages where the CSP
    itself would technically allow it.
@@ -12113,13 +12113,13 @@ input[type="time"] {
    12px on top of .trust-row-summary's own padding below, no matter what
    this rule said. The .ingredient-row.trust-row compound selector below
    fixes that for good, independent of where either rule sits in the file. */
-/* Ingredient trust cards (ingredientsList.js's showTrust mode, gated to
+/* Ingredient trust cards (src/log/IngredientsView.tsx's showTrust mode, gated to
    ingredients.length > 1 — a single-ingredient result stays the existing
    flat field grid, nothing worth a "trust card" for). Collapsed by default:
    a glyph reading macro_source (shield-check verified / spark AI-estimate /
    pencil untagged), the name, weight, a P/C/F mini bar, and calories. Tap
    to expand into the exact same name+weight+macro fields the plain editor
-   already renders — see ingredientsList.js's editorBodyHTML, shared by
+   already renders — see src/log/IngredientsView.tsx's editorBodyHTML, shared by
    both the plain non-flat row and this expanded detail, so editing an AI
    scan's ingredients is exactly as capable as it always was. */
 .ingredient-row.trust-row { padding: 0; gap: 0; overflow: hidden; animation: scan-reveal-in 0.45s var(--ease-bounce) both; }
@@ -12218,7 +12218,7 @@ input[type="time"] {
    non-visible-overflow mechanics) — a real animatable transition, unlike the
    old `[hidden]` toggle (display:none<->block is always a hard, instant
    cut, never a transition). Driven purely by the .trust-row.expanded class
-   already used for the chevron flip above; ingredientsList.js's click
+   already used for the chevron flip above; src/log/IngredientsView.tsx's click
    handler now only ever toggles that class, never a full re-render, so this
    transition always plays from an already-mounted node instead of racing a
    freshly-recreated one. */
@@ -12582,7 +12582,7 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Ingredients editor — the per-ingredient breakdown list shared by the AI
    scan/describe/barcode result-review form and manual entry/edit-log/
-   edit-saved-meal form (see frontend/js/ingredientsList.js). Read-only totals
+   edit-saved-meal form (see frontend/src/log/IngredientsView.tsx). Read-only totals
    strip on top (always the computed sum of the rows below, never an
    independently-editable field), then one card per ingredient. Mobile-first:
    the per-row field grid starts at 2 columns and widens at the same
@@ -12630,7 +12630,7 @@ input[type="time"] {
    "+ Add ingredient", or an AI/barcode scan producing a multi-item result)
    does every row switch back to the full bordered-card treatment below,
    since a real composite meal genuinely needs per-item names/remove/
-   duplicate at that point. See ingredientsList.js's isFlat. */
+   duplicate at that point. See src/log/IngredientsView.tsx's isFlat. */
 .ingredient-row.ingredient-row-flat {
   background: none;
   border: none;
@@ -12648,7 +12648,7 @@ input[type="time"] {
      2. then the badge's TEXT ellipsises (.provenance-chip-text below),
      3. then, under ~430px, that text is dropped entirely and the badge
         becomes a glyph-only pill — the label is still announced, it moved to
-        aria-label (see ingredientsList.js's provenanceChip),
+        aria-label (see src/log/IngredientsView.tsx's provenanceChip),
      4. the two action circles never shrink at all. They are the only
         destructive/creative controls on the row and a half-width tap target
         is worse than a cramped input.
@@ -12715,7 +12715,7 @@ input[type="time"] {
    above (see .ingredient-weight-primary). Two columns with calories spanning
    both is the one arrangement that fills exactly at every width AND says
    something true about the data: calories is the sum the four macros below
-   it produce (ingredientsList recomputes it from them live), so it reads as
+   it produce (src/log/ingredientsModel.ts recomputes it from them live), so it reads as
    a total over its components rather than as a fifth peer. Three columns
    would strand fiber alone on a row. */
 .ingredient-row-fields {
@@ -12800,7 +12800,7 @@ input[type="time"] {
   width: 100%;
   min-width: 0;
   /* min-height: 44px — these are now the app's reactive-math fields (see
-     ingredientsList.js: editing weight rescales every other field
+     src/log/IngredientsView.tsx: editing weight rescales every other field
      proportionally, editing a macro recomputes calories live), tapped far
      more often than a plain static form input, so they get the full Apple/
      Google 44px minimum touch target rather than the tighter padding a
@@ -12822,7 +12822,7 @@ input[type="time"] {
    with the household-measure chips under it.
 
    The hierarchy here is deliberate and it encodes the data flow: weight is
-   the field every other number on the row is computed FROM (ingredientsList's
+   the field every other number on the row is computed FROM (src/log/ingredientsModel.ts's
    applyWeight rescales calories/protein/carbs/fats/fiber off it), and it is
    also the one number the person who ate the food knows better than the
    backend does — portion mass is not recoverable from a photograph, so this
@@ -12937,7 +12937,7 @@ input[type="time"] {
 }
 .portion-chips-scroller::-webkit-scrollbar { display: none; }
 /* Edge fades, toggled from a live scrollWidth/scrollLeft measurement in
-   portionPresets.js::syncPortionScrollHints — never declared unconditionally.
+   src/log/portionPresets.ts::syncPortionScrollHints — never declared unconditionally.
    A permanent right-hand fade on a row whose three chips already fit would
    be claiming hidden content that isn't there, and a permanent left-hand one
    would dim the first chip at rest. Both sides can be on at once mid-scroll,
@@ -13034,7 +13034,7 @@ input[type="time"] {
 /* The active chip is the one whose grams already match the weight field, so
    this row doubles as a readout of "which portion is this" and not only as a
    set of actions. Tapping it again clears the weight back to 0 — see
-   ingredientsList.js's click handler. */
+   src/log/IngredientsView.tsx's click handler. */
 .portion-chip.is-active {
   border-color: var(--c-water);
   background: linear-gradient(160deg, rgba(var(--c-water-rgb), 0.2) 0%, rgba(var(--c-water-rgb), 0.1) 100%);
@@ -13086,7 +13086,7 @@ input[type="time"] {
    Tapping it opens a panel with exactly two weight inputs; every keystroke
    in either one recomputes and writes the REAL scaled values straight into
    the Calories/Protein/Carbs/Fats/Fiber inputs below (see
-   ingredientsList.js's applyScale) — nothing is ever calculated behind the
+   src/log/IngredientsView.tsx's applyScale) — nothing is ever calculated behind the
    scenes and left undisplayed. */
 .ingredient-scale-toggle {
   align-self: flex-start;
@@ -16528,7 +16528,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
    took the photo. Everywhere afterwards a USDA-verified figure and a model's
    guess looked identically authoritative.
 
-   Four tiers, matching js/ingredientsList.js::trustGlyphInfo, and they reuse
+   Four tiers, matching src/log/IngredientsView.tsx::trustOf, and they reuse
    the colors the trust glyphs already established rather than introducing a
    parallel vocabulary:
      custom   --c-fats  (violet)  your own saved label — outranks everything
@@ -16601,7 +16601,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 }
 
 /* The flat single-ingredient row (the overwhelming majority of logs) has no
-   row head to hang the chip off — see ingredientsList.js's renderRows. Given
+   row head to hang the chip off — see src/log/IngredientsView.tsx's renderRows. Given
    its own line above the field grid instead, right-aligned so it annotates
    the block without pushing the first field down or competing with the
    sheet's own food-name input directly above it. */
@@ -16628,7 +16628,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 }
 
 /* Fourth tier for the two places the other three are already enumerated:
-   the collapsed trust card's glyph (ingredientsList.js) and the Trust Tiers
+   the collapsed trust card's glyph (src/log/IngredientsView.tsx) and the Trust Tiers
    explainer sheet (index.html). Kept byte-consistent with the chip colors
    above so one concept never wears two palettes. */
 .trust-glyph.custom { color: var(--c-fats); }

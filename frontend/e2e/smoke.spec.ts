@@ -52,7 +52,7 @@ test("logs a food manually and it appears in the journal", async ({ page, api })
   const field = (name: string) => sheet.locator(`.ingredient-input[data-field="${name}"]`).first();
   await field("weight_g").fill("200");
   // Typing a macro recomputes calories (4/4/9) — by design, see
-  // ingredientsList.js. 20 g protein + 7 g carbs + 4 g fat = 80 + 28 + 36.
+  // src/log/IngredientsView.tsx. 20 g protein + 7 g carbs + 4 g fat = 80 + 28 + 36.
   await field("protein").fill("20");
   await field("carbs").fill("7");
   await field("fats").fill("4");

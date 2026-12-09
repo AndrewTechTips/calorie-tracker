@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Household-measure portion chips — the UI half of the accuracy problem that
+// Household-measure portion chips (was js/portionPresets.js) — the UI half of the accuracy problem that
 // no model solves.
 //
 // WHY THIS EXISTS. Portion weight, not food identification, is the dominant
@@ -33,7 +33,8 @@
 // nudge in the weight field, and midpoint is the honest reading of a range.
 // ---------------------------------------------------------------------------
 
-import { t } from "./i18n.js";
+// No i18n import: the chips' labels are translated where they render.
+
 
 // ---------------------------------------------------------------------------
 // Chip glyphs. One minimal 24x24 line icon per preset, drawn in the same
@@ -49,7 +50,7 @@ import { t } from "./i18n.js";
 // likely the portion actually gets corrected.
 //
 // Deliberately not an icon font or a sprite sheet — this app ships no icon
-// dependency anywhere (see ingredientsList.js's own inline glyphs), and nine
+// dependency anywhere (see src/log/IngredientsView.tsx's own inline glyphs), and nine
 // small paths cost less than either.
 // ---------------------------------------------------------------------------
 const ICON_FIST = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="8.5" width="16" height="11" rx="4.2" stroke="currentColor" stroke-width="1.5"/><path d="M7.2 8.5V6.8a2.4 2.4 0 014.8 0v1.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8.6 12.6v2.2M12 12.6v2.2M15.4 12.6v2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
@@ -72,7 +73,15 @@ const ICON_GLASS = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><pat
 // `match: null` means universal — offered for any food, since a spoon or a
 // cup applies to almost anything and a user who disagrees just ignores the
 // chip. Universal presets sort last so food-specific ones lead.
-const PRESETS = [
+export interface PortionPreset {
+  id: string;
+  labelKey: "portion.fist" | "portion.palm" | "portion.thumb" | "portion.handful" | "portion.slice" | "portion.bowl" | "portion.mug" | "portion.tbsp" | "portion.cup";
+  icon: string;
+  grams: number;
+  match: string[] | null;
+}
+
+export const PRESETS: PortionPreset[] = [
   {
     id: "fist_grain",
     labelKey: "portion.fist",
@@ -158,8 +167,8 @@ const ACTIVE_TOLERANCE_G = 2;
 //
 // This used to be 4, sized by how many text-only pills fit on ONE wrapped
 // line of a narrow phone — a layout constraint, not a usefulness one. The
-// row is now a single-line horizontal scroller (see renderPortionChips and
-// .portion-chips-row in style.css), so "how many fit" stopped being the
+// row is now a single-line horizontal scroller (see PortionChips in
+// src/log/IngredientsView.tsx and .portion-chips-row in style.css), so "how many fit" stopped being the
 // question: the next chip peeking past the right edge is what tells the user
 // the row scrolls at all, and a food matching two specific presets plus the
 // two universal ones was hitting the old cap and hiding that affordance.
@@ -167,7 +176,7 @@ const ACTIVE_TOLERANCE_G = 2;
 // universal fallbacks, without turning the row into a scroll marathon.
 const MAX_CHIPS = 6;
 
-function normalize(name) {
+function normalize(name: string | null | undefined): string {
   return (name || "")
     .toLowerCase()
     .normalize("NFD")
@@ -179,7 +188,7 @@ function normalize(name) {
  * Always returns at least the universal ones, so the affordance never
  * silently disappears on an unrecognized food.
  */
-function presetsFor(foodName) {
+export function presetsFor(foodName: string | null | undefined): PortionPreset[] {
   const name = normalize(foodName);
   const specific = name
     ? PRESETS.filter((p) => p.match?.some((kw) => name.includes(normalize(kw))))
@@ -189,58 +198,8 @@ function presetsFor(foodName) {
 }
 
 /** Whether `grams` is close enough to a preset that it reads as applied. */
-export function isPresetActive(preset, grams) {
+export function isPresetActive(preset: { grams: number }, grams: unknown): boolean {
   return Math.abs((Number(grams) || 0) - preset.grams) <= ACTIVE_TOLERANCE_G;
-}
-
-/**
- * Renders the chip row for one ingredient. Returns "" when there is nothing
- * worth showing, so callers can interpolate it unconditionally.
- *
- * Chips are <button type="button"> rather than styled spans specifically so
- * they are keyboard-reachable and announce as controls — this is a real
- * input affordance, not decoration.
- *
- * Each chip is [icon][label over grams]: the glyph is what the eye lands on
- * first, the label names the measure, and the gram figure underneath is the
- * receipt for what tapping it will actually write into the weight field —
- * stacked rather than inline so a longer Romanian label ("1 lingură") can't
- * push the number out of the chip.
- *
- * The `.portion-chips-scroller` wrapper is the element that actually scrolls;
- * `.portion-chips-row` inside it is the plain nowrap flex track. They are two
- * elements rather than one because the scroller carries the edge-fade mask
- * (see syncPortionScrollHints below) and a mask on a scroll container fades
- * against the container's own box, which is exactly what's wanted — folding
- * both jobs into one element would make the fade scroll away with the
- * content.
- */
-export function renderPortionChips(idx, foodName, currentGrams) {
-  const presets = presetsFor(foodName);
-  if (!presets.length) return "";
-  const chips = presets
-    .map((p) => {
-      const active = isPresetActive(p, currentGrams);
-      const label = t(p.labelKey);
-      return `
-        <button type="button" class="portion-chip${active ? " is-active" : ""}"
-                data-idx="${idx}" data-portion-grams="${p.grams}"
-                aria-pressed="${active ? "true" : "false"}">
-          <span class="portion-chip-icon" aria-hidden="true">${p.icon}</span>
-          <span class="portion-chip-text">
-            <span class="portion-chip-label">${label}</span>
-            <span class="portion-chip-grams">${p.grams}g</span>
-          </span>
-        </button>`;
-    })
-    .join("");
-  return `
-    <div class="portion-chips" role="group" aria-label="${t("portion.groupLabel")}">
-      <span class="portion-chips-hint">${t("portion.hint")}</span>
-      <div class="portion-chips-scroller">
-        <div class="portion-chips-row">${chips}</div>
-      </div>
-    </div>`;
 }
 
 /**
@@ -252,7 +211,10 @@ export function renderPortionChips(idx, foodName, currentGrams) {
  * lying about hidden content, and a permanent left-hand one would dim the
  * first chip at rest. So the classes are toggled from scrollWidth/scrollLeft
  * rather than declared in CSS, the same way js/ui.js's journal scroll hint
- * already works.
+ * already works. The chip markup itself is PortionChips in
+ * src/log/IngredientsView.tsx: a <button> per chip, [icon][label over
+ * grams], inside a scroller (which carries the edge fade) around a plain
+ * nowrap track.
  *
  * Two different tolerances, and they are not the same number by accident:
  *
@@ -268,8 +230,8 @@ export function renderPortionChips(idx, foodName, currentGrams) {
 const SCROLLABLE_SLACK_PX = 10;
 const EDGE_EPSILON_PX = 1;
 
-export function syncPortionScrollHints(root) {
-  root?.querySelectorAll(".portion-chips-scroller").forEach((scroller) => {
+export function syncPortionScrollHints(root: ParentNode | null | undefined): void {
+  root?.querySelectorAll<HTMLElement>(".portion-chips-scroller").forEach((scroller) => {
     const max = scroller.scrollWidth - scroller.clientWidth;
     const left = scroller.scrollLeft;
     const scrollable = max > SCROLLABLE_SLACK_PX;
