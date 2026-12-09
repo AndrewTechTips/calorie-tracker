@@ -129,6 +129,8 @@ export interface MockApi {
   recap: Schemas["WeeklyRecapResponse"] | null;
   /** What POST /scan/describe answers instead of the default omelette. */
   describeResult: Schemas["ScanResult"] | null;
+  /** Whether PATCH /logs/:id says the correction was saved as a custom food. */
+  customFoodSaved: boolean;
   /** Today's day state (GET /bootstrap, GET /day): `ended` is End Day's lock. */
   day: Schemas["DayStateResponse"];
   /** Ollie's hearts and mood (GET /bootstrap and GET /pet/state). */
@@ -179,6 +181,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     recap: null,
     describeResult: null,
     day: { ...fixtures.day },
+    customFoodSaved: false,
     pet: { ...fixtures.pet },
     savedMeals: [],
     customFoods: [],
@@ -462,6 +465,35 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         api.writes.push({ key: "DELETE /foods/custom/:id", body: { food: id } });
         api.customFoods = api.customFoods.filter((f) => f.id !== id);
         return NO_CONTENT;
+      },
+    ],
+    [
+      // A correction. A food-name change alone stands for the backend's AI
+      // re-estimate: the mock answers it at a fixed 2 kcal per gram.
+      /^PATCH \/logs\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PATCH /logs/:id", body: { log: id, ...(body as object) } });
+        const patch = body as Partial<Schemas["DailyLogResponse"]>;
+        const row = api.logs.find((l) => l.id === id);
+        if (!row) return null;
+        const renamed = patch.calories === undefined && patch.food_name !== undefined;
+        const next = {
+          ...row,
+          ...patch,
+          ...(renamed ? { calories: Math.round((patch.weight_g ?? row.weight_g) * 2) } : {}),
+          custom_food_saved: api.customFoodSaved,
+        } as Schemas["DailyLogResponse"];
+        api.logs = api.logs.map((l) => (l.id === id ? next : l));
+        return next;
+      },
+    ],
+    [
+      /^PUT \/meals\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PUT /meals/:id", body: { meal: id, ...(body as object) } });
+        const meal = { ...(api.savedMeals.find((m) => m.id === id) ?? {}), ...(body as object), id } as Schemas["SavedMealResponse"];
+        api.savedMeals = api.savedMeals.map((m) => (m.id === id ? meal : m));
+        return meal;
       },
     ],
     [

@@ -43,9 +43,9 @@ let previewObjectUrl = null;
 let scanMode = "photo"; // "photo" | "describe" | "barcode"
 // Set by openScanSheetFresh() when this sheet was opened from a food-entry
 // modal's own Smart Tools row while backdating a past day (see app.js's
-// openManualSheet/manualTargetDate) — applied to the confirm payload's
-// log_date below, exactly like the manual-entry form's own backdate handling,
-// so a scan reached that way logs to the day the user actually meant instead
+// openManualSheet and src/log/manualStore.ts's getManualTargetDate) —
+// applied to the confirm payload's log_date below, exactly like the
+// manual-entry form's own backdate handling, so a scan reached that way logs to the day the user actually meant instead
 // of silently landing on today. null (the default, and what every other
 // entry point into this sheet leaves it at) means "today," same as omitting
 // log_date entirely.

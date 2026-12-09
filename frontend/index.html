@@ -1636,96 +1636,14 @@
 <div id="manual-sheet" class="sheet-overlay" hidden>
   <div class="sheet glass">
     <div class="sheet-handle"></div>
-    <h2 id="manual-sheet-title">Manual entry</h2>
-    <!-- The day a NEW entry logs to (src/log/LogDayPicker.tsx). Placed before the
-         Smart Tools row on purpose: Photo/Describe/Barcode carry this day
-         over to the scan sheet, so the choice has to be visible before the
-         user picks one of them. Hidden while editing (an edit never moves an
-         entry to another day) and while composing a saved-meal template. -->
-    <div id="manual-day-picker"></div>
-
-    <!-- "Smart Tools" — the same three AI-powered ways to log a food that
-         used to be reachable only via the FAB's own picker (#add-sheet),
-         surfaced directly inside this modal too, so backdating a past day
-         (Progress calendar → "+ Add") or opening this sheet any other way
-         never forces manual typing as the only option. Hidden entirely
-         while editing an existing log/saved meal (app.js's openManualSheet)
-         — re-scanning to replace an edit's values is a different feature
-         with its own semantics this row deliberately doesn't attempt.
-         Tapping any of these hands off to #scan-sheet in that exact mode
-         (app.js's openSmartTool) rather than duplicating scan.js's camera/
-         barcode/quota/voice logic a second time in here. -->
-    <div class="smart-tools-row" id="manual-smart-tools" role="group" aria-label="Smart tools" data-i18n-aria-label="manual.smartToolsAriaLabel">
-      <button type="button" class="smart-tool-btn" data-scan-mode="photo" aria-label="Snap a Meal" data-i18n-aria-label="manual.smartPhotoAriaLabel">
-        <span class="smart-tool-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.6"/></svg></span>
-        <span data-i18n="manual.smartPhoto">Photo</span>
-      </button>
-      <button type="button" class="smart-tool-btn" data-scan-mode="describe" aria-label="Describe to Ollie" data-i18n-aria-label="manual.smartDescribeAriaLabel">
-        <span class="smart-tool-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 11a6 6 0 0012 0M12 19v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-        <span data-i18n="manual.smartDescribe">Describe</span>
-      </button>
-      <button type="button" class="smart-tool-btn" data-scan-mode="barcode" aria-label="Scan a Barcode" data-i18n-aria-label="manual.smartBarcodeAriaLabel">
-        <span class="smart-tool-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5v14M7 5v14M9.5 5v14M13 5v14M15.5 5v14M18 5v14M20.5 5v14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-        <span data-i18n="manual.smartBarcode">Barcode</span>
-      </button>
-    </div>
-
-    <form id="manual-form" class="add-form">
-      <label class="field">
-        <span data-i18n="field.foodName">Food name</span>
-        <input type="text" id="manual-name" list="food-name-options" maxlength="200" required />
-        <!-- Shared by both this field and the scan-result review's name field
-             (see #scan-result-name) — one suggestion source, populated in
-             app.js from saved-meal names + the last 7 days of distinct
-             logged names, merged with the /foods/popular endpoint's list. -->
-        <datalist id="food-name-options"></datalist>
-      </label>
-      <div class="workout-tag-row" id="manual-workout-tag-row">
-        <span class="workout-tag-label" data-i18n="workoutTag.label">Meal timing</span>
-        <div class="pill-tabs workout-tag-pills" id="manual-workout-tag" role="tablist">
-          <button type="button" class="pill-tab active" data-type="regular" data-i18n="workoutTag.regular">Regular</button>
-          <button type="button" class="pill-tab" data-type="pre_workout" data-i18n="workoutTag.pre">Pre-Workout</button>
-          <button type="button" class="pill-tab" data-type="post_workout" data-i18n="workoutTag.post">Post-Workout</button>
-        </div>
-      </div>
-      <div class="ingredients-totals" id="manual-ingredients-totals"></div>
-      <div class="ingredients-editor">
-        <div class="ingredients-list" id="manual-ingredients-list"></div>
-        <button type="button" class="btn btn-ghost-sm ingredient-add-btn" id="manual-ingredients-add-btn" data-i18n="ingredients.addBtn">+ Add ingredient</button>
-      </div>
-      <details class="nutrient-detail" id="manual-nutrient-detail">
-        <summary>
-          <span data-i18n="nutrients.moreLabel">More nutrients</span>
-          <svg class="nutrient-detail-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <div class="nutrient-detail-grid">
-          <div class="nutrient-detail-item">
-            <span class="nutrient-detail-label" data-i18n="nutrients.sugar">Sugar</span>
-            <span class="nutrient-detail-value" id="manual-detail-sugar">0g</span>
-          </div>
-          <div class="nutrient-detail-item">
-            <span class="nutrient-detail-label" data-i18n="nutrients.sodium">Sodium</span>
-            <span class="nutrient-detail-value" id="manual-detail-sodium">0mg</span>
-          </div>
-        </div>
-      </details>
-      <label class="favorite-toggle-row" id="manual-save-favorite-row">
-        <span class="favorite-toggle-content">
-          <span class="favorite-toggle-icon" aria-hidden="true">
-            <svg class="ft-icon-outline" viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-            <svg class="ft-icon-fill" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4V4z" fill="currentColor"/></svg>
-          </span>
-          <span data-i18n="scan.saveFavorite">Also save as a favorite</span>
-        </span>
-        <input type="checkbox" id="manual-save-favorite" />
-      </label>
-      <div class="pill-tabs" id="manual-favorite-type" hidden>
-        <button type="button" class="pill-tab active" data-type="meal" data-i18n="saved.typeMeal">Meal</button>
-        <button type="button" class="pill-tab" data-type="product" data-i18n="saved.typeProduct">Product</button>
-      </div>
-      <button type="submit" class="btn btn-primary btn-block" id="manual-submit-btn">Log food</button>
-      <button type="button" class="btn btn-ghost-sm sheet-close" data-close="manual-sheet" data-i18n="common.cancel">Cancel</button>
-    </form>
+    <!-- The title, the day picker, the Smart Tools row and the form are React:
+         src/log/ManualForm.tsx (Phase 3.7c), mounted here. -->
+    <div id="manual-root" class="ollie-react-host"></div>
+    <!-- Shared by the manual name field and the scan review's (see
+         #scan-result-name): one suggestion source, populated by app.js from
+         saved-meal names and the last 7 days of logged names, merged with
+         GET /foods/popular. Outside the React form so app.js keeps it. -->
+    <datalist id="food-name-options"></datalist>
   </div>
 </div>
 

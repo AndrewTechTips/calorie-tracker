@@ -12,7 +12,18 @@ import {
   setDayLockContext as setScanDayLockContext,
   wasScanSheetOpenBeforeReload,
 } from "./scan.js";
-import { createLogDayPicker } from "../src/log/dayPicker";
+import {
+  clearManualDraft,
+  getManual,
+  getManualTargetDate,
+  hasWorkoutTag,
+  manualIngredients,
+  openManual,
+  resetManual,
+  setManualBusy,
+  setManualHooks,
+} from "../src/log/manualStore";
+import { mountManualForm } from "../src/log/manualMount";
 import { initBackButton } from "./backButton.js";
 import { destinationFromParam, takeBootDestination } from "../src/router/routes";
 // perf audit Phase 2 — the Progress tab (src/progress/index.ts) and its analytics (src/progress/analytics.ts), src/coach/coachInsight.ts, src/coach/coachSheet.ts,
@@ -74,7 +85,6 @@ import {
   deleteWithUndo,
   escapeHtml,
   fadeOutSkeleton,
-  getActivePillType,
   initNumericInputGuards,
   initPullToRefresh,
   initSheetDragToDismiss,
@@ -86,13 +96,11 @@ import {
   renderJournal,
   renderNutritionSummary,
   renderWaterSummary,
-  resetPillTabs,
   setGreeting,
   setStatusBannerTone,
   setTabSwipeActive,
   showToast,
   vibrate,
-  wirePillTabs,
 } from "./ui.js";
 import { applyStaticTranslations, getLocale, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
 import { getCalorieStatus } from "./coach.js";
@@ -420,12 +428,9 @@ let pendingFavoriteLog = null;
 // round trip for what's ultimately just arithmetic.
 let editingLogSnapshot = null;
 
-// Set (to a YYYY-MM-DD date string) only when the manual sheet is being used
-// to add a *new*, backdated entry from the day-detail sheet (Daily History →
-// tap a past day → "+ Add") — see openManualSheet()/openDayDetailSheet()
-// below. null in every other case, including while editing an existing log
-// (edits never change which day an entry belongs to).
-let manualTargetDate = null;
+// The day a NEW manual entry goes into lives in src/log/manualStore.ts
+// (getManualTargetDate(): null = today, a date = a past day), with the rest
+// of the manual sheet's form state.
 
 // Set while the day-detail sheet (Daily History → tap a day) is open, to the
 // date it's showing — render() keeps that list in sync with state.logs for
@@ -450,66 +455,15 @@ let editingSavedMealId = null;
 // new item lands in "that specific zone" the user was actually looking at.
 let creatingSavedMealType = null;
 
-// ---------------------------------------------------------------------------
-// In-progress draft persistence for a brand-new manual entry — same
-// underlying issue and same sessionStorage-based fix as scan.js's scan-sheet
-// draft (see its own comment for why: an installed PWA backgrounded for a
-// while can get fully discarded and reloaded by the OS, not just suspended,
-// silently losing whatever was mid-typed). Deliberately scoped to ONLY the
-// genuinely-fresh "+ Add food" case, never editing an existing log/saved meal
-// or creating a saved-meal template — restoring a stale draft on top of real
-// data being edited would silently clobber it, which is a strictly worse bug
-// than the one this is fixing.
-// ---------------------------------------------------------------------------
-const MANUAL_DRAFT_KEY = "ironlog_manual_draft";
-let manualDraftModeActive = false;
-
-function saveManualDraft() {
-  if (!manualDraftModeActive) return;
-  const draft = { name: el("manual-name").value, ingredients: manualIngredientsEditor.getIngredients() };
-  const hasContent = draft.name.trim() || draft.ingredients.some((i) => i.food_name?.trim() || i.weight_g > 0);
-  try {
-    if (hasContent) sessionStorage.setItem(MANUAL_DRAFT_KEY, JSON.stringify(draft));
-    else sessionStorage.removeItem(MANUAL_DRAFT_KEY);
-  } catch {
-    /* sessionStorage can throw in some locked-down/private-browsing contexts
-       — losing the draft-recovery convenience is fine, the sheet still works */
-  }
-}
-
-function clearManualDraft() {
-  try {
-    sessionStorage.removeItem(MANUAL_DRAFT_KEY);
-  } catch {
-    /* see saveManualDraft's comment */
-  }
-  // A deliberate dismissal (Cancel/backdrop) of manual-sheet also abandons
-  // any photo a Smart Tools detour captured but never got applied (see
-  // pendingSmartToolPhoto's own comment) — otherwise a stale file reference
-  // from an edit the user gave up on could wrongly attach itself to
-  // whichever unrelated log/saved meal is edited and saved next.
+// The manual sheet's draft (a fresh entry surviving the OS discarding the
+// page mid-typing) lives in src/log/manualStore.ts. A deliberate dismissal
+// (Cancel, the backdrop) forgets it, and also abandons any photo a Smart Tools
+// detour captured but never applied (see pendingSmartToolPhoto): a stale file
+// reference from an edit given up on could otherwise attach itself to
+// whichever unrelated entry is edited and saved next.
+function dismissManualSheet() {
+  clearManualDraft();
   pendingSmartToolPhoto = null;
-}
-
-// Called from openManualSheet only in the fresh-entry case, after it's
-// already seeded the form with its normal blank starting state.
-function restoreManualDraftIfAny() {
-  let raw;
-  try {
-    raw = sessionStorage.getItem(MANUAL_DRAFT_KEY);
-  } catch {
-    return;
-  }
-  if (!raw) return;
-  let draft;
-  try {
-    draft = JSON.parse(raw);
-  } catch {
-    clearManualDraft();
-    return;
-  }
-  if (draft.name) el("manual-name").value = draft.name;
-  if (draft.ingredients?.length) manualIngredientsEditor.setIngredients(draft.ingredients);
 }
 
 const makeTempId = () => `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -2321,92 +2275,39 @@ async function hydrateLogIngredients(log) {
   return log;
 }
 
-// Title and submit button of #manual-sheet, from whatever mode it is in. One
-// function for the open path, the day picker and the language switch, which
-// used to each carry their own copy of this ternary (and the language-switch
-// copy had already lost the saved-meal-template case).
-function syncManualSheetLabels() {
-  const isEditing = Boolean(state.editingLogId || editingSavedMealId);
-  const backdateDate = manualTargetDate ? formatShortDate(manualTargetDate) : null;
-  el("manual-sheet-title").textContent = editingSavedMealId
-    ? t("saved.editTitle")
-    : state.editingLogId
-      ? t("manual.titleEdit")
-      : creatingSavedMealType
-        ? t("saved.newSavedTitle")
-        : backdateDate
-          ? t("manual.titleBackdate", { date: backdateDate })
-          : t("manual.titleNew");
-  // Names the day on the button itself whenever it is not today — the last
-  // thing the user reads before committing, and below the fold on a phone.
-  el("manual-submit-btn").textContent = isEditing
-    ? t("manual.submitEdit")
-    : creatingSavedMealType
-      ? t("saved.saveAction")
-      : backdateDate
-        ? t("manual.submitNewTo", { date: backdateDate })
-        : t("manual.submitNew");
-}
-
-// The day a new manual entry (and any Smart Tool opened from this sheet —
-// openSmartTool hands manualTargetDate on to the scan sheet) is logged to.
-const manualDayPicker = createLogDayPicker(el("manual-day-picker"), {
-  onChange: (date) => {
-    manualTargetDate = date;
-    syncManualSheetLabels();
-  },
-});
-
+// The manual sheet: a new entry (today or a past day), editing a logged entry
+// or a saved meal, or composing a saved meal (newSavedMealType, from the
+// Pantry's "+ New", which never logs anything to today). Its title, day
+// picker, Smart Tools and form are React (src/log/ManualForm.tsx); their
+// state is src/log/manualStore.ts, which decides from the mode what shows:
+// the day only for a new entry (an edit never moves an entry between days),
+// the timing only for a logged entry (a saved meal is a template that could
+// be eaten pre- or post-workout each time), "also save as a favorite" only
+// for a new entry, and the Smart Tools everywhere but a template in progress
+// (a scan always merges into, or creates, a real entry).
 function openManualSheet(existingLog = null, targetDate = null, existingSavedMeal = null, newSavedMealType = null) {
   state.editingLogId = existingLog?.id || null;
   editingSavedMealId = existingSavedMeal?.id || null;
   creatingSavedMealType = existingLog || existingSavedMeal ? null : newSavedMealType;
   const source = existingLog || existingSavedMeal;
   editingLogSnapshot = source;
-  const isEditing = Boolean(source);
-  // Only meaningful for a brand-new entry — editing an existing log/saved
-  // meal never changes which day it belongs to, regardless of what's passed
-  // in here.
-  // Today's own date normalizes to null (Daily History can open "Today"
-  // too), so `manualTargetDate` keeps meaning "a past day" everywhere it's
-  // tested for truthiness.
-  const today = state.dayState?.date || localDateStr();
-  manualTargetDate = isEditing || targetDate === today ? null : targetDate;
-  // Only a brand-new daily log has a day to choose — see #manual-day-picker.
-  manualDayPicker.setVisible(!isEditing && !creatingSavedMealType);
-  manualDayPicker.setDate(manualTargetDate, { todayDate: state.dayState?.date, locked: state.dayState?.ended });
-  syncManualSheetLabels();
-  // Hidden whenever creatingSavedMealType is set: saving as a favorite/
-  // template *is* the entire point of this mode already, so a second,
-  // redundant "also save as favorite" checkbox would just be confusing (and
-  // could never legitimately be unchecked — there'd be nothing left to log).
-  el("manual-save-favorite-row").hidden = isEditing || Boolean(creatingSavedMealType);
-  // Smart Tools (AI Photo/Describe/Barcode — see openSmartTool below) works
-  // for both a genuinely new entry (today or backdated) AND editing an
-  // existing Journal log/Saved Meal — appending a forgotten ingredient by
-  // photo/voice/barcode merges into whatever's already there and returns
-  // here for review (see openSmartTool's own comment), rather than creating
-  // a second entry. Still hidden only while creating a brand-new saved-meal
-  // template: scan.js's confirm flow always merges into (or creates) a real
-  // entry, and there's nothing existing yet for a template-in-progress to
-  // merge into.
-  el("manual-smart-tools").hidden = Boolean(creatingSavedMealType);
-
-  // Saved meals use `name`, daily logs use `food_name` — everything else
-  // (weight_g/calories/protein/carbs/fats/fiber) is the same shape either
-  // way. A source with its own multi-item breakdown (an AI scan/Smart Tools
-  // merge, or a manually-composed multi-ingredient meal) is seeded as-is; a
-  // source with only aggregate fields becomes a single implicit ingredient,
-  // same as a brand-new entry starting from one blank row — both render flat
-  // (no per-row name/card chrome) since there's only the one row, with this
-  // top-level name field as the only place to name it (see the submit
-  // handler below syncing this into that sole ingredient's own food_name).
-  // Only once a second ingredient exists does the editor grow full per-row
-  // cards — see src/log/IngredientsView.tsx's isFlat.
-  el("manual-name").value = (existingSavedMeal ? existingSavedMeal.name : existingLog?.food_name) || "";
-  manualIngredientsEditor.setIngredients(
-    source?.ingredients?.length ? source.ingredients : source ? [asImplicitIngredient(source)] : []
-  );
+  const mode = existingLog ? "editLog" : existingSavedMeal ? "editMeal" : creatingSavedMealType ? "newMeal" : "new";
+  // Saved meals use `name`, daily logs use `food_name`; the rest is the same
+  // shape. A source with its own breakdown is seeded as-is; one with only
+  // aggregate fields becomes a single implicit ingredient, which renders flat
+  // with the sheet's own name field as its name (the submit handler syncs it).
+  mountManualForm();
+  openManual({
+    mode,
+    name: (existingSavedMeal ? existingSavedMeal.name : existingLog?.food_name) || "",
+    workoutTag: existingLog?.workout_tag,
+    ingredients: source?.ingredients?.length ? source.ingredients : source ? [asImplicitIngredient(source)] : [],
+    // Today's own date normalizes to null (Daily History can open "Today"
+    // too), so a target date always means a past day.
+    targetDate,
+    todayDate: state.dayState?.date || localDateStr(),
+    locked: state.dayState?.ended,
+  });
   // Perf audit Sprint 3 (NET-1). The sheet has just been seeded from whatever
   // is known right now — for a log opened from the dashboard that is the single
   // implicit row, because GET /logs no longer carries the breakdown. Fetch it
@@ -2431,27 +2332,13 @@ function openManualSheet(existingLog = null, targetDate = null, existingSavedMea
       manualIngredientsEditor.setIngredients(full.ingredients);
     });
   }
-  el("manual-save-favorite").checked = false;
-  el("manual-favorite-type").hidden = true;
-  resetPillTabs("manual-favorite-type");
-  // Meal-timing tag only makes sense for an actual logged entry — a saved
-  // meal is a reusable template that could be logged pre- or post-workout
-  // differently each time, so it never carries its own tag (hidden while
-  // editing/creating one). A fresh or existing daily log seeds from its own
-  // current tag, defaulting to "regular" same as the backend column default.
-  el("manual-workout-tag-row").hidden = Boolean(editingSavedMealId) || Boolean(creatingSavedMealType);
-  resetPillTabs("manual-workout-tag", existingLog?.workout_tag || "regular");
-
-  manualDraftModeActive = !isEditing && !creatingSavedMealType;
-  if (manualDraftModeActive) restoreManualDraftIfAny();
-
   openSheet("manual-sheet");
 }
 
 // Hands off from the manual-entry modal to #scan-sheet in one specific mode
 // — see index.html's #manual-smart-tools comment for why this routes to the
 // scan sheet's own mature camera/barcode/quota/voice logic rather than
-// duplicating any of it here. manualTargetDate (set by openManualSheet when
+// duplicating any of it here. The manual sheet's day (getManualTargetDate(), set by openManualSheet when
 // backdating a past day) carries over automatically via openScanSheetFresh's
 // own targetDate param, so the eventual scan result logs to the same day the
 // user was already adding to, not to today. runWithViewTransition gives this
@@ -2495,7 +2382,7 @@ function buildScanEditContext() {
 }
 
 async function openSmartTool(mode) {
-  const targetDate = manualTargetDate;
+  const targetDate = getManualTargetDate();
   // Perf audit Sprint 3 (NET-1). buildScanEditContext() below reads the entry's
   // per-ingredient breakdown to hand the scan sheet something to merge INTO,
   // and falls back to one implicit ingredient when there isn't one. That
@@ -2573,11 +2460,6 @@ function consumePendingSmartToolPhoto(logId, foodName, calories) {
   replaceScanThumbnail(logId, file, foodName, calories, loggedAt, () => render());
 }
 
-el("manual-smart-tools").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-scan-mode]");
-  if (!btn) return;
-  openSmartTool(btn.dataset.scanMode);
-});
 
 // ---------------------------------------------------------------------------
 // Saved > My Foods — edit / forget one saved food.
@@ -2709,58 +2591,32 @@ el("custom-food-form").addEventListener("submit", async (e) => {
   }
 });
 
-const manualIngredientsEditor = createIngredientsEditor({
-  listEl: el("manual-ingredients-list"),
-  totalsEl: el("manual-ingredients-totals"),
-  addBtnEl: el("manual-ingredients-add-btn"),
-  // See scan.js's identical wiring for the Review Scan sheet — sugar/sodium
-  // live in their own "More nutrients" disclosure rather than the totals
-  // chip strip, but still need to track ingredient edits/rescales live.
-  onTotalsChange: (agg) => {
-    el("manual-detail-sugar").textContent = `${agg.sugar}g`;
-    el("manual-detail-sodium").textContent = `${agg.sodium}mg`;
-  },
-  // The only mount site for this tool — see src/log/IngredientsView.tsx's own comment
-  // on enableScaleTool. This sheet has no AI/recipe baseline to auto-rescale
-  // from, so "Scale from label" is the only way to derive macros from a
-  // nutrition label here rather than a redundant, conflicting second path.
-  enableScaleTool: true,
-  // Provenance was previously visible only while REVIEWING a scan, which is
-  // the one moment the user already knows where the numbers came from — they
-  // just took the photo. It was invisible from that point on, so a logged
-  // meal's macros looked equally authoritative whether they came from a USDA
-  // entry or a model's guess.
-  //
-  // This sheet is where a user actually interrogates a number ("is 486 kcal
-  // right?"), so it is where provenance earns its place: it turns a silent
-  // estimate into a visible one they can choose to correct — and a correction
-  // here is exactly what teaches the app their own label (see
-  // custom_food_service).
-  showTrust: true,
-});
+// The manual sheet's rows, read and re-seeded here (src/log/manualStore.ts
+// owns them; ManualForm.tsx renders them with "Scale from label" and the
+// provenance badges, both of which earn their place on this sheet: it is the
+// one with no seeded baseline to rescale from, and where a user actually
+// interrogates a number).
+const manualIngredientsEditor = {
+  setIngredients: (list) => manualIngredients.setIngredients(list),
+  getIngredients: () => manualIngredients.getIngredients(),
+  getAggregate: () => manualIngredients.getAggregate(),
+};
 
-el("manual-save-favorite").addEventListener("change", () => {
-  el("manual-favorite-type").hidden = !el("manual-save-favorite").checked;
-});
-// Delegated: covers the name field and every dynamically added/removed
-// ingredient-row input with one listener (see saveManualDraft's own guard —
-// a no-op outside the fresh-entry case, so this is harmless while editing).
-el("manual-form").addEventListener("input", saveManualDraft);
-// Same "clear on deliberate dismissal" reasoning as scan.js's stopAllCameras
-// — draft recovery should survive an accidental app-switch/reload, not
-// outlive an explicit Cancel or backdrop tap.
-el("manual-sheet").querySelectorAll("[data-close='manual-sheet']").forEach((btn) => {
-  btn.addEventListener("click", clearManualDraft);
-});
+// The backdrop is the static overlay's; Cancel is ManualForm's own.
 el("manual-sheet").addEventListener("click", (e) => {
-  if (e.target === e.currentTarget) clearManualDraft(); // backdrop click
+  if (e.target === e.currentTarget) dismissManualSheet();
 });
-wirePillTabs("manual-favorite-type");
-wirePillTabs("manual-workout-tag");
+setManualHooks({
+  submit: () => submitManualSheet(),
+  openSmartTool: (mode) => openSmartTool(mode),
+  close: () => {
+    pendingSmartToolPhoto = null;
+  },
+});
 
-el("manual-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const foodName = el("manual-name").value.trim();
+async function submitManualSheet() {
+  const form = getManual();
+  const foodName = form.name.trim();
   const ingredients = manualIngredientsEditor.getIngredients();
   // A solo-ingredient entry (the flat/default case — see src/log/IngredientsView.tsx's
   // isFlat) never shows its own per-ingredient name field, only this form's
@@ -2776,7 +2632,7 @@ el("manual-form").addEventListener("submit", async (e) => {
     // savedMealPayload and saveFavoriteAs() both build their own explicit
     // field list and never read this key off `payload`) — only the new-log
     // and edit-existing-log branches actually forward it.
-    workout_tag: el("manual-workout-tag-row").hidden ? undefined : getActivePillType("manual-workout-tag", "regular"),
+    workout_tag: hasWorkoutTag(form.mode) ? form.workoutTag : undefined,
   };
   // The backend requires weight_g > 0 (DailyLogCreate/SavedMealCreate) —
   // previously enforced by the flat form's own `required min="1"` weight
@@ -2789,12 +2645,10 @@ el("manual-form").addEventListener("submit", async (e) => {
     showToast(t("toast.needsWeight"), "error");
     return;
   }
-  const submitBtn = el("manual-submit-btn");
 
   if (editingSavedMealId) {
     const mealId = editingSavedMealId;
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("manual.submitUpdating");
+    setManualBusy("updating");
     try {
       // type/servings are carried over from the snapshot, unchanged — this
       // form doesn't expose a meal/product re-categorize control or a
@@ -2829,8 +2683,7 @@ el("manual-form").addEventListener("submit", async (e) => {
     } catch (err) {
       showToast(err.message || t("toast.couldNotUpdateEntry"), "error");
     } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = t("manual.submitEdit");
+      setManualBusy(null);
     }
     return;
   }
@@ -2842,13 +2695,11 @@ el("manual-form").addEventListener("submit", async (e) => {
   // directly — the two shapes already match exactly.
   if (creatingSavedMealType) {
     const type = creatingSavedMealType;
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("settings.saving");
+    setManualBusy("saving");
     pendingFavoriteLog = payload;
     const succeeded = await saveFavoriteAs(type);
     creatingSavedMealType = null;
-    submitBtn.disabled = false;
-    submitBtn.textContent = t("saved.saveAction");
+    setManualBusy(null);
     // Only close on success — same as every other form here, a failed save
     // must leave the sheet open with what the user already typed still in
     // it, not silently discard it behind an error toast.
@@ -2866,8 +2717,7 @@ el("manual-form").addEventListener("submit", async (e) => {
       // don't know the new macros client-side, so this can't be faked
       // optimistically. Show a clear "working on it" state instead of letting
       // the button just sit there for the second or two that call can take.
-      submitBtn.disabled = true;
-      submitBtn.textContent = t("manual.submitUpdating");
+      setManualBusy("updating");
       try {
         const saved = await api.correctLog(editId, {
           food_name: payload.food_name,
@@ -2881,8 +2731,7 @@ el("manual-form").addEventListener("submit", async (e) => {
       } catch (err) {
         showToast(err.message || t("toast.couldNotUpdateEntry"), "error");
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = t("manual.submitEdit");
+        setManualBusy(null);
       }
       return;
     }
@@ -2930,9 +2779,10 @@ el("manual-form").addEventListener("submit", async (e) => {
 
   // New manual entry — every value is already known client-side, so log it
   // immediately rather than waiting on the round trip.
-  const wantsFavorite = el("manual-save-favorite").checked;
+  const wantsFavorite = form.saveFavorite;
   const newLogPayload = { ...payload, source: "manual" };
-  if (manualTargetDate) newLogPayload.log_date = manualTargetDate;
+  const targetDate = getManualTargetDate();
+  if (targetDate) newLogPayload.log_date = targetDate;
   // Guarded here too (not just inside submitNewLog): this form shows its
   // own "Logged!" toast below before ever calling it, and the sheet can
   // still be open from before a rapid End Day toggle in another tab.
@@ -2942,9 +2792,9 @@ el("manual-form").addEventListener("submit", async (e) => {
   clearManualDraft();
   submitNewLog(newLogPayload, {
     favoriteName: wantsFavorite ? payload.food_name : undefined,
-    favoriteType: getActivePillType("manual-favorite-type"),
+    favoriteType: form.favoriteType,
   });
-});
+}
 
 // ---------------------------------------------------------------------------
 // Today's Journal — tap a card to open the centralized edit modal (the same
@@ -4978,7 +4828,6 @@ onLanguageChange(() => {
   setGreeting(state.targets?.display_name);
   renderDayHeader();
   render();
-  syncManualSheetLabels();
   // Same resync as manual-sheet-title above — the "From Saved" picker's
   // title/date-pill are set dynamically (openDaySavedPickerSheet's own click
   // handler), never via data-i18n, so a language switch mid-sheet needs this
@@ -5647,7 +5496,7 @@ initAuth({
       // Ollie's hearts are per account too; the next sign-in loads its own.
       pet: { hearts: 4, mood: "happy", max_hearts: 4 },
     };
-    manualTargetDate = null;
+    resetManual();
     dayDetailDate = null;
     editingSavedMealId = null;
     closeAllSheets(); // nothing should render on top of the login screen

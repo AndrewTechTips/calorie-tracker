@@ -36,7 +36,8 @@ const PAIRS: Pair[] = [
   // nothing legacy left to compare it with.
   {
     name: "segmented",
-    legacy: "#manual-favorite-type",
+    // The scan review's copy since Phase 3.7c moved the manual sheet's to React.
+    legacy: "#scan-favorite-type",
     prepare: (l) => {
       (l as HTMLElement).hidden = false;
     },
@@ -118,12 +119,13 @@ async function main() {
     mounts.push([pair.name, reactSlot]);
   }
 
-  // The sheet: the legacy manual sheet, opened, against a React sheet.
-  const legacySheet = document.importNode(source.querySelector("#manual-sheet") as Element, true) as HTMLElement;
+  // The sheet: a legacy static sheet, opened, against a React sheet. The
+  // water sheet since Phase 3.7c (the manual sheet's title is React now).
+  const legacySheet = document.importNode(source.querySelector("#water-sheet") as Element, true) as HTMLElement;
   legacySheet.hidden = false;
   // Only the sheet's own chrome is compared: its handle, its title and a
-  // close button like the one the React sheet renders. The manual form
-  // inside it is that screen's content, not the primitive.
+  // close button like the one the React sheet renders. The rest is that
+  // screen's content, not the primitive.
   const legacyPanel = legacySheet.querySelector(".sheet") as HTMLElement;
   for (const child of [...legacyPanel.children]) {
     if (!child.matches(".sheet-handle, h2")) child.remove();
@@ -138,7 +140,7 @@ async function main() {
   const sheetMount = document.createElement("div");
   document.body.append(sheetMount);
   createRoot(sheetMount).render(
-    <Sheet id="parity-react-sheet" open title={text(source, "#manual-sheet-title")} onClose={() => {}}>
+    <Sheet id="parity-react-sheet" open title={text(source, "#water-sheet h2")} onClose={() => {}}>
       <SheetClose>Close</SheetClose>
     </Sheet>,
   );

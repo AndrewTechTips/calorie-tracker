@@ -1625,6 +1625,28 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         the Romanian pill. Verified: 617 unit (11 new), 491 browser tests; 24 deliberate
         breakages, all caught but one, which showed a redundant date-format check (removed).
         `js/logDayPicker.js` is deleted.
+  - [x] **3.7c** The manual-entry sheet → `src/log/`. `manualStore.ts` is the form (no
+        React: the mode, name, meal timing, favorite, busy label, its own ingredient
+        model and day model, and the draft), `ManualForm.tsx` renders the title, the
+        day picker, the Smart Tools row and the form inside the static overlay, and
+        `manualMount.ts` mounts it at idle or on the first open. app.js keeps what a
+        submit does (the optimistic log, the correction, the saved meal) until 3.8 and
+        reads the form only through the store; the buttons reach it through
+        `setManualHooks`. Parity: a new `e2e/manualSheet.spec.ts` (10 tests, run first
+        against the old sheet), with `PATCH /logs/:id` and `PUT /meals/:id` added to the
+        mocks: a new entry with a post-workout timing saved as a product, no weight, a
+        reopen starting clean, a direct edit and a renamed edit (only the name, weight
+        and timing sent), a correction saved as a custom food, a failed edit put back, a
+        saved meal keeping its type and servings, and Smart Tools handing the day over
+        and merging a described addition back into the entry. Found and fixed: the
+        draft was never removed once the form was emptied (an unnamed row reads back as
+        "Ingredient", so the form always looked like it had content). The parity
+        harness now compares with the scan review's pills and the water sheet.
+        Verified: 630 unit (13 new), 504 browser tests (13 for the sheet); 23 deliberate
+        breakages, all caught once four tests were added for the four that first
+        survived (Smart Tools hidden for a template, the button disabled while a rename
+        is re-estimated, the backdrop forgetting the draft, a failed saved-meal update
+        leaving a working button); first load 201.0 → 200.3 kB gz.
 - [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
