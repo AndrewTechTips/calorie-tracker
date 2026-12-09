@@ -12,7 +12,7 @@ import {
   setDayLockContext as setScanDayLockContext,
   wasScanSheetOpenBeforeReload,
 } from "./scan.js";
-import { createLogDayPicker } from "./logDayPicker.js";
+import { createLogDayPicker } from "../src/log/dayPicker";
 import { initBackButton } from "./backButton.js";
 import { destinationFromParam, takeBootDestination } from "../src/router/routes";
 // perf audit Phase 2 — the Progress tab (src/progress/index.ts) and its analytics (src/progress/analytics.ts), src/coach/coachInsight.ts, src/coach/coachSheet.ts,

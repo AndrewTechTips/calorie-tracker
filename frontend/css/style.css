@@ -7276,7 +7276,7 @@ input[type="time"] {
 }
 .date-context-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
 
-/* "Which day does this go into?" — js/logDayPicker.js, mounted under the
+/* "Which day does this go into?" — src/log/LogDayPicker.tsx, mounted under the
    title of the manual-entry and scan sheets. Neutral while the entry goes to
    today (the normal case should not shout), and in the same ember tint as
    .date-context-pill above once it targets a past day, so a backdated entry

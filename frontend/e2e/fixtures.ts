@@ -129,6 +129,8 @@ export interface MockApi {
   recap: Schemas["WeeklyRecapResponse"] | null;
   /** What POST /scan/describe answers instead of the default omelette. */
   describeResult: Schemas["ScanResult"] | null;
+  /** Today's day state (GET /bootstrap, GET /day): `ended` is End Day's lock. */
+  day: Schemas["DayStateResponse"];
   /** Ollie's hearts and mood (GET /bootstrap and GET /pet/state). */
   pet: Schemas["PetStateResponse"];
   /** The saved meals (GET /bootstrap, GET /meals); the meal routes write into it. */
@@ -176,6 +178,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     insights: structuredClone(fixtures.insights),
     recap: null,
     describeResult: null,
+    day: { ...fixtures.day },
     pet: { ...fixtures.pet },
     savedMeals: [],
     customFoods: [],
@@ -211,7 +214,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         logs: api.logs,
         water: { ...fixtures.water, total_ml: waterTotal },
         saved_meals: api.savedMeals,
-        day: fixtures.day,
+        day: api.day,
         pet: api.pet,
         weekly_plan: api.plan,
         failed: [],
@@ -254,7 +257,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /logs": () => api.logs,
     "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
     "GET /meals": () => api.savedMeals,
-    "GET /day": () => fixtures.day,
+    "GET /day": () => api.day,
     "GET /pet/state": () => api.pet,
     "GET /routines/weekly-plan": () => api.plan,
     "GET /notifications/preferences": () => api.notificationPrefs,
@@ -358,7 +361,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
     "GET /ai-usage": () => api.aiUsage,
     "GET /foods/custom": () => api.customFoods,
-    "PUT /day/timezone": () => fixtures.day,
+    "PUT /day/timezone": () => api.day,
     "POST /logs": (_route, body) => {
       const payload = body as Partial<Schemas["DailyLogResponse"]>;
       const row = {

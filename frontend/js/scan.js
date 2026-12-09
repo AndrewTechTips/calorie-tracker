@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { closeSheet, escapeHtml, getActivePillType, openSheet, resetPillTabs, showToast, wirePillTabs } from "./ui.js";
 import { getLanguage, getLocale, onLanguageChange, t } from "./i18n.js";
-import { createLogDayPicker, isWithinLogWindow } from "./logDayPicker.js";
+import { createLogDayPicker, isWithinLogWindow } from "../src/log/dayPicker";
 import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
 import { scaleMacrosByWeight } from "./nutritionMath.js";
 import { addRecentScan, deleteRecentScanByLogId, getCachedAiResponse, listRecentScans, putCachedAiResponse } from "./db.js";
@@ -2098,7 +2098,7 @@ export function initScan({ logNewFood, announceLogged, onThumbnailsUpdated, onRe
   });
 }
 
-// The day picker under the sheet title (js/logDayPicker.js) — created once
+// The day picker under the sheet title (src/log/LogDayPicker.tsx) — created once
 // in initScan, re-synced on every open from scanTargetDate/scanEditContext.
 let scanDayPicker = null;
 

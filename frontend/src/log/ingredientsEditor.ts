@@ -46,7 +46,7 @@ export function createIngredientsEditor({
   const mount = () => {
     if (mounted || !listEl) return;
     mounted = true;
-    import("./mountIngredients")
+    import("./mountLog")
       .then((m) => m.mountIngredients({ model, listEl, totalsEl, addBtnEl, enableScaleTool, showTrust }))
       .catch((err) => {
         mounted = false;

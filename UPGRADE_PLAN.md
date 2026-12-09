@@ -1614,6 +1614,17 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         model and measures), 484 browser tests; first load 205.7 → 201.5 kB gz (the
         editor's view is lazy now). `js/ingredientsList.js` and `js/portionPresets.js`
         are deleted.
+  - [x] **3.7b** The day picker → `src/log/`. `logDay.ts` is the window and the state
+        (no React: app.js and scan.js create theirs at boot), `LogDayPicker.tsx` the pill
+        and chips with the same markup, `dayPicker.ts` keeps `createLogDayPicker`'s API
+        and mounts the view lazily. Parity: a new `e2e/logDay.spec.ts` (6 tests, run first
+        against the old picker; the picker had no browser test at all): the pill and the
+        seven chips, picking a past day names it in the pill and the submit button and logs
+        there, the next open is back on today, editing has no day to choose, an ended
+        today is shown but cannot be picked, a describe result logged to a past day, and
+        the Romanian pill. Verified: 617 unit (11 new), 491 browser tests; 24 deliberate
+        breakages, all caught but one, which showed a redundant date-format check (removed).
+        `js/logDayPicker.js` is deleted.
 - [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
