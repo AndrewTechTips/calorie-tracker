@@ -3,18 +3,18 @@
 // reaction bursts), the conversation dock (quick questions, the composer),
 // the user's echo bubble, and the "How Ollie works" panel.
 //
-// The sheet shell and the 3D model stay static in index.html (js/ollie3d.js
-// owns them until 3.6d), so this is one island portalled into four hosts in
-// that shell. Ollie's own replies are not rendered here: they go to the 3D
-// model's speech bubble through PetController (see chatStore.ts).
+// The sheet shell stays static in index.html, so this is one island
+// portalled into the hosts in that shell; the 3D scene and Ollie's speech
+// bubble are OllieStage.tsx, portalled the same way.
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { t as legacyT } from "../../js/i18n.js";
-import { PetController } from "../../js/ollie3d.js";
+import { PetController } from "./ollie3d";
 import { isVoiceInputSupported, toggleVoiceInput } from "../../js/scan.js";
 import { useT } from "../i18n";
 import { askQuick, submit, useChat } from "./chatStore";
 import { QUESTIONS } from "./coachInsight";
+import { OllieStage } from "./OllieStage";
 import { type BurstKind, endBurst, getPet, MOOD_KEYS, subscribePet } from "./petModel";
 
 const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
@@ -402,6 +402,7 @@ function TopActions({ onHelp, onReset }: { onHelp: () => void; onReset: () => vo
 
 /** The island mounts on the HUD's host and portals into the other three. */
 export interface CoachHosts {
+  stage: Element;
   actions: Element;
   dock: Element;
   help: Element;
@@ -426,6 +427,7 @@ export function CoachLayerIsland({ hosts, onReset, onRecap }: { hosts: CoachHost
   const close = useRef(() => setHelpOpen(false)).current;
   return (
     <>
+      {createPortal(<OllieStage />, hosts.stage)}
       {createPortal(<TopActions onHelp={() => setHelpOpen(true)} onReset={onReset} />, hosts.actions)}
       <PetHudView />
       {createPortal(<Dock onRecap={onRecap} />, hosts.dock)}

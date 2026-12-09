@@ -1,8 +1,8 @@
-// Split out of ollie3d.js on purpose: this file has no other static
+// Split out of the 3D controller (now src/coach/ollie3d.ts) on purpose: this file has no other static
 // imports and nothing else in the app statically imports it, so Rollup
-// genuinely splits it into its own small chunk — unlike ollie3d.js itself,
+// genuinely splits it into its own small chunk — unlike the controller itself,
 // which src/coach/coachSheet.ts/src/coach/petModel.ts both statically import, so a dynamic
-// import("./ollie3d.js") from anywhere else just pulls in that whole
+// import of the controller from anywhere else just pulls in that whole
 // merged AI-Coach chunk instead of isolating this one piece (verified via
 // Rollup's own INEFFECTIVE_DYNAMIC_IMPORT build warning). Keeping this
 // loader's CDN-script injection isolated here is what lets app.js's

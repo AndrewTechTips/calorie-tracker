@@ -21,7 +21,7 @@ export interface MilestoneStats {
   balancedDaysCount: number;
   fiberStreak: number;
   waterStreak: number;
-  /** Lifetime taps on Ollie, kept by ollie3d.js. */
+  /** Lifetime taps on Ollie, kept by src/coach/ollie3d.ts. */
   ollieTapCount: number;
   petCareStreak: number;
 }

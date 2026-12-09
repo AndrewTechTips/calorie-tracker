@@ -1,10 +1,10 @@
 // The AI Coach sheet's entry (UPGRADE_PLAN.md Phase 3.6c; replaces
 // js/coachChat.js). js/app.js lazy-imports this on the first tap of the header
 // avatar or the status banner and calls initCoachChat(), which takes over
-// both. The 2D layer is CoachLayer.tsx; the 3D Ollie is js/ollie3d.js
-// (until 3.6d).
+// both. The 2D layer is CoachLayer.tsx; the 3D Ollie is OllieStage.tsx and
+// ollie3d.ts.
 import { stopVoiceInput } from "../../js/scan.js";
-import { initOllie3D, PetController } from "../../js/ollie3d.js";
+import { PetController } from "./ollie3d";
 import { openSheet, vibrate } from "../../js/ui.js";
 import { mountIsland } from "../react/island";
 import { openWeeklyRecapSheet } from "../recap/index";
@@ -43,16 +43,16 @@ let initialised = false;
 export function initCoachChat(): void {
   if (initialised) return;
   initialised = true;
-  initOllie3D();
 
   const sheet = document.getElementById("ai-coach-sheet");
   const hudHost = document.getElementById("ollie-hud-root");
+  const stageHost = document.getElementById("ollie-stage-root");
   const actions = document.getElementById("ollie-actions-root");
   const dock = document.getElementById("ollie-dock-root");
   const help = document.getElementById("ollie-help-root");
-  if (sheet && hudHost && actions && dock && help) {
+  if (sheet && hudHost && stageHost && actions && dock && help) {
     mountIsland(hudHost, CoachLayerIsland, {
-      hosts: { actions, dock, help },
+      hosts: { stage: stageHost, actions, dock, help },
       onReset: () => resetConversation(insight),
       onRecap: () => void openWeeklyRecapSheet(),
     });

@@ -283,7 +283,37 @@ test.describe("Ollie's pet HUD", () => {
     await expect(page.locator("#ollie-mascot-notify-badge")).toHaveText("");
   });
 
+  test("a poke recalls the last log, counts for the milestones, and a tap on his bubble dismisses it", async ({ page, api: _api }) => {
+    await openApp(page);
+    await page.locator("#water-add-btn").click();
+    await openCoach(page);
+    await settled(page);
+    const bubble = page.locator("#ollie-speech-bubble");
+    await expect(bubble).toBeVisible();
+    // model-viewer moves the hotspot every frame, so it is never "stable"
+    // enough for a real click.
+    await bubble.dispatchEvent("click");
+    await expect(bubble).toBeHidden();
+    // The model's src is set on the first open (it starts released).
+    await expect(page.locator("#ollie-3d-model")).toHaveAttribute("src", "assets/ollie_model.glb");
+    await page.locator("#ollie-3d-model").dispatchEvent("pointerdown");
+    await expect(bubble).toBeVisible();
+    await expect(ollieSays(page)).toContainText("ml earlier? Still doing their thing.");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("ollieTapCount"))).toBe("1");
+  });
+
+  test("his mood dims the 3D stage", async ({ page, api }) => {
+    api.pet = { hearts: 1, mood: "worried", max_hearts: 4 };
+    await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00`));
+    await openApp(page);
+    await openCoach(page);
+    await expect(page.locator("#ollie-3d-stage")).toHaveAttribute("data-mood", "worried");
+    await expect(page.locator("#ollie-pet-mood")).toHaveText("A bit worried");
+  });
+
   test("the help panel: what hearts mean, and four ways to close it", async ({ page, api }) => {
+    // Four open/close rounds over a live 3D scene: slow on a busy machine.
+    test.slow();
     api.pet = { hearts: 4, mood: "happy", max_hearts: 5 };
     await openApp(page);
     await openCoach(page);

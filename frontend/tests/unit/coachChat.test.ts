@@ -7,13 +7,12 @@ const controller = vi.hoisted(() => ({
   showTyping: vi.fn(),
   hideTyping: vi.fn(),
   reset: vi.fn(),
-  setMood: vi.fn(),
   celebrate: vi.fn(),
   setPokeResponder: vi.fn(),
 }));
 const sendCoachChat = vi.hoisted(() => vi.fn());
 
-vi.mock("../../js/ollie3d.js", () => ({ PetController: controller }));
+vi.mock("../../src/coach/ollie3d", () => ({ PetController: controller }));
 vi.mock("../../js/api.js", () => ({ api: { sendCoachChat } }));
 vi.mock("../../js/i18n.js", () => ({
   t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
@@ -93,13 +92,11 @@ describe("petModel", () => {
     vi.setSystemTime(new Date(2026, 0, 1, 8, 0));
     PetHud.setHearts({ hearts: 2, mood: "hungry", max_hearts: 4 });
     expect(getPet().mood).toBe("hungry");
-    expect(controller.setMood).toHaveBeenCalledWith("hungry");
     // Before any totals, 0% is "not loaded", not "starving".
     expect(PetHud.render({ caloriesPct: 50, waterPct: 50 })).toBe(false);
     vi.setSystemTime(new Date(2026, 0, 1, 20, 0));
     expect(PetHud.render({ caloriesPct: 5, waterPct: 90 })).toBe(true);
     expect(PetHud.getMood()).toBe("sick");
-    expect(controller.setMood).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
   });
 
@@ -175,7 +172,6 @@ describe("petModel", () => {
     PetHud.pulseFeed({ food_name: "Private dinner" });
     resetPet();
     expect(getPet()).toMatchObject({ hearts: 4, maxHearts: 4, mood: "happy", lastAction: null, unseen: false });
-    expect(controller.setMood).toHaveBeenLastCalledWith("happy");
     expect(recallLine()).not.toContain("Private dinner");
   });
 });
@@ -254,10 +250,11 @@ describe("chatStore", () => {
     const { submit, resetChat, getChat, seedInsight } = await load();
     sendCoachChat.mockResolvedValueOnce({ reply: "R1", messages_remaining_today: 0 });
     await submit("Private", "err");
-    element("ollie-speech-bubble-text").textContent = "R1";
+    const bubble = await import("../../src/coach/speechBubble");
+    bubble.showBubble("R1");
     resetChat();
     expect(getChat()).toEqual({ history: [], busy: false, remaining: null, capped: false, userLine: null });
-    expect(element("ollie-speech-bubble-text").textContent).toBe("");
+    expect(bubble.getBubble()).toMatchObject({ phase: "hidden", text: "" });
     await seedInsight(() => "Hello, next account");
     expect(controller.speak).toHaveBeenLastCalledWith("Hello, next account", { isError: false });
   });

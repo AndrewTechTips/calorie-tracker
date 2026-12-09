@@ -1,0 +1,311 @@
+// Ollie in 3D (Phase 3.6d): the speech bubble's lifetime and the
+// controller's state machine, driven against a fake <model-viewer>.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+class FakeClassList {
+  set = new Set<string>();
+  add(c: string) {
+    this.set.add(c);
+  }
+  remove(c: string) {
+    this.set.delete(c);
+  }
+  contains(c: string) {
+    return this.set.has(c);
+  }
+}
+
+class FakeModel extends EventTarget {
+  loaded = false;
+  availableAnimations = ["idle", "talking", "celebrate", "flex", "react"];
+  animationName = "idle";
+  currentTime = 0;
+  paused = true;
+  duration = 6;
+  cameraOrbit = "";
+  updateComplete = Promise.resolve();
+  attrs = new Map<string, string>([["data-src", "assets/ollie_model.glb"]]);
+  dataset = { src: "assets/ollie_model.glb" };
+  plays: { clip: string; repetitions?: number }[] = [];
+  getAttribute(name: string) {
+    return this.attrs.get(name) ?? null;
+  }
+  setAttribute(name: string, value: string) {
+    this.attrs.set(name, value);
+  }
+  removeAttribute(name: string) {
+    this.attrs.delete(name);
+  }
+  play(options?: { repetitions?: number }) {
+    this.paused = false;
+    this.plays.push({ clip: this.animationName, repetitions: options?.repetitions });
+  }
+}
+
+const sheet = { hidden: true };
+const storage = new Map<string, string>();
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  storage.clear();
+  sheet.hidden = true;
+  const doc = new EventTarget() as EventTarget & { getElementById: (id: string) => unknown };
+  doc.getElementById = (id: string) => (id === "ai-coach-sheet" ? sheet : null);
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  vi.stubGlobal("customElements", { whenDefined: () => Promise.resolve() });
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => storage.set(k, v),
+  });
+  vi.stubGlobal("requestAnimationFrame", (fn: () => void) => setTimeout(fn, 0));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function setup() {
+  const mod = await import("../../src/coach/ollie3d");
+  const bubble = await import("../../src/coach/speechBubble");
+  const model = new FakeModel();
+  const stage = { classList: new FakeClassList(), offsetWidth: 0 } as unknown as HTMLElement;
+  const detach = mod.PetController.attach({ model: model as unknown as never, stage, ambient: null });
+  await vi.advanceTimersByTimeAsync(0);
+  return { ...mod, bubble, model, stage, detach };
+}
+
+/** Lets playOneShot's bounded wait and its .then run. */
+const flush = () => vi.advanceTimersByTimeAsync(130);
+
+describe("speechBubble", () => {
+  it("each line fades out on its own, after a reading-speed time within bounds", async () => {
+    const b = await import("../../src/coach/speechBubble");
+    expect(b.bubbleLifetimeFor("OK")).toBe(b.BUBBLE_AUTO_HIDE_FLOOR_MS);
+    expect(b.bubbleLifetimeFor("x".repeat(1000))).toBe(b.BUBBLE_AUTO_HIDE_CEIL_MS);
+    expect(b.bubbleLifetimeFor("x".repeat(100))).toBe(5500);
+    b.showBubble("Hi", { lifetimeMs: 1000 });
+    expect(b.getBubble()).toMatchObject({ phase: "shown", text: "Hi", key: 1 });
+    vi.advanceTimersByTime(999);
+    expect(b.getBubble().phase).toBe("shown");
+    vi.advanceTimersByTime(1);
+    expect(b.getBubble().phase).toBe("out");
+    // animationend never came (nothing animates in a closed sheet).
+    vi.advanceTimersByTime(b.BUBBLE_OUT_FALLBACK_MS);
+    expect(b.getBubble().phase).toBe("hidden");
+  });
+
+  it("a new line cancels the last one's fade, and a stale fade-out ends nothing", async () => {
+    const b = await import("../../src/coach/speechBubble");
+    b.showBubble("First", { lifetimeMs: 1000 });
+    vi.advanceTimersByTime(1000);
+    const oldKey = b.getBubble().key;
+    b.showBubble("Second", { lifetimeMs: 5000 });
+    b.bubbleFadedOut(oldKey);
+    vi.advanceTimersByTime(4000);
+    expect(b.getBubble()).toMatchObject({ phase: "shown", text: "Second" });
+  });
+
+  it("a new line cancels the last one's pending auto-hide", async () => {
+    const b = await import("../../src/coach/speechBubble");
+    b.showBubble("Short", { lifetimeMs: 1000 });
+    vi.advanceTimersByTime(500);
+    b.showBubble("Longer", { lifetimeMs: 5000 });
+    vi.advanceTimersByTime(600);
+    expect(b.getBubble()).toMatchObject({ phase: "shown", text: "Longer" });
+  });
+
+  it("an old line's fade-out ending never hides a newer one fading", async () => {
+    const b = await import("../../src/coach/speechBubble");
+    b.showBubble("A");
+    const a = b.getBubble().key;
+    b.dismissBubble();
+    b.showBubble("B");
+    b.dismissBubble();
+    b.bubbleFadedOut(a);
+    expect(b.getBubble()).toMatchObject({ phase: "out", text: "B" });
+    b.bubbleFadedOut(b.getBubble().key);
+    expect(b.getBubble().phase).toBe("hidden");
+  });
+
+  it("typing keeps the last line hidden underneath; reset can forget it", async () => {
+    const b = await import("../../src/coach/speechBubble");
+    b.showBubble("Last line");
+    b.showBubble("", { typing: true });
+    expect(b.getBubble()).toMatchObject({ phase: "shown", typing: true, text: "Last line" });
+    b.hideTyping();
+    expect(b.getBubble().typing).toBe(false);
+    b.resetBubble();
+    expect(b.getBubble()).toMatchObject({ phase: "hidden", text: "Last line" });
+    b.resetBubble({ forget: true });
+    expect(b.getBubble().text).toBe("");
+  });
+
+  it("dismissing a hidden bubble does nothing", async () => {
+    const b = await import("../../src/coach/speechBubble");
+    b.dismissBubble();
+    expect(b.getBubble().phase).toBe("hidden");
+  });
+});
+
+describe("the 3D controller", () => {
+  it("starts released and loads the model on the first open, not at boot", async () => {
+    const { PetController, model } = await setup();
+    expect(model.getAttribute("src")).toBeNull();
+    PetController.remount();
+    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+  });
+
+  it("an open asked for before the stage rendered loads the model on attach", async () => {
+    const mod = await import("../../src/coach/ollie3d");
+    mod.PetController.remount();
+    const model = new FakeModel();
+    mod.PetController.attach({ model: model as never, stage: { classList: new FakeClassList() } as never, ambient: null });
+    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+  });
+
+  it("releases the model after a long close, never while the sheet is open, and a reopen cancels it", async () => {
+    const { PetController, model, MODEL_IDLE_TEARDOWN_MS } = await setup();
+    PetController.remount();
+    PetController.scheduleIdleTeardown();
+    PetController.remount();
+    vi.advanceTimersByTime(MODEL_IDLE_TEARDOWN_MS);
+    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+    PetController.scheduleIdleTeardown();
+    sheet.hidden = false;
+    vi.advanceTimersByTime(MODEL_IDLE_TEARDOWN_MS);
+    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+    sheet.hidden = true;
+    PetController.scheduleIdleTeardown();
+    vi.advanceTimersByTime(MODEL_IDLE_TEARDOWN_MS);
+    expect(model.getAttribute("src")).toBeNull();
+    PetController.remount();
+    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+  });
+
+  it("loops a state's clip, and does not restart one already playing", async () => {
+    const { PetController, model } = await setup();
+    model.dispatchEvent(new Event("load"));
+    expect(model.plays.at(-1)).toEqual({ clip: "idle", repetitions: Number.POSITIVE_INFINITY });
+    PetController.setState("thinking");
+    PetController.setState("talking");
+    expect(model.plays.filter((p) => p.clip === "talking")).toHaveLength(1);
+  });
+
+  it("a poke plays once, locks for the whole clip, squashes every tap, and counts it", async () => {
+    const { PetController, model, stage, reactionHoldMs } = await setup();
+    model.dispatchEvent(new Event("load"));
+    PetController.setPokeResponder(() => "Hello!");
+    model.dispatchEvent(new Event("pointerdown"));
+    await flush();
+    expect(model.plays.at(-1)).toEqual({ clip: "flex", repetitions: 1 });
+    expect(PetController.isAnimating()).toBe(true);
+    expect((stage.classList as unknown as FakeClassList).contains("pet-reaction")).toBe(true);
+    // 1 s later, mid-flex: a second tap only squashes.
+    vi.advanceTimersByTime(1000);
+    model.dispatchEvent(new Event("pointerdown"));
+    await flush();
+    expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(1);
+    expect(storage.get("ollieTapCount")).toBe("2");
+    // 'finished' never arrives: the hold returns him to idle.
+    vi.advanceTimersByTime(reactionHoldMs(6));
+    expect(PetController.isAnimating()).toBe(false);
+    expect(model.plays.at(-1)?.clip).toBe("idle");
+    model.dispatchEvent(new Event("pointerdown"));
+    await flush();
+    expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(2);
+  });
+
+  it("a poke's line shows at once, before the clip", async () => {
+    const { PetController, model, bubble } = await setup();
+    PetController.setPokeResponder(() => "You logged eggs!");
+    model.dispatchEvent(new Event("pointerdown"));
+    expect(bubble.getBubble()).toMatchObject({ phase: "shown", text: "You logged eggs!" });
+    // A reaction stays up longer than a chat line.
+    vi.advanceTimersByTime(bubble.REACTION_BUBBLE_MIN_MS - 1);
+    expect(bubble.getBubble().phase).toBe("shown");
+  });
+
+  it("a log celebrated before the sheet was ever opened still leaves its line", async () => {
+    const mod = await import("../../src/coach/ollie3d");
+    const bubble = await import("../../src/coach/speechBubble");
+    mod.PetController.celebrate("Yum, eggs!");
+    expect(bubble.getBubble()).toMatchObject({ phase: "shown", text: "Yum, eggs!" });
+  });
+
+  it("a reply on a model with no talking clip keeps a reaction's end from forcing idle", async () => {
+    const { PetController, model } = await setup();
+    model.availableAnimations = ["idle", "celebrate"];
+    model.dispatchEvent(new Event("load"));
+    PetController.celebrate("Yum!");
+    await flush();
+    PetController.speak("Answer");
+    model.dispatchEvent(new Event("finished"));
+    expect(PetController.getState()).toBe("talking");
+    expect(model.plays.at(-1)?.clip).toBe("celebrate");
+  });
+
+  it("a celebration interrupts a poke mid-flight", async () => {
+    const { PetController, model } = await setup();
+    model.dispatchEvent(new Event("load"));
+    model.dispatchEvent(new Event("pointerdown"));
+    await flush();
+    PetController.celebrate("Yum!");
+    await flush();
+    expect(model.plays.at(-1)).toEqual({ clip: "celebrate", repetitions: 1 });
+  });
+
+  it("a reply that takes over during a reaction keeps the model when it ends", async () => {
+    const { PetController, model } = await setup();
+    model.dispatchEvent(new Event("load"));
+    PetController.celebrate("Yum!");
+    await flush();
+    PetController.speak("Here's my answer");
+    model.dispatchEvent(new Event("finished"));
+    expect(model.plays.at(-1)?.clip).toBe("talking");
+    expect(PetController.getState()).toBe("talking");
+  });
+
+  it("speaks, then goes back to idle after the talking beat unless thinking again", async () => {
+    const { PetController, model, bubble, TALKING_PULSE_MS } = await setup();
+    model.dispatchEvent(new Event("load"));
+    PetController.speak("Hi", { isError: true });
+    expect(bubble.getBubble()).toMatchObject({ phase: "shown", text: "Hi", error: true });
+    vi.advanceTimersByTime(TALKING_PULSE_MS);
+    expect(PetController.getState()).toBe("idle");
+    PetController.speak("Again");
+    PetController.showTyping();
+    vi.advanceTimersByTime(TALKING_PULSE_MS);
+    expect(PetController.getState()).toBe("thinking");
+    expect(bubble.getBubble().typing).toBe(true);
+  });
+
+  it("reset hides the bubble, drops the lock and returns to idle; so does leaving the app", async () => {
+    const { PetController, model, bubble } = await setup();
+    model.dispatchEvent(new Event("load"));
+    model.dispatchEvent(new Event("pointerdown"));
+    await flush();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(bubble.getBubble().phase).toBe("hidden");
+    expect(PetController.isAnimating()).toBe(false);
+    model.dispatchEvent(new Event("pointerdown"));
+    await flush();
+    expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(2);
+  });
+
+  it("detach removes its listeners", async () => {
+    const { model, detach } = await setup();
+    detach();
+    model.dispatchEvent(new Event("pointerdown"));
+    expect(storage.get("ollieTapCount")).toBeUndefined();
+  });
+
+  it("the hold is the clip's own length, clamped", async () => {
+    const { reactionHoldMs, REACTION_HOLD_FALLBACK_MS, REACTION_HOLD_MIN_MS, REACTION_HOLD_MAX_MS } = await import("../../src/coach/ollie3d");
+    expect(reactionHoldMs(2)).toBe(2140);
+    expect(reactionHoldMs(0)).toBe(REACTION_HOLD_FALLBACK_MS);
+    expect(reactionHoldMs(Number.NaN)).toBe(REACTION_HOLD_FALLBACK_MS);
+    expect(reactionHoldMs(0.1)).toBe(REACTION_HOLD_MIN_MS);
+    expect(reactionHoldMs(60)).toBe(REACTION_HOLD_MAX_MS);
+  });
+});

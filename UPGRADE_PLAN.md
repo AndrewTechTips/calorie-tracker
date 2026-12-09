@@ -1483,7 +1483,7 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         closed; first load 218.2 → 215.1 kB gz; screenshots in dark and light. Phase
         3.5 done: `js/suggestions.js` is gone, and the Pantry's remaining static markup
         is only `#view-saved` itself.
-- [ ] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting.
+- [x] **3.6** Coach: chat, Ollie 3D, pet HUD, meal suggester, damage control, fasting.
       Split in four, one commit each: **3.6a** fasting and Damage Control (two
       self-contained tools); **3.6b** the meal suggester; **3.6c** the AI Coach sheet's
       chat and Ollie's pet HUD; **3.6d** Ollie in 3D (`<model-viewer>`). Found while
@@ -1563,6 +1563,29 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         one, which exposed a redundant guard (`hasTotals`, removed); first load
         211.9 → 208.3 kB gz; screenshots in dark and light. `js/coachChat.js`,
         `js/aiCoach.js` and `js/petHud.js` are deleted.
+  - [x] **3.6d** Ollie in 3D → `src/coach/`. `ollie3d.ts` is the controller in
+        TypeScript (same `PetController` methods; no React import, so the chat, the pet
+        and the sheet call it at any time); `speechBubble.ts` is his bubble as a store
+        (each line schedules its own fade, a new line cancels the last one's timers, a
+        fade that never ends falls back after 600 ms); `OllieStage.tsx` renders the grove,
+        the `<model-viewer>` and the bubble inside its hotspot, portalled from the
+        coach island into one host, and hands the elements to the controller
+        (`attach`). Everything that moves (the clip, `src`, the poke squash, the
+        parallax) stays the controller's and is never rendered from React; the mood
+        is (`data-mood` from `petModel.ts`). An open asked for before the stage has
+        rendered is remembered and loads the model on attach. Same ids and classes;
+        the model's `alt` is translated now. Parity: `e2e/coachChat.spec.ts` gained
+        two tests (16 now), first run against the old code: a poke recalls the last
+        log and counts for the milestones, a tap on the bubble dismisses it, the model
+        loads only on the first open; his mood dims the stage. Fixed, confirmed failing
+        on the old code: the 3D Ollie never showed his mood when the hearts arrived
+        before the sheet's first open (the usual case at boot). Verified: 584 unit (20
+        new: the bubble's lifetime and the controller against a fake model), 475
+        browser tests (2 new); 27 deliberate breakages, all caught but one equivalent
+        (the bubble's animationend, which its fallback timer covers), after four test
+        gaps they exposed were closed (among them: a log celebrated before the sheet
+        was ever opened must still leave its line); first load 208.3 → 205.7 kB gz;
+        screenshots in dark and light. `js/ollie3d.js` is deleted.
 - [ ] **3.7** Scan and manual entry: photo, describe, barcode, ingredient editor, day picker,
       drafts. This is the riskiest screen; port `ingredientsList` and the draft logic with
       tests first.

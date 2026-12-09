@@ -12,7 +12,7 @@
 // are today's calories and water as a share of target, computed by app.js's
 // render() like every other dashboard number.
 import { t as legacyT } from "../../js/i18n.js";
-import { PetController } from "../../js/ollie3d.js";
+import { PetController } from "./ollie3d";
 
 const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
@@ -152,7 +152,7 @@ export function getPet(): PetState {
 }
 
 /** The effective mood: the worse of the hearts' and today's need. Pushed to
- *  the 3D Ollie only when it changes (its data-mood restarts the idle bob). */
+ *  the 3D stage only when it changes (its data-mood restarts the idle bob). */
 function syncMood(): boolean {
   // Before render() has given real totals both are null, which needMoodFor
   // reads as "says nothing yet": GET /pet/state can land first at boot, and
@@ -160,8 +160,8 @@ function syncMood(): boolean {
   const need = needMoodFor(state.caloriesPct, state.waterPct);
   const next = worseMood(state.heartsMood, need);
   if (next === state.mood) return false;
+  // OllieStage.tsx reads it into the 3D stage's data-mood.
   set({ mood: next });
-  PetController.setMood(next);
   return true;
 }
 
@@ -306,6 +306,5 @@ export function resetPet(): void {
   pokeCount = 0;
   lastPokeAt = 0;
   set({ ...initial, lost: { indices: [], key: ++lostKey } });
-  PetController.setMood("happy");
   paintBadge();
 }

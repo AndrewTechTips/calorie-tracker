@@ -16,7 +16,7 @@
 
      style-src 'unsafe-inline' and script-src 'wasm-unsafe-eval' are the two
      loosenings needed for Google's <model-viewer> (AI Coach sheet's 3D
-     Ollie, js/ollie3d.js) — neither is this app's own code doing either
+     Ollie, src/coach/ollie3d.ts) — neither is this app's own code doing either
      thing, both are the third-party library's internals:
        - <model-viewer> sizes/positions its own shadow-DOM canvas by writing
          directly to its style property on every resize (a fixed CSS hash
@@ -1769,7 +1769,7 @@
 </div>
 
 <!-- ======================= AI COACH SHEET ======================= -->
-<!-- "Immersive Overlay" Virtual-Pet architecture (js/ollie3d.js's
+<!-- "Immersive Overlay" Virtual-Pet architecture (src/coach/ollie3d.ts's
      PetController, style.css's ".sheet-ollie-3d" section, src/coach/coachSheet.ts).
      Still the exact same #ai-coach-sheet .sheet-overlay/.sheet the rest of
      the app already knows how to open/close/swipe-dismiss (see ui.js's
@@ -1784,7 +1784,7 @@
      character from the 2D one every other screen shows. 8.1k triangles,
      28 joints, one 512px WebP base-colour texture, and 5 baked clips —
      idle / talking / celebrate / react / flex, named to match
-     js/ollie3d.js's ANIMATION_CLIPS. Ships as EXT_texture_webp +
+     src/coach/ollie3d.ts's ANIMATION_CLIPS. Ships as EXT_texture_webp +
      KHR_mesh_quantization, both decoded natively by three.js:
      deliberately NOT Draco or KTX2, whose decoders load from an
      off-origin URL this file's own CSP script-src would block and
@@ -1818,7 +1818,7 @@
      Ollie can be nudged side-to-side without ever spinning away from the
      user; auto-rotate is gone entirely (he faces you by default, not
      perpetually turning like a product-viewer artifact), and
-     js/ollie3d.js's own camera-change listener snaps the orbit back to
+     src/coach/ollie3d.ts's own camera-change listener snaps the orbit back to
      center a beat after the user lets go — a deliberate, spec'd "force
      snap-back," not the old buggy uncontrolled rotation this replaced.
      disable-zoom + disable-pan + disable-tap + touch-action="pan-y" are the
@@ -1837,17 +1837,17 @@
      left to model-viewer's own default) so autoplay below has a guaranteed
      resting pose to start from the instant the model is parsed — without it,
      autoplay plays whatever clip happens to be FIRST in the glb's animations
-     array, and js/ollie3d.js's PetController only ever corrects that once
+     array, and src/coach/ollie3d.ts's PetController only ever corrects that once
      its 'load' listener fires. On a real phone that listener can lose the
      race (attached inside a `customElements.whenDefined(...).then()`, which
      can resolve after 'load' already fired on a fast/cached parse), so the
      model was observed stuck playing whatever the first clip happened to be
      ("fly") indefinitely in production — this attribute plus the loaded-
-     already check in ollie3d.js's init() close both sides of that race.
+     already check in src/coach/ollie3d.ts's attach() close both sides of that race.
      autoplay + animation-crossfade-duration="400" (below) are what make
      state transitions read as one fluid animal moving, not clips hard-
      cutting into each other. Poke reaction, baked-clip playback, and the
-     idle/thinking/talking state machine all live in js/ollie3d.js's
+     idle/thinking/talking state machine all live in src/coach/ollie3d.ts's
      PetController (states driven by src/coach/coachSheet.ts at the points where it
      already knows "a reply is in flight" vs "the bubble now holds text") —
      see that file's own TALKING_PULSE_MS comment for why "talking" is a
@@ -1860,127 +1860,9 @@
   <div class="sheet sheet-ollie-3d">
     <div class="sheet-handle"></div>
 
-    <!-- "Living environment" backdrop — a real, concrete moonlit forest
-         grove (assets/ollie_grove_bg.svg: layered sky/moon/treeline/ground
-         vector art, see style.css's .ollie-ambient-bg section for why this
-         replaced an earlier abstract-blur-blob backdrop entirely), sitting
-         BEHIND .ollie-3d-stage as an earlier sibling at the same z-index:0,
-         so plain DOM paint order (not an explicit higher z-index) is what
-         lets model-viewer's transparent canvas (no skybox-image is set,
-         only environment-image for IBL lighting, so the canvas itself has
-         nothing opaque to paint outside the model+its shadow) show this
-         scene through underneath Ollie — he reads as standing IN it, not in
-         front of a flat color. Deliberately zero extra WebGL/3D cost: the
-         scene is one pre-rasterized vector image painted once by the
-         browser's SVG/image pipeline (not re-rasterized per frame), and the
-         only things still animated here (fireflies) move on transform/
-         opacity only (compositor-driven, no layout/paint per frame) — so
-         the "premium" upgrade doesn't touch the 3D render budget at all,
-         the thing that actually has to stay 60fps on a mid-range phone.
-         js/ollie3d.js's own pointer-parallax handler (desktop-only, gated
-         on `(hover: hover) and (pointer: fine)` so touch devices never run
-         it) nudges this whole layer's transform for a subtle depth cue;
-         nothing inside it ever touches #ollie-3d-model itself, so it can't
-         reintroduce the transform-fights-camera-controls "jumping" bug
-         described below. aria-hidden since it's pure decoration. -->
-    <div class="ollie-ambient-bg" id="ollie-ambient-bg" aria-hidden="true">
-      <div class="ollie-ambient-particles">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-      </div>
-      <div class="ollie-ambient-vignette"></div>
-    </div>
-
-    <div class="ollie-3d-stage" id="ollie-3d-stage">
-      <!-- Idle-float wrapper — the ONE place a continuous CSS transform
-           animation is allowed in this whole stage, and deliberately its own
-           element rather than reusing .ollie-3d-stage (which already owns
-           the one-shot poke-reaction bounce) or #ollie-3d-model (forbidden
-           below). Two different elements each owning exactly one transform
-           source compose cleanly with zero property conflict: stage's bounce
-           scales/settles the whole subtree on tap, this wrapper's own
-           keyframe loop makes Ollie breathe/bob at rest, and #ollie-3d-model
-           inside it still never has anything but model-viewer's own
-           camera-controls transform applied directly to it. -->
-      <div class="ollie-3d-float" id="ollie-3d-float">
-        <model-viewer
-          id="ollie-3d-model"
-          class="ollie-3d-model"
-          data-src="assets/ollie_model.glb"
-          alt="Ollie, your AI coach"
-          camera-controls
-          disable-zoom
-          disable-pan
-          disable-tap
-          camera-target="auto auto auto"
-          touch-action="pan-y"
-          interaction-prompt="none"
-          environment-image="neutral"
-          shadow-intensity="1"
-          shadow-softness="0.65"
-          exposure="1.05"
-          camera-orbit="0deg 80deg 128%"
-          min-camera-orbit="-25deg 75deg 128%"
-          max-camera-orbit="25deg 85deg 128%"
-          field-of-view="30deg"
-          animation-name="idle"
-          animation-crossfade-duration="400"
-          autoplay
-          loading="eager"
-        >
-          <!-- The "true 3D speech bubble" — a model-viewer Hotspot
-               (slot="hotspot-*" + data-position/data-normal), not a screen-space
-               absolutely-positioned overlay. model-viewer itself computes and
-               applies this wrapper's transform every frame from the 3D point
-               given, so the bubble tracks Ollie's actual head position/rotation
-               as the camera orbits instead of sitting at a fixed fraction of the
-               viewport regardless of where he's facing.
-               data-position="0 1.72 0.08" was recalibrated in-browser for the
-               2026-09-17 Meshy asset, whose proportions are nothing like the
-               WildPoly3D owl this value used to serve: that one was wide and
-               squat (1.33 x 0.60 x 0.76, so its "0 0.68 0.05" sat ABOVE the
-               model's own 0.535 top), while this one stands 1.70 tall with its
-               origin between the feet. Carrying the old number over would have
-               left the bubble buried inside his chest.
-               getDimensions()/getBoundingBoxCenter() were used only to get into
-               the right range, never as the answer — that API reports the STATIC
-               bind-pose bounding box, not the actual posed silhouette, and
-               trusting it outright is what once put the bubble down around the
-               belly. The number below was then eyeballed against a real render
-               at the sheet's own size. Any future glb swap needs the same
-               two-step redo; a purely computed value will be wrong again.
-               data-normal="0 0 1" (facing the camera) is NOT cosmetic and is
-               NOT the "straight up" the anchor's own geometry would suggest.
-               model-viewer uses a hotspot's normal for a facing test and
-               dims any hotspot it decides is turned away, down to
-               --min-hotspot-opacity (0.25 by default). With "0 1 0" that
-               test fails for this camera: the orbit is locked near
-               horizontal (80deg polar), so an up-facing normal is almost
-               perpendicular to the view direction. Measured directly —
-               "0 1 0" computed to opacity 0.25 at every anchor height
-               tried, "0 0 1" to 1 — and the visible symptom was the bubble
-               rendering washed-out grey, which reads as a styling bug but is
-               not: .ollie-speech-bubble's own background is
-               rgba(255,252,247,0.97) and never changed. style.css also pins
-               --min-hotspot-opacity: 1 on .ollie-3d-model as a second guard,
-               so neither a future normal change nor an occlusion call can
-               reintroduce it. The inner
-               .ollie-speech-bubble div is a SEPARATE nested element (not the
-               slotted node itself) specifically so its own pop-in
-               opacity/scale animation never fights the transform model-viewer
-               is independently driving on the slotted wrapper — see
-               style.css's .ollie-speech-hotspot/.ollie-speech-bubble split. -->
-          <div slot="hotspot-speech" class="ollie-speech-hotspot" data-position="0 1.72 0.08" data-normal="0 0 1">
-            <div class="ollie-speech-bubble" id="ollie-speech-bubble" hidden>
-              <div class="ollie-speech-bubble-typing" id="ollie-speech-bubble-typing" hidden>
-                <span></span><span></span><span></span>
-              </div>
-              <p class="ollie-speech-bubble-text" id="ollie-speech-bubble-text"></p>
-            </div>
-          </div>
-        </model-viewer>
-      </div>
-    </div>
+    <!-- Ollie's scene: the grove backdrop, the <model-viewer> and his speech
+         bubble. src/coach/OllieStage.tsx, driven by src/coach/ollie3d.ts. -->
+    <div id="ollie-stage-root" class="ollie-react-host"></div>
 
     <!-- Top HUD bar — floats over the 3D scene, doesn't box it in. -->
     <div class="ollie-top-bar">
@@ -2361,7 +2243,7 @@
      model) is deliberately NOT loaded here anymore — perf audit Phase 0.
      model-viewer (~250-300KB gzipped) + assets/ollie_model.glb (738KB) were
      previously fetched/parsed on every single cold boot regardless of
-     whether AI Coach was ever opened. js/ollie3d.js::lazyLoadModelViewer()
+     whether AI Coach was ever opened. js/modelViewerLoader.js::lazyLoadModelViewer()
      now injects this exact script tag (same SRI hash, same jsdelivr host
      already allow-listed in the CSP's script-src above, so no CSP change)
      on demand, the first time src/coach/coachSheet.ts's openCoachSheet() runs — same

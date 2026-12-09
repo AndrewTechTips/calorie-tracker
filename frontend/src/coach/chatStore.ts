@@ -2,12 +2,13 @@
 // js/coachChat.js). Quick questions are answered on the device after a short
 // "typing" beat; typed ones go to the free AI tier (POST /coach/chat) with the
 // conversation so far. Ollie's replies are shown by the 3D model's speech
-// bubble (PetController, js/ollie3d.js, until 3.6d); the user's own line is a
+// bubble (PetController, ollie3d.ts, and speechBubble.ts); the user's own line is a
 // small echo bubble near the composer.
 import { useSyncExternalStore } from "react";
 import { api } from "../../js/api.js";
-import { PetController } from "../../js/ollie3d.js";
+import { PetController } from "./ollie3d";
 import { waveOllie } from "./coachInsight";
+import { resetBubble } from "./speechBubble";
 
 /** Ollie's "typing" beat for an on-device answer: a random 0.5-1.5 s, so
  *  repeated taps do not all land identically timed (a tell that it is not
@@ -148,7 +149,6 @@ export function resetChat(): void {
   insightSeeded = false;
   PetController.reset();
   // reset() only hides the bubble; its last line was this account's.
-  const said = document.getElementById("ollie-speech-bubble-text");
-  if (said) said.textContent = "";
+  resetBubble({ forget: true });
   set(initial);
 }

@@ -875,11 +875,11 @@ async function loadAll() {
   // custom element, the browser upgrades it immediately regardless of the
   // sheet's own hidden/visible state — that upgrade (and the GLB fetch it
   // triggers) is what this is actually front-loading to idle time.
-  // Imports modelViewerLoader.js directly, NOT ollie3d.js — ollie3d.js is
+  // Imports modelViewerLoader.js directly, NOT src/coach/ollie3d.ts — that is
   // statically imported by src/coach/coachSheet.ts and petModel.ts, so a dynamic import of
   // it here would pull in that whole merged AI-Coach chunk instead of just
   // this loader (confirmed via Rollup's own INEFFECTIVE_DYNAMIC_IMPORT
-  // build warning when this was first tried against ollie3d.js directly);
+  // build warning when this was first tried against ollie3d directly);
   // modelViewerLoader.js has no other static importers, so it genuinely
   // splits into its own small chunk, and this warm-up stays scoped to
   // exactly the CDN script + GLB it's meant to prefetch.
@@ -891,7 +891,7 @@ async function loadAll() {
     prewarmTrain();
     import("./modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer());
     // The model's BYTES only, into the HTTP cache. It is no longer attached
-    // to the element until the coach sheet first opens (see ollie3d.js's
+    // to the element until the coach sheet first opens (see src/coach/ollie3d.ts's
     // init()): decoding it here blocked the main thread for 1.6 s right
     // after boot, for a sheet most sessions never open.
     const modelSrc = document.getElementById("ollie-3d-model")?.dataset.src;
@@ -901,7 +901,7 @@ async function loadAll() {
     // the Progress and Discover tabs (fire-and-forget imported the instant the
     // dashboard's own data resolves, see loadProgressModule()/
     // loadDiscoverModule() above), src/coach/coachSheet.ts's chunk (+ its own static
-    // imports — src/coach/coachInsight.ts, ollie3d.js, src/coach/petModel.ts) had NO warm-up at all
+    // imports — src/coach/coachInsight.ts, src/coach/ollie3d.ts, src/coach/petModel.ts) had NO warm-up at all
     // before this: coachChatBootstrap (below) only ever started that
     // import() reactively, on the click itself. On a real device that
     // fetch+parse+eval is real main-thread time landing in the same tick as

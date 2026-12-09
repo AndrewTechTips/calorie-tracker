@@ -13314,7 +13314,7 @@ input[type="time"] {
 
 /* ---------------------------------------------------------------------------
    AI Coach sheet — "Immersive Overlay" Virtual-Pet rework (src/coach/CoachLayer.tsx,
-   js/ollie3d.js own all of it now). The old split-screen "3D box on top,
+   src/coach/ollie3d.ts own all of it now). The old split-screen "3D box on top,
    chat list below" layout is gone entirely: <model-viewer> is now the
    absolute full-bleed background of the whole sheet, and every other piece
    (HUD bar, speech bubble, user-message echo, suggestion chips, floating
@@ -13460,7 +13460,7 @@ input[type="time"] {
    art's own proportions never stretched.
    The box itself (not the image) now carries the small overscan instead:
    `inset: -18px` makes this element a few px larger than its parent on
-   every side, so js/ollie3d.js's pointer-parallax transform (desktop-only,
+   every side, so src/coach/ollie3d.ts's pointer-parallax transform (desktop-only,
    gated on `(hover: hover) and (pointer: fine)` — touch devices never run
    it — max 14px, see PARALLAX_MAX_PX) has real physical slack to pan
    within without ever exposing .sheet-ollie-3d's own background at an edge.
@@ -13499,7 +13499,7 @@ input[type="time"] {
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: cover;
-  /* Written by js/ollie3d.js's pointer-parallax handler (desktop-only —
+  /* Written by src/coach/ollie3d.ts's pointer-parallax handler (desktop-only —
      gated on `(hover: hover) and (pointer: fine)`, so touch devices skip the
      listener entirely and this property never moves on mobile at all). */
   will-change: transform;
@@ -13572,7 +13572,7 @@ input[type="time"] {
   50% { transform: translate3d(0, -5px, 0); }
 }
 /* Objective 2 — "if his health is low, his default idle look/behavior
-   should reflect that." js/ollie3d.js's PetController.setMood() (called by
+   should reflect that." src/coach/OllieStage.tsx's data-mood (from
    src/coach/petModel.ts with the exact server-judged mood string GET /pet/state already
    returns — backend/services/pet_service.py's mood_for_hearts, the one
    shared source of truth) writes this data-mood attribute onto
@@ -13614,7 +13614,7 @@ input[type="time"] {
   -webkit-user-select: none;
   --poster-color: transparent;
 }
-/* Fake-3D "poke" feedback (js/ollie3d.js's PetController.react(), triggered
+/* Fake-3D "poke" feedback (src/coach/ollie3d.ts's PetController.react(), triggered
    on model-viewer pointerdown). This bounce is applied to .ollie-3d-stage —
    the wrapper around <model-viewer>, never to .ollie-3d-model/<model-viewer>
    itself — because model-viewer writes its own `transform` on that element
@@ -13634,7 +13634,7 @@ input[type="time"] {
 }
 /* assets/ollie_model.glb ships 5 real baked skeletal-animation clips
    (idle/headtwist/landing/fly/sleep — verified from the glb's own glTF
-   animations array). js/ollie3d.js's PetController drives all pet-state
+   animations array). src/coach/ollie3d.ts's PetController drives all pet-state
    motion (idle/thinking/talking/reaction) entirely through those clips via
    model-viewer's animationName/play() API — there is deliberately no CSS
    transform/rotate fallback animating this element: an earlier version of
@@ -13901,7 +13901,7 @@ input[type="time"] {
   left: 0;
   bottom: 0;
   transform: translateX(-50%);
-  /* Dismissible per the brief (js/ollie3d.js's PetController.dismissBubble,
+  /* Dismissible per the brief (src/coach/ollie3d.ts's PetController.dismissBubble,
      wired to a click listener on this exact element in init()) — re-enables
      hit-testing for just this element despite the pointer-events:none on its
      .ollie-speech-hotspot ancestor above (that none: never intercept the
@@ -13968,7 +13968,7 @@ input[type="time"] {
   from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(0.9); }
   to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 }
-/* The other half of the bubble's life cycle — js/ollie3d.js's
+/* The other half of the bubble's life cycle — src/coach/ollie3d.ts's
    dismissBubble() (auto-hide timer OR a direct tap on the bubble) triggers
    this fade-and-lift-away instead of the old behavior of just leaving the
    last line sitting there forever once the TALKING animation pulse ended.

@@ -1958,7 +1958,7 @@ export function openSheet(id) {
   // initSheetDragToDismiss's) stay attached either way.
   //
   // #ai-coach-sheet is the one exception, and is deliberately never moved:
-  // it hosts <model-viewer> (js/ollie3d.js's PetController), a custom
+  // it hosts <model-viewer> (src/coach/ollie3d.ts's PetController), a custom
   // element with a real WebGL render loop and animation-mixer tied to its
   // connectedCallback/disconnectedCallback lifecycle. appendChild-ing an
   // already-connected custom element out of and back into the document

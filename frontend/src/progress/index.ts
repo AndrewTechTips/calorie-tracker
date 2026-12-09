@@ -47,7 +47,7 @@ let lastSavedMeals: SavedMeal[] | null = null;
  *  would show an empty tab for a moment. */
 let islandsReady = false;
 
-// Lifetime taps on Ollie, written by ollie3d.js into this same key (see its
+// Lifetime taps on Ollie, written by src/coach/ollie3d.ts into this same key (see its
 // OLLIE_TAP_COUNT_KEY for why a shared key and not an import): the
 // ollieFirstHello and ollieDevotedFriend milestones.
 const OLLIE_TAP_COUNT_KEY = "ollieTapCount";

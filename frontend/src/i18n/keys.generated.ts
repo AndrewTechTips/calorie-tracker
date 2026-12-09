@@ -51,6 +51,7 @@ export interface CoreKeys {
   "aiCoach.insightProteinBehind": "grams";
   "aiCoach.insightStreak": "days";
   "aiCoach.insightWaterBehind": "ml";
+  "aiCoach.ollieAlt": never;
   "aiCoach.petCookLine1": "dish";
   "aiCoach.petCookLine2": "dish";
   "aiCoach.petCookLine3": "dish";
