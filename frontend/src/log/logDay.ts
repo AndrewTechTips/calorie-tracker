@@ -11,15 +11,14 @@
 // day something the user can see and fix before confirming, and letting them
 // change it makes "I forgot yesterday's dinner" a two-tap job.
 //
-// Value contract, shared with app.js's manualTargetDate and scan.js's
+// Value contract, shared with app.js's manualTargetDate and scan.ts's
 // scanTargetDate: `null` means TODAY (the backend defaults log_date to today
 // when it is omitted), a "YYYY-MM-DD" string means a past day. Picking
 // today's chip hands back null rather than today's date, so every existing
 // "is this backdated?" check (`if (targetDate)`) keeps meaning what it means.
 //
-// This module has no React import: js/app.js and js/scan.js create their
-// pickers at boot. The view (LogDayPicker.tsx) mounts lazily, at idle or on
-// the first setDate() (the moment a sheet opens).
+// No React import: both sheets' state (manualStore.ts, scanStore.ts) is read
+// at boot. LogDayPicker.tsx is the view.
 
 // Mirrors backend Settings.retention_days (default 7): the backend rejects a
 // log_date older than `retention_days - 1` days ago (routers/logs.py's

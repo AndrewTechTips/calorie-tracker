@@ -1,5 +1,5 @@
 // The scan sheet's review form (UPGRADE_PLAN.md 3.7d2; was DOM state read by
-// id in js/scan.js). No React: scan.js seeds it when a result comes back and
+// id in js/scan.js). No React: scan.ts seeds it when a result comes back and
 // reads it at confirm time, synchronously. ScanReview.tsx renders it.
 import { asImplicitIngredient, createIngredientsModel } from "./ingredientsModel";
 import { classifyConfidence, type ConfidenceTier } from "./scanConfidence";
@@ -122,8 +122,8 @@ export function markCorrected(): void {
   set({ corrected: true });
 }
 
-// What the confirm button does, registered by js/scan.js (kept here, not in
-// the component, so scan.js can register it without pulling React into the
+// What the confirm button does, registered by scan.ts (kept here, not in
+// the component, so scan.ts can register it without pulling React into the
 // first load).
 export interface ReviewHooks {
   submit(): void;

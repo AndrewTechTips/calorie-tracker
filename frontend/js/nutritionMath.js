@@ -1,5 +1,5 @@
 // Pure nutrition-math helpers shared by app.js (editing an existing log, and
-// fiber auto-fill on a brand-new manual entry) and scan.js (live rescale in
+// fiber auto-fill on a brand-new manual entry) and src/log/ScanSheet.tsx (live rescale in
 // the AI-scan/barcode result-review form) — factored out so every call site
 // uses the exact same formulas instead of duplicating them.
 

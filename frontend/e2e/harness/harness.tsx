@@ -27,8 +27,8 @@ const PAIRS: Pair[] = [
   {
     name: "button-ghost",
     // The target-review banner's "Not now" was the pair until it moved to
-    // this primitive in Phase 3.4c.
-    legacy: "#scan-attach-camera-cancel-btn",
+    // this primitive in Phase 3.4c, then the scan sheet's until 3.7d3.
+    legacy: "#end-day-sheet .btn-ghost-sm",
     react: (l) => <Button variant="ghost">{l.textContent}</Button>,
   },
   // No chip pair since Phase 3.3a: the only legacy chips were Discover's

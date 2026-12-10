@@ -1,5 +1,5 @@
 // The shared ingredient editor's state and arithmetic (was the closure inside
-// js/ingredientsList.js). No React and no DOM: js/app.js and js/scan.js
+// js/ingredientsList.js). No React and no DOM: js/app.js and scan.ts
 // create their editors at boot, read them synchronously at submit time and
 // from their own input listeners, and that must work before (and without)
 // the React view in IngredientsView.tsx having loaded.

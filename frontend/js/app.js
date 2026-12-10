@@ -4,14 +4,12 @@ import { supabaseClient } from "./supabaseClient.js";
 import { localDateStr } from "./dates.js";
 import {
   clearDraft as clearScanDraft,
-  getScanThumbnailUrl,
   initScan,
   openScanSheetFresh,
-  refreshThumbnailCache,
-  replaceScanThumbnail,
   setDayLockContext as setScanDayLockContext,
   wasScanSheetOpenBeforeReload,
-} from "./scan.js";
+} from "../src/log/scan";
+import { getScanThumbnailUrl, refreshThumbnailCache, replaceScanThumbnail } from "../src/log/scanThumbs";
 import {
   clearManualDraft,
   getManual,
@@ -38,7 +36,7 @@ import { destinationFromParam, takeBootDestination } from "../src/router/routes"
 // dashboard routine banner and the Progress tab's training card, and
 // loadWeeklyPlan() (src/train/weeklyPlan.ts, a small module with no React) is
 // called unconditionally from this file's core loadAll(). src/log/IngredientsView.tsx (further
-// below) stays static for the same class of reason: js/scan.js, the core
+// below) stays static for the same class of reason: src/log/scan.ts, the core
 // photo-scan flow, needs it unconditionally.
 import {
   applySyncedWorkoutSession,
@@ -1175,7 +1173,7 @@ export function render(highlightId, changed) {
     remainingFats: (state.targets.daily_fats || 0) - todayTotals.fats,
   });
   syncProfileUi(state.targets);
-  // Pushed on every render so scan.js's and the meal suggester's own internal
+  // Pushed on every render so src/log/scan.ts's and the meal suggester's own internal
   // day-lock guards (see their own comments) can never see a stale value —
   // same "fed by app.js, no direct state access" pattern as every other
   // setXContext call above.
@@ -1491,13 +1489,13 @@ async function submitNewLog(payload, { favoriteName, favoriteType, onFavoriteSav
         })
         .then(async (saved) => {
           // Handed to the caller BEFORE the list reload, so a caller that
-          // wants to decorate the new favourite (scan.js, attaching the photo
+          // wants to decorate the new favourite (src/log/scan.ts, attaching the photo
           // it just captured) can do so and have the reload paint the result.
           await onFavoriteSaved?.(saved?.id ? saved : null);
           return reloadSavedMeals();
         })
         .catch((err) => {
-          // Load-bearing: scan.js waits on this callback to know whether a
+          // Load-bearing: src/log/scan.ts waits on this callback to know whether a
           // favourite exists to attach its photo to, and it waits for the
           // thumbnail write in the same Promise.all. Skipping the callback on
           // failure would leave that gather pending forever and silently lose
@@ -1511,7 +1509,7 @@ async function submitNewLog(payload, { favoriteName, favoriteType, onFavoriteSav
   // `createPromise` resolves to the real saved log (or `undefined` on
   // failure/offline-queue — its own .catch above never re-throws, it handles
   // rollback/queueing itself) — returned here purely so callers that care
-  // (scan.js's recent-scans thumbnail linking) can get at the real backend
+  // (src/log/scanThumbs.ts's recent-scans thumbnail linking) can get at the real backend
   // id once it's known; every existing caller that ignores this return value
   // is completely unaffected.
   const [createdLog] = await Promise.all([createPromise, favoritePromise]);
@@ -2205,7 +2203,7 @@ el("fab-add").addEventListener("click", () => {
 el("opt-scan").addEventListener("click", () => {
   closeSheet("add-sheet");
   if (blockIfDayLocked()) return;
-  if (!openScanSheetFresh()) return; // scan.js's own guard — see its own comment on why it re-checks
+  if (!openScanSheetFresh()) return; // src/log/scan.ts's own guard — see its own comment on why it re-checks
   openSheet("scan-sheet");
 });
 
@@ -2351,11 +2349,11 @@ function openManualSheet(existingLog = null, targetDate = null, existingSavedMea
 // Built fresh on every Smart Tools tap from whatever manual-sheet is
 // currently editing (state.editingLogId / editingSavedMealId /
 // editingLogSnapshot — all set by openManualSheet) — null for a genuinely
-// new entry (fresh or backdated), in which case scan.js's confirm handler
+// new entry (fresh or backdated), in which case src/log/scan.ts's confirm handler
 // falls back to its normal create-a-new-entry behavior unchanged. Existing
 // ingredients always resolve to a real array (an implicit one-row wrap for
 // an older entry that predates the ingredients feature — see
-// asImplicitIngredient), never null/undefined, so scan.js's own merge
+// asImplicitIngredient), never null/undefined, so src/log/scan.ts's own merge
 // (`[...existingIngredients, ...ingredients]`) never needs its own guard.
 function buildScanEditContext() {
   const src = editingLogSnapshot;
@@ -2423,7 +2421,7 @@ async function openSmartTool(mode) {
 // "forgot to log Bread" scenario this exists for.
 let pendingSmartToolPhoto = null;
 
-// scan.js's onReturnToEdit — called once the user confirms a Smart Tools
+// src/log/scan.ts's onReturnToEdit — called once the user confirms a Smart Tools
 // scan while editing an existing entry (see buildScanEditContext). Re-opens
 // the exact same edit context manual-sheet was already in via
 // openManualSheet's own existing log/saved-meal edit path (food name/type/
@@ -2450,7 +2448,7 @@ function returnToEditWithMergedIngredients(editContext, mergedIngredients, photo
 // thumbnail with the just-captured photo, or does nothing at all if none was
 // captured this round (the common case: a describe/barcode append, or a
 // plain manual edit with no Smart Tools involved). See replaceScanThumbnail
-// (scan.js) for why this always deletes the old thumbnail first rather than
+// (src/log/scanThumbs.ts) for why this always deletes the old thumbnail first rather than
 // adding alongside it.
 function consumePendingSmartToolPhoto(logId, foodName, calories) {
   if (!pendingSmartToolPhoto) return;
@@ -4931,7 +4929,7 @@ initScan({
   logNewFood: submitNewLog,
   announceLogged: announceLoggedFood,
   // Re-paints Today's Journal once a just-confirmed scan's thumbnail is
-  // actually ready in scan.js's cache — the log itself already appeared
+  // actually ready in src/log/scanThumbs.ts's cache — the log itself already appeared
   // (the optimistic insert), just without a photo yet until this fires.
   onThumbnailsUpdated: () => render(),
   onReturnToEdit: returnToEditWithMergedIngredients,
@@ -5395,7 +5393,7 @@ initAuth({
       /* storage blocked: nothing to clean */
     }
     // Checked BEFORE closeAllSheets() below, since that call itself would
-    // otherwise look identical to a real dismissal — see scan.js's
+    // otherwise look identical to a real dismissal — see src/log/scan.ts's
     // wasScanSheetOpenBeforeReload() docs for why a `hidden` flip alone can't
     // tell "the user closed it" apart from "the sheet was just never
     // reopened yet on this fresh boot".
@@ -5427,7 +5425,7 @@ initAuth({
       else updateQueueIndicator();
     });
     // The "WhatsApp bug" fix: an installed PWA getting memory-discarded and
-    // reloaded while the AI scan sheet was open (see scan.js's DRAFT_KEY
+    // reloaded while the AI scan sheet was open (see src/log/scan.ts's DRAFT_KEY
     // comment for the full mechanism) used to leave the user back on a plain
     // dashboard with no indication anything was in progress. Restoring it
     // here — rather than silently losing that context — is what makes the

@@ -3,7 +3,7 @@
 // avatar or the status banner and calls initCoachChat(), which takes over
 // both. The 2D layer is CoachLayer.tsx; the 3D Ollie is OllieStage.tsx and
 // ollie3d.ts.
-import { stopVoiceInput } from "../../js/scan.js";
+import { stopVoiceInput } from "../log/voiceInput";
 import { PetController } from "./ollie3d";
 import { openSheet, vibrate } from "../../js/ui.js";
 import { mountIsland } from "../react/island";

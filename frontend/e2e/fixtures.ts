@@ -94,6 +94,8 @@ export interface MockApi {
   /** Routes that answer a specific error: status, detail and headers
    *  (a 503 with X-AI-Error, a quota 429). Checked before `failing`. */
   failWith: Map<string, { status: number; detail?: unknown; headers?: Record<string, string> }>;
+  /** Routes whose answer waits for this (a request still in flight). */
+  holding: Map<string, Promise<void>>;
   /** What POST /scan answers (the photo scan). */
   scanResult: Schemas["ScanResult"];
   /** Product per barcode for GET /scan/barcode/:code; an unknown code is a 404. */
@@ -173,6 +175,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     targetsWriteFails: false,
     failing: new Set(),
     failWith: new Map(),
+    holding: new Map(),
     scanResult: {
       food_name: "Chicken and rice",
       weight_g: 350,
@@ -726,6 +729,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     const key = routeKey(request.method(), url);
     api.calls.push(key);
     api.requests.push(`${key}${url.search}`);
+    await api.holding.get(key);
     if (api.down) return route.abort("connectionrefused");
     if (key === "PUT /targets" && api.targetsWriteFails) {
       return route.fulfill({ status: 500, body: '{"detail":"boom"}', headers: { "Access-Control-Allow-Origin": "*" } });

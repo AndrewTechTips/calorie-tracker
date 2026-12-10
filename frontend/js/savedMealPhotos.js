@@ -20,7 +20,7 @@
 // Entirely on-device, like every other photo in this app. Nothing here is
 // uploaded, and no code path in this module touches the network.
 //
-// The object-URL map is the same shape as scan.js's thumbnailsByLogId, and for
+// The object-URL map is the same shape as src/log/scanThumbs.ts's thumbnailsByLogId, and for
 // the same reason: the Pantry's cards (src/pantry/PantryScreen.tsx) read it
 // while they render, so the lookup has to be synchronous.
 
@@ -73,7 +73,7 @@ export async function attachPhotoFromLog(mealId, logId) {
   return await attachPhotoBlob(mealId, blob);
 }
 
-// The direct form, for the one caller that already holds the bytes: scan.js
+// The direct form, for the one caller that already holds the bytes: scanThumbs.ts
 // creates the thumbnail and the favourite in the same confirm, so making it
 // re-read what it just wrote would be both wasteful and a race — the write and
 // the favourite land independently.

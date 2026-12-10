@@ -527,7 +527,7 @@ export function addRowAndFocus(model: IngredientsModel, container: Element | nul
   container?.querySelector<HTMLInputElement>(`.ingredient-row[data-idx="${last}"] .ingredient-name`)?.focus();
 }
 
-/** The legacy mount (js/app.js, js/scan.js): the rows into `listEl`, the
+/** The legacy mount (js/app.js): the rows into `listEl`, the
  *  totals portalled into `totalsEl`, the add button wired. */
 export function LegacyEditor({
   model,

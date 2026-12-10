@@ -98,7 +98,7 @@ export async function initPhotoStore() {
   requestPersistence();
 }
 
-// Called from scan.js once a scan is confirmed (or a Smart Tools re-photo
+// Called from src/log/scanThumbs.ts once a scan is confirmed (or a Smart Tools re-photo
 // replaces one). `loggedAt` is the log's own logged_at (ISO string or Date),
 // not scan-capture time, so purgeStalePhotos below stays correct even for a
 // backdated entry. Fire-and-forget from every caller — never blocks the

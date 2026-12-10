@@ -1674,7 +1674,21 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         segmented pair is gone: no legacy `.pill-tabs` is left to compare with. Verified:
         659 unit (8 new), 539 browser tests (3 new); 26 deliberate breakages, all caught
         after the 5 that first survived got tests.
-  - [ ] **3.7d3** The upload, attach and loading stages → React; `js/scan.js` deleted.
+  - [x] **3.7d3** The rest of the sheet → React, `js/scan.js` deleted (Phase 3.7 complete).
+        `scan.ts` is the engine (no React: the draft, the day lock, the cameras, analyze,
+        confirm), `scanStore.ts` what the sheet shows (one `stage`, so two can never be on
+        screen at once), `ScanSheet.tsx` the view, `scanMount.ts` its lazy mount. Same tree
+        as the old static markup. First load 196.9 → 194.6 kB gz. Parity first:
+        `e2e/scanStages.spec.ts`, 26 tests run against the old sheet, where six failed on
+        bugs the old sheet had, now fixed: (1) an answer, or (2) a failure, landing after the sheet was
+        closed and reopened took over the new scan; (3) the photo and (4) the barcode camera,
+        allowed only after the sheet was closed, ran on behind it; (5) a code read as the sheet
+        closed was looked up anyway; (6) on an ended day the barcode camera refused to
+        start for a meal already logged (the lock was asked before the sheet knew it was
+        editing). Verified: 663 unit (4 new), 565 browser tests; 53 deliberate
+        breakages, 47 caught at first. Four of the six survivors got tests; of the other two,
+        one was a redundant line (removed) and one is the End Day lock asked again as the sheet
+        opens, which app.js already asks first.
 - [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn

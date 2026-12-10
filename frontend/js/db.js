@@ -90,7 +90,7 @@ function getDb() {
         store.createIndex("createdAt", "createdAt");
       }
       // Added in DB_VERSION 5 — the AI scan/describe response cache (see
-      // scan.js's photoCacheKey/describeCacheKey). Keyed by a hash of
+      // src/log/scanCacheKeys.ts's photoCacheKey/describeCacheKey). Keyed by a hash of
       // exactly what was sent to the AI, not autoIncrement — a repeat
       // request for the same key overwrites the existing row via put()
       // rather than accumulating duplicates.
@@ -327,7 +327,7 @@ export async function getCachedFoodNames() {
 
 // ---------------------------------------------------------------------------
 // Recent-scans gallery — a small compressed thumbnail + minimal metadata per
-// successful scan (see scan.js), capped at RECENT_SCANS_LIMIT so this stays
+// successful scan (see src/log/scanThumbs.ts), capped at RECENT_SCANS_LIMIT so this stays
 // a "near-zero cost" cache rather than an unbounded photo library. Pruned
 // oldest-first after every insert.
 // ---------------------------------------------------------------------------
@@ -648,10 +648,10 @@ export async function deletePdfArchiveRecord(id) {
 }
 
 // ---------------------------------------------------------------------------
-// AI response cache (js/scan.js) — a same-device, best-effort cache of a
+// AI response cache (src/log/scan.ts) — a same-device, best-effort cache of a
 // scan/describe result, keyed by a hash of exactly what was sent to the AI
 // (photo bytes, or description text, plus whatever else shapes the answer —
-// context, attached items, output language; see scan.js's own key-building).
+// context, attached items, output language; see src/log/scanCacheKeys.ts).
 // A hit resolves the result-review stage instantly, no network round trip,
 // no AI-quota spend. Two independent guards keep this from ever silently
 // serving stale data: AI_RESPONSE_CACHE_TTL_MS (a 24h freshness window,
@@ -855,7 +855,7 @@ export async function deleteSavedMealStat(mealId) {
 // ---------------------------------------------------------------------------
 
 // Returns the blob of whichever recent-scan thumbnail points at this log, or
-// null. Needed because the live thumbnail cache in scan.js holds object URLs,
+// null. Needed because the live thumbnail cache in src/log/scanThumbs.ts holds object URLs,
 // not blobs, and copying a photo onto a saved meal needs the bytes. Full-store
 // cursor like deleteRecentScanByLogId above — no index on logId, and the store
 // is capped at 30 rows.

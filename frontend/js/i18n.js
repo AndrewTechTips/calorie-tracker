@@ -10,7 +10,7 @@
 // dashboard (plus everything a hard, unconditional dependency forces to
 // stay core — e.g. 'aiCoach' because src/coach/petModel.ts's dashboard-triggered
 // feed/hydrate celebration needs it immediately, not just once AI Coach is
-// opened; 'ingredients'/'field'/'quota' because js/scan.js, the core
+// opened; 'ingredients'/'field'/'quota' because src/log/scan.ts, the core
 // photo-scan flow, needs them too; 'workoutDiary'/'workouts'/'routines'/
 // 'rpe' because the dashboard routine banner (src/train/weeklyPlan.ts) is
 // rendered on every boot, and src/train/index.ts is statically imported). The remaining namespaces live

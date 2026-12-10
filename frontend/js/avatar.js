@@ -6,7 +6,7 @@
 //    stores (see sql/schema.sql's column comment for why a data: URI rather
 //    than a Storage bucket path: this app has no Storage bucket provisioned
 //    anywhere, and one small square photo comfortably fits a text column).
-//    Same canvas-based downscale pattern as scan.js's compressImage/
+//    Same canvas-based downscale pattern as src/log/scanImage.ts's compressImage/
 //    makeRecentScanThumbnail — no new dependency for this.
 // 2. generateInitialsAvatarUrl() — when no photo has been set, a
 //    deterministic (same user always gets the same result — never a

@@ -15,6 +15,11 @@ export interface DeviceOptions {
 declare global {
   interface Window {
     __barcode: string | null;
+    /** Every camera stream handed out, oldest first. */
+    __streams: MediaStream[];
+    /** While set, getUserMedia waits for it: the permission prompt is up. */
+    __cameraGate: Promise<void> | null;
+    __openCameraGate: () => void;
     __speech: { started: number; lang: string | null; say(text: string, final?: boolean): void; fail(error: string): void };
   }
 }
@@ -23,8 +28,11 @@ export async function installDevices(page: Page, { camera = true, barcode = true
   await page.addInitScript(
     ({ camera, barcode, speech }) => {
       window.__barcode = null;
+      window.__streams = [];
+      window.__cameraGate = null;
       if (camera) {
         const getUserMedia = async () => {
+          await window.__cameraGate;
           const canvas = document.createElement("canvas");
           canvas.width = 640;
           canvas.height = 480;
@@ -38,6 +46,7 @@ export async function installDevices(page: Page, { camera = true, barcode = true
           const stream = canvas.captureStream(10);
           const timer = setInterval(paint, 100);
           for (const track of stream.getTracks()) track.addEventListener("ended", () => clearInterval(timer));
+          window.__streams.push(stream);
           return stream;
         };
         Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });

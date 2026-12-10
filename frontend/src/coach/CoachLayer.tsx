@@ -10,7 +10,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyn
 import { createPortal } from "react-dom";
 import { t as legacyT } from "../../js/i18n.js";
 import { PetController } from "./ollie3d";
-import { isVoiceInputSupported, toggleVoiceInput } from "../../js/scan.js";
+import { isVoiceInputSupported, toggleVoiceInput } from "../log/voiceInput";
 import { useT } from "../i18n";
 import { askQuick, submit, useChat } from "./chatStore";
 import { QUESTIONS } from "./coachInsight";
@@ -31,7 +31,7 @@ export function resizeComposer(): void {
   input.style.height = `${input.scrollHeight}px`;
 }
 
-// scan.js's voice engine, a third mount point: same singleton session, this
+// The voice engine, a third mount point: same singleton session, this
 // field. It reads and writes these elements by id.
 const VOICE_TARGET = {
   fieldId: "ai-coach-chat-input",
@@ -220,7 +220,7 @@ function Dock({ onRecap }: { onRecap: () => void }) {
           </button>
         </div>
 
-        {/* Shown and hidden by scan.js's voice engine while it listens. */}
+        {/* Shown and hidden by the voice engine while it listens. */}
         <p className="ai-coach-chat-status ai-coach-chat-mic-hint" id="ai-coach-chat-mic-hint" hidden>
           {t("scan.micListening")}
         </p>

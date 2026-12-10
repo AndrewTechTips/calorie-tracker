@@ -197,7 +197,7 @@
   --c-fiber: #8bc34a;
   --c-water: #4fc3f7;
   --c-danger: #ff5470;
-  /* Sugar/sodium (the "More nutrients" disclosure, scan.js/app.js) get their
+  /* Sugar/sodium (the "More nutrients" disclosure, scan.ts/app.js) get their
      own two accents rather than reusing carbs/danger — they're related to
      but distinct from carbs and aren't a warning state, so borrowing either
      existing token would misrepresent what they mean. Rose for sugar (a
@@ -3336,13 +3336,13 @@ input[type="time"] {
 
 /* ---------------------------------------------------------------------------
    Favorite toggle — "Also save as a favorite" (scan review + manual entry
-   forms, js/scan.js + js/app.js). Was a bare native checkbox, out of step
+   forms, src/log/scan.ts + js/app.js). Was a bare native checkbox, out of step
    with the glass/premium look everywhere else. Now a glass pill row: a
    bookmark glyph that fills in (the same shape/meaning as .favorite-icon-btn
    elsewhere — bookmark = saved meal, kept consistent) plus a real iOS-style
    switch pinned to the trailing edge, built on the exact same appearance:none
    track+thumb mechanics as #settings-sheet's toggles above. The control is
-   still a genuine <input type="checkbox"> — app.js/scan.js only ever read
+   still a genuine <input type="checkbox"> — app.src/log/scan.ts only ever read
    `.checked` or listen for "change", untouched here — so it keeps native
    keyboard/checked-state semantics for free rather than needing a hand-rolled
    aria-checked div. `:has()` (not a general-sibling `~` hack) is what lets
@@ -9169,7 +9169,7 @@ input[type="time"] {
 
 .quota-bar { margin-bottom: 14px; }
 .quota-bar-track { height: 6px; border-radius: 999px; background: var(--glass-bg-strong); overflow: hidden; margin-bottom: 6px; }
-/* transform: scaleX() (see .bar-fill's own comment above for why) — scan.js's
+/* transform: scaleX() (see .bar-fill's own comment above for why) — scan.ts's
    refreshScanQuota sets `transform: scaleX(pct/100)` instead of `width`. */
 .quota-bar-fill { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: 999px; background: var(--c-water); transition: transform 0.5s var(--ease), background-color 0.3s; }
 .quota-bar-fill.warning { background: var(--c-carbs); }
@@ -10053,7 +10053,7 @@ input[type="time"] {
 
 /* ---------------------------------------------------------------------------
    Pre/Post-Workout Smart Tagging — the meal-timing pill selector shown in
-   both the manual-entry and Review Scan forms (js/scan.js, js/app.js). Built
+   both the manual-entry and Review Scan forms (src/log/scan.ts, js/app.js). Built
    on the same .pill-tabs/.pill-tab base as every other pill toggle in this
    app, with two color overrides layered on top so the active state itself
    carries meaning at a glance instead of reading as one more generic
@@ -10152,7 +10152,7 @@ input[type="time"] {
 #manual-detail-sodium { color: var(--c-sodium); }
 
 /* ---------------------------------------------------------------------------
-   Nutrition Facts panel (js/scan.js's Review Scan sheet only) — lives inside
+   Nutrition Facts panel (src/log/scan.ts's Review Scan sheet only) — lives inside
    the exact same #scan-nutrient-detail <details> shell as the plain
    .nutrient-detail/.nutrient-detail-chevron above (still shared with
    .meal-suggestion-nutrient-detail — untouched), just with its own inner
@@ -11688,7 +11688,7 @@ input[type="time"] {
   50% { top: 94%; opacity: 1; }
   90% { opacity: 1; }
 }
-/* Toggled briefly by scan.js the instant a code is confirmed (3 consecutive
+/* Toggled briefly by scan.ts the instant a code is confirmed (3 consecutive
    matching frames) — a quick green "got it" beat before the stage swaps to
    the loading spinner, instead of the frame just vanishing outright. */
 .barcode-frame.barcode-frame-success .barcode-frame-corner {
@@ -11702,7 +11702,7 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Attach-a-barcode add-on (photo/describe modes) — lets a scanned product's
    exact nutrition data ride alongside a photo/description of the rest of the
-   meal. See scan.js's attach* functions and #scan-attach-section in index.html.
+   meal. See src/log/scan.ts's attach functions and ScanSheet.tsx's AttachSection.
 --------------------------------------------------------------------------- */
 #scan-attach-section { margin-bottom: 18px; }
 .attached-items:not(:empty) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
@@ -11751,7 +11751,7 @@ input[type="time"] {
 .attach-confirm-macros { color: var(--text-dim); font-size: 12.5px; font-family: var(--font-mono); margin: 10px 0 0; }
 
 /* Barcode result's own product photo/brand (see #scan-product-header in
-   index.html, populated in scan.js's populateResultForm) — sits above the
+   index.html, populated in scan.ts's populateResultForm) — sits above the
    editable food-name field in the shared result-review form. Hidden
    entirely for AI-scan/manual results, which never have these. */
 .scan-product-header {
@@ -11782,7 +11782,7 @@ input[type="time"] {
 .loading-text { text-align: center; color: var(--text-muted); font-size: 14px; padding-bottom: 20px; }
 
 /* ---------------------------------------------------------------------------
-   Engaging AI-scan loading state (js/scan.js's showScanLoadingStage) — the
+   Engaging AI-scan loading state (src/log/scan.ts's showScanLoadingStage) — the
    just-taken photo stays on screen with a sweeping scan-beam instead of
    vanishing behind a bare spinner, and a skeleton preview of the result form
    hints at what's about to resolve, for the two real (multi-second) Gemini
@@ -11820,7 +11820,7 @@ input[type="time"] {
    .skeleton-block's own shimmer (an animated background-position sweep,
    not a second shimmer mechanism) — see that class's own comment for why
    this app sets skeleton dimensions via named classes rather than an
-   inline style="" width. Choreography: scan.js's existing 3-message
+   inline style="" width. Choreography: scan.ts's existing 3-message
    loading-stage cycle now also stamps data-analyzing-stage onto
    #scan-loading-stage, and each region here dims to 0.5 opacity except
    the one region that stage is actually "about" — the ring while
@@ -11849,7 +11849,7 @@ input[type="time"] {
 .ai-note-icon svg { width: 100%; height: 100%; }
 .ai-note-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .ai-note p { line-height: 1.4; min-width: 0; }
-/* A client-side estimate (see scan.js's estimateConfidence) — Gemini's
+/* A client-side estimate (see scan.ts's estimateConfidence) — Gemini's
    response only ever includes a free-text caveat, never a structured
    confidence score, so this is inferred from whether that text is present/
    what it says, not a real backend signal. */
@@ -11860,7 +11860,7 @@ input[type="time"] {
    hid the one signal (macro_source) that's actually verifiable, so a
    confident-sounding hallucination and a USDA-backed number looked
    identical. Each tier below pairs a distinct color AND a distinct icon
-   (see scan.js's CONFIDENCE_ICONS) so the badge reads correctly even for a
+   (see scan.ts's CONFIDENCE_ICONS) so the badge reads correctly even for a
    colorblind user, not by hue alone:
    - confidence-verified   → a barcode/product-label exact match (water-blue)
    - confidence-db-verified → every ingredient's macros matched a real
@@ -11895,7 +11895,7 @@ input[type="time"] {
 .confidence-badge.confidence-ai-estimated { background: rgba(var(--c-fats-rgb), 0.16); color: var(--c-fats); }
 .confidence-badge.confidence-uncertain { background: rgba(var(--c-danger-rgb), 0.16); color: var(--c-danger); }
 /* A small confirming "pop" the instant the badge upgrades after a manual
-   correction (scan.js's markResultManuallyCorrected) — reinforces that the
+   correction (scan.ts's markResultManuallyCorrected) — reinforces that the
    edit was actually registered, not just a silent color swap. */
 .confidence-badge.badge-updated { animation: confidence-badge-pop 0.4s var(--ease); }
 @keyframes confidence-badge-pop {
@@ -11911,7 +11911,7 @@ input[type="time"] {
 .ai-note.ai-note-verified { border-color: rgba(var(--c-water-rgb), 0.3); }
 
 /* ---------------------------------------------------------------------------
-   Bento AI-output system (js/scan.js's Review Scan result stage) — replaces
+   Bento AI-output system (src/log/scan.ts's Review Scan result stage) — replaces
    the old flat .ingredients-totals chip strip for this one mount only (see
    src/log/IngredientsView.tsx's createIngredientsEditor `showTrust` option; every
    other mount site — manual entry, the recipe portion editor — is
@@ -11952,7 +11952,7 @@ input[type="time"] {
 .scan-hero-ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .scan-hero-ring-track { stroke: var(--surface-inset); }
 /* A fixed, decorative fill — not proportional to a daily target, since
-   scan.js has no access to the user's targets at result-review time (this
+   scan.ts has no access to the user's targets at result-review time (this
    is a pre-log preview, rendered by a module that deliberately doesn't
    import dashboard state). The number inside is the real one; the arc is
    branding, same spirit as the dashboard's own ring reused at a smaller
@@ -12081,7 +12081,7 @@ input[type="time"] {
 .scan-bento-label { display: block; line-height: 1; font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .scan-bento-val { display: block; font-family: var(--font-mono); font-size: 15.5px; font-weight: 700; line-height: 1; margin-top: 6px; color: var(--text-primary); }
 .scan-bento-bar-track { margin-top: 6px; height: 3.5px; border-radius: 999px; background: var(--surface-inset); overflow: hidden; }
-/* width is set live by scan.js (element.style.width) — the calorie share
+/* width is set live by scan.ts (element.style.width) — the calorie share
    this macro contributes to the meal, relative to whichever of the three
    caloric macros contributes the most. */
 .scan-bento-bar-fill { height: 100%; border-radius: 999px; background: var(--tile-color); width: 0%; transition: width 0.5s var(--ease); }
@@ -14871,10 +14871,10 @@ input[type="time"] {
 .meal-suggester-empty { font-size: 13px; color: var(--text-dim); text-align: center; padding: 18px 0; }
 
 /* ---------------------------------------------------------------------------
-   Staged AI-loading state — the meal-suggester equivalent of js/scan.js's
+   Staged AI-loading state — the meal-suggester equivalent of src/log/scan.ts's
    showScanLoadingStage(): cycling "here's what's happening" copy
    (mealSuggester.js's startLoadingTextCycle, same setInterval idiom as
-   scan.js's startLoadingStageCycle) above a skeleton shaped like the actual
+   scan.ts's startLoadingStageCycle) above a skeleton shaped like the actual
    result cards below, rather than a bare spinner or the flat, unstyled
    placeholder blocks this used to be — so the wait reads as visible AI
    progress toward a specific, already-previewed shape instead of a frozen

@@ -204,7 +204,7 @@ export const api = {
     const form = new FormData();
     form.append("image", file);
     form.append("context_text", contextText || "");
-    // Barcode-scanned product(s) attached alongside the photo (see scan.js's
+    // Barcode-scanned product(s) attached alongside the photo (see src/log/scan.ts's
     // attach* functions) — JSON-encoded since multipart form data has no
     // native way to carry a nested array. Backend: routers/scan.py's
     // _parse_attached_items_form.

@@ -1,7 +1,7 @@
 // Discover → Products (UPGRADE_PLAN.md Phase 3.3a; was loadProducts() in
 // js/discover.js and its markup in index.html), mounted into
 // #discover-panel-products. A live Open Food Facts search: a result opens the
-// scan sheet's review form (scan.js's openProductResult), the same one a
+// scan sheet's review form (scan.ts's openProductResult), the same one a
 // barcode scan uses, since both are label data rather than an estimate.
 //
 // The language goes with every search because it chooses which of a
@@ -9,7 +9,7 @@
 // re-runs the current search.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../js/api.js";
-import { openProductResult } from "../../js/scan.js";
+import { openProductResult } from "../log/scan";
 import { toast } from "../components/toast";
 import { useLanguage } from "../i18n";
 import { DEFAULT_RECIPE_ICON } from "./art";

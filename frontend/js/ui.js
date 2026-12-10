@@ -1218,7 +1218,7 @@ function setMacroBar(key, current, target) {
 // case. There's no separate "barcode" badge because the backend's own log
 // model has only three source values (ai/manual/saved_meal) — a barcode
 // result is stored as source: "ai" like any other AI-assisted entry (see
-// scan.js's confirm handler), so it already gets the sparkle here too.
+// src/log/scan.ts's submitReview), so it already gets the sparkle here too.
 const JOURNAL_BADGE_ICONS = {
   ai: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.4 5.9 6.1.9-4.5 4.2 1.2 6-5.2-3-5.2 3 1.2-6-4.5-4.2 6.1-.9L12 2.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   saved_meal: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
@@ -1405,7 +1405,7 @@ function dayPartDividerHtml(part) {
 
 // Today's Journal — dashboard.todaysLog's own #log-list, upgraded from the
 // old compact single-row .log-item into a bigger, photo-forward card per
-// entry. `getThumbnailUrl` is scan.js's getScanThumbnailUrl, passed in
+// entry. `getThumbnailUrl` is src/log/scanThumbs.ts's getScanThumbnailUrl, passed in
 // rather than imported directly so this module keeps pointing its
 // dependencies only at api/i18n/coach — the same "orchestrator (app.js)
 // passes data down" pattern highlightId already follows here.

@@ -1,6 +1,6 @@
 // The shared ingredient editor, as the legacy screens create it (was
 // js/ingredientsList.js's createIngredientsEditor, same options and same
-// methods). js/app.js and js/scan.js build theirs at boot, so this module
+// methods). js/app.js builds its own at boot, so this module
 // has no React import: the model is ready at once and answers
 // getIngredients() synchronously, and the view (IngredientsView.tsx)
 // mounts lazily, at idle or on the first setIngredients() (the moment a

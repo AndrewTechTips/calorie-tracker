@@ -374,6 +374,7 @@ test.describe("Discover → Products", () => {
     await expect(page.locator("#scan-sheet")).toBeVisible();
     await expect(page.locator("#scan-result-stage")).toBeVisible();
     await expect(page.locator("#scan-upload-stage")).toBeHidden();
+    await expect(page.locator("#scan-confidence-label")).toHaveText("Verified Match");
   });
 });
 

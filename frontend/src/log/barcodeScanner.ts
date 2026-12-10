@@ -42,10 +42,14 @@ let stream: MediaStream | null = null;
 let video: HTMLVideoElement | null = null;
 let loopHandle: number | null = null;
 let slowTimer: ReturnType<typeof setTimeout> | null = null;
-let active = false;
+// Which session is live. Stopping or starting moves it on, and everything a
+// session still has in the air (a permission prompt, a frame being read, the
+// "got it" flash) checks it is still its own turn: a sheet closed while the
+// prompt was up must not end with the camera on behind it.
+let session = 0;
 
 export function stopBarcodeScanner(): void {
-  active = false;
+  session++;
   if (loopHandle) cancelAnimationFrame(loopHandle);
   loopHandle = null;
   if (slowTimer) clearTimeout(slowTimer);
@@ -69,6 +73,8 @@ function flash(target: HTMLVideoElement) {
 }
 
 export async function startBarcodeScanner(target: HTMLVideoElement, handlers: BarcodeHandlers): Promise<void> {
+  stopBarcodeScanner();
+  const mine = session;
   const Ctor = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
   if (!Ctor) {
     handlers.onError("unsupported");
@@ -81,30 +87,34 @@ export async function startBarcodeScanner(target: HTMLVideoElement, handlers: Ba
     handlers.onError("unsupported");
     return;
   }
+  let granted: MediaStream;
   try {
     // A dense EAN-13 needs real pixels across its narrowest bars, and a phone
     // that locked focus when the stream opened is a common "won't lock on".
     // `advanced` entries are optional by spec: a device without focusMode
     // ignores it rather than failing the request.
-    stream = await navigator.mediaDevices.getUserMedia({
+    granted = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] },
     });
   } catch {
-    handlers.onError("camera");
+    if (mine === session) handlers.onError("camera");
     return;
   }
-  if (slowTimer) clearTimeout(slowTimer);
+  if (mine !== session) {
+    for (const track of granted.getTracks()) track.stop();
+    return;
+  }
+  stream = granted;
   slowTimer = setTimeout(handlers.onSlow, BARCODE_READ_TIMEOUT_MS);
 
   video = target;
   target.srcObject = stream;
   await target.play().catch(() => {});
 
-  active = true;
   let candidate: string | null = null;
   let streak = 0;
   const loop = async () => {
-    if (!active) return;
+    if (mine !== session) return;
     try {
       const code = (await detector.detect(target))[0]?.rawValue;
       if (code && code === candidate) {
@@ -115,9 +125,12 @@ export async function startBarcodeScanner(target: HTMLVideoElement, handlers: Ba
       }
       if (candidate && streak >= BARCODE_CONFIRM_FRAMES) {
         const confirmed = candidate;
+        if (mine !== session) return;
         flash(target);
         // Long enough for the flash to be seen before the caller swaps stages.
-        setTimeout(() => handlers.onDetected(confirmed), HANDOFF_DELAY_MS);
+        setTimeout(() => {
+          if (mine === session) handlers.onDetected(confirmed);
+        }, HANDOFF_DELAY_MS);
         return; // the caller decides whether to start again
       }
     } catch {
