@@ -13,7 +13,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../../js/api.js";
 import { calculateTargets } from "../../js/nutritionMath.js";
-import { setGreeting, showToast, vibrate } from "../../js/ui.js";
+import { showToast, vibrate } from "../../js/ui.js";
+import { showHeader } from "../shell/whoIsIn";
 import type { components } from "../api/schema";
 import { SegmentedToggle } from "../components/SegmentedToggle";
 import { Sheet, SheetClose } from "../components/Sheet";
@@ -356,7 +357,7 @@ export function TargetsSettings() {
         ...biometrics,
       })) as Targets;
       queryClient.setQueryData(bootKeys.targets, updated);
-      setGreeting(updated.display_name);
+      showHeader(updated);
       closeSettings();
       showToast(t("toast.targetsUpdated"), "success");
     } catch (error) {

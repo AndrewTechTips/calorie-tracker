@@ -59,6 +59,7 @@ const OVERLAY_SELECTOR = ".sheet-overlay, .fullscreen-view, #photo-lightbox, #ol
 // Close controls for surfaces that have no [data-close="<id>"] button.
 const OWN_CLOSE_SELECTOR = ".fullscreen-view-close, .cook-close, .photo-lightbox-close, #ollie-help-close";
 import { syncedUrl } from "../src/router/routes";
+import { getView, subscribeView, switchView } from "../src/shell/views";
 
 const DEPTH_KEY = "ironlogBackDepth";
 const HOME_VIEW = "dashboard";
@@ -96,18 +97,6 @@ function refreshOpenOrder() {
   });
 }
 
-// The view on screen, read from the views themselves rather than only from
-// the active nav button: the Pantry ("saved") is a full view with NO nav
-// button, so while it shows no button is active. During a tab transition two
-// views can be briefly visible; the nav button names the one being switched
-// TO, so it wins whenever one is active.
-function currentView() {
-  const fromNav = document.querySelector(".nav-btn.active")?.dataset.view;
-  if (fromNav) return fromNav;
-  const visible = document.querySelector("main.view:not([hidden])");
-  return visible?.id?.replace(/^view-/, "") || HOME_VIEW;
-}
-
 function appIsShowing() {
   const app = document.getElementById("app");
   return Boolean(app && !app.hidden);
@@ -115,7 +104,7 @@ function appIsShowing() {
 
 function layerCount() {
   if (!appIsShowing()) return 0; // auth screen: back should just leave
-  return openOrder.length + (currentView() !== HOME_VIEW ? 1 : 0);
+  return openOrder.length + (getView() !== HOME_VIEW ? 1 : 0);
 }
 
 // navigator.userActivation is missing in older Safari/Firefox and in jsdom;
@@ -139,7 +128,7 @@ function settleOnFirstGesture() {
 }
 
 function syncAddressBar() {
-  const url = syncedUrl(location, appIsShowing() ? currentView() : HOME_VIEW);
+  const url = syncedUrl(location, appIsShowing() ? getView() : HOME_VIEW);
   if (url !== null) history.replaceState(history.state, "", url);
 }
 
@@ -197,8 +186,8 @@ function onPopState(event) {
   // must not close or switch anything underneath it.
   const onboardingOpen = document.documentElement.classList.contains("ob-open");
   if (!onboardingOpen && appIsShowing()) {
-    if (!closeTopSurface() && currentView() !== HOME_VIEW) {
-      document.querySelector(`.nav-btn[data-view="${HOME_VIEW}"]`)?.click();
+    if (!closeTopSurface() && getView() !== HOME_VIEW) {
+      switchView(HOME_VIEW);
     }
   }
   // Not every close is synchronous (Ollie's help modal hides on
@@ -221,13 +210,9 @@ export function initBackButton({ closeSheet }) {
   observer = new MutationObserver(reconcile);
   const watchHidden = (node) => observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
   document.querySelectorAll(OVERLAY_SELECTOR).forEach(watchHidden);
-  // Views and the active nav button decide whether "off the dashboard" is a
-  // layer (the Pantry has no nav button); #app's own `hidden` is sign-in /
+  // Being off the dashboard is a layer too; #app's own `hidden` is sign-in /
   // sign-out.
-  document.querySelectorAll("main.view").forEach(watchHidden);
-  document.querySelectorAll(".nav-btn").forEach((node) => {
-    observer.observe(node, { attributes: true, attributeFilter: ["class"] });
-  });
+  subscribeView(reconcile);
   const app = document.getElementById("app");
   if (app) watchHidden(app);
 

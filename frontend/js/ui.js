@@ -1,4 +1,4 @@
-import { getLocale, t } from "./i18n.js";
+import { t } from "./i18n.js";
 
 const el = (id) => document.getElementById(id);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,51 +14,6 @@ export function vibrate(ms) {
   } catch {
     /* unsupported — ignore */
   }
-}
-
-// Shared by any lazy-load render that app.js's initTabSwipe (the
-// Dashboard<->Progress<->Discover<->Saved drag gesture) can trigger mid-drag
-// (progress.js's renderProgress, discover.js's loadRecipes/renderRecommended)
-// — an async fetch that resolves WHILE the user is still actively dragging a
-// view around the screen must not mutate that view's DOM mid-transform: the
-// view is positioned via .view-dragging (position: absolute + a live
-// transform) for the whole gesture, and app.js has already pinned body's
-// min-height to the height it measured at drag-start, so a re-render that
-// changes the view's real content height at that exact moment is both a
-// visible flicker (cards rebuilding while sliding) and a stale, now-wrong
-// height pin. Lives here (not app.js) for the same reason vibrate() does —
-// so the modules that actually own these renders can guard themselves
-// directly instead of app.js reaching into their internals. Deferred
-// callbacks flush in the order they were queued, immediately once the drag
-// that's currently live settles (committed or cancelled) — see app.js's
-// initTabSwipe/settleTabSwipe.
-let swipeActive = false;
-let deferredDuringSwipe = [];
-export function setTabSwipeActive(active) {
-  swipeActive = active;
-  if (!active && deferredDuringSwipe.length) {
-    const queued = deferredDuringSwipe;
-    deferredDuringSwipe = [];
-    queued.forEach((fn) => fn());
-  }
-}
-// Read-only counterpart to setTabSwipeActive above — lets a gesture's own
-// pointerdown entry point (initTabSwipe, app.js) refuse to arm a NEW drag
-// while a previous one is still live (dragging OR settling; setTabSwipeActive
-// isn't flipped back to false until the settle transition genuinely finishes,
-// see finishSettle there). Without this gate, a fast lift-and-swipe-again
-// could start a second drag while the first gesture's finishSettle is still
-// pending on a transitionend/timeout — and that stale callback unconditionally
-// hides every `.view` element once it does fire, including whatever the
-// second, still-in-flight gesture is actively dragging. That's the exact
-// "stuck mid-transition / overlapping panes / desynced active tab" glitch
-// this exists to prevent.
-export function isTabSwipeActive() {
-  return swipeActive;
-}
-export function runOrDeferDuringSwipe(fn) {
-  if (swipeActive) deferredDuringSwipe.push(fn);
-  else fn();
 }
 
 // Global numeric-input guard rail. This app has no shared/central place that
@@ -522,21 +477,6 @@ export function animateNumber(id, to, formatter = (n) => Math.round(n).toLocaleS
   node._animRaf = requestAnimationFrame(step);
 }
 
-// `name` is optional and only known once targets have loaded — called
-// without it at boot (before sign-in), then again with it once available.
-export function setGreeting(name) {
-  const now = new Date();
-  const hour = now.getHours();
-  const greeting =
-    hour < 12 ? t("header.greetingMorning") : hour < 18 ? t("header.greetingAfternoon") : t("header.greetingEvening");
-  el("greeting-date").textContent = now.toLocaleDateString(getLocale(), {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  });
-  document.querySelector(".greeting").textContent = name ? `${greeting}, ${name}` : greeting;
-}
-
 // Shared by the dashboard render below and the End Day summary (app.js) —
 // both need "today's totals" from the same list of logs.
 export function computeDailyTotals(logs) {
@@ -913,7 +853,6 @@ export function animateItemRemoval(listId, itemId, { className = "removing", tim
 // both: it stays draggable-less (no drag-down-to-close) and, if it's the
 // last one open, can leave #app stuck in its no-scroll lock.
 const SHEET_IDS = [
-  "add-sheet",
   "scan-sheet",
   "manual-sheet",
   "ai-coach-sheet",
@@ -1173,79 +1112,6 @@ function wireSheetDrag(id) {
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
   });
-}
-
-// Pull-to-refresh on the dashboard — purely visual (never calls
-// preventDefault), so native scrolling/overscroll is always left completely
-// alone; this only follows the finger with an indicator while #app (the
-// app's scroll container) is already at scrollTop 0 and the user is
-// dragging down, then calls onRefresh() if released past the commit
-// distance. Gated to view-dashboard specifically (via viewId) since that's
-// the one screen with data worth manually refreshing outside the normal
-// optimistic-update flow.
-const PULL_COMMIT_PX = 70;
-const PULL_MAX_PX = 90;
-const PULL_DAMPING = 0.5;
-
-export function initPullToRefresh(viewId, onRefresh) {
-  const view = el(viewId);
-  const indicator = el("pull-refresh-indicator");
-  const spinner = indicator.querySelector(".pull-refresh-spinner");
-  let startY = 0;
-  let pulling = false;
-  let refreshing = false;
-
-  function reset() {
-    pulling = false;
-    indicator.style.transform = "";
-    spinner.style.opacity = "0";
-    spinner.style.transform = "";
-    spinner.classList.remove("spinning");
-  }
-
-  view.addEventListener("pointerdown", (e) => {
-    if (refreshing || view.hidden || el("app").scrollTop > 0) return;
-    startY = e.clientY;
-    pulling = true;
-  });
-
-  view.addEventListener("pointermove", (e) => {
-    if (!pulling || refreshing) return;
-    const deltaY = e.clientY - startY;
-    if (deltaY <= 0 || el("app").scrollTop > 0) {
-      reset();
-      return;
-    }
-    const damped = Math.min(deltaY * PULL_DAMPING, PULL_MAX_PX);
-    const commitFraction = Math.min(damped / PULL_COMMIT_PX, 1);
-    indicator.style.transform = `translateY(${damped}px)`;
-    spinner.style.opacity = String(commitFraction);
-    spinner.style.transform = `scale(${0.6 + 0.4 * commitFraction}) rotate(${damped * 3}deg)`;
-  });
-
-  const finish = async (e) => {
-    if (!pulling || refreshing) return;
-    const deltaY = (e.clientY ?? startY) - startY;
-    const damped = Math.min(Math.max(deltaY, 0) * PULL_DAMPING, PULL_MAX_PX);
-    pulling = false;
-    if (damped < PULL_COMMIT_PX * 0.9) {
-      reset();
-      return;
-    }
-    refreshing = true;
-    spinner.classList.add("spinning");
-    indicator.style.transform = `translateY(${PULL_COMMIT_PX}px)`;
-    spinner.style.opacity = "1";
-    try {
-      await onRefresh();
-    } finally {
-      refreshing = false;
-      reset();
-    }
-  };
-
-  view.addEventListener("pointerup", finish);
-  view.addEventListener("pointercancel", reset);
 }
 
 // Called on sign-out (and defensively on sign-in) so a sheet left open in one

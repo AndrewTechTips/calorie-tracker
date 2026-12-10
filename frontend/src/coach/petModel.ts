@@ -165,15 +165,8 @@ function syncMood(): boolean {
   return true;
 }
 
-/** The header avatar's "something happened" dot (the header is static). */
-function paintBadge() {
-  const badge = document.getElementById("ollie-mascot-notify-badge");
-  if (badge) badge.textContent = state.unseen ? "1" : "";
-}
-
 function markUnseen() {
   set({ unseen: true });
-  paintBadge();
 }
 
 let burstId = 0;
@@ -296,7 +289,6 @@ export const PetHud = {
   },
   clearUnseenAction(): void {
     set({ unseen: false });
-    paintBadge();
   },
 };
 
@@ -306,5 +298,4 @@ export function resetPet(): void {
   pokeCount = 0;
   lastPokeAt = 0;
   set({ ...initial, lost: { indices: [], key: ++lostKey } });
-  paintBadge();
 }

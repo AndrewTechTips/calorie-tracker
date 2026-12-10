@@ -64,11 +64,16 @@ import { initDayDetail, isDayOpen, logsPainted, openDay, resetDayDetail, shortDa
 import { askHowToSave, closeSaveChoice, initSaveMeal, saveMeal } from "../src/log/saveMeal";
 import { oneServing, servingsIn } from "../src/log/servings";
 import { initCustomFood, openCustomFood, resetCustomFood } from "../src/pantry/customFood";
+import { initPullToRefresh } from "../src/shell/pullRefresh";
+import { initShell, setAddOpen, shellHost } from "../src/shell/shellHost";
+import { initTabSwipe } from "../src/shell/tabSwipe";
+import { initViews, runWithViewTransition, switchView } from "../src/shell/views";
+import { showHeader } from "../src/shell/whoIsIn";
 import { initWriteQueue, sendQueue, showQueue } from "../src/data/writeQueue";
 import { cardKey, initJournal, leaveCard, showJournal } from "../src/dashboard/journal";
 import { addWater, initWater, showWater, WATER_GLASS_ML } from "../src/dashboard/water";
 import { readAccountItem, setAccount, writeAccountItem } from "../src/data/accountStorage";
-import { initFastingHeader } from "../src/coach/fastingModel";
+import { openFastingSheet } from "../src/coach/fastingModel";
 import {
   clearAllSavedMealStats,
   forgetSavedMealStat,
@@ -91,16 +96,12 @@ import {
   dropPendingDeletes,
   fadeOutSkeleton,
   initNumericInputGuards,
-  initPullToRefresh,
   initSheetDragToDismiss,
-  isTabSwipeActive,
   openSheet,
-  setGreeting,
-  setTabSwipeActive,
   showToast,
   vibrate,
 } from "./ui.js";
-import { applyStaticTranslations, getLocale, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
+import { applyStaticTranslations, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
 import { asImplicitIngredient } from "../src/log/ingredientsModel";
 import {
   cacheFoodNames,
@@ -143,7 +144,6 @@ import {
   resetBridge,
 } from "../src/data/legacyBridge.ts";
 import { fireConfetti } from "./confetti.js";
-import { resolveAvatarUrl } from "./avatar.js";
 import { initPhotoStore, purgeStalePhotos } from "./photoStore.js";
 import { initPhotoLightbox, openPhotoLightbox } from "./photoLightbox.js";
 import { initPdfArchiveStore } from "./pdfArchiveStore.js";
@@ -243,6 +243,9 @@ function loadProgressModule() {
       });
       return { progressMod, analyticsMod };
     });
+    progressLoadPromise.catch(() => {
+      progressLoadPromise = null;
+    });
   }
   return progressLoadPromise;
 }
@@ -276,6 +279,9 @@ function loadDiscoverModule() {
         return discoverMod;
       }
     );
+    discoverLoadPromise.catch(() => {
+      discoverLoadPromise = null;
+    });
   }
   return discoverLoadPromise;
 }
@@ -348,28 +354,10 @@ if ("serviceWorker" in navigator) {
 }
 
 let coachChatLoadPromise = null;
-// #ai-coach-btn (header avatar) and #status-banner (dashboard) both open
-// the same AI Coach sheet — but the code that decides what a click on
-// either one DOES lives entirely inside src/coach/coachSheet.ts's own initCoachChat()
-// (it wires both listeners itself). That means this file can't just
-// `await` this loader inline the way switchView does for progress/
-// discover — by the time this file would know to await anything,
-// src/coach/coachSheet.ts's own click handler is what needed to exist already. The
-// fix: two lightweight bootstrap listeners below do nothing but load the
-// module and, once initCoachChat() has attached its real listeners,
-// re-dispatch the SAME click — which then runs the real handler (vibrate,
-// press animation, opening the sheet) as if src/coach/coachSheet.ts had been there to
-// catch it the first time. Both bootstrap listeners are explicitly removed
-// the instant loading actually starts (not left to a `{ once: true }` on
-// just the one that got clicked) — otherwise, whichever button the user
-// did NOT click first would still have this bootstrap listener attached,
-// and ITS next real click would fire twice: once from the (now-instantly-
-// resolving) bootstrap trying to load-then-redispatch, and once from
-// src/coach/coachSheet.ts's own already-attached real listener responding to that
-// same original click.
+// The AI Coach's sheet, opened from the header's Ollie and the dashboard's
+// status line.
 function loadCoachChatModule() {
   if (!coachChatLoadPromise) {
-    el("ai-coach-btn").removeEventListener("click", coachChatBootstrap);
     coachChatLoadPromise = Promise.all([import("../src/coach/coachSheet"), import("../src/coach/coachInsight")]).then(
       ([coachChatMod, aiCoachMod]) => {
         aiCoachContextBridge.bind(aiCoachMod.setContext);
@@ -377,14 +365,13 @@ function loadCoachChatModule() {
         return coachChatMod;
       }
     );
+    // A failed chunk load (offline) may be retried by the next tap.
+    coachChatLoadPromise.catch(() => {
+      coachChatLoadPromise = null;
+    });
   }
   return coachChatLoadPromise;
 }
-function coachChatBootstrap() {
-  loadCoachChatModule().then(() => el("ai-coach-btn").click());
-}
-el("ai-coach-btn").addEventListener("click", coachChatBootstrap);
-
 // Fired immediately on script load, well before sign-in — see api.js for why
 // this returns a promise instead of being pure fire-and-forget.
 const backendWarmup = warmBackend();
@@ -734,8 +721,6 @@ async function loadAll() {
   }
 
   render();
-  renderDayHeader();
-  if (state.targets) setGreeting(state.targets.display_name);
 
   // Fire-and-forget, not awaited — warms Progress's own data (trends/weight/
   // measurements/workouts) right here at boot, the same moment
@@ -768,7 +753,7 @@ async function loadAll() {
     // gated behind a Progress-tab visit so it's already sitting there
     // rendered by the time a user actually navigates to it.
     analyticsMod.renderAnalyticsInsights();
-  });
+  }).catch(() => {}); // opening the tab tries again, and says so
   // Discover gets the same boot-time warm-up now, for the same reason —
   // only its baseline (unfiltered) recipe grid + the remaining-macros
   // recommended strip, i.e. exactly what onDiscoverTabOpened() already
@@ -782,7 +767,7 @@ async function loadAll() {
   // still-`hidden` view, same as Progress's warm-up above. Perf audit
   // Phase 2 — same dynamic-import-but-still-fire-and-forget-at-boot
   // reasoning as loadProgressModule() just above.
-  loadDiscoverModule().then((discoverMod) => discoverMod.onDiscoverTabOpened());
+  loadDiscoverModule().then((discoverMod) => discoverMod.onDiscoverTabOpened()).catch(() => {});
   // The Pantry's island, mounted ahead of the first visit for the same
   // reason (src/pantry/, Phase 3.5a).
   loadPantryModule().catch(() => {});
@@ -1121,24 +1106,13 @@ export function render(highlightId, changed) {
     remainingCarbs: (state.targets.daily_carbs || 0) - todayTotals.carbs,
     remainingFats: (state.targets.daily_fats || 0) - todayTotals.fats,
   });
-  syncProfileUi(state.targets);
+  showHeader(state.targets);
   // Pushed on every render so src/log/scan.ts's and the meal suggester's own internal
   // day-lock guards (see their own comments) can never see a stale value —
   // same "fed by app.js, no direct state access" pattern as every other
   // setXContext call above.
   setScanDayLockContext(state.dayState);
   mealSuggesterDayLockBridge.push(state.dayState?.ended);
-}
-
-// "Thursday, Jul 23" in the header, next to the greeting. No day-number
-// prefix anymore — there's no longer a logical "Day N" separate from the
-// calendar date (see backend/services/daytime_service.py).
-function renderDayHeader() {
-  el("greeting-date").textContent = new Date().toLocaleDateString(getLocale(), {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1170,7 +1144,6 @@ async function checkForDayRollover() {
     // next successful check (interval or focus) will catch up.
   }
   render();
-  renderDayHeader();
 }
 
 setInterval(checkForDayRollover, 60000);
@@ -1187,7 +1160,7 @@ initWater({
   queueChanged: showQueue,
 });
 initDay({
-  openCoach: () => loadCoachChatModule().then((m) => m.openCoachSheet()),
+  openCoach: () => shellHost.openCoach(),
   endDay: () => setDayState(() => api.endDay()),
   reopenDay: () => setDayState(() => api.reopenDay()),
 });
@@ -1196,7 +1169,6 @@ async function setDayState(request) {
   if (!state.targets) return; // signed out meanwhile
   state.dayState = next;
   render();
-  renderDayHeader();
 }
 // From the first moment, not once data is in: the skeleton covers it until
 // then, and it should be ready underneath.
@@ -1437,380 +1409,76 @@ function logMealSuggestion(suggestion) {
 }
 
 // ---------------------------------------------------------------------------
-// Navigation
+// Getting around (src/shell/): what each screen needs, and what the header's
+// buttons and the + menu do.
 // ---------------------------------------------------------------------------
-// View Transitions API, shared by every DOM swap in this app that wants a
-// cross-fade instead of a hard cut (tab switching below, and the Smart
-// Tools row's sheet-to-sheet handoff — see openSmartTool further down).
-// Feature-detected (Safari/Firefox don't support this yet) and skipped
-// outright under prefers-reduced-motion, in which case `applyChange` just
-// runs plainly — it's never a requirement for the swap itself to work, only
-// for how it looks.
-function runWithViewTransition(applyChange) {
-  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    applyChange();
-    return null;
-  }
-  // A transition can be superseded by a newer one (e.g. a fast double-tap
-  // before the first finishes), or skipped if the document becomes hidden
-  // mid-transition — both expected, harmless per spec: the UI still ends up
-  // in the right state either way. A ViewTransition has THREE independently-
-  // rejectable promises (ready/updateCallbackDone/finished), not just one —
-  // leaving any of them uncaught surfaces its own spurious
-  // "InvalidStateError" exception in the console, so all three need a no-op
-  // catch, not just .finished.
-  const transition = document.startViewTransition(applyChange);
-  transition.ready.catch(() => {});
-  transition.updateCallbackDone.catch(() => {});
-  transition.finished.catch(() => {});
-  return transition;
-}
-
-// Measures a [hidden] view's real, final rendered height without ever
-// letting the user see it — briefly unhidden-but-invisible (visibility, not
-// display, so it stays in normal flow and gets its correct in-context width;
-// see switchView's height-freeze below for why the width matters, e.g. for
-// progress.js's chart sizing) and restored within the same synchronous tick,
-// so no paint frame ever lands in between.
-function measureNaturalHeight(view) {
-  const wasHidden = view.hidden;
-  if (wasHidden) {
-    view.style.visibility = "hidden";
-    view.hidden = false;
-  }
-  const height = view.getBoundingClientRect().height;
-  if (wasHidden) {
-    view.hidden = true;
-    view.style.visibility = "";
-  }
-  return height;
-}
-
-// Tab switching (Dashboard/Progress/Saved/Discover) — a cross-fade + slight
-// vertical drift between the old and new view (see the ::view-transition-*(root)
-// rules in style.css for the actual animation).
-// `skipTransition` (used by initTabSwipe's drag gesture below): the caller
-// has already run its own live drag-driven slide and its own lazy-load
-// trigger for the incoming tab, and just needs the real state applied
-// (hidden toggling, active class, nav indicator/shape) instantly once that
-// finishes — running the View Transition cross-fade too on top of an
-// already-completed custom animation would double-animate the same swap.
-// Entrance flourishes are a first-impression, not a per-visit event — see the
-// `.view-entrance` block in style.css for the full story, including why the
-// two earlier attempts at this (a drag-time `animation: none !important`
-// freeze, then a `.has-entered` suppression) were both fighting the cascade
-// after the declaration had already been made, and why this one is opt-in
-// instead.
-//
-// The class is added to a view the FIRST time it is revealed in a session and
-// removed again once the flourish is over, so every later reveal has no
-// `animation-name` to resolve at all — nothing restarts, nothing needs
-// suppressing, and no style invalidation is spent enforcing it.
-//
-// The removal is what makes it one-shot: the class is what selects the
-// animations, so leaving it on would let the exact same replay-on-reveal
-// happen again the next time this view goes display:none -> displayed.
-//
-// A plain timer rather than animationend: several different animations run
-// under this class, they finish at different times (the group stagger's last
-// tier starts at 0.2s), and animationend does not fire at all in a
-// backgrounded tab — a view left mid-flourish when the user switched apps
-// must not come back permanently stuck in its entrance state. Nothing depends
-// on the removal landing on an exact frame; it only has to land after.
-//
-// Keyed by element id in a Set, NOT by reading the class back off the element:
-// the class is transient by design, so its absence cannot distinguish "never
-// entered" from "entered and already settled".
-const VIEW_ENTRANCE_MS = 1000; // longest run (0.5s) + the deepest stagger (0.2s) + headroom
-const viewsAlreadyEntered = new Set();
-function playViewEntrance(viewEl) {
-  if (!viewEl || viewsAlreadyEntered.has(viewEl.id)) return;
-  viewsAlreadyEntered.add(viewEl.id);
-  viewEl.classList.add("view-entrance");
-  setTimeout(() => viewEl.classList.remove("view-entrance"), VIEW_ENTRANCE_MS);
-}
-
-async function switchView(view, { skipTransition = false } = {}) {
-  const outgoing = document.querySelector(".view:not([hidden])");
-  const incoming = el(`view-${view}`);
-  const isRealSwitch = incoming && incoming !== outgoing;
-
-  // Lazy-loaded, not fetched on every app load — most sessions never open
-  // these tabs, so there's no point spending a request on them up front.
-  // Populated BEFORE the swap below (not after, like this used to be) so
-  // the view-transition's "new" snapshot — and the height measurement right
-  // after it — both see the tab's real, final content rather than an empty
-  // shell that pops in a beat later once the network call resolves (see
-  // renderProgress's cache-first fast path for why repeat visits render
-  // synchronously here with no visible wait at all). Perf audit Phase 2 —
-  // this function is now `async` specifically for these two awaits: on a
-  // cold first visit (module not already warmed by loadAll()'s own
-  // boot-time background load, see that call site's comment) this is the
-  // one path where opening a tab can incur a real, visible dynamic-import
-  // wait before the transition starts — same tradeoff every code-split app
-  // makes, and by design: the whole point of deferring these modules is
-  // that most sessions never pay this cost at all, and the ones that do
-  // pay it once, not on every cold boot regardless of whether the tab is
-  // ever opened. In the overwhelmingly common case (module already warmed
-  // by loadAll(), or already opened once this session) both awaits resolve
-  // on an already-settled promise — a microtask, not a network round trip.
-  if (!skipTransition) {
-    // A plain tap — nothing pre-triggered this yet, so both fire here.
+// Most sessions never open Progress or Discover, so their code and data come
+// when they are asked for (usually warmed by loadAll() long before).
+initViews({
+  load(view) {
     if (view === "progress") {
-      const { progressMod, analyticsMod } = await loadProgressModule();
-      progressMod.renderProgress(state.targets, state.logs, state.savedMeals);
-      // Not awaited — analyticsMod.renderAnalyticsInsights() makes a real,
-      // uncached GET on every call (see its own comment: "a passive
-      // dashboard card, not a blocking action"). Awaiting it here used to
-      // make every single tap of the Progress tab wait on that live network
-      // round trip before the view even swapped — the reported 2-3s freeze
-      // that only ever showed up on this one tab, never Discover, whose
-      // equivalent onDiscoverTabOpened() call below was never awaited in
-      // the first place. Firing it and letting it paint in whenever it
-      // resolves (same as the boot-time warm-up above already does) matches
-      // Discover's own pattern and this card's own documented intent.
-      analyticsMod.renderAnalyticsInsights();
+      return loadProgressModule().then(({ progressMod, analyticsMod }) => {
+        progressMod.renderProgress(state.targets, state.logs, state.savedMeals);
+        // Not waited for: a request of its own, on every visit.
+        analyticsMod.renderAnalyticsInsights();
+      });
     }
-    if (view === "discover") {
-      const discoverMod = await loadDiscoverModule();
-      discoverMod.onDiscoverTabOpened();
-    }
-  }
-  // The Train tab renders itself from the cached sessions (src/train/
-  // TrainTab.tsx); this only mounts it the first time and moves its Today
-  // card to the current day. Outside the !skipTransition block so a
-  // swipe-driven switch counts too, matching how `saved` is handled below.
-  if (view === "train") onTrainTabOpened();
-  // My Foods is part of the Saved tab's default (unfiltered) list now rather
-  // than sitting behind its own tab, so it has to be loaded by the time that
-  // view is looked at. Self-guarding and fire-and-forget: it is one small GET
-  // that happens at most once per session, and the saved meals beside it
-  // render immediately either way. Outside the !skipTransition block above so
-  // a swipe-driven switch triggers it too.
-  if (view === "saved") {
-    loadCustomFoods();
-    sweepOrphanedSavedMealPhotos();
-  }
-  // A gesture-driven commit (initTabSwipe) needs nothing further here:
-  // both Progress's and Discover's lazy-loads are triggered the instant the
-  // drag arms toward them (see armDrag below), not on commit — repeating
-  // either call here would just be a redundant round-trip. Both modules
-  // guard their own DOM-mutating renders against landing mid-drag
-  // (runOrDeferDuringSwipe, ui.js), so starting the fetch this early is safe
-  // even though the visual commit/settle hasn't happened yet.
-
-  const applyChange = () => {
-    document.querySelectorAll(".view").forEach((v) => (v.hidden = true));
-    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
-    // Before the un-hide, not after: these animations carry a `backwards`
-    // fill, so arming them on an element that is already displayed would show
-    // one frame of the settled state before the fill snapped it back to 0%.
-    playViewEntrance(el(`view-${view}`));
-    el(`view-${view}`).hidden = false;
-    updateNavChrome();
-    maybeShowTabTip(view);
-    // Has to be AFTER the un-hide above, not in the `view === "saved"` block
-    // higher up: renderPantry() checks visibility, and up there this view is
-    // still hidden, so the call would paint nothing. This is the one place
-    // both the transitioned and the skipTransition paths pass through.
-    // Entering the screen is the one moment the library is allowed to re-rank
-    // itself (src/pantry/pantryModel.ts's OrderSnapshot). The user is watching a fresh paint arrive, so a
-    // new order costs them nothing here, whereas mid-session it would move the
-    // card they are reaching for.
+    if (view === "discover") return loadDiscoverModule().then((mod) => void mod.onDiscoverTabOpened());
+    return undefined;
+  },
+  opening(view) {
+    if (view === "train") onTrainTabOpened();
     if (view === "saved") {
-      if (pantryModuleRef) {
-        pantryModuleRef.onPantryEntered();
-        renderPantry();
-      } else {
-        loadPantryModule()
-          .then((mod) => {
-            mod.onPantryEntered();
-            renderPantry();
-          })
-          .catch(() => showToast(t("common.openFailed"), "error"));
-      }
+      loadCustomFoods();
+      sweepOrphanedSavedMealPhotos();
     }
-  };
-
-  // Already on this tab (e.g. switchView("dashboard") from sign-in/sign-out,
-  // which may already be showing it), or a gesture-driven commit that
-  // already animated its own swap — either way, still apply (idempotent,
-  // and updateNavIndicator may genuinely need to (re)run now that #app just
-  // became visible), but skip the transition machinery entirely: there's no
-  // transition-worthy visual swap left to do here.
-  if (!isRealSwitch || skipTransition) {
-    applyChange();
-    return;
-  }
-
-  // Dashboard/Progress/Saved/Discover can differ hugely in total page height
-  // (Progress alone easily runs 3-4x a fresh Dashboard). The View
-  // Transitions API captures :root, so when the outgoing and incoming pages
-  // are different heights the browser's own default cross-fade animates a
-  // resize between the two captured sizes on top of our opacity/translateY
-  // fade — a visible stretch/squish, and/or a scrollbar popping in/out
-  // mid-transition as the page's own scrollability changes underneath it —
-  // both of which are exactly the "jiggle" tab switching used to show.
-  // Pinning body's min-height to whichever of the two views is taller, for
-  // the duration of the transition only, makes the old and new capture
-  // geometry (and scrollability) identical, so there's nothing left for the
-  // browser to interpolate or for a scrollbar to react to.
-  const incomingHeight = measureNaturalHeight(incoming);
-  const outgoingHeight = outgoing ? outgoing.getBoundingClientRect().height : 0;
-  const previousMinHeight = document.body.style.minHeight;
-  document.body.style.minHeight = `${Math.max(incomingHeight, outgoingHeight)}px`;
-  const releaseHeightPin = () => {
-    document.body.style.minHeight = previousMinHeight;
-  };
-
-  const transition = runWithViewTransition(applyChange);
-  if (transition) transition.finished.then(releaseHeightPin, releaseHeightPin);
-  else releaseHeightPin();
-}
-
-// Shared by updateNavIndicator() (plain taps) AND initTabSwipe() (the
-// drag gesture below), which used to each hardcode their own copy of this
-// math. .nav-btn fills its whole grid column (see that rule's own comment
-// in style.css — a real-device hitbox fix, wider than the 44px indicator
-// disc itself), so a button's left edge no longer lines up with the icon's
-// own visual center the way it did back when the button box and the
-// indicator were both a plain 44px. Centering the indicator within the
-// button's own (now wider) rect, not just left-aligning the two, is what
-// keeps it sitting under the icon instead of drifting toward that column's
-// left edge. Bug this fixes: initTabSwipe() still had its OWN uncentered
-// copy of this formula (left-edge-only) after the hitbox fix widened
-// .nav-btn — invisible on a fast flick (settles too quickly to notice),
-// but a slow, uncommitted swipe visibly dragged the pill off-center and
-// then snapped back to that same off-center resting spot, reading as
-// "stuck in an ugly position" once released.
-function navIndicatorOffsetFor(btnRect, navRect, indicatorWidth) {
-  return btnRect.left - navRect.left + (btnRect.width - indicatorWidth) / 2;
-}
-
-// Slides the pill highlight in the bottom nav under whichever tab is active,
-// instead of just swapping a color — a small touch that makes navigation feel
-// like one continuous motion rather than a hard cut. Only `transform` ever
-// needs to move, .style.width is gone.
-function updateNavIndicator() {
-  if (el("app").hidden) return; // getBoundingClientRect is meaningless while hidden
-  const nav = document.querySelector(".bottom-nav");
-  const active = document.querySelector(".nav-btn.active");
-  const indicator = el("nav-indicator");
-  if (!nav || !active || !indicator) return;
-  const navRect = nav.getBoundingClientRect();
-  const btnRect = active.getBoundingClientRect();
-  const offset = navIndicatorOffsetFor(btnRect, navRect, indicator.offsetWidth);
-  indicator.style.transform = `translateX(${offset}px)`;
-}
-
-// The bottom nav's "cutout" notch that the FAB sits in — a real outline
-// (clip-path: path(), applied to .bottom-nav::before, see that rule's own
-// long comment in style.css for why it's on the pseudo-element and not the
-// bar itself), not an SVG stretched to fit via preserveAspectRatio (which
-// would ellipse the curve at narrow viewport widths) and not a bare circle
-// tangent to the bar's top edge (a flat line meeting a circle head-on is a
-// sharp, not smooth, corner — first-derivative-discontinuous at the seam).
-// Two mirrored cubic beziers instead: each one starts and ends with a
-// horizontal tangent (matching the flat bar edge on the outside, and its
-// mirror twin at the bottom-center), so the whole outline — flat, into the
-// notch, along the bottom, back out, flat again — is one continuous,
-// nowhere-kinked curve. Path coordinates are plain CSS pixels in the
-// element's own border box (that's what distinguishes clip-path: path()
-// from an SVG viewBox), computed from the bar's and FAB's REAL measured
-// size — so the notch always frames the actual rendered FAB exactly,
-// including at --fab-diameter's own responsive clamp() sizes.
-function updateNavShape() {
-  if (el("app").hidden) return;
-  const nav = document.querySelector(".bottom-nav");
-  const fab = el("fab-add");
-  if (!nav || !fab) return;
-  const w = nav.getBoundingClientRect().width;
-  const h = nav.getBoundingClientRect().height;
-  if (!w || !h) return;
-  const fabRadius = fab.getBoundingClientRect().width / 2 || 30;
-
-  const capRadius = h / 2; // the bar's own left/right end-cap rounding (was border-radius: 999px)
-  const cx = w / 2; // the notch is always dead-center, matching the FAB's own grid column
-  const notchHalfWidth = fabRadius + 14; // clearance between the FAB's edge and the notch's opening
-  const depth = Math.min(h * 0.42, 26); // how far the notch dips into the bar
-  const shoulder = notchHalfWidth * 0.42; // bezier control-point offset — the "how gradual" knob for the curve's shoulders
-
-  // Rounded to 2 decimal places, not left as raw floats — getBoundingClientRect
-  // and the arithmetic above routinely produce long floating-point tails
-  // (e.g. 16.379999999999995), and every coordinate here also gets a hairline
-  // border painted along it (.bottom-nav::before). Keeping the path's own
-  // numbers clean avoids ever asking the rasterizer to anti-alias a
-  // razor-thin stroke against a sub-pixel-offset fill edge, which is what
-  // reads as a stray colored seam right at the curve.
-  const r = (n) => Math.round(n * 100) / 100;
-  const d = [
-    `M ${r(capRadius)} 0`,
-    `L ${r(cx - notchHalfWidth)} 0`,
-    `C ${r(cx - notchHalfWidth + shoulder)} 0, ${r(cx - shoulder)} ${r(depth)}, ${r(cx)} ${r(depth)}`,
-    `C ${r(cx + shoulder)} ${r(depth)}, ${r(cx + notchHalfWidth - shoulder)} 0, ${r(cx + notchHalfWidth)} 0`,
-    `L ${r(w - capRadius)} 0`,
-    `A ${r(capRadius)} ${r(capRadius)} 0 0 1 ${r(w)} ${r(capRadius)}`,
-    `L ${r(w)} ${r(h - capRadius)}`,
-    `A ${r(capRadius)} ${r(capRadius)} 0 0 1 ${r(w - capRadius)} ${r(h)}`,
-    `L ${r(capRadius)} ${r(h)}`,
-    `A ${r(capRadius)} ${r(capRadius)} 0 0 1 0 ${r(h - capRadius)}`,
-    `L 0 ${r(capRadius)}`,
-    `A ${r(capRadius)} ${r(capRadius)} 0 0 1 ${r(capRadius)} 0`,
-    "Z",
-  ].join(" ");
-
-  nav.style.setProperty("--nav-shape", `path("${d}")`);
-
-  // Same path data, fed to the real stroked <path> in .nav-edge (see its own
-  // comment in index.html) instead of wrapped for clip-path — an SVG path's
-  // `d` attribute takes the raw command string, no `path("...")` wrapper.
-  // The viewBox has to be kept in lockstep with the bar's own live-measured
-  // w/h too, since the coordinates above are raw CSS pixels in that space,
-  // not a normalized 0-1 unit box.
-  const edgeSvg = nav.querySelector(".nav-edge");
-  const edgePath = el("nav-edge-path");
-  if (edgeSvg && edgePath) {
-    edgeSvg.setAttribute("viewBox", `0 0 ${r(w)} ${r(h)}`);
-    edgePath.setAttribute("d", d);
-  }
-}
-
-function updateNavChrome() {
-  updateNavIndicator();
-  updateNavShape();
-}
-
-window.addEventListener("resize", updateNavChrome);
-
-document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => switchView(btn.dataset.view));
+  },
+  shown(view) {
+    maybeShowTabTip(view);
+    if (view !== "saved") return;
+    // Coming in is the one moment the Pantry may re-rank itself: later it
+    // would move the card being reached for.
+    const enter = (mod) => {
+      mod.onPantryEntered();
+      renderPantry();
+    };
+    if (pantryModuleRef) enter(pantryModuleRef);
+    else {
+      loadPantryModule()
+        .then(enter)
+        .catch(() => showToast(t("common.openFailed"), "error"));
+    }
+  },
 });
 
-// Immediate press feedback for the bottom nav (icons) and the FAB,
-// deliberately decoupled from the `click` handlers above/below — `click`
-// (and, for the icons, everything switchView does after it: lazy-loading,
-// the View Transition cross-fade, updateNavChrome) can take a real,
-// variable amount of time, but the PRESS itself should never wait on any
-// of that. pointerdown fires the instant a finger contacts the screen, so
-// toggling a plain CSS class here is what makes the icon/FAB visibly react
-// at that exact millisecond regardless of how long routing afterward
-// takes — see .nav-btn-pressed/.fab-pressed's own comments in style.css
-// for why this also has to exist as JS at all (iOS Safari's :active
-// pseudo-class is unreliable on a quick tap unless a touch/pointer
-// listener is already attached, which is exactly what this is).
-function initPressFeedback(target, pressedClass) {
-  const press = () => target.classList.add(pressedClass);
-  const release = () => target.classList.remove(pressedClass);
-  target.addEventListener("pointerdown", press);
-  target.addEventListener("pointerup", release);
-  target.addEventListener("pointercancel", release);
-  // A finger/cursor that drags off the element before releasing (e.g. the
-  // start of an accidental tab-swipe or scroll) shouldn't leave it stuck
-  // looking pressed — pointerup alone wouldn't fire in that case.
-  target.addEventListener("pointerleave", release);
+// The menu is closed by now. On a day that is ended there is nothing to add
+// to, and no sheet, camera or AI request may start.
+async function addFood(choice) {
+  if (blockIfDayLocked()) return;
+  if (choice === "manual") openManualSheet();
+  else if (choice === "saved") switchView("saved");
+  else if (choice === "scan") {
+    if (openScanSheetFresh()) openSheet("scan-sheet");
+  } else {
+    const account = currentQueueOwner();
+    try {
+      const mod = await loadMealSuggesterModule();
+      if (account === currentQueueOwner()) mod.openMealSuggesterSheet();
+    } catch {
+      showToast(t("common.openFailed"), "error");
+    }
+  }
 }
-document.querySelectorAll(".nav-btn").forEach((btn) => initPressFeedback(btn, "nav-btn-pressed"));
-initPressFeedback(el("fab-add"), "fab-pressed");
+
+const couldNotOpen = () => showToast(t("common.openFailed"), "error");
+initShell({
+  openCoach: () => loadCoachChatModule().then((mod) => mod.openCoachSheet(), couldNotOpen),
+  openFasting: () => openFastingSheet().catch(couldNotOpen),
+  openSettings: () => loadSettingsModule().then(openSettingsFromModule).catch(couldNotOpen),
+  add: addFood,
+}).then((there) => {
+  if (!there) showToast(t("common.openFailed"), "error", { label: t("common.retry"), onClick: () => location.reload() }, { durationMs: RETRY_TOAST_MS });
+});
 
 // Generic close-on-backdrop + [data-close] buttons
 document.querySelectorAll("[data-close]").forEach((btn) => {
@@ -1841,109 +1509,6 @@ document.querySelectorAll(".sheet-overlay").forEach((overlay) => {
     },
     { passive: false }
   );
-});
-
-// ---------------------------------------------------------------------------
-// FAB + add-food sheet
-// ---------------------------------------------------------------------------
-// Held long enough for the FAB's own flourish (style.css's fab-flash/
-// fab-icon-flourish/fab-ring-burst, ~0.84s total — fab-ring-burst is the
-// longest-running of the three thanks to its own 0.14s delay) to actually
-// be *watched* before the sheet's slide-up covers the corner it lives in — previously the
-// sheet opened in the same tick as the tap, so the animation was firing
-// directly underneath it and was never visible at all. This is deliberately
-// long enough to register as "a moment," not just barely long enough to not
-// be clipped — the FAB is the single most-used control in the app, so its
-// one flourish is allowed to actually be seen. Skipped entirely under
-// prefers-reduced-motion, where the CSS side of this (see style.css's global
-// override) is already collapsing the animation to ~0s — no reason to hold
-// the sheet back from an effect that isn't playing.
-const FAB_PRESS_ANIMATION_MS = 260;
-const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let fabPressPending = false;
-
-// .pulse's own animation is never infinite, but the CLASS itself was never
-// being removed once it finished — meaning .fab.pulse (higher specificity
-// than plain .fab) kept permanently overriding the base
-// .fab { animation: fab-breathe } idle glow loop for the rest of the
-// session after the very first tap. Cleared here the instant the flourish
-// actually finishes (animationend, not a duplicated hardcoded setTimeout —
-// this fires correctly whether the animation ran its full length or was
-// flattened to ~0 under prefers-reduced-motion), so the breathing glow can
-// resume between taps like it's supposed to. Watches fab-ring-burst
-// specifically — perf audit: this used to watch fab-shockwave (a box-shadow
-// keyframe on .fab.pulse itself, since removed in favor of transform/
-// opacity-only layers, see style.css's own comment on that fix) — of the
-// three remaining layers (fab-flash/fab-icon-flourish/fab-ring-burst),
-// fab-ring-burst is the last to finish (its own 0.14s delay pushes it past
-// the other two), so it's still the correct one to anchor "the whole
-// flourish is done" on, not an arbitrary swap.
-el("fab-add").addEventListener("animationend", (e) => {
-  if (e.animationName === "fab-ring-burst") e.target.classList.remove("pulse");
-});
-
-el("fab-add").addEventListener("click", () => {
-  if (fabPressPending) return; // a second tap mid-flourish shouldn't stack another delayed open
-  const fab = el("fab-add");
-  // Re-triggered by removing then re-adding the class with a forced reflow in
-  // between (offsetWidth read), since re-adding an already-present class is a
-  // no-op and wouldn't restart the animation on a second rapid tap. Same "one
-  // clear moment of feedback" language as the milestone-just-earned pulse
-  // elsewhere in this app.
-  fab.classList.remove("pulse");
-  void fab.offsetWidth;
-  fab.classList.add("pulse");
-  // Deferred one frame, not called synchronously right here — navigator.vibrate()
-  // can itself cost a few ms of main-thread time on some Android WebViews,
-  // and firing it in the very same tick as the class change that starts the
-  // animation risks delaying that animation's first painted frame, which is
-  // exactly what reads as "stutters right at the start." One rAF is enough
-  // to let the browser paint that first frame before the vibration call's
-  // own cost can compete with it — imperceptible as a haptic delay, but
-  // enough to decouple the two.
-  requestAnimationFrame(() => vibrate(15));
-  if (prefersReducedMotion) {
-    openSheet("add-sheet");
-    return;
-  }
-  fabPressPending = true;
-  setTimeout(() => {
-    fabPressPending = false;
-    openSheet("add-sheet");
-  }, FAB_PRESS_ANIMATION_MS);
-});
-
-// Every FAB menu option below closes the radial menu first regardless of
-// the day lock (so the toast below isn't left appearing behind it), then
-// guards — see blockIfDayLocked's own comment for why this frontend
-// interception exists at all instead of just letting the backend's 409
-// handle it: no sheet opens, no camera/AI request ever gets a chance to
-// start, and the button itself stays exactly as visible/tappable as always
-// (no CSS hide/disable — see the End Day docs above).
-el("opt-scan").addEventListener("click", () => {
-  closeSheet("add-sheet");
-  if (blockIfDayLocked()) return;
-  if (!openScanSheetFresh()) return; // src/log/scan.ts's own guard — see its own comment on why it re-checks
-  openSheet("scan-sheet");
-});
-
-el("opt-suggest").addEventListener("click", async () => {
-  closeSheet("add-sheet");
-  if (blockIfDayLocked()) return;
-  const mealSuggesterMod = await loadMealSuggesterModule();
-  mealSuggesterMod.openMealSuggesterSheet();
-});
-
-el("opt-saved").addEventListener("click", () => {
-  closeSheet("add-sheet");
-  if (blockIfDayLocked()) return;
-  switchView("saved");
-});
-
-el("opt-manual").addEventListener("click", () => {
-  closeSheet("add-sheet");
-  if (blockIfDayLocked()) return;
-  openManualSheet();
 });
 
 // ---------------------------------------------------------------------------
@@ -2429,591 +1994,6 @@ initJournal({
 });
 
 // ---------------------------------------------------------------------------
-// Swipe-to-navigate — a real two-pane carousel drag between the 4 main tabs
-// (Dashboard/Progress/Discover/Saved, left to right), live 1:1 finger
-// tracking exactly like journalSwipe.ts (same Pointer Events +
-// axis-lock approach), just horizontal-across-the-whole-screen instead of
-// one list card. Both the outgoing AND incoming view are shown and dragged
-// together (see .view-dragging in style.css) rather than only sliding the
-// current screen away, since that's what actually reads as "native" here —
-// a single-pane drag with nothing sliding in behind it looks like the
-// content is being dragged off a ledge, not paged through.
-// ---------------------------------------------------------------------------
-// Phase 1.1: Train replaced Saved in the nav, so it replaces it here too —
-// this list is the swipe graph and must match the buttons that exist. The
-// Pantry (#view-saved) is deliberately NOT in it: it is reached from the Add
-// Food sheet now, has no nav button to swipe "to", and including a view with
-// no .nav-btn would make navButtonFor() return null mid-drag.
-const TAB_ORDER = ["dashboard", "progress", "discover", "train"];
-const TAB_SWIPE_COMMIT_FRACTION = 0.3; // dragged this fraction of the screen width auto-commits
-const TAB_SWIPE_COMMIT_PX_MAX = 130; // ...capped, so a commit never demands an unreasonably long drag on a tablet-wide viewport
-const TAB_SWIPE_COMMIT_VELOCITY = 0.45; // px/ms — a fast flick commits even under the distance threshold
-// The velocity path above is judged on distance/time — a very short, quick
-// touch-and-lift (barely past the 10px axis-lock in onTabSwipeMove) can
-// still read as a high px/ms rate simply because the elapsed time is tiny,
-// even though the actual finger travel was negligible. Committing from that
-// means animating the FULL remaining width in one shot from a barely-there
-// starting offset — a big, sudden jump that doesn't feel continuous with
-// what the user's finger actually did, which is exactly what reads as
-// "I dragged just a bit and it switched." Gating the velocity path behind a
-// real minimum distance (well past the axis-lock threshold, but still a
-// small/quick gesture) means only a genuine flick — not gesture noise —
-// can commit without also crossing the distance threshold on its own.
-const TAB_SWIPE_COMMIT_MIN_FLICK_PX = 28;
-const TAB_SWIPE_EDGE_RESIST = 0.35; // rubber-band damping when dragging past the first/last tab (nowhere to go)
-// Visual breathing room between the outgoing and incoming panes while
-// they're both on screen — without this, the two panes sit flush edge-to-
-// edge (separated by exactly one pane-width) and read as a single
-// continuous strip rather than two distinct pages sliding past each other.
-// Only affects PANE SEPARATION (see paneOffset below, used everywhere one
-// pane is positioned relative to the other) — never the pane's own
-// .style.width pin, and never the gesture-distance math (commit distance,
-// velocity, nav-indicator progress), which all stay screen-relative and
-// unaffected by this.
-const TAB_SWIPE_GAP_PX = 16;
-// Settle duration scales with how far a pane actually has left to travel
-// (see settleTabSwipe's own remaining-distance calc) instead of being one
-// fixed number regardless of distance — the same "don't animate a big jump
-// out of a small gesture" reasoning as TAB_SWIPE_COMMIT_MIN_FLICK_PX above,
-// applied to the release snap instead of the commit decision. A release
-// that's already 90% of the way across (a fast flick, or a slow drag
-// released right near the edge) finishes almost immediately; a full-width
-// swing (an early cancel, or a commit from just past the axis lock) still
-// gets the full duration. Constant VELOCITY instead of constant DURATION —
-// the same thing native iOS/Android page-swipe transitions do, and why
-// their release snap never feels like it's dragging out a short flick or
-// rushing a long one.
-const TAB_SWIPE_SETTLE_MS_MAX = 280;
-const TAB_SWIPE_SETTLE_MS_MIN = 140; // floor so an already-mostly-there flick still finishes as a smooth glide, not a jump-cut
-// Deliberately excluded from starting a tab-swipe: horizontal-scroll strips
-// that already own left/right drags on their own axis (a tab-swipe stealing
-// the gesture would make those unusable), and journal cards, which already
-// have their own horizontal swipe-to-delete (journalSwipe.ts) —
-// letting both listeners race for the same drag would be ambiguous at best.
-// .discover-filter-chips covers all three Discover filter strips (recipes'
-// goal row, recipes' tag row, plans' goal row) since the goal rows carry
-// both classes: a scrollable pill row this close to the left edge would
-// otherwise arm the tab-swipe on the very first horizontal pointermove,
-// dragging the whole view instead of scrolling the pills (and reads exactly
-// like a page reload/navigation). The Journal's own filter row used to be in
-// this list for the same reason; it no longer exists (see index.html).
-// .analytics-stat-row (Adaptive Goals' suggested-macros strip, Progress tab)
-// is the same shape of problem: touch-action: pan-x alone only resolves the
-// ambiguity for the browser's OWN native scroll, it doesn't stop this
-// pointerdown handler from arming — a fast swipe could still win the race
-// and drag the whole view before axis-lock ever sees it as horizontal.
-// .discover-shelf-strip is each editorial collection's card scroller
-// (discover.js renderShelves) — same case as .discover-recommended-strip
-// right next to it in this list; without the exclusion a horizontal swipe
-// on a shelf card armed the tab-swipe and dragged the whole page.
-// .milestone-shelf (trophy case) and .past-weeks-list (past-weeks rack) are
-// the Progress tab's two horizontal shelves (progress.js P4) — identical
-// case: without the exclusion a horizontal swipe on a badge/week card armed
-// the tab-swipe (armDrag pins the view's width/top and injects a scroll
-// anchor spacer — a heavy one-shot layout), fighting the shelf's own native
-// scroll, which read on-device as a ~1s page-navigation lag/flicker.
-const TAB_SWIPE_EXCLUDE_SELECTOR = ".discover-recommended-strip, .discover-shelf-strip, .ai-coach-suggestions, .journal-card, .discover-filter-chips, .analytics-stat-row, .milestone-shelf, .past-weeks-list, .ready-now-strip";
-
-function initTabSwipe() {
-  let outgoingView = null;
-  let incomingView = null;
-  let outgoingBtn = null;
-  let incomingBtn = null;
-  let direction = 0; // -1 = dragging toward the next tab (finger moving left), 1 = toward the previous tab
-  let pendingTargetView = null;
-  let width = 0;
-  let paneOffset = 0; // width + TAB_SWIPE_GAP_PX — see that constant's own comment
-  let startX = 0;
-  let startY = 0;
-  let startTime = 0;
-  let axis = null; // null while undecided, then locked to "x" or "y"
-  // A temporary, invisible, absolutely-positioned 1px element (armDrag)
-  // pinning .app's own scrollHeight for the duration of the drag — see
-  // armDrag's own comment on why this exists and why it targets .app
-  // specifically, not body. Removed again in finishSettle.
-  let scrollAnchorSpacer = null;
-  // Cached once per drag (armDrag) instead of re-read on every pointermove —
-  // .bottom-nav is position: fixed and nav-btn columns don't move mid-drag,
-  // so re-measuring them per move bought nothing except a forced synchronous
-  // layout (write the view's transform, then immediately read
-  // getBoundingClientRect back) on every single pointermove event, i.e. real
-  // layout thrashing on the hottest path in this whole gesture.
-  let navIndicatorFromX = 0;
-  let navIndicatorToX = 0;
-  // rAF-batches the actual transform writes below (armDrag/settleTabSwipe's
-  // own transform writes are one-shot, not part of this — only the
-  // continuous per-pointermove hot path is batched). pointermove can fire
-  // multiple times per animation frame (high-frequency touch sampling vs a
-  // 60Hz display, or just a fast finger), and writing style.transform
-  // straight from the event handler means every one of those extra events
-  // does its own style recalc for a value the next event immediately
-  // overwrites before a frame is ever painted — pure wasted main-thread
-  // work on the hottest path in this whole gesture, and exactly the kind of
-  // thrashing that reads as jank rather than a steady 60fps follow. Coalescing
-  // to "remember the latest pointer position, apply it once per frame" is
-  // the standard fix for a drag-follows-finger interaction like this one.
-  let dragFrameId = null;
-  let latestDx = 0;
-  // outgoingView's current live transform X, kept in sync by applyDragFrame
-  // on every frame — settleTabSwipe reads this to know how far the pane
-  // actually has left to travel to its settle target, so it can scale the
-  // release animation's duration to that remaining distance (see
-  // TAB_SWIPE_SETTLE_MS_MAX/_MIN's own comment) instead of always
-  // animating the same fixed duration regardless of how close it already
-  // is. Zeroed at the start of each drag (armDrag) since a fresh drag
-  // always starts from the resting position (offset 0).
-  let currentOffset = 0;
-
-  function navButtonFor(view) {
-    return document.querySelector(`.nav-btn[data-view="${view}"]`);
-  }
-
-  el("app").addEventListener("pointerdown", (e) => {
-    // Animation lock: refuse to arm a new drag while the previous swipe is
-    // still dragging OR settling (isTabSwipeActive stays true across both —
-    // see its own comment in ui.js). A rapid swipe-swipe-swipe sequence hits
-    // this every time it lands on the second finger-down before the first
-    // gesture's settle transition has actually finished; nothing has moved
-    // yet at this point (this is the entry point, before any state changes),
-    // so there's nothing to snap back — the touch is simply not captured as
-    // a swipe and the app stays exactly where the in-flight settle leaves it.
-    if (isTabSwipeActive()) return;
-    if (el("app").classList.contains("no-scroll")) return; // a sheet is open — swiping the page underneath it would be surprising
-    if (e.target.closest(TAB_SWIPE_EXCLUDE_SELECTOR)) return;
-    const view = e.target.closest(".view:not([hidden])");
-    if (!view) return;
-
-    // Phase 1.2: the Pantry (#view-saved) is a real .view with no bottom-nav
-    // button of its own any more, so nothing is `.active` while it is open.
-    // Every swipe calculation below is anchored on that button's position in
-    // TAB_ORDER, and with none the index resolves to -1 — which silently means
-    // "dashboard is one step left of here". Refuse to arm the gesture instead:
-    // a screen outside the tab strip has no neighbours to swipe to, and the
-    // back button in its own header is the way out.
-    const activeNavBtn = document.querySelector(".nav-btn.active");
-    if (!activeNavBtn) return;
-
-    outgoingView = view;
-    outgoingBtn = activeNavBtn;
-    startX = e.clientX;
-    startY = e.clientY;
-    startTime = performance.now();
-    axis = null;
-    incomingView = null;
-    incomingBtn = null;
-    direction = 0;
-    window.addEventListener("pointermove", onTabSwipeMove);
-    window.addEventListener("pointerup", onTabSwipeUp);
-    window.addEventListener("pointercancel", onTabSwipeCancel);
-  });
-
-  function armDrag(dx) {
-    currentOffset = 0; // a fresh drag always starts from the resting position
-    const appEl = el("app");
-    const outgoingRect = outgoingView.getBoundingClientRect();
-    width = outgoingRect.width || window.innerWidth;
-    paneOffset = width + TAB_SWIPE_GAP_PX;
-    // Where this view's top edge ALREADY sits, relative to .app's own top
-    // edge — needed because `.view-dragging` (style.css) can't bake in a
-    // fixed top offset the way it does `left`/`right` (--app-h-pad):
-    // `.app-header` sits above every `.view` in the DOM (both siblings
-    // inside `.app`) with its own rendered height plus `margin-bottom:
-    // 20px`, and that header height isn't a fixed constant — i18n string
-    // length, avatar visibility, etc. can all change it — so it has to be
-    // measured fresh every drag, not baked into CSS. Without this, `top:0`
-    // (style.css's own bare fallback) puts the dragged pane at .app's OWN
-    // top edge, well above where it actually sits in flow, overlapping the
-    // header — the exact "the tab jumps up and gets stuck near the header"
-    // bug this fixes.
-    //
-    // outgoingView.offsetTop, NOT `outgoingRect.top - appRect.top` (the
-    // getBoundingClientRect()-based version this used to be): offsetTop is
-    // measured against .app's own padding-box in .app's unscrolled content
-    // coordinate space, so it stays constant no matter how far down the
-    // user has scrolled .app (the app's sole scroll container — see its own
-    // CSS comment). getBoundingClientRect() is viewport-relative, so that
-    // subtraction silently baked the CURRENT scrollTop into topOffset —
-    // fine at scroll position 0 (where the two happen to agree), wrong by
-    // exactly that scrollTop everywhere else. Live-verified root cause of
-    // the "swipe jumps/resizes if you've scrolled down first" bug: pinning
-    // a scrolled-down pane's `top` to that scroll-tainted value collapses
-    // .app's own scrollHeight down near the pane's new (much higher, since
-    // topOffset came out deeply negative) top edge, and the BROWSER ITSELF
-    // then force-clamps .app.scrollTop to fit — out from under this code,
-    // between one frame and the next — which is what actually reads as the
-    // reported jump/resize/"aggressive re-render", not anything React-like
-    // re-rendering. offsetTop sidesteps the problem outright: it's already
-    // the correct, scroll-independent flow offset, so the pane lands at the
-    // exact spot a normal in-flow element would occupy, and .app's own
-    // scrollTop never needs to move.
-    const topOffset = outgoingView.offsetTop;
-    // Belt-and-suspenders on top of the offsetTop fix above, not a
-    // duplicate of it: even with a correct, scroll-stable topOffset, .app's
-    // scrollHeight can still shrink slightly once both panes go `position:
-    // absolute` (its own trailing 130px padding-bottom stops being added
-    // after the now-out-of-flow panes the way it would after a normal
-    // in-flow last child) — harmless almost everywhere, but enough to still
-    // clamp .app.scrollTop by that difference if the drag starts within
-    // ~130px of the very bottom of a long page. A temporary, invisible,
-    // absolutely-positioned 1px spacer pinned to .app's PRE-drag
-    // scrollHeight (removed again in finishSettle) guarantees .app's
-    // scrollable region never shrinks at all for the duration of the drag,
-    // regardless of any such flow/padding quirk — position:absolute
-    // descendants already contribute to their scroll-container ancestor's
-    // scrollable overflow area (confirmed live: this is exactly why the
-    // dragged panes themselves affect .app's scrollHeight in the first
-    // place), so this spacer works by the same mechanism, not a new one.
-    // Deliberately targets .app itself, not `document.body` (switchView's
-    // own cross-fade height-freeze pins body's min-height for exactly this
-    // "don't let the page's scrollable geometry change mid-transition"
-    // reason — see its own comment) — body/html are permanently `overflow:
-    // hidden` and never scroll at all (see that rule's own comment); .app
-    // is this app's one and only real scroll container, so only pinning
-    // .app's own scroll extent actually has any effect here.
-    //
-    // CREATED here (while .app's pre-drag scrollHeight is still the honest
-    // one to read) but APPENDED at the very bottom of this function, after
-    // every measurement below has been taken. It used to be appended right
-    // here, which put a DOM write in front of the getBoundingClientRect()
-    // calls in the `if (targetView)` block — and those calls say in their own
-    // comment that they are grouped up front "so this doesn't force its own
-    // extra layout". With the append in between, they did exactly that: a
-    // forced synchronous layout of the whole page, on the first frame of every
-    // swipe, which is the frame the gesture is judged by.
-    const preDragScrollHeight = appEl.scrollHeight;
-    scrollAnchorSpacer = document.createElement("div");
-    scrollAnchorSpacer.setAttribute("aria-hidden", "true");
-    scrollAnchorSpacer.style.cssText = `position:absolute; top:0; left:0; width:1px; visibility:hidden; pointer-events:none; height:${preDragScrollHeight}px;`;
-    direction = dx < 0 ? -1 : 1;
-    const currentIndex = TAB_ORDER.indexOf(outgoingBtn?.dataset.view);
-    const targetIndex = currentIndex + (direction === -1 ? 1 : -1);
-    const targetView = TAB_ORDER[targetIndex];
-    pendingTargetView = targetView || null;
-
-    if (targetView) {
-      // Progress's and Discover's lazy-loads both trigger here (the instant
-      // the drag direction — and so the target tab — is known), not in the
-      // commit handler, so a real network fetch has the whole drag+settle
-      // duration to resolve instead of starting from scratch right as the
-      // gesture commits — same convention switchView() itself follows for a
-      // plain tap. Both modules guard their own DOM-mutating re-render
-      // against landing mid-drag internally (runOrDeferDuringSwipe, ui.js —
-      // see progress.js's renderFromCache and discover.js's loadRecipes/
-      // renderRecommended), so starting either this early is safe even
-      // though this view is about to spend the whole gesture live-dragged
-      // (position: absolute + a per-frame transform) before it's back in
-      // normal flow.
-      // Perf audit Phase 2 — .then(), not await: this handler drives the
-      // live drag's synchronous per-frame visual feedback right below and
-      // can't stall on a dynamic import to do it. Fire-and-forget here still
-      // gets the whole drag+settle duration to resolve, same as before this
-      // split when it was only a data fetch being raced against that same
-      // window.
-      if (targetView === "progress") {
-        loadProgressModule().then(({ progressMod, analyticsMod }) => {
-          progressMod.renderProgress(state.targets, state.logs, state.savedMeals);
-          analyticsMod.renderAnalyticsInsights();
-        });
-      } else if (targetView === "discover") {
-        loadDiscoverModule().then((discoverMod) => discoverMod.onDiscoverTabOpened());
-      }
-      incomingView = el(`view-${targetView}`);
-      incomingBtn = navButtonFor(targetView);
-
-      // Read both nav-btn positions once, up front, alongside the height
-      // measurements below (also reads) — grouped before any of this
-      // function's style writes so this doesn't force its own extra layout
-      // on top of theirs.
-      const navRect = document.querySelector(".bottom-nav").getBoundingClientRect();
-      const indicatorWidth = el("nav-indicator").offsetWidth;
-      navIndicatorFromX = navIndicatorOffsetFor(outgoingBtn.getBoundingClientRect(), navRect, indicatorWidth);
-      navIndicatorToX = navIndicatorOffsetFor(incomingBtn.getBoundingClientRect(), navRect, indicatorWidth);
-
-      incomingView.classList.add("view-dragging");
-      incomingView.style.transition = "none";
-      // Explicit pixel width/top pins, not left-to-imply-them-every-frame
-      // from `.view-dragging`'s own CSS alone (style.css). `width` and
-      // `topOffset` here are this view's PRE-drag measurements — taken
-      // while it was still a plain in-flow child of `.app`, i.e. its
-      // normal resting geometry — and `.view-dragging`'s `left/right:
-      // var(--app-h-pad)` was specifically chosen (see that rule's own
-      // comment) to resolve to that same width, so pinning it explicitly
-      // doesn't change anything visually; it just means an engine that
-      // hasn't fully settled this element's layout before the next
-      // transform-only frame lands (it was `display:none` a moment ago,
-      // and it's about to be translated every frame via a compositor-only
-      // property) reads a number instead of re-deriving it on every recalc
-      // — `.discover-grid`'s own `auto-fill` column count is the most
-      // exposed to that derivation transiently disagreeing with the real
-      // resting width mid-drag. `top` has no CSS equivalent at all (see
-      // topOffset's own comment above) — this is its only source.
-      incomingView.style.width = `${width}px`;
-      incomingView.style.top = `${topOffset}px`;
-      // No entrance is armed here, and that is the point: un-hiding this pane
-      // is what used to start one, mid-gesture, on the frame the gesture is
-      // judged by. A first-visit flourish is armed on ARRIVAL instead (see
-      // finishSettle) — standing still, after the slide, where it both costs
-      // nothing to the drag and reads better anyway. A cancelled swipe arms
-      // nothing at all, so the view keeps its unspent first impression.
-      incomingView.hidden = false;
-      incomingView.style.transform = `translate3d(${direction === -1 ? paneOffset : -paneOffset}px, 0, 0)`;
-    }
-
-    outgoingView.classList.add("view-dragging");
-    outgoingView.style.transition = "none";
-    outgoingView.style.width = `${width}px`; // see incomingView's own width/top comment just above
-    outgoingView.style.top = `${topOffset}px`;
-    el("nav-indicator").style.transition = "none";
-    // Appended last, in the same synchronous block that started the drag, so
-    // no frame is ever painted without it — see its own comment above for why
-    // it is no longer appended at the point it is created.
-    appEl.appendChild(scrollAnchorSpacer);
-    setTabSwipeActive(true);
-  }
-
-  function updateIndicatorForDrag(progress) {
-    if (!incomingBtn) return;
-    const indicator = el("nav-indicator");
-    if (!indicator) return;
-    indicator.style.transform = `translateX(${navIndicatorFromX + (navIndicatorToX - navIndicatorFromX) * progress}px)`;
-  }
-
-  function onTabSwipeMove(e) {
-    if (!outgoingView) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    if (!axis) {
-      // A stricter ratio than a plain |dx| > |dy| (see journalSwipe.ts's
-      // own 6px version above) — this gesture spans the whole screen and
-      // preempts native scrolling the instant it locks, so it deliberately
-      // demands a clearly-more-horizontal-than-vertical drag before
-      // committing to that, rather than a bare majority.
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      axis = Math.abs(dx) > Math.abs(dy) * 1.5 ? "x" : "y";
-      if (axis === "x") armDrag(dx);
-    }
-    if (axis !== "x") return; // a vertical scroll — let the page handle it natively, don't fight it
-    e.preventDefault();
-
-    latestDx = dx;
-    if (dragFrameId == null) dragFrameId = requestAnimationFrame(applyDragFrame);
-  }
-
-  function applyDragFrame() {
-    dragFrameId = null;
-    if (!outgoingView) return; // the drag may have already settled by the time this frame's callback runs
-    // The target tab (if any) was picked once, at lock time, based on the
-    // drag's direction at that instant — clamped here so a finger that
-    // reverses mid-drag can only ease back toward 0, never past it into the
-    // opposite direction, which is the one side nothing was ever armed for
-    // (it would drag the outgoing view away from a target that isn't there).
-    const boundedDx = direction === -1 ? Math.min(latestDx, 0) : Math.max(latestDx, 0);
-    const resisted = incomingView ? boundedDx : boundedDx * TAB_SWIPE_EDGE_RESIST; // rubber-band when there's nowhere to go
-    currentOffset = resisted;
-    outgoingView.style.transform = `translate3d(${resisted}px, 0, 0)`;
-    if (incomingView) {
-      const offset = direction === -1 ? paneOffset : -paneOffset;
-      incomingView.style.transform = `translate3d(${offset + resisted}px, 0, 0)`;
-      updateIndicatorForDrag(Math.min(Math.abs(resisted) / width, 1));
-    }
-  }
-
-  function resetSwipeState() {
-    outgoingView = null;
-    incomingView = null;
-    outgoingBtn = null;
-    incomingBtn = null;
-    pendingTargetView = null;
-    axis = null;
-  }
-
-  function settleTabSwipe(commit) {
-    window.removeEventListener("pointermove", onTabSwipeMove);
-    window.removeEventListener("pointerup", onTabSwipeUp);
-    window.removeEventListener("pointercancel", onTabSwipeCancel);
-    // A frame requested by the last pointermove(s) before release can still
-    // be pending. Cancelling it (so it can't fire LATER and stomp the
-    // settle transform below with a stale mid-drag position) is only half
-    // of what's needed — applyDragFrame() must also run RIGHT NOW,
-    // synchronously, because it may never have run at all yet for this
-    // gesture: on a fast flick (press, short move, release, all within a
-    // single ~16ms frame — a completely normal way to swipe on a real
-    // phone, and exactly what TAB_SWIPE_COMMIT_VELOCITY exists to detect),
-    // pointerup can fire before the browser ever gets to paint the ONE
-    // rAF frame onTabSwipeMove scheduled. outgoingView's transform is only
-    // ever written inside that frame — never anywhere else — so without
-    // this, it stays at its untouched, untransformed resting position (as
-    // if the finger never moved) right up to the moment the code below
-    // starts a transition FROM "wherever it currently is" TO its settle
-    // target. Transitioning from that stale, wrong start position is
-    // exactly what put the outgoing and incoming panes on top of each
-    // other mid-snap — the "destination page sticks to the current tab"
-    // bug. Flushing here guarantees the settle transition always starts
-    // from the pane's real, current, correctly-offset visual position.
-    if (dragFrameId != null) {
-      cancelAnimationFrame(dragFrameId);
-      dragFrameId = null;
-      applyDragFrame();
-    }
-
-    if (axis !== "x" || !outgoingView) {
-      resetSwipeState();
-      return;
-    }
-
-    const view = outgoingView;
-    const incoming = incomingView;
-    const targetView = pendingTargetView;
-    const willCommit = commit && !!incoming;
-
-    // Forces the browser to actually commit/paint the transform applyDragFrame()
-    // just wrote (with transition: none) as a real, observed "before" state,
-    // before the transition-enabling write below changes transition AND
-    // transform again. Without this, both writes land in the same
-    // synchronous script with no rendering opportunity between them and get
-    // coalesced into one style recalculation — the transition then has no
-    // distinct prior value to interpolate from and can start from the
-    // pane's stale pre-drag position instead of where it actually is, which
-    // is what let the outgoing and incoming panes visibly overlap mid-snap
-    // (this was reproducible even with applyDragFrame() above in place,
-    // confirmed by forcing an artificially long settle duration and
-    // screenshotting mid-transition). offsetHeight (not getBoundingClientRect)
-    // since only the layout-flush side effect is wanted, not its value.
-    void view.offsetHeight;
-    if (incoming) void incoming.offsetHeight;
-
-    // Scaled to how far the pane actually has left to travel — see
-    // TAB_SWIPE_SETTLE_MS_MAX/_MIN's own comment for why (constant
-    // velocity, not constant duration). targetOffset/currentOffset are
-    // both outgoingView's own coordinate space (0 = resting, ±paneOffset =
-    // fully off-screen, gap included); incoming always mirrors it at a
-    // constant `paneOffset` separation, so this one distance covers both
-    // panes. Denominator is still plain `width` (not paneOffset) — this is
-    // scaling against the same screen-relative sense of "distance" the
-    // commit decision itself uses, not the gap-inflated pane geometry;
-    // Math.min below already clamps the result regardless.
-    const targetOffset = willCommit ? (direction === -1 ? -paneOffset : paneOffset) : 0;
-    const remaining = Math.abs(targetOffset - currentOffset);
-    const settleMs = Math.max(TAB_SWIPE_SETTLE_MS_MIN, Math.min(TAB_SWIPE_SETTLE_MS_MAX, TAB_SWIPE_SETTLE_MS_MAX * (remaining / width)));
-
-    view.style.transition = `transform ${settleMs}ms var(--ease)`;
-    view.style.transform = willCommit ? `translate3d(${direction === -1 ? -paneOffset : paneOffset}px, 0, 0)` : "translate3d(0, 0, 0)";
-    if (incoming) {
-      incoming.style.transition = `transform ${settleMs}ms var(--ease)`;
-      incoming.style.transform = willCommit ? "translate3d(0, 0, 0)" : `translate3d(${direction === -1 ? paneOffset : -paneOffset}px, 0, 0)`;
-    }
-    // Explicitly driven to the same duration/easing as the view slide above,
-    // to the exact cached target position — not cleared to "" here. Clearing
-    // it fell back to .nav-indicator's own CSS default (transform 0.4s),
-    // which visibly disagreed with the view's settle duration: on a commit
-    // the pill would still be catching up to its final spot well after the
-    // view had already finished sliding (updateNavChrome() below only fires
-    // once finishSettle's transitionend/timeout resolves), reading as a
-    // stray second "snap" tacked onto the end of the gesture.
-    if (incoming) {
-      const indicator = el("nav-indicator");
-      indicator.style.transition = `transform ${settleMs}ms var(--ease)`;
-      indicator.style.transform = `translateX(${willCommit ? navIndicatorToX : navIndicatorFromX}px)`;
-    }
-
-    let finished = false;
-    const finishSettle = () => {
-      if (finished) return; // the real transitionend and the safety-net timeout below race — only the first should act
-      finished = true;
-      [view, incoming].forEach((v) => {
-        if (!v) return;
-        v.classList.remove("view-dragging");
-        v.style.transition = "";
-        v.style.transform = "";
-        v.style.width = ""; // clears the drag-start width/top pins (armDrag) — back to normal in-flow sizing/position
-        v.style.top = "";
-      });
-      if (scrollAnchorSpacer) {
-        scrollAnchorSpacer.remove();
-        scrollAnchorSpacer = null;
-      }
-      if (willCommit) {
-        // Arrival, not departure — see armDrag's own note where the pane is
-        // un-hidden. switchView's skipTransition path re-applies the same
-        // state idempotently and calls playViewEntrance itself, which is
-        // already a no-op for a view that has entered before.
-        switchView(targetView, { skipTransition: true });
-      } else if (incoming) {
-        incoming.hidden = true;
-      }
-      // Hand the indicator back to its normal CSS-driven transition now that
-      // it's already sitting at the correct resting spot (either the synced
-      // settle above, or updateNavIndicator() inside switchView's
-      // updateNavChrome() call just above) — a future plain tap should ease
-      // on the component's own default timing, not this gesture's.
-      el("nav-indicator").style.transition = "";
-      // After the DOM/style cleanup above, not before — a deferred
-      // mid-drag re-render (see progress.js's runOrDeferDuringSwipe) flushes
-      // synchronously the instant this flips false, so anything still
-      // mid-cleanup at that point would have its DOM mutated out from under
-      // it.
-      setTabSwipeActive(false);
-    };
-
-    // transitionend, not a duration-matched setTimeout alone — fires on the
-    // exact frame the slide visually finishes rather than an approximation
-    // that can drift a few ms from real main-thread scheduling, which is
-    // exactly what reads as "snaps into place a beat early/late." Also
-    // correctly tracks prefers-reduced-motion for free: the app's global
-    // `transition-duration: 0.01ms !important` override still fires this
-    // event, just almost immediately, whereas a fixed setTimeout would keep
-    // waiting out its full nominal duration regardless.
-    // e.target/propertyName filtered — this listener sits directly on the
-    // view element, and transition events bubble, so a completely unrelated
-    // DESCENDANT finishing its OWN transform transition (a macro bar filling
-    // in, say) must not be mistaken for this view's own slide finishing.
-    // {once: true} is deliberately NOT used here: it would remove the
-    // listener on the FIRST transitionend received regardless of whether
-    // the filter above matched, which could consume it on a bubbled
-    // descendant event and leave nothing listening for the real one.
-    const pending = new Set([view, incoming].filter(Boolean));
-    pending.forEach((v) => {
-      const onTransitionEnd = (e) => {
-        if (e.target !== v || e.propertyName !== "transform") return;
-        v.removeEventListener("transitionend", onTransitionEnd);
-        pending.delete(v);
-        if (pending.size === 0) finishSettle();
-      };
-      v.addEventListener("transitionend", onTransitionEnd);
-    });
-    // Safety net only — transitionend not firing at all (element removed,
-    // interrupted by something outside this gesture's control, etc.) must
-    // never permanently strand the drag's cleanup.
-    setTimeout(finishSettle, settleMs + 150);
-
-    resetSwipeState();
-  }
-
-  function onTabSwipeUp(e) {
-    if (axis !== "x" || !outgoingView) {
-      settleTabSwipe(false);
-      return;
-    }
-    // Bounded the same way onTabSwipeMove clamps the live visual drag — a
-    // flick that reverses right at release should be judged on how far/fast
-    // it actually traveled in the locked direction (what's on screen),
-    // not the raw signed delta, which a late reversal could otherwise
-    // inflate into a false commit.
-    const dx = e.clientX - startX;
-    const boundedDx = direction === -1 ? Math.min(dx, 0) : Math.max(dx, 0);
-    const elapsed = Math.max(performance.now() - startTime, 1);
-    const velocity = Math.abs(boundedDx) / elapsed;
-    const commitDistance = Math.min(width * TAB_SWIPE_COMMIT_FRACTION, TAB_SWIPE_COMMIT_PX_MAX);
-    const traveled = Math.abs(boundedDx);
-    const commit = traveled > commitDistance || (traveled > TAB_SWIPE_COMMIT_MIN_FLICK_PX && velocity > TAB_SWIPE_COMMIT_VELOCITY);
-    settleTabSwipe(commit);
-  }
-
-  function onTabSwipeCancel() {
-    settleTabSwipe(false);
-  }
-}
-
 // Keeping an entry as a saved meal (src/log/saveMeal.ts), and a past day's
 // sheet (src/log/dayDetail.ts).
 // ---------------------------------------------------------------------------
@@ -3223,19 +2203,6 @@ async function deleteSavedMeal(id) {
 // ---------------------------------------------------------------------------
 // Settings / targets
 // ---------------------------------------------------------------------------
-// Keeps every avatar <img> in the app (header + Settings profile card) and
-// the profile card's name/email text in sync with state.targets — called
-// from render() on every mutation, and again below right before the
-// Settings sheet opens (covers the rare case it's opened before this
-// session's first render() has run at all, e.g. targets just fetched fresh
-// in the fallback branch below).
-export function syncProfileUi(targets) {
-  if (!targets) return;
-  // The header avatar only: Settings' profile card is React
-  // (src/settings/ProfileCard.tsx) and reads the targets itself.
-  el("header-avatar-img").src = resolveAvatarUrl({ avatar_url: targets.avatar_url, email: targets.email, display_name: targets.display_name });
-}
-
 // PUT /targets resets every field a request leaves out, so a partial update
 // resends the rest as saved (src/settings/targetsPayload.ts). Used at boot by
 // the analytics macro lock (src/progress/analytics.ts), which works without Settings ever being opened.
@@ -3243,26 +2210,15 @@ export function currentTargetsPayload() {
   return targetsPayload(state.targets);
 }
 
-// The gear icon is the ONLY entry point into Settings now — the header
-// avatar used to open the identical sheet too, which read as a confusing
-// second/duplicate settings button rather than a helpful shortcut (the two
-// controls looked unrelated at a glance, so finding Settings via the avatar
-// felt like an accident rather than a designed shortcut). The avatar is now
-// a pure identity glance (see its plain <div>, not <button>, in index.html).
-// Same tap-flourish-before-sheet-opens pattern as the FAB above (see
-// FAB_PRESS_ANIMATION_MS's comment) — style.css's .icon-btn.pulse reuses the
-// FAB's own flash/icon-spin/ring-burst animation vocabulary, scaled down for
-// this 44px circle, held just long enough to actually be seen before the
-// sheet's slide-up covers it.
-const ICON_BTN_PRESS_ANIMATION_MS = 220;
-let settingsPressPending = false;
-
 // Settings is a React sheet (src/settings/SettingsSheet.tsx) in the same lazy
 // chunk as the account sheets, fetched on the first tap of the gear and
 // mounted on the first open.
 let settingsLoadPromise = null;
 function loadSettingsModule() {
   settingsLoadPromise ??= import("../src/settings/mount.tsx");
+  settingsLoadPromise.catch(() => {
+    settingsLoadPromise = null;
+  });
   return settingsLoadPromise;
 }
 
@@ -3272,7 +2228,10 @@ async function openSettingsFromModule(mod) {
   if (!state.targets) {
     showToast(t("toast.loadingData"), "default");
     try {
-      state.targets = await api.getTargets();
+      const account = currentQueueOwner();
+      const targets = await api.getTargets();
+      if (account !== currentQueueOwner()) return; // signed out meanwhile
+      state.targets = targets;
       render();
     } catch (err) {
       showToast(err.message || t("toast.couldNotLoadTargets"), "error");
@@ -3281,29 +2240,6 @@ async function openSettingsFromModule(mod) {
   }
   mod.openSettings();
 }
-
-el("settings-btn").addEventListener("click", () => {
-  if (settingsPressPending) return;
-  const btn = el("settings-btn");
-  btn.classList.remove("pulse");
-  void btn.offsetWidth;
-  btn.classList.add("pulse");
-  vibrate(10);
-  // Kicked off immediately, in parallel with the tap-flourish delay below —
-  // on a slow connection (or the very first tap ever, before this chunk is
-  // cached), this overlaps the network fetch with time the user is already
-  // waiting out for the flourish, instead of stacking the two serially.
-  const modulePromise = loadSettingsModule();
-  if (prefersReducedMotion) {
-    modulePromise.then(openSettingsFromModule).catch(() => showToast(t("common.openFailed"), "error"));
-    return;
-  }
-  settingsPressPending = true;
-  setTimeout(() => {
-    settingsPressPending = false;
-    modulePromise.then(openSettingsFromModule).catch(() => showToast(t("common.openFailed"), "error"));
-  }, ICON_BTN_PRESS_ANIMATION_MS);
-});
 
 // ---------------------------------------------------------------------------
 // About & Legal — Privacy Policy / Terms of Service / Disclaimers, in one
@@ -3405,8 +2341,6 @@ if (lampToggle) {
 // translated labels.
 onLanguageChange(() => {
   showQueue();
-  setGreeting(state.targets?.display_name);
-  renderDayHeader();
   render();
   // The bottom nav's own sliding indicator used to need a resync here too
   // ("Progress"/"Progres" etc. aren't the same width in both languages, so
@@ -3496,7 +2430,6 @@ if ("serviceWorker" in navigator) {
 // Boot
 // ---------------------------------------------------------------------------
 initI18n(); // must run before anything else renders text, including the auth screen
-setGreeting();
 initScan({
   logNewFood: submitNewLog,
   announceLogged: announceLoggedFood,
@@ -3524,7 +2457,7 @@ analyticsContextBridge.push({
   getTargetsPayload: () => (state.targets ? currentTargetsPayload() : null),
   onTargetsUpdated: (updated) => {
     state.targets = updated;
-    syncProfileUi(state.targets);
+    showHeader(state.targets);
   },
 });
 initNotifications();
@@ -3571,48 +2504,23 @@ setDamageControlHooks({
 // Zero backend dependency (localStorage-only) — doesn't need to wait for
 // loadAll()/sign-in like every other dashboard card here, so it's wired up
 // directly in the boot sequence rather than from onSignedIn below.
-initFastingHeader();
 initSheetDragToDismiss();
 // System back closes the top sheet, then returns to the dashboard, then
 // leaves — see backButton.js. After the sheets are wired, before sign-in.
 initBackButton({ closeSheet });
 initTabSwipe();
-// Same "zero backend dependency, wire up directly" reasoning as
-// initFastingHeader() above — capability detection + DOM wiring only, no
-// network/auth involved, so there's no reason to gate this behind sign-in.
 initPhotoStore();
 initPhotoLightbox();
 initPdfArchiveStore();
-// Same "zero backend dependency, wire up directly" reasoning as
-// initFastingHeader() above — this is a pure document-level event delegation
+// This is a pure document-level event delegation
 // setup (see its own comment in ui.js), so it belongs in the boot sequence
 // rather than gated behind sign-in.
 initNumericInputGuards();
-// Same "zero backend dependency, wire up directly" reasoning as
-// initFastingHeader() above — pure DOM/scroll wiring, needed before the auth
+// Pure DOM/scroll wiring, needed before the auth
 // screen's own scroll even happens.
 initScrollProgress();
 
-// .view-boot-in (index.html) plays the cold-boot entrance once, then is
-// meant to never fire again — its own CSS comment already documents this as
-// resting on one specific, empirically-observed (Chrome, 2026) behavior:
-// toggling `[hidden]` on an element doesn't restart an already-finished CSS
-// animation, "not a spec guarantee — nothing requires every engine to agree,
-// now or later." initTabSwipe's armDrag routinely flips #view-dashboard's
-// `hidden` back to false mid-gesture (every drag that arms toward it), so on
-// any engine where that assumption doesn't hold (mobile Safari/WebKit is
-// exactly the kind of engine known to diverge here), `view-in`'s own
-// `transform: translateY(...)` keyframe would replay on top of — and, since
-// a running CSS animation overrides an inline style for the properties it
-// animates, fight with and clobber — the drag's own live `translate3d()`
-// tracking, which reads as the view instantly snapping/flashing instead of
-// sliding smoothly. Removing the class for good the instant the real
-// one-time entrance finishes makes this structurally impossible on every
-// engine, instead of quietly depending on today's Chrome behavior.
-el("view-dashboard").addEventListener("animationend", (e) => {
-  if (e.animationName === "view-in") el("view-dashboard").classList.remove("view-boot-in");
-});
-initPullToRefresh("view-dashboard", loadAll);
+initPullToRefresh(el("view-dashboard"), loadAll);
 
 // The offline banner, and sending what waited (src/data/writeQueue.ts).
 initWriteQueue();
@@ -3848,7 +2756,7 @@ async function showFirstSteps(userId, signInRun) {
       meal: () => el("fab-add")?.click(),
       water: () => addWater(WATER_GLASS_ML),
       favourite: () => switchView("saved"),
-      ollie: () => el("ai-coach-btn")?.click(),
+      ollie: () => shellHost.openCoach(),
     },
     onHidden: () =>
       showToast(t("tips.firstStepsHidden"), "default", {
@@ -4044,6 +2952,8 @@ initAuth({
     };
     paintDay();
     paintJournal();
+    showHeader(null);
+    setAddOpen(false);
     showWater(state.water); // render() above skips a signed-out screen
     resetManual();
     resetDayDetail();

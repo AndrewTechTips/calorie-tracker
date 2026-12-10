@@ -19,18 +19,10 @@ interface Pair {
   prepare?: (legacy: HTMLElement) => void;
 }
 
-const text = (el: ParentNode, selector: string) => el.querySelector(selector)?.textContent?.trim() ?? "";
 
 const PAIRS: Pair[] = [
   { name: "button-primary", legacy: "#login-submit", react: (l) => <Button block>{l.textContent}</Button> },
-  {
-    name: "button-ghost",
-    // The target-review banner's "Not now" was the pair until it moved to
-    // this primitive in Phase 3.4c, then the scan sheet's until 3.7d3
-    // and End day's until 3.8c.
-    legacy: "#add-sheet .btn-ghost-sm",
-    react: (l) => <Button variant="ghost">{l.textContent}</Button>,
-  },
+  // No ghost button pair since Phase 3.8g: every one of them is React now.
   // No chip pair since Phase 3.3a: the only legacy chips were Discover's
   // plan filters, which are now rendered BY the Chip primitive, so there is
   // nothing legacy left to compare it with.
@@ -89,8 +81,8 @@ async function main() {
   }
 
   // The sheet: a legacy static sheet, opened, against a React sheet. The
-  // add-food sheet since Phase 3.8f.
-  const legacySheet = document.importNode(source.querySelector("#add-sheet") as Element, true) as HTMLElement;
+  // scan sheet since Phase 3.8g; only the frame of one is static now.
+  const legacySheet = document.importNode(source.querySelector("#scan-sheet") as Element, true) as HTMLElement;
   legacySheet.hidden = false;
   // Only the sheet's own chrome is compared: its handle, its title and a
   // close button like the one the React sheet renders. The rest is that
@@ -113,7 +105,7 @@ async function main() {
   const sheetMount = document.createElement("div");
   document.body.append(sheetMount);
   createRoot(sheetMount).render(
-    <Sheet id="parity-react-sheet" open title={text(source, "#add-sheet h2")} onClose={() => {}}>
+    <Sheet id="parity-react-sheet" open label="Scan" onClose={() => {}}>
       <SheetClose>Close</SheetClose>
     </Sheet>,
   );

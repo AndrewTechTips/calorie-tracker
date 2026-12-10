@@ -657,126 +657,14 @@
 <!-- ======================= MAIN APP ======================= -->
 <div id="app" class="app" hidden>
 
-  <header class="app-header">
-    <div class="header-identity">
-      <!-- Tapping the avatar opens the same Settings sheet the gear icon
-           does (see app.js's openSettingsSheet, shared by both buttons) —
-           the profile picture doubling as a settings entry point is the
-           same convention as most top-tier apps, and this app already only
-           has one place profile info lives, so a second, separate "profile"
-           screen would just be a redundant destination. -->
-      <!-- A pure identity glance now, not a second settings entry point (the
-           gear icon is the only way into Settings — see app.js) — plain
-           <div>, not a <button>, so it isn't focusable/announced as
-           interactive when it does nothing on activation. -->
-      <div id="header-avatar-btn" class="header-avatar-btn">
-        <img id="header-avatar-img" class="header-avatar-img" alt="" />
-      </div>
-      <!-- Greeting first, date under it — the reverse of how this used to be
-           stacked. The old order put the date in the app's shared .eyebrow
-           treatment (12px, uppercase, tracked) ABOVE a 22px bold greeting,
-           which is the pattern an eyebrow is for: a small label introducing
-           something substantial. Once the greeting came down to a quiet
-           14.5px (see .greeting in style.css for why), there was nothing
-           substantial left for a label to introduce, and a tracked-out
-           all-caps line sitting on top of text barely larger than itself just
-           read as chrome. Leading with the human line and letting the date
-           support it underneath is both calmer and the right way round.
-           .eyebrow is untouched and still used everywhere else (the water
-           card, Settings groups); this one spot simply stopped needing it. -->
-      <div class="header-greeting">
-        <h1 class="greeting">Welcome back</h1>
-        <p class="greeting-date" id="greeting-date">Today</p>
-      </div>
-    </div>
-    <div class="header-actions">
-      <!-- Ollie again (same character and "coach headband" as the shared
-           #ollie-2d symbols above), drawn inline because its wings are
-           animated from inside. Static pose here (no mood-switching classes
-           wired up) since this is a persistent header button. Palette below: cream #f2f0e0 belly, tan
-           #c7ad96 / taupe #baada3 feathers, near-black #1c0f03 eye markings,
-           gold #ffcc00 beak/eye accent. These were originally sampled out of
-           the old WildPoly3D glb's per-vertex COLOR_0 data (that asset shipped
-           no texture at all). The direction has since reversed: the 2026-09-17
-           Meshy model was GENERATED from this 2D drawing, and these same hex
-           values were handed to its texture prompt, so the palette now flows
-           2D -> 3D. Either way one palette, defined here. This flat 2D mascot used to run its own unrelated
-           peach/orange palette with a bright red headband — a real color the
-           3D model never has anywhere — which is exactly the clash this
-           replaces; keep any future edit to either SVG instance grounded in
-           those five sampled hexes rather than reintroducing an invented tone. -->
-      <button id="ai-coach-btn" class="icon-btn glass ai-coach-btn ollie-mascot" aria-label="Ollie" data-i18n-aria-label="aiCoach.avatarAriaLabel">
-        <svg viewBox="0 0 120 152" class="ai-coach-avatar-svg">
-          <ellipse cx="47" cy="143" rx="9" ry="5" fill="#8c837b"/>
-          <ellipse cx="73" cy="143" rx="9" ry="5" fill="#8c837b"/>
-          <!-- Wings grouped so a tap can wave one of them (see .ai-coach-btn.waving
-               in style.css), with transform-box: fill-box. -->
-          <g class="ai-coach-avatar-wing ai-coach-avatar-wing-left">
-            <path d="M27 96 Q14 116 25 140 Q34 119 41 103 Z" fill="#baada3"/>
-          </g>
-          <g class="ai-coach-avatar-wing ai-coach-avatar-wing-right">
-            <path d="M93 96 Q106 116 95 140 Q86 119 79 103 Z" fill="#baada3"/>
-          </g>
-          <ellipse cx="60" cy="108" rx="35" ry="37" fill="#c7ad96"/>
-          <ellipse cx="60" cy="113" rx="19" ry="23" fill="#f2f0e0"/>
-          <path d="M33 27 L25 8 L44 20 Z" fill="#8c837b"/>
-          <path d="M87 27 L95 8 L76 20 Z" fill="#8c837b"/>
-          <circle cx="60" cy="53" r="32" fill="#c7ad96"/>
-          <path d="M27 37 Q60 19 93 37" stroke="#ffcc00" stroke-width="7.5" fill="none" stroke-linecap="round"/>
-          <circle cx="60" cy="27" r="4.5" fill="#ffcc00"/>
-          <ellipse cx="32" cy="64" rx="5" ry="3.5" fill="#baada3" opacity="0.4"/>
-          <ellipse cx="88" cy="64" rx="5" ry="3.5" fill="#baada3" opacity="0.4"/>
-          <g class="ai-coach-avatar-eyes">
-            <circle cx="47" cy="55" r="14" fill="#fff"/>
-            <circle cx="73" cy="55" r="14" fill="#fff"/>
-            <circle cx="47" cy="55" r="14" fill="none" stroke="#1c0f03" stroke-width="1.4"/>
-            <circle cx="73" cy="55" r="14" fill="none" stroke="#1c0f03" stroke-width="1.4"/>
-            <circle cx="49.5" cy="57" r="6.5" fill="#1c0f03"/>
-            <circle cx="75.5" cy="57" r="6.5" fill="#1c0f03"/>
-            <circle cx="52" cy="54" r="2" fill="#fff"/>
-            <circle cx="78" cy="54" r="2" fill="#fff"/>
-          </g>
-          <path d="M60 65 L54 73 L66 73 Z" fill="#ffcc00"/>
-        </svg>
-        <!-- A single, standard notification pip — Ollie's hearts (health)
-             live ONLY inside the actual sheet's Tamagotchi HUD now
-             (#ollie-pet-hud below); the collapsed header avatar deliberately
-             shows nothing persistent, since a red number sitting on an
-             avatar reads to users as an unread-notification count regardless
-             of what it's actually measuring (a persistent health readout was
-             tried here first and dropped for exactly that confusion). This
-             pip appears the instant a food/water log lands (src/coach/petModel.ts's
-             pulseFeed/pulseHydrate) and disappears the moment the user opens
-             the sheet (sees the recall reaction) or the sheet is otherwise
-             closed — see PetHud.clearUnseenAction(). Always either empty or
-             "1", never a real accumulating count, since only the LATEST
-             logged action is ever tracked (src/coach/petModel.ts's _lastAction is
-             overwritten, not queued). -->
-        <span class="ollie-mascot-notify-badge" id="ollie-mascot-notify-badge" aria-hidden="true"></span>
-      </button>
-      <!-- Intermittent Fasting's entire entry point on the dashboard now that
-           it's been pulled off the main scroll (see src/coach/FastingSheet.tsx)
-           — a persistent-but-tiny header icon rather than a
-           full-width card, so users who don't fast never see it as anything
-           more than one more small glyph next to Coach/Settings. .fast-active
-           (toggled by src/coach/fastingModel.ts's initFastingHeader) is the "subtle, elegant
-           live cue": a small breathing dot, not a badge with a number or a
-           second ring, since the goal is "notice it's running" at a glance,
-           not a second dashboard's worth of detail living in the header. -->
-      <button id="fasting-header-btn" class="icon-btn glass fasting-header-btn" aria-label="Intermittent Fasting" data-i18n-aria-label="fasting.headerBtnAriaLabel">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M6 2h12M6 22h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M7 2v3.2c0 2 1.8 3.3 3.3 4.3l1.7 1.1V2M17 2v3.2c0 2-1.8 3.3-3.3 4.3L12 10.6M7 22v-3.2c0-2 1.8-3.3 3.3-4.3l1.7-1.1v10.4M17 22v-3.2c0-2-1.8-3.3-3.3-4.3L12 13.4" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        <span class="fasting-header-live-dot" aria-hidden="true"></span>
-      </button>
-      <button id="settings-btn" class="icon-btn glass" aria-label="Settings" data-i18n-aria-label="header.settingsAriaLabel">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="currentColor" stroke-width="1.6"/></svg>
-      </button>
-    </div>
-  </header>
+  <!-- The header and the bottom bar are React (src/shell/, Phase 3.8g), which
+       fills these two. -->
+  <header class="app-header" id="header-root"></header>
 
   <!-- ---------- DASHBOARD VIEW ---------- -->
   <main id="view-dashboard" class="view view-boot-in">
 
-    <!-- Pull-to-refresh (app.js's initPullToRefresh, wired in ui.js) — purely
+    <!-- Pull-to-refresh (src/shell/pullRefresh.ts) — purely
          visual, follows the finger while pulling down at the very top of the
          page; never calls preventDefault, so native scrolling is always left
          completely alone. -->
@@ -939,108 +827,12 @@
     <div class="progress-weeks-root" id="progress-weeks-root"></div>
   </main>
 
-  <!-- ---------- BOTTOM NAV ---------- -->
-  <!-- The FAB (#fab-add) lives INSIDE this bar now, as a real flex child
-       between Progress and Discover, not a fixed-position sibling floating
-       above it (see .fab's own comment in style.css for why: floating above
-       read as "bolted on" rather than part of the bar). It deliberately does
-       NOT carry the .nav-btn class — switchView()'s click-wiring loop and
-       updateNavIndicator() in app.js both select ".nav-btn" specifically, so
-       the FAB is automatically excluded from both (never gets a
-       data-view-driven click handler, never gets highlighted by the sliding
-       indicator) without either of them needing to know it exists.
-       Deliberately NOT `.glass` — this element itself is now just an
-       unclipped layout grid for the real buttons/FAB/indicator; the actual
-       glass panel (background/blur/border/shadow) lives entirely on
-       `.bottom-nav::before`, clipped to the notched cutout shape. Putting
-       `.glass` here too would paint a second, plain rectangular glass panel
-       UNDER the notched one, visibly peeking out around/through the cutout. -->
-  <nav class="bottom-nav">
-    <!-- Traces the exact same notched outline as --nav-shape (app.js's
-         updateNavShape() writes both), as a real stroked path rather than a
-         CSS border/box-shadow. Both of those are computed against the
-         PLAIN RECTANGULAR border box and only clipped afterward — anywhere
-         the clip-path's shape pulls inward from that rectangle (i.e. the
-         whole notch), the clipped-away rectangle edge takes the border/
-         box-shadow line with it, leaving a real gap exactly at the notch.
-         An SVG stroke instead draws directly ON the same curve the notch
-         itself is built from, so it's geometrically guaranteed continuous
-         around the whole shape, cutout included, no clipping involved. -->
-    <svg class="nav-edge" aria-hidden="true">
-      <defs>
-        <linearGradient id="nav-edge-gradient" x1="0" y1="0" x2="0" y2="1">
-          <stop class="nav-edge-stop-top" offset="0%"></stop>
-          <stop class="nav-edge-stop-mid" offset="28%"></stop>
-          <stop class="nav-edge-stop-bottom" offset="100%"></stop>
-        </linearGradient>
-      </defs>
-      <path id="nav-edge-path"></path>
-    </svg>
-    <div class="nav-indicator" id="nav-indicator" aria-hidden="true"></div>
-    <button class="nav-btn active" data-view="dashboard" aria-label="Dashboard" data-i18n-aria-label="nav.dashboard">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M4 13h6V4H4v9zM4 20h6v-4H4v4zM14 20h6v-9h-6v9zM14 4v4h6V4h-6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-      <span data-i18n="nav.dashboard">Dashboard</span>
-    </button>
-    <button class="nav-btn" data-view="progress" aria-label="Progress" data-i18n-aria-label="nav.progress">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M4 19l5-6 4 3 7-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span data-i18n="nav.progress">Progress</span>
-    </button>
-    <button class="fab" id="fab-add" aria-label="Add food" data-i18n-aria-label="nav.addFoodAriaLabel">
-      <span class="fab-glow" aria-hidden="true"></span>
-      <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-    </button>
-    <button class="nav-btn" data-view="discover" aria-label="Discover" data-i18n-aria-label="nav.discover">
-      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-      <span data-i18n="nav.discover">Discover</span>
-    </button>
-    <!-- Phase 1.1 (decision D1): Train took this slot from Saved meals rather
-         than the nav growing to five. Saved meals is a SHORTCUT — you reach for
-         it when you already intend to log food — so it belongs inside the Add
-         Food flow (#opt-saved), which is where it now lives. Training is a
-         DESTINATION: visited on its own schedule, several times a week.
-         Destinations earn tabs; shortcuts earn placement in the flow they
-         shortcut. Keeping four buttons is what preserves the 2 + FAB + 2
-         symmetry the notched bar is built around. -->
-    <button class="nav-btn" data-view="train" aria-label="Train" data-i18n-aria-label="nav.train">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M4 10v4M2.5 9v6M7 7.5v9M17 7.5v9M19.5 9v6M21.5 10v4M7 12h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span data-i18n="nav.train">Train</span>
-    </button>
-  </nav>
+  <nav class="bottom-nav" id="nav-root"></nav>
 
 </div>
 
-<!-- ======================= ADD-FOOD SHEET ======================= -->
-<div id="add-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="addSheet.title">Add food</h2>
-    <div class="add-options">
-      <button class="add-option" id="opt-scan">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.6"/></svg>
-        <div><strong data-i18n="addSheet.scanTitle">Scan with AI</strong><span data-i18n="addSheet.scanDesc">Snap a photo, get instant macros</span></div>
-      </button>
-      <button class="add-option" id="opt-suggest">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>
-        <div><strong data-i18n="addSheet.suggestTitle">Suggest a meal</strong><span data-i18n="addSheet.suggestDesc">Let AI pick something that fits</span></div>
-      </button>
-      <!-- Phase 1.2: this is now the ONLY way into the Pantry (#view-saved),
-           which is why the copy changed. It used to be one of several routes in
-           and could describe just the quick win ("log a favorite"); as the front
-           door it has to name the place it opens, or a user looking for their
-           saved meals has nothing to recognise. The route itself is unchanged —
-           switchView("saved") — so nothing about the Pantry screen moved. -->
-      <button class="add-option" id="opt-saved">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <div><strong data-i18n="addSheet.savedTitle">Your Pantry</strong><span data-i18n="addSheet.savedDesc">Saved meals, recipes and your own foods</span></div>
-      </button>
-      <button class="add-option" id="opt-manual">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <div><strong data-i18n="addSheet.manualTitle">Manual entry</strong><span data-i18n="addSheet.manualDesc">Type in the numbers yourself</span></div>
-      </button>
-    </div>
-    <button class="btn btn-ghost-sm sheet-close" data-close="add-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
+<!-- The + button's menu (#add-sheet): src/shell/AddSheet.tsx. -->
+<div id="add-sheet-root" hidden></div>
 
 <!-- ======================= SCAN SHEET ======================= -->
 <div id="scan-sheet" class="sheet-overlay" hidden>

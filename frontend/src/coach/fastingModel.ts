@@ -12,7 +12,6 @@
 // Ending a fast returns to an idle eating phase with nothing running. It
 // used to start a fresh eating session instead, which is why Stop looked
 // like it restarted the timer.
-import { vibrate } from "../../js/ui.js";
 import { onAccountChange, readAccountItem, writeAccountItem } from "../data/accountStorage";
 
 export const STORAGE_KEY = "ironlog_fasting_state";
@@ -21,9 +20,6 @@ export const VALID_GOAL_HOURS = [16, 18, 20] as const;
 export const DEFAULT_GOAL_HOURS = 16;
 /** Matches r="88" in the sheet's SVG, the main calorie ring's geometry. */
 export const RING_CIRCUMFERENCE = 2 * Math.PI * 88;
-/** How long the header button's tap flourish is seen before the sheet's
- *  slide-up covers it (the same as the settings button's). */
-export const HEADER_PRESS_MS = 220;
 
 export type GoalHours = (typeof VALID_GOAL_HOURS)[number];
 export interface FastingState {
@@ -130,15 +126,13 @@ export function setGoal(goalHours: GoalHours): void {
 }
 
 // ---------------------------------------------------------------------------
-// The header button: the sheet's only way in on the dashboard. Its dot is
-// lit only while a fast runs, not during an eating window, which is the idle
-// state most of the day and would make the dot mean "almost always on".
+// Its sheet, opened by the header's button (src/shell/Header.tsx).
 // ---------------------------------------------------------------------------
 
 let openSheet: (() => void) | null = null;
 let sheetLoading: Promise<void> | null = null;
 
-function openFastingSheet(): Promise<void> {
+export function openFastingSheet(): Promise<void> {
   if (!sheetLoading) {
     sheetLoading = import("./mountTools").then((m) => {
       openSheet = m.mountTools().openFasting;
@@ -149,30 +143,4 @@ function openFastingSheet(): Promise<void> {
     });
   }
   return sheetLoading.then(() => openSheet?.());
-}
-
-/** Once, at boot (js/app.js). */
-export function initFastingHeader(): void {
-  const btn = document.getElementById("fasting-header-btn");
-  if (!btn) return;
-  const paint = () => btn.classList.toggle("fast-active", getFasting().phase === "fasting");
-  paint();
-  subscribeFasting(paint);
-  let pending = false;
-  btn.addEventListener("click", () => {
-    if (pending) return;
-    vibrate(10);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      void openFastingSheet();
-      return;
-    }
-    btn.classList.remove("pulse");
-    void btn.offsetWidth;
-    btn.classList.add("pulse");
-    pending = true;
-    window.setTimeout(() => {
-      pending = false;
-      void openFastingSheet();
-    }, HEADER_PRESS_MS);
-  });
 }

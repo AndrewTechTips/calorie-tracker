@@ -4155,7 +4155,10 @@ input[type="time"] {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+  min-height: 44px; /* its buttons': nothing below moves when they appear */
 }
+/* Nothing in it yet (src/shell/ fills it): no bar without buttons. */
+.bottom-nav:empty { visibility: hidden; }
 .eyebrow { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
 
 /* The dashboard greeting — deliberately the quietest thing on the screen it

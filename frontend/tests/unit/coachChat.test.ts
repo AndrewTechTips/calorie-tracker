@@ -123,7 +123,7 @@ describe("petModel", () => {
     element("ai-coach-sheet").hidden = true;
     PetHud.pulseHydrate(250);
     expect(getPet().bursts).toEqual([]);
-    expect(element("ollie-mascot-notify-badge").textContent).toBe("1");
+    expect(getPet().unseen).toBe(true);
     element("ai-coach-sheet").hidden = false;
     PetHud.pulseFeed({ food_name: "Eggs" });
     const [burst] = getPet().bursts;
@@ -131,7 +131,7 @@ describe("petModel", () => {
     endBurst(burst?.id ?? -1);
     expect(getPet().bursts).toEqual([]);
     PetHud.clearUnseenAction();
-    expect(element("ollie-mascot-notify-badge").textContent).toBe("");
+    expect(getPet().unseen).toBe(false);
   });
 
   it("recalls the last thing logged, then tires of being poked", async () => {

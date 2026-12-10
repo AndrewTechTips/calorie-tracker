@@ -1689,7 +1689,7 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         breakages, 47 caught at first. Four of the six survivors got tests; of the other two,
         one was a redundant line (removed) and one is the End Day lock asked again as the sheet
         opens, which app.js already asks first.
-- [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
+- [x] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs
   - [x] **3.8a** Data safety first, no UI moved. (1) Values that described a person but
         were kept per device are per account (`src/data/accountStorage.ts`, the old value
@@ -1761,7 +1761,18 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         signing out; the saved food's editor was shifted 40 px to the right. First load 189.2 kB gz. Verified: 713 unit,
         687 browser tests (26 new); 33 deliberate breakages, all caught (1 first survived
         and got a better test).
-  - [ ] **3.8g** The shell: nav, tab swipe, pull to refresh, header
+  - [x] **3.8g** The shell: header, bottom bar, + menu, tab swipe, pull to refresh, in
+        `src/shell/`. `app.js` is 2,976 lines (was 4,066). Fixed on the way, each shown on the
+        old code first: pull to refresh never worked with a finger (the browser takes the
+        pointer over; it uses touch events now); a tab still loading took over one opened
+        after it; a tab or the meal suggester whose code failed to load was a dead tap until
+        a reload; a screen opened scrolled where the last one was; a second finger moved the
+        swipe; the greeting and date never changed while the app stayed open; the name and
+        picture stayed in the page after signing out; a + tap right before signing out
+        opened the menu over the login screen; the menu was not a named dialog and ignored
+        Escape; the open tab was not marked for screen readers. First load 184.9 kB gz.
+        Verified: 724 unit, 727 browser tests (40 new); 52 deliberate breakages, 49 caught
+        (the other 3 remove a guard that a second one backs up).
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
       `checkJs` and full `strict` on.
       Done when: `index.html` is under 10 kB and the first-load transfer is below today's

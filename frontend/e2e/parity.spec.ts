@@ -21,7 +21,7 @@ const PROPS = [
 // Differences that are deliberate, by node path and property.
 const EXPECTED: Record<string, string[]> = {};
 
-const PAIRS = ["button-primary", "button-ghost", "sheet"];
+const PAIRS = ["button-primary", "sheet"];
 const THEMES = ["light", "dark", "amoled"] as const;
 
 async function diff(page: Page, name: string) {

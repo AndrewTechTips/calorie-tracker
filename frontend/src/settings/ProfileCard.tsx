@@ -21,7 +21,8 @@ import {
   resolveBanner,
   writeLocalBanner,
 } from "../../js/profileBanner.js";
-import { setGreeting, showToast, vibrate } from "../../js/ui.js";
+import { showToast, vibrate } from "../../js/ui.js";
+import { showHeader } from "../shell/whoIsIn";
 import type { components } from "../api/schema";
 import { bootKeys, queryClient } from "../data/queryClient";
 import { useT } from "../i18n";
@@ -251,7 +252,7 @@ export function ProfileCard() {
       const updated = (await api.updateTargets({ ...targetsPayload(before), display_name: trimmed })) as Targets;
       writeTargets(updated);
       setName(updated.display_name ?? "");
-      setGreeting(updated.display_name);
+      showHeader(updated);
       showToast(t("settings.nameSaved"), "success");
     } catch (error) {
       setName(before.display_name || "");

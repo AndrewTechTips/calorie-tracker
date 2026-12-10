@@ -1,22 +1,16 @@
 // The AI Coach sheet's entry (UPGRADE_PLAN.md Phase 3.6c; replaces
 // js/coachChat.js). js/app.js lazy-imports this on the first tap of the header
-// avatar or the status banner and calls initCoachChat(), which takes over
-// both. The 2D layer is CoachLayer.tsx; the 3D Ollie is OllieStage.tsx and
+// avatar or the status banner, and calls initCoachChat() once. The 2D layer is CoachLayer.tsx; the 3D Ollie is OllieStage.tsx and
 // ollie3d.ts.
 import { stopVoiceInput } from "../log/voiceInput";
 import { PetController } from "./ollie3d";
-import { openSheet, vibrate } from "../../js/ui.js";
+import { openSheet } from "../../js/ui.js";
 import { mountIsland } from "../react/island";
 import { openWeeklyRecapSheet } from "../recap/index";
 import { resetChat, resetConversation, seedInsight } from "./chatStore";
 import { CoachLayerIsland, resizeComposer, setHelpOpen } from "./CoachLayer";
 import { computeInsight, waveOllie } from "./coachInsight";
 import { PetHud } from "./petModel";
-
-/** The avatar's tap flourish plays before the sheet opens (same as the
- *  settings and fasting header buttons). */
-const PRESS_ANIMATION_MS = 220;
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const insight = () => computeInsight();
 
@@ -71,25 +65,6 @@ export function initCoachChat(): void {
       setHelpOpen(false);
     }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   }
-
-  const btn = document.getElementById("ai-coach-btn");
-  let pressPending = false;
-  btn?.addEventListener("click", () => {
-    if (pressPending) return;
-    vibrate(10);
-    if (reducedMotion()) {
-      openCoachSheet();
-      return;
-    }
-    btn.classList.remove("pulse");
-    void btn.offsetWidth;
-    btn.classList.add("pulse");
-    pressPending = true;
-    setTimeout(() => {
-      pressPending = false;
-      openCoachSheet();
-    }, PRESS_ANIMATION_MS);
-  });
 }
 
 /** Sign-out: the conversation and the help panel; the sheet itself is
