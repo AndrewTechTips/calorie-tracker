@@ -80,7 +80,7 @@ jobs:
     environment: production
     steps:
       - name: SSH into Hetzner and run deploy.sh
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USER }}
