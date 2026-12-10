@@ -4705,6 +4705,8 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Water card — liquid fill capsule
 --------------------------------------------------------------------------- */
+/* Holds the card's place until its code has loaded. */
+#water-root:empty { min-height: 168px; margin-bottom: 22px; }
 .water-card {
   border-radius: var(--radius-lg);
   padding: 18px 20px;
@@ -4718,7 +4720,7 @@ input[type="time"] {
    small left almost no room for a wave, splash, or spill to actually read as
    anything but a flicker. Every amplitude/size value below this point was
    re-tuned for these new dimensions, not just scaled blindly — CAPSULE_HEIGHT
-   in ui.js must match this height (drives --surface-y/--drop-fall-distance). */
+   in src/dashboard/water.ts must match this height (drives --surface-y/--drop-fall-distance). */
 .water-capsule {
   width: 60px;
   height: 112px;

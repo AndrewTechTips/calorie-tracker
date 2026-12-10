@@ -23,7 +23,6 @@ const text = (el: ParentNode, selector: string) => el.querySelector(selector)?.t
 
 const PAIRS: Pair[] = [
   { name: "button-primary", legacy: "#login-submit", react: (l) => <Button block>{l.textContent}</Button> },
-  { name: "button-water", legacy: "#water-add-btn", react: (l) => <Button variant="water">{l.textContent}</Button> },
   {
     name: "button-ghost",
     // The target-review banner's "Not now" was the pair until it moved to
@@ -104,8 +103,8 @@ async function main() {
   }
 
   // The sheet: a legacy static sheet, opened, against a React sheet. The
-  // water sheet since Phase 3.7c (the manual sheet's title is React now).
-  const legacySheet = document.importNode(source.querySelector("#water-sheet") as Element, true) as HTMLElement;
+  // end-of-day sheet since Phase 3.8b (the water sheet is React now).
+  const legacySheet = document.importNode(source.querySelector("#end-day-sheet") as Element, true) as HTMLElement;
   legacySheet.hidden = false;
   // Only the sheet's own chrome is compared: its handle, its title and a
   // close button like the one the React sheet renders. The rest is that
@@ -124,7 +123,7 @@ async function main() {
   const sheetMount = document.createElement("div");
   document.body.append(sheetMount);
   createRoot(sheetMount).render(
-    <Sheet id="parity-react-sheet" open title={text(source, "#water-sheet h2")} onClose={() => {}}>
+    <Sheet id="parity-react-sheet" open title={text(source, "#end-day-sheet h2")} onClose={() => {}}>
       <SheetClose>Close</SheetClose>
     </Sheet>,
   );

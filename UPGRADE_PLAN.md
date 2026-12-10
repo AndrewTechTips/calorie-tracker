@@ -1705,7 +1705,17 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         of replacing it. `js/streakFreeze.js` → `src/progress/streakFreeze.ts`. Verified:
         677 unit (14 new), 575 browser tests (10 new); 30 deliberate breakages, 29 caught
         (the other: a second guard against sending a delete twice).
-  - [ ] **3.8b** The water card and sheet
+  - [x] **3.8b** The water card and sheet → React. `src/dashboard/water.ts` is the engine (no
+        React: adding, deleting, the offline glass, the splash), `WaterCard.tsx` the view.
+        js/app.js still holds the day's water and hands it over on every paint. The
+        dashboard now loads React at boot (first load 198.7 kB gz plus the React chunk,
+        which idle time fetched anyway). Parity first (`e2e/water.spec.ts`), which found
+        five old bugs, all fixed: a glass added while the sheet refreshed its list
+        vanished; an offline glass the server later refused stayed in the total; a glass
+        deleted before it was sent came back with an error; the splash's class stayed on
+        the glass for good; the last account's glasses stayed in the page after
+        signing out. Verified: 681 unit (4 new), 591 browser tests (16 new); 29 deliberate
+        breakages, all caught.
   - [ ] **3.8c** The hero: ring, macros, status banner, End Day
   - [ ] **3.8d** The journal: list, swipe, undo
   - [ ] **3.8e** Optimistic logs, pending deletes and the offline queue, out of app.js

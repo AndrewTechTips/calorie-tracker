@@ -58,7 +58,8 @@ import {
 } from "./notifications.js";
 import { PetHud, resetPet } from "../src/coach/petModel";
 import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
-import { putBack, waterWith, waterWithout } from "../src/data/undo";
+import { putBack } from "../src/data/undo";
+import { addWater, initWater, showWater, WATER_GLASS_ML, waterRefused, waterSynced } from "../src/dashboard/water";
 import { readAccountItem, setAccount, writeAccountItem } from "../src/data/accountStorage";
 import { initFastingHeader } from "../src/coach/fastingModel";
 import {
@@ -96,7 +97,6 @@ import {
   renderDaySavedPickerList,
   renderJournal,
   renderNutritionSummary,
-  renderWaterSummary,
   setGreeting,
   setStatusBannerTone,
   setTabSwipeActive,
@@ -1073,7 +1073,7 @@ export function render(highlightId, changed) {
   // ring or re-runs the status banner, and a food log no longer recomputes the
   // capsule's wave geometry.
   if (dirty("logs", "targets")) renderNutritionSummary(effectiveTargets(), logs, state.dayState?.ended);
-  if (dirty("water", "targets")) renderWaterSummary(state.water);
+  if (dirty("water", "targets")) showWater(state.water);
   // Any card left revealed by an in-progress swipe (see initJournalSwipe)
   // can't survive reconcileList rebuilding every card's innerHTML below —
   // its class would just be silently dropped, leaving the tracked reference
@@ -1261,6 +1261,19 @@ setInterval(checkForDayRollover, 60000);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") checkForDayRollover();
 });
+initWater({
+  get: () => state.water,
+  set: (next) => {
+    state.water = next;
+    render(undefined, ["water"]); // nothing else on the screen reads it
+  },
+  dayEnded: () => !!state.dayState?.ended,
+  queueChanged: updateQueueIndicator,
+});
+// From the first moment, not once data is in: the skeleton covers it until
+// then, and it should be ready underneath.
+import("../src/dashboard/mount").then((m) => m.mountDashboard()).catch((err) => console.error("The dashboard failed to load", err));
+
 // Ollie's live state — the hunger/hydration meters AND the mood that both
 // the 3D model and the Progress tab's 2D Ollie read.
 //
@@ -1610,14 +1623,6 @@ function setLogPending(tempId, pending) {
   render();
 }
 
-function setWaterEntryPending(tempId, pending) {
-  state.water = {
-    ...state.water,
-    entries: state.water.entries.map((e) => (e.id === tempId ? { ...e, _pending: pending } : e)),
-  };
-  render(undefined, ["water"]);
-}
-
 async function updateQueueIndicator() {
   const count = await countQueuedWrites();
   const banner = el("offline-banner");
@@ -1656,8 +1661,7 @@ async function drainWriteQueue() {
         } else if (item.type === "addWater") {
           const saved = await api.addWater(item.payload.amount);
           await removeQueuedWrite(item.id);
-          state.water = { ...state.water, entries: state.water.entries.map((e) => (e.id === item.tempId ? saved : e)) };
-          render(undefined, ["water"]); // this branch only ever replays a queued water add
+          waterSynced(item.tempId, saved);
           syncedCount += 1;
         } else if (item.type === "createWorkoutSession") {
           const saved = await api.createWorkoutSession(item.payload);
@@ -1697,8 +1701,7 @@ async function drainWriteQueue() {
         if (item.type === "createLog") {
           rollbackNewLog(item.tempId, t("toast.couldNotSyncQueuedRemoved"));
         } else if (item.type === "addWater") {
-          state.water = { ...state.water, entries: state.water.entries.filter((e) => e.id !== item.tempId) };
-          render(undefined, ["water"]); // dropping an unreplayable water add — water-only
+          waterRefused(item.tempId);
           showToast(t("toast.couldNotSyncQueuedRemoved"), "error");
         } else if (item.type === "createWorkoutSession") {
           dropUnsyncableWorkoutSession(item.tempId);
@@ -4337,81 +4340,6 @@ async function deleteSavedMeal(id) {
 // src/pantry/ReadyNowBand.tsx's RecipeSheet (Phase 3.5b).
 
 // ---------------------------------------------------------------------------
-// Water
-// ---------------------------------------------------------------------------
-const MAX_WATER_ENTRY_ML = 5000; // matches WaterLogCreate's amount_ml le=5000 in backend/models.py
-const MAX_DAILY_WATER_ML = 10000; // matches MAX_DAILY_WATER_ML in backend/routers/water.py
-
-function addWaterOptimistic(amount) {
-  if (state.water.total_ml + amount > MAX_DAILY_WATER_ML) {
-    playWaterOverflowFeedback();
-    showToast(t("toast.waterLimitReached", { max: MAX_DAILY_WATER_ML / 1000 }), "error");
-    vibrate(12);
-    return;
-  }
-
-  const tempId = makeTempId();
-
-  state.water = {
-    ...state.water,
-    total_ml: state.water.total_ml + amount,
-    entries: [{ id: tempId, amount_ml: amount, logged_at: new Date().toISOString() }, ...state.water.entries],
-  };
-  // Perf audit Sprint 4 (RND-1) — the canonical narrow render. Nothing but
-  // state.water was touched three lines up, so the journal, the Pantry, the
-  // food-name datalist, the day-detail sheet, the Progress rollup, the calorie
-  // ring and the Suggestions card are all left exactly as they are.
-  render(undefined, ["water"]);
-  playWaterFeedback();
-  PetHud.pulseHydrate(amount);
-  showToast(t("toast.waterLogged", { amount: amount.toLocaleString() }), "success");
-  vibrate(12);
-
-  api
-    .addWater(amount)
-    .then((saved) => {
-      state.water = { ...state.water, entries: state.water.entries.map((e) => (e.id === tempId ? saved : e)) };
-      render(undefined, ["water"]); // reconciling the server's real row id — still water-only
-    })
-    .catch((err) => {
-      if (isConnectivityError(err)) {
-        enqueueWrite({ type: "addWater", payload: { amount }, tempId });
-        setWaterEntryPending(tempId, true);
-        showToast(t("toast.queuedOffline"), "default");
-        updateQueueIndicator();
-        return;
-      }
-      state.water = waterWithout(state.water, tempId);
-      render(undefined, ["water"]); // rollback restores state.water and nothing else
-      // Quiet, for the same reason rollbackNewLog's is: the user is getting
-      // an error toast, and Ollie must not still be "remembering" water that
-      // never landed.
-      PetHud.pulseUndo({ kind: "hydrate", amountMl: amount }, { quiet: true });
-      // Backend 409s here are either "day ended" or the daily water cap (the
-      // client already pre-checks the cap above, so reaching it server-side
-      // only happens on a genuine race, e.g. another tab). Both have a
-      // friendly, localized message already — state.dayState is what
-      // disambiguates them, since the raw backend detail text is English-only.
-      if (err.status === 409) {
-        showToast(
-          state.dayState?.ended ? t("day.loggingLockedToast") : t("toast.waterLimitReached", { max: MAX_DAILY_WATER_ML / 1000 }),
-          "error",
-        );
-      } else {
-        showToast(err.message || t("toast.couldNotLogWaterReverted"), "error");
-      }
-    });
-}
-
-el("water-add-btn").addEventListener("click", () => addWaterOptimistic(250));
-
-el("water-quick-amounts").addEventListener("click", (e) => {
-  const btn = e.target.closest(".quick-amount-btn");
-  if (!btn) return;
-  addWaterOptimistic(Number(btn.dataset.amount));
-});
-
-// ---------------------------------------------------------------------------
 // Tap-to-expand macro rows — tapping a macro row's top area (protein/carbs/
 // fats/fiber) reveals which of today's logged foods actually drove that
 // number, instead of that breakdown only being visible in the Progress tab's
@@ -4454,195 +4382,6 @@ document.querySelectorAll(".macro-row-top").forEach((top) => {
       e.preventDefault();
       toggle();
     }
-  });
-});
-
-el("water-custom-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const input = el("water-custom-amount");
-  const amount = Math.round(Number(input.value));
-  if (!amount || amount <= 0) {
-    showToast(t("toast.enterAmountGreaterThanZero"), "error");
-    return;
-  }
-  if (amount > MAX_WATER_ENTRY_ML) {
-    showToast(t("toast.maxAmountPerEntry", { max: MAX_WATER_ENTRY_ML.toLocaleString() }), "error");
-    return;
-  }
-  input.value = "";
-  addWaterOptimistic(amount);
-});
-
-// Retriggers a one-shot CSS animation class on `el` (forced-reflow trick —
-// removing then re-adding the same class in one tick wouldn't otherwise
-// restart it) and, critically, removes the class again once every animation
-// it triggered (including on ::before/::after pseudo-elements, via
-// getAnimations({subtree:true})) has actually finished playing.
-//
-// That removal is the fix for a real bug: every one-shot water effect below
-// used to leave its trigger class sitting on the element forever after the
-// animation played once. CSS animations don't just "stay finished" when their
-// element is later removed from the render tree (e.g. switchView() hiding
-// #view-dashboard via the `hidden` attribute, i.e. display:none) — they reset
-// and replay from 0% the next time that element re-enters the tree. So
-// switching to Progress/Saved and back to Dashboard was silently replaying
-// whatever water animation had last fired (bump/splash/droplet, or even the
-// overflow spill), reading exactly like "the app thinks I just added water"
-// even though nothing happened. Stripping the class back off once its
-// animation genuinely completes means there's nothing left for a later
-// display:none/block cycle to replay.
-//
-// getAnimations() (not a fixed setTimeout) is deliberate: it stays correct
-// automatically no matter how the CSS durations above are tuned, and it
-// naturally respects the prefers-reduced-motion override (near-zero
-// durations still resolve `finished` quickly, so cleanup still happens).
-// The per-element generation counter guards against a rapid second trigger
-// on the same element racing the first trigger's cleanup and stripping the
-// class out from under it.
-// FALLBACK_CLEANUP_MS comfortably covers the longest animation chain any
-// caller below actually uses (the overflow/pour puddle-land sequence tops
-// out around 1.3s) — only ever used on a browser old enough to lack
-// getAnimations(), as a safety net so the class still can't get stuck.
-const FALLBACK_CLEANUP_MS = 1500;
-
-function playOneShot(target, className) {
-  target._animGen = (target._animGen || 0) + 1;
-  const gen = target._animGen;
-  target.classList.remove(className);
-  void target.offsetWidth;
-  target.classList.add(className);
-
-  if (typeof target.getAnimations !== "function") {
-    setTimeout(() => {
-      if (target._animGen === gen) target.classList.remove(className);
-    }, FALLBACK_CLEANUP_MS);
-    return;
-  }
-
-  // getAnimations() only reflects animations the browser has actually
-  // created for the current style, which happens during the rendering
-  // pipeline's own "update animations" step — NOT synchronously the instant
-  // classList.add() returns. Querying on this same tick reliably found
-  // nothing yet (an empty list), which would've skipped scheduling any
-  // cleanup at all and reintroduced the exact bug this helper exists to fix.
-  // Deferring one animation frame guarantees the animation(s) already exist
-  // by the time we ask for them.
-  requestAnimationFrame(() => {
-    if (target._animGen !== gen) return; // superseded by a newer trigger before this frame ran
-    let animations = [];
-    try {
-      // {subtree:true} is needed for callers like the splash-crown, whose
-      // 6 fling droplets are real child elements, not just this element's
-      // own ::before/::after — a very old engine that throws on the options
-      // object falls back to the plain setTimeout net below instead of
-      // leaving the class stuck forever.
-      animations = target.getAnimations({ subtree: true });
-    } catch {
-      setTimeout(() => {
-        if (target._animGen === gen) target.classList.remove(className);
-      }, FALLBACK_CLEANUP_MS);
-      return;
-    }
-    if (!animations.length) {
-      // Nothing (still) running — either prefers-reduced-motion collapsed
-      // the whole animation to ~0.01ms and it already finished within this
-      // one frame, or nothing ever animated for this class at all. Either
-      // way it's safe (and necessary) to strip the class right now rather
-      // than leaving it stuck with no `finished` promise left to await.
-      target.classList.remove(className);
-      return;
-    }
-    Promise.all(animations.map((a) => a.finished.catch(() => {}))).then(() => {
-      if (target._animGen === gen) target.classList.remove(className);
-    });
-  });
-}
-
-// Briefly overrides the wave layers' idle drift (see .water-wave in
-// style.css) with a bigger, faster wobble right as a drop lands, then lets
-// the idle animation resume once it's done — the "surface actually gets
-// disturbed by the drop" cue, not just a droplet appearing and the water
-// level silently ticking up. `strong` is used for the over-target/pour
-// case, where the disturbance should read as more significant.
-function disturbWaveSurface(strong) {
-  const activeClass = strong ? "disturbed-strong" : "disturbed";
-  const waveBack = el("water-wave-back");
-  const waveFront = el("water-wave-front");
-  waveBack.classList.remove("disturbed", "disturbed-strong");
-  waveFront.classList.remove("disturbed", "disturbed-strong");
-  playOneShot(waveBack, activeClass);
-  playOneShot(waveFront, activeClass);
-}
-
-// Re-triggers the capsule "bump", splash-ripple, splash-crown, and
-// droplet-fall CSS animations even on back-to-back clicks, and always
-// cleans each one back up afterward via playOneShot() above.
-function playWaterFeedback() {
-  playOneShot(el("water-capsule"), "bump");
-  playOneShot(el("water-splash"), "pulse");
-  playOneShot(el("water-splash-crown"), "burst");
-  playOneShot(el("water-droplet"), "drop");
-
-  // On top of the normal fill feedback above: every add that lands over the
-  // user's own daily target (not the hard cap — see MAX_DAILY_WATER_ML
-  // below) also plays a "pouring over the rim" burst (see .pour in
-  // style.css, which also drives the floor-puddle marks), repeating on each
-  // add past target alongside the steady glow .at-target already applies
-  // (toggled in ui.js's renderDashboard) — and gets the *strong* surface
-  // disturbance instead of the normal one.
-  const overTarget = state.water.total_ml > state.water.target_ml;
-  disturbWaveSurface(overTarget);
-  const visual = el("water-visual");
-  visual.classList.remove("overflow"); // in case a hard-cap shake from a rapid prior tap is still finishing
-  if (overTarget) playOneShot(visual, "pour");
-}
-
-// Plays instead of playWaterFeedback() above when an add would exceed the
-// daily cap — a distinct "spilling over" animation (see .overflow in
-// style.css) rather than the normal bump/splash/droplet fill feedback, so
-// hitting the limit reads as a clear, deliberate stop rather than a silent
-// no-op.
-function playWaterOverflowFeedback() {
-  const visual = el("water-visual");
-  visual.classList.remove("pour"); // in case a target-crossed pour burst from a rapid prior tap is still finishing
-  playOneShot(visual, "overflow");
-}
-
-// A user can fat-finger "+250 ml" more than they meant to — this lets them
-// remove a specific entry rather than losing the whole day's water total.
-el("water-manage-btn").addEventListener("click", async () => {
-  openSheet("water-sheet");
-  try {
-    state.water = await api.getTodayWater(); // reconcile with the server while the sheet is open, in case of drift
-    render();
-  } catch {
-    /* keep showing the locally-known entries if this fails — not worth an error toast for a background refresh */
-  }
-});
-
-el("water-entries-list").addEventListener("click", async (e) => {
-  const btn = e.target.closest("button[data-action='delete-water']");
-  if (!btn) return;
-  const id = btn.closest(".log-item").dataset.id;
-  const entry = state.water.entries.find((w) => w.id === id);
-  if (!entry) return;
-
-  const previousEntries = state.water.entries;
-  await animateItemRemoval("water-entries-list", id);
-  vibrate(10);
-  deleteWithUndo({
-    removeNow: () => {
-      state.water = waterWithout(state.water, id);
-      render(); // syncPet inside re-derives the hydration meter and the mood
-      PetHud.pulseUndo({ kind: "hydrate", amountMl: entry.amount_ml });
-    },
-    restore: () => {
-      state.water = waterWith(state.water, entry, previousEntries);
-      render();
-    },
-    callDelete: () => api.deleteWaterEntry(id),
-    removedToastKey: "toast.removed",
-    revertToastKey: "toast.couldNotDeleteEntryRestored",
   });
 });
 
@@ -5308,7 +5047,7 @@ async function showFirstSteps(userId, signInRun) {
     userId,
     actions: {
       meal: () => el("fab-add")?.click(),
-      water: () => el("water-add-btn")?.click(),
+      water: () => addWater(WATER_GLASS_ML),
       favourite: () => switchView("saved"),
       ollie: () => el("ai-coach-btn")?.click(),
     },
@@ -5504,6 +5243,7 @@ initAuth({
       // Ollie's hearts are per account too; the next sign-in loads its own.
       pet: { hearts: 4, mood: "happy", max_hearts: 4 },
     };
+    showWater(state.water); // render() above skips a signed-out screen
     resetManual();
     dayDetailDate = null;
     editingSavedMealId = null;

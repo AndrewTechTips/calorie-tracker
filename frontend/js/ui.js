@@ -3,7 +3,6 @@ import { macroMarkSvg } from "./macroMark.js";
 import { getCalorieStatus } from "./coach.js";
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 88; // matches r="88" in the SVG
-const CAPSULE_HEIGHT = 112; // matches .water-capsule's fixed height in style.css
 
 const el = (id) => document.getElementById(id);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -509,7 +508,7 @@ export function deleteWithUndo({ removeNow, restore, callDelete, removedToastKey
 // Smoothly counts a displayed number from its last-rendered value to a new
 // one instead of snapping instantly — used for every stat that can change
 // from a user action (calories left, macro grams, water ml).
-function animateNumber(id, to, formatter = (n) => Math.round(n).toLocaleString()) {
+export function animateNumber(id, to, formatter = (n) => Math.round(n).toLocaleString()) {
   const node = el(id);
   const from = node.dataset.rawValue !== undefined ? Number(node.dataset.rawValue) : 0;
   node.dataset.rawValue = String(to);
@@ -693,51 +692,6 @@ export function renderNutritionSummary(targets, logs, dayEnded) {
 
 }
 
-// The water half of the old renderDashboard (perf audit Sprint 4, RND-1).
-// Reads nothing but `water` — every value below is derived from total_ml and
-// target_ml — which is what makes it safe to run on its own for a quick-add.
-export function renderWaterSummary(water) {
-  const waterPct = Math.min((water.total_ml / (water.target_ml || 1)) * 100, 100);
-  el("water-liquid").style.height = `${waterPct}%`;
-  const capsule = el("water-capsule");
-  capsule.classList.toggle("has-water", water.total_ml > 0);
-  // --surface-y/--drop-fall-distance drive the splash/droplet CSS (see
-  // style.css) so those effects always land at the real water line instead
-  // of a fixed height that only looked right at one particular fill level.
-  // CAPSULE_HEIGHT matches .water-capsule's fixed height in style.css.
-  const surfaceY = CAPSULE_HEIGHT * (1 - waterPct / 100);
-  capsule.style.setProperty("--surface-y", `${surfaceY}px`);
-  capsule.style.setProperty("--drop-fall-distance", `${Math.max(surfaceY - 4, 4)}px`);
-  // How far above the surface the wave crest (see .water-wave in style.css)
-  // is allowed to reach, in px. A fixed reach used to be a bigger and bigger
-  // fraction of the shrinking headroom as the glass filled up, until a
-  // ~90%-full glass had the crest visually touching the rim and reading as
-  // completely full well before it was. Scaling this down as the remaining
-  // headroom (surfaceY) itself shrinks keeps a full-size, clearly-visible
-  // wave whenever there's room for one (anything below ~80% full) while
-  // still tapering smoothly to a flat, barely-cresting surface right at
-  // 100% — which is also just physically correct (a genuinely full glass
-  // can't show much crest above its own rim).
-  const waveReach = Math.min(12, surfaceY * 0.5);
-  capsule.style.setProperty("--wave-reach", `${waveReach}px`);
-  // Steady glow while over the user's own daily target — see .at-target in
-  // style.css. Distinct from the hard-cap .overflow state (app.js), which
-  // only fires momentarily when an add is actually rejected.
-  el("water-visual").classList.toggle("at-target", water.total_ml > water.target_ml);
-  animateNumber("water-current", water.total_ml);
-  el("water-target").textContent = water.target_ml.toLocaleString();
-  renderWaterEntries(water.entries || []);
-}
-
-// Both halves, for a caller that changed both (or does not know). `highlightId`
-// is accepted and ignored — it always was; the journal is what highlights a row
-// (renderJournal), never this card. Kept in the signature rather than removed
-// so this stays a drop-in for the existing call sites.
-export function renderDashboard(targets, logs, water, _highlightId, dayEnded) {
-  renderNutritionSummary(targets, logs, dayEnded);
-  renderWaterSummary(water);
-}
-
 const STATUS_TONES = ["success", "info", "warning", "danger"];
 
 // One icon per *kind* of thing coach.js is actually saying, not just one
@@ -769,9 +723,6 @@ function renderStatusBanner(totals, targets) {
   const { tone, icon, text } = getCalorieStatus(totals, targets);
   setStatusBannerTone(el("status-banner"), el("status-banner-icon"), el("status-banner-text"), tone, icon, text);
 }
-
-const WATER_DROP_ICON =
-  '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3s7 7.5 7 12a7 7 0 11-14 0c0-4.5 7-12 7-12z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
 // Replaces the old "first letter of the food name in a circle" avatar (S/M/R/
 // whatever the name happened to start with) — a random letter carries no
@@ -1193,36 +1144,6 @@ export function wireCollapsibleListToggle(listId, toggleId) {
   };
   toggle.addEventListener("click", onClick);
   return () => toggle.removeEventListener("click", onClick);
-}
-
-function renderWaterEntries(entries) {
-  const list = el("water-entries-list");
-  const empty = el("water-entries-empty");
-
-  if (!entries.length) {
-    empty.hidden = false;
-    list.querySelectorAll(".log-item").forEach((n) => n.remove());
-    return;
-  }
-  empty.hidden = true;
-
-  reconcileList(list, entries, {
-    getId: (entry) => entry.id,
-    extraClass: (entry) => (entry._pending ? "log-item-pending" : ""),
-    buildHtml: (entry) => {
-      const time = new Date(entry.logged_at).toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
-      return `
-      <div class="log-item-icon water-item-icon">${WATER_DROP_ICON}</div>
-      <div class="log-item-body">
-        <div class="log-item-name">${Math.round(entry.amount_ml).toLocaleString()} ml${entry._pending ? `<span class="pending-sync-dot" role="img" aria-label="${t("sync.pendingLabel")}" title="${t("sync.pendingLabel")}"></span>` : ""}</div>
-        <div class="log-item-meta">${time}</div>
-      </div>
-      <div class="log-item-actions">
-        <button data-action="delete-water" aria-label="${t("common.delete")}"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      </div>
-    `;
-    },
-  });
 }
 
 function setMacroBar(key, current, target) {
@@ -1914,7 +1835,6 @@ const SHEET_IDS = [
   "add-sheet",
   "scan-sheet",
   "manual-sheet",
-  "water-sheet",
   "ai-coach-sheet",
   "end-day-sheet",
   "day-detail-sheet",

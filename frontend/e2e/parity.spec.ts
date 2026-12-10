@@ -26,7 +26,7 @@ const EXPECTED: Record<string, string[]> = {
   "ring > svg.ring.ring-cal": ["visible children"],
 };
 
-const PAIRS = ["button-primary", "button-water", "button-ghost", "ring", "macro-bar", "sheet"];
+const PAIRS = ["button-primary", "button-ghost", "ring", "macro-bar", "sheet"];
 const THEMES = ["light", "dark", "amoled"] as const;
 
 async function diff(page: Page, name: string) {

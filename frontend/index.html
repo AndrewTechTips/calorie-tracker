@@ -908,47 +908,8 @@
       <button type="button" class="section-action-btn" id="routine-today-banner-btn" data-i18n="routines.startBtn">Start</button>
     </section>
 
-    <section class="water-card glass">
-      <div class="water-visual" id="water-visual">
-        <div class="water-capsule" id="water-capsule">
-          <div class="water-liquid" id="water-liquid">
-            <div class="water-wave water-wave-back" id="water-wave-back" aria-hidden="true"></div>
-            <div class="water-wave water-wave-front" id="water-wave-front" aria-hidden="true"></div>
-          </div>
-          <div class="water-bubbles" aria-hidden="true">
-            <span class="water-bubble"></span>
-            <span class="water-bubble"></span>
-            <span class="water-bubble"></span>
-            <span class="water-bubble"></span>
-            <span class="water-bubble"></span>
-            <span class="water-bubble"></span>
-          </div>
-          <div class="water-splash" id="water-splash"></div>
-          <div class="water-splash-crown" id="water-splash-crown" aria-hidden="true">
-            <span class="crown-drop"></span>
-            <span class="crown-drop"></span>
-            <span class="crown-drop"></span>
-            <span class="crown-drop"></span>
-            <span class="crown-drop"></span>
-            <span class="crown-drop"></span>
-          </div>
-          <div class="water-droplet" id="water-droplet" aria-hidden="true"></div>
-        </div>
-        <div class="water-puddle water-puddle-left" aria-hidden="true"></div>
-        <div class="water-puddle water-puddle-right" aria-hidden="true"></div>
-      </div>
-      <div class="water-info">
-        <p class="eyebrow" data-i18n="dashboard.water">Water</p>
-        <p class="mono water-figure"><span id="water-current">0</span><span class="dim">/<span id="water-target">0</span> ml</span></p>
-        <div class="water-actions-row">
-          <button id="water-add-btn" class="btn btn-water">+ 250 ml</button>
-          <button id="water-manage-btn" class="btn btn-water btn-water-ghost" type="button">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span data-i18n="dashboard.waterCustom">Custom</span>
-          </button>
-        </div>
-      </div>
-    </section>
+    <!-- The water card and its sheet: src/dashboard/WaterCard.tsx. -->
+    <div id="water-root"></div>
 
     <section class="log-section">
       <div class="section-heading">
@@ -1283,37 +1244,6 @@
 
 <!-- The intermittent fasting sheet (#fasting-sheet) is React:
      src/coach/FastingSheet.tsx (Phase 3.6a), opened from #fasting-header-btn. -->
-
-<!-- ======================= WATER SHEET ======================= -->
-<div id="water-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="water.title">Water</h2>
-
-    <form id="water-custom-form" class="water-custom-form">
-      <input type="number" id="water-custom-amount" min="1" max="5000" step="1" placeholder="Custom amount (ml)" inputmode="numeric" aria-label="Custom water amount in milliliters" data-i18n-placeholder="water.customPlaceholder" data-i18n-aria-label="water.customAriaLabel" />
-      <button type="submit" class="btn btn-primary" data-i18n="water.addBtn">Add</button>
-    </form>
-
-    <div class="quick-amounts" id="water-quick-amounts">
-      <button type="button" class="quick-amount-btn" data-amount="100">100 ml</button>
-      <button type="button" class="quick-amount-btn" data-amount="250">250 ml</button>
-      <button type="button" class="quick-amount-btn" data-amount="500">500 ml</button>
-      <button type="button" class="quick-amount-btn" data-amount="750">750 ml</button>
-    </div>
-
-    <div class="section-heading">
-      <h2 data-i18n="water.todaysEntries">Today's entries</h2>
-    </div>
-    <ul id="water-entries-list" class="log-list">
-      <li class="empty-state" id="water-entries-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3s7 7.5 7 12a7 7 0 11-14 0c0-4.5 7-12 7-12z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-        <span data-i18n="water.empty">No water logged yet today.</span>
-      </li>
-    </ul>
-    <button class="btn btn-ghost-sm sheet-close" data-close="water-sheet" data-i18n="water.close">Close</button>
-  </div>
-</div>
 
 <!-- ======================= AI COACH SHEET ======================= -->
 <!-- "Immersive Overlay" Virtual-Pet architecture (src/coach/ollie3d.ts's

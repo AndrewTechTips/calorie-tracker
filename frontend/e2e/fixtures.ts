@@ -73,6 +73,10 @@ export interface MockApi {
   /** While true, every API request fails at the network level, as if the
    *  server were unreachable (offline, outage). */
   down: boolean;
+  /** Today's glasses, newest first (POST and DELETE /water write here). */
+  waterEntries: Schemas["WaterLogResponse"][];
+  /** GET /water/today answers as if nothing had been drunk yet. */
+  staleWater: boolean;
   /** Every API request, as "METHOD /path". */
   calls: string[];
   /** Every API request with its query string, as "METHOD /path?query". */
@@ -174,6 +178,8 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     writes: [],
     targetsWriteFails: false,
     failing: new Set(),
+    waterEntries: [],
+    staleWater: false,
     failWith: new Map(),
     holding: new Map(),
     scanResult: {
@@ -237,8 +243,8 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       })),
     },
   };
-  let waterTotal = 0;
-  let waterEntries: Schemas["WaterLogResponse"][] = [];
+  let waterId = 0;
+  const waterToday = () => ({ ...fixtures.water, total_ml: api.waterEntries.reduce((sum, w) => sum + w.amount_ml, 0), entries: [...api.waterEntries] });
 
   const handlers: Record<string, Handler> = {
     "GET /": () => ({ status: "ok" }),
@@ -246,7 +252,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       ({
         targets: api.targets,
         logs: api.logs,
-        water: { ...fixtures.water, total_ml: waterTotal, entries: waterEntries },
+        water: waterToday(),
         saved_meals: api.savedMeals,
         day: api.day,
         pet: api.pet,
@@ -289,7 +295,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       return row;
     },
     "GET /logs": () => api.logs,
-    "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal, entries: waterEntries }),
+    "GET /water/today": () => (api.staleWater ? fixtures.water : waterToday()),
     "GET /meals": () => api.savedMeals,
     "GET /day": () => api.day,
     "GET /pet/state": () => api.pet,
@@ -456,9 +462,8 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       } satisfies Schemas["ScanResult"]),
     "POST /water": (_route, body) => {
       const amount = (body as { amount_ml: number }).amount_ml;
-      waterTotal += amount;
-      const row = { id: `w-${waterTotal}`, amount_ml: amount, log_date: TODAY, logged_at: NOW } as Schemas["WaterLogResponse"];
-      waterEntries = [row, ...waterEntries];
+      const row = { id: `w-${++waterId}`, amount_ml: amount, log_date: TODAY, logged_at: NOW } as Schemas["WaterLogResponse"];
+      api.waterEntries = [row, ...api.waterEntries];
       return row;
     },
   };
@@ -541,8 +546,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       /^DELETE \/water\/([^/]+)$/,
       ([, id]) => {
         api.writes.push({ key: "DELETE /water/:id", body: { entry: id } });
-        waterTotal -= waterEntries.find((w) => w.id === id)?.amount_ml ?? 0;
-        waterEntries = waterEntries.filter((w) => w.id !== id);
+        api.waterEntries = api.waterEntries.filter((w) => w.id !== id);
         return NO_CONTENT;
       },
     ],
