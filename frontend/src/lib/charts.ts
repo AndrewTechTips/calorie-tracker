@@ -8,9 +8,9 @@
 // in the other direction).
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-export function svgEl(tag, attrs) {
+export function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
   const node = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
   return node;
 }
 
@@ -18,7 +18,7 @@ export function svgEl(tag, attrs) {
 // SVG elements specifically (see this function's original call sites) —
 // toggleAttribute writes the attribute directly, which is what the `[hidden]
 // { display: none }` UA rule actually keys off.
-export function setSvgHidden(svg, hidden) {
+export function setSvgHidden(svg: Element, hidden: boolean): void {
   svg.toggleAttribute("hidden", hidden);
 }
 
@@ -29,8 +29,8 @@ export function setSvgHidden(svg, hidden) {
 // `display:none` (e.g. a tab switch's cache-first render, see progress.js's
 // own callers) reuses the last known-good width instead of a wrong guess
 // that would cause a visible snap-to-correct-size a moment later.
-const lastKnownSvgWidth = new WeakMap();
-export function sizeSvgToContainer(svg, height) {
+const lastKnownSvgWidth = new WeakMap<Element, number>();
+export function sizeSvgToContainer(svg: Element, height: number): number {
   const measured = Math.round(svg.getBoundingClientRect().width);
   const width = measured || lastKnownSvgWidth.get(svg) || 320;
   if (measured) lastKnownSvgWidth.set(svg, measured);
@@ -48,10 +48,10 @@ export function sizeSvgToContainer(svg, height) {
 // magnitude more to draw than a new user's while looking identical.
 const MAX_TREND_DOTS = 60;
 
-export function trendDotIndices(count) {
+export function trendDotIndices(count: number): Set<number> | null {
   if (count <= MAX_TREND_DOTS) return null; // draw them all
   const step = (count - 1) / (MAX_TREND_DOTS - 1);
-  const keep = new Set();
+  const keep = new Set<number>();
   for (let i = 0; i < MAX_TREND_DOTS; i++) keep.add(Math.round(i * step));
   return keep;
 }
@@ -60,7 +60,7 @@ export function trendDotIndices(count) {
 // live SVG). Building into a fragment and attaching once is the whole point:
 // appendChild into an already-attached SVG invalidates that subtree on every
 // call, so N points cost N invalidations instead of one.
-export function appendTrendDots(parent, points, className = "chart-dot") {
+export function appendTrendDots(parent: Node, points: readonly (readonly [number, number])[], className = "chart-dot"): void {
   const keep = trendDotIndices(points.length);
   points.forEach(([x, y], i) => {
     if (keep && !keep.has(i)) return;
@@ -76,7 +76,7 @@ export function appendTrendDots(parent, points, className = "chart-dot") {
 // cache-first render of its owning tab or sheet, over a list that is never
 // retention-windowed and so only ever grows. This builds one compact number
 // string per entry from just the fields that can actually change the drawing.
-export function chartSignature(entries, valueKey) {
+export function chartSignature<K extends string>(entries: readonly Record<K, number>[], valueKey: K): string {
   let out = valueKey + "|" + entries.length;
   for (const e of entries) out += "," + e[valueKey];
   return out;
@@ -101,8 +101,8 @@ export function chartSignature(entries, valueKey) {
 // independent charts. The signature covers `valueKey`, the entry count and
 // every plotted value — the only inputs that can change the drawing, since
 // position on the x axis is index-derived rather than read off a date field.
-const lastRenderedTrendLine = new WeakMap();
-export function drawTrendLine(svg, chronological, valueKey) {
+const lastRenderedTrendLine = new WeakMap<Element, string>();
+export function drawTrendLine<K extends string>(svg: Element, chronological: readonly Record<K, number>[], valueKey: K): void {
   const height = 140;
   const measuredWidth = Math.round(svg.getBoundingClientRect().width);
   const renderedViewBoxWidth = Number((svg.getAttribute("viewBox") || "").split(" ")[2]) || 0;
@@ -118,7 +118,7 @@ export function drawTrendLine(svg, chronological, valueKey) {
   const maxV = Math.max(...values);
   const span = maxV - minV || 1;
 
-  const points = chronological.map((entry, i) => {
+  const points = chronological.map((entry, i): [number, number] => {
     const x = pad + (chronological.length > 1 ? (i / (chronological.length - 1)) * (width - pad * 2) : 0);
     const y = pad + (1 - (entry[valueKey] - minV) / span) * (height - pad * 2);
     return [x, y];

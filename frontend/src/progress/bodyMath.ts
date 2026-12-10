@@ -3,7 +3,7 @@
 // measurement names, the date/time inputs' values, and the signatures that
 // tell a refetch carrying the same data apart from a real change.
 import type { components } from "../api/schema";
-import { computeLinearTrendRate } from "../../js/nutritionMath.js";
+import { computeLinearTrendRate } from "../lib/nutritionMath";
 
 export type WeightEntry = components["schemas"]["WeightLogResponse"];
 export type MeasurementEntry = components["schemas"]["MeasurementResponse"];

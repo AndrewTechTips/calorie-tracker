@@ -1,5 +1,5 @@
 // How this page load was opened, read from the address before supabase-js
-// consumes it (js/supabaseClient.js imports this first): from a password
+// consumes it (supabaseClient.ts imports this first): from a password
 // reset link, or from a link that no longer works.
 export interface Arrival {
   /** The access token of a password-reset link, else null. */

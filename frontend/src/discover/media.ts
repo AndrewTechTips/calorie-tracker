@@ -10,7 +10,7 @@
 //
 // Fire-and-forget and best-effort: no loading state, no error shown, safe on
 // every boot (an already-warm URL is a cheap cache hit on the worker side).
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { CARD_IMAGE_WIDTH, wikimediaThumb } from "./art";
 
 export async function warmDiscoverMediaCache(): Promise<void> {

@@ -1,6 +1,6 @@
 // What the Pantry list shows, in what order (UPGRADE_PLAN.md Phase 3.5a; was
 // js/app.js's pantryItems, withBands and pantryEmptyTextKey). Pure: the use
-// tally it reads (js/savedMealStats.js) is passed in.
+// tally it reads (savedMealStats.ts) is passed in.
 //
 // The list is one mixed, ordered array: saved meals (grouped into time-of-day
 // bands once the library has earned them), then My Foods, then last month's
@@ -23,7 +23,7 @@ export interface Rotation {
   topCount: number;
 }
 
-/** The use tally's read side (js/savedMealStats.js). */
+/** The use tally's read side (savedMealStats.ts). */
 export interface PantryStats {
   logCountFor(mealId: string): number;
   wearTier(count: number): number;

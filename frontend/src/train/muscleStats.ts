@@ -7,7 +7,7 @@
 // Sets, not tonnage, are the volume proxy: it is the only measure that still
 // counts bodyweight work (weight_kg = 0) as real training. Cardio and
 // full-body sets are not a muscle-group signal, so they are not counted.
-import { MUSCLE_GROUPS } from "../../js/exerciseI18n.js";
+import { MUSCLE_GROUPS } from "./exerciseI18n";
 
 export type MuscleGroup = "Chest" | "Back" | "Legs" | "Shoulders" | "Arms" | "Core";
 export const MUSCLE_HEATMAP_CATEGORIES = MUSCLE_GROUPS as MuscleGroup[];

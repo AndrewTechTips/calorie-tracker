@@ -2,10 +2,11 @@
 // sign-out drops everything in flight, and the two writes settle the pills
 // and the button the way the screen expects.
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { components } from "../../src/api/schema";
 
 const api = { getAnalyticsInsights: vi.fn(), updateTargets: vi.fn(), applyAdaptiveGoal: vi.fn() };
 const showToast = vi.fn();
-vi.mock("../../js/api.js", () => ({ api }));
+vi.mock("../../src/api/api", () => ({ api }));
 vi.mock("../../js/ui.js", () => ({ showToast: (...a: unknown[]) => showToast(...a) }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
 
@@ -70,7 +71,7 @@ describe("fetching", () => {
 });
 
 describe("locking a macro", () => {
-  const payload = { daily_calories: 2200, goal_type: "maintain" };
+  const payload = { daily_calories: 2200, goal_type: "maintain" } as components["schemas"]["TargetsUpdate"];
 
   test("without targets nothing is sent and the pills do not move", async () => {
     await store.saveLockedMacro("carbs");

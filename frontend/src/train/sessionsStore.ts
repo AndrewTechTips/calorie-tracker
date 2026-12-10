@@ -20,7 +20,7 @@
 //
 // No React import: the first-load bundle (the dashboard banner, the Progress
 // card, the offline drain) reads and writes this.
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { queryClient, sessionsKey } from "../data/queryClient";
 import type { LoggerSession } from "./sessionModel";
 

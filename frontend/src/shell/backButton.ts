@@ -58,8 +58,8 @@
 const OVERLAY_SELECTOR = ".sheet-overlay, .fullscreen-view, #photo-lightbox, #ollie-help-overlay";
 // Close controls for surfaces that have no [data-close="<id>"] button.
 const OWN_CLOSE_SELECTOR = ".fullscreen-view-close, .cook-close, .photo-lightbox-close, #ollie-help-close";
-import { syncedUrl } from "../src/router/routes";
-import { getView, subscribeView, switchView } from "../src/shell/views";
+import { syncedUrl } from "../router/routes";
+import { getView, subscribeView, switchView } from "./views";
 
 const DEPTH_KEY = "ironlogBackDepth";
 const HOME_VIEW = "dashboard";
@@ -72,8 +72,8 @@ let depth = 0;
 // for the user pressing back.
 let trimming = false;
 // Open surfaces in the order they opened; the last one is on top.
-let openOrder = [];
-let fallbackClose = () => {};
+let openOrder: HTMLElement[] = [];
+let fallbackClose: (sheetId: string) => void = () => {};
 // After a back press the close it triggers may still be in flight (a view
 // transition, a transitionend), and during that window the layer count can
 // briefly read higher than the depth. Pushing then would be a push with no
@@ -82,15 +82,15 @@ let fallbackClose = () => {};
 // caught by the settle call at its end, still within that tap's activation.
 const SETTLE_MS = 1000;
 let noPushUntil = 0;
-let observer = null;
+let observer: MutationObserver | null = null;
 
-function depthOf(state) {
-  const value = state?.[DEPTH_KEY];
-  return Number.isInteger(value) && value > 0 ? value : 0;
+function depthOf(state: unknown): number {
+  const value = (state as Record<string, unknown> | null)?.[DEPTH_KEY];
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
 }
 
 function refreshOpenOrder() {
-  const open = [...document.querySelectorAll(OVERLAY_SELECTOR)].filter((node) => !node.hidden);
+  const open = [...document.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR)].filter((node) => !node.hidden);
   openOrder = openOrder.filter((node) => open.includes(node));
   open.forEach((node) => {
     if (!openOrder.includes(node)) openOrder.push(node);
@@ -156,13 +156,13 @@ function closeTopSurface() {
   const top = openOrder[openOrder.length - 1];
   if (!top) return false;
   const control =
-    document.querySelector(`[data-close="${top.id}"]`) || top.querySelector(OWN_CLOSE_SELECTOR);
+    document.querySelector<HTMLElement>(`[data-close="${top.id}"]`) || top.querySelector<HTMLElement>(OWN_CLOSE_SELECTOR);
   if (control) control.click();
   else fallbackClose(top.id);
   return true;
 }
 
-function onPopState(event) {
+function onPopState(event: PopStateEvent): void {
   const newDepth = depthOf(event.state);
   if (trimming) {
     trimming = false;
@@ -201,15 +201,15 @@ function onPopState(event) {
 
 /** Wire once at boot. `closeSheet` is the fallback for a sheet that has no
  *  close control of its own (same effect as tapping its backdrop). */
-export function initBackButton({ closeSheet }) {
+export function initBackButton({ closeSheet }: { closeSheet: (sheetId: string) => void }): void {
   fallbackClose = closeSheet;
   // A reload keeps the history entries and their depth; nothing is open on
   // a fresh boot, so the first reconcile trims back down to the page entry.
   depth = depthOf(history.state);
 
   observer = new MutationObserver(reconcile);
-  const watchHidden = (node) => observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
-  document.querySelectorAll(OVERLAY_SELECTOR).forEach(watchHidden);
+  const watchHidden = (node: Node) => observer?.observe(node, { attributes: true, attributeFilter: ["hidden"] });
+  document.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR).forEach(watchHidden);
   // Being off the dashboard is a layer too; #app's own `hidden` is sign-in /
   // sign-out.
   subscribeView(reconcile);
@@ -224,6 +224,6 @@ export function initBackButton({ closeSheet }) {
  *  src/components/Sheet.tsx) is not among the nodes observed above. Its
  *  open/close must reach reconcile() the same way, or opening it pushes no
  *  history entry and back leaves the app with it still open. */
-export function watchLayer(node) {
+export function watchLayer(node: Node): void {
   observer?.observe(node, { attributes: true, attributeFilter: ["hidden"] });
 }

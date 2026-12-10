@@ -18,7 +18,7 @@ const insight = () => computeInsight();
 export function openCoachSheet(): void {
   // Fire-and-forget: model-viewer and the .glb, unless app.js's idle
   // warm-up already fetched them (memoised either way).
-  void import("../../js/modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer());
+  void import("./modelViewerLoader").then((mod) => mod.lazyLoadModelViewer());
   // Cancels an armed teardown of the model, or restores it if one ran.
   PetController.remount();
   openSheet("ai-coach-sheet");

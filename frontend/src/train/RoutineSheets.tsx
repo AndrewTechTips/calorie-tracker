@@ -8,7 +8,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { getLocale } from "../../js/i18n.js";
 import { getLanguage } from "../../js/i18n.js";
-import { translateExerciseName } from "../../js/exerciseI18n.js";
+import { translateExerciseName } from "./exerciseI18n";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
 import { ExerciseSearch } from "./ExerciseSearch";

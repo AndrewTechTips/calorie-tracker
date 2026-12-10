@@ -6,7 +6,7 @@
 // No React here: js/app.js calls maybeTriggerDamageControl right after every
 // new food log, at boot cost. The card itself (DamageControlCard.tsx) is
 // mounted the first time it is needed.
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { t as legacyT } from "../../js/i18n.js";
 import { showToast } from "../../js/ui.js";
 import type { components } from "../api/schema";

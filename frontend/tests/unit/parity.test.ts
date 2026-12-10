@@ -4,7 +4,7 @@
 // that file for how to regenerate it after a deliberate change.
 import { describe, expect, test } from "vitest";
 import fixture from "../../../backend/tests/data/frontend_parity.json";
-import { calculateTargets } from "../../js/nutritionMath.js";
+import { calculateTargets } from "../../src/lib/nutritionMath";
 import { estimateCardio } from "../../src/train/cardioMath";
 
 function expectWithinOneUnit(actual: number, expected: number, unit: number) {

@@ -2,11 +2,11 @@
 // the on-device archive of every report exported. Same markup, ids and
 // classes as index.html had, so style.css styles it unchanged.
 import { useEffect, useState } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { getLocale } from "../../js/i18n.js";
 import { putBack } from "../data/undo";
 import { animateItemRemoval, deleteWithUndo, formatFileSize, showToast, vibrate } from "../../js/ui.js";
-import { deleteArchivedReport } from "../../js/pdfArchiveStore.js";
+import { deleteArchivedReport } from "./pdfArchive";
 import type { components } from "../api/schema";
 import { SegmentedControl } from "../components/primitives";
 import { Sheet, SheetClose } from "../components/Sheet";

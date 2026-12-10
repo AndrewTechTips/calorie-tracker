@@ -9,7 +9,7 @@
 // between the tap and share() can use it up (reliably so in an installed
 // Android PWA). So the file is read on pointerdown, before the click, and
 // the click usually awaits an already-settled promise.
-import { getArchivedReportFile } from "../../js/pdfArchiveStore.js";
+import { getArchivedReportFile } from "./pdfArchive";
 import type { ArchiveEntry } from "./archiveStore";
 
 const prefetched = new Map<string, Promise<File | null>>();

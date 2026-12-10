@@ -5,7 +5,7 @@
 // today's session on that exercise. The recipe sheet logs the recipe, or
 // opens cook mode on it.
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { translateMuscle } from "../../js/exerciseI18n.js";
+import { translateMuscle } from "../train/exerciseI18n";
 import { closeSheet } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { toast } from "../components/toast";

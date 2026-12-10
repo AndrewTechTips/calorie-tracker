@@ -10,7 +10,7 @@
 // (no measured width) and must redraw once the real width is known. The
 // language is part of it because the day labels are weekday names; the old
 // check left them in the previous language after a switch.
-import { sizeSvgToContainer, svgEl } from "../../js/charts.js";
+import { sizeSvgToContainer, svgEl } from "../lib/charts";
 import { CALORIE_CHART_HEIGHT, calorieChartLayout, type TrendDay } from "./trendsMath";
 
 const drawn = new WeakMap<SVGSVGElement, string>();

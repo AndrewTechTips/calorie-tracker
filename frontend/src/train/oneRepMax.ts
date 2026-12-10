@@ -18,7 +18,7 @@
 // zero reps, non-finite input).
 export const ONE_RM_REP_CAP = 12;
 
-export function estimateOneRepMax(weightKg, reps) {
+export function estimateOneRepMax(weightKg: number | string | null | undefined, reps: number | string | null | undefined): number | null {
   const weight = Number(weightKg);
   const repCount = Math.round(Number(reps));
   if (!Number.isFinite(weight) || !Number.isFinite(repCount)) return null;
@@ -31,8 +31,12 @@ export function estimateOneRepMax(weightKg, reps) {
 // reps} — used both for "what's the headline Est. 1RM number" and for PR
 // detection (compare a fresh estimate against the best of everything
 // logged *before* it).
-export function bestOneRepMax(sets) {
-  let best = null;
+interface Lift {
+  weight_kg?: number | null;
+  reps?: number | null;
+}
+export function bestOneRepMax(sets: readonly Lift[] | null | undefined): number | null {
+  let best: number | null = null;
   for (const s of sets || []) {
     const est = estimateOneRepMax(s.weight_kg, s.reps);
     if (est != null && (best == null || est > best)) best = est;
@@ -47,9 +51,12 @@ export function bestOneRepMax(sets) {
 // `sessions` is the same shape src/train/sessionsStore.ts already caches
 // (getCachedSessions()): [{ session_date, sets: [...] }], already sorted
 // newest-first in that cache, so this re-sorts to oldest-first for the chart.
-export function oneRepMaxSeries(sessions, exerciseName) {
+export function oneRepMaxSeries(
+  sessions: readonly { session_date: string; sets?: readonly (Lift & { exercise_name: string })[] }[] | null | undefined,
+  exerciseName: string,
+): { date: string; est: number }[] {
   const name = exerciseName.toLowerCase();
-  const points = [];
+  const points: { date: string; est: number }[] = [];
   for (const session of sessions || []) {
     const matching = (session.sets || []).filter((s) => s.exercise_name.toLowerCase() === name);
     if (!matching.length) continue;

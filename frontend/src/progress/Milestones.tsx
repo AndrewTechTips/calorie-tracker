@@ -2,7 +2,7 @@
 // Phase 3.4d; were progress.js's renderMilestones, renderMilestoneDetail,
 // initMilestoneTilt and their static markup). Same ids and classes.
 import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
-import { fireConfetti } from "../../js/confetti.js";
+import { fireConfetti } from "../lib/confetti";
 import { t as legacyT } from "../../js/i18n.js";
 import { showToast, vibrate } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";

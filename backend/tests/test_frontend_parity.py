@@ -2,7 +2,7 @@
 
 Cardio pricing (services/cardio_service.py vs frontend/src/train/cardioMath.ts)
 and target calculation (services/analytics_service.py's Mifflin-St Jeor
-constants vs frontend/js/nutritionMath.js's calculateTargets) are written once
+constants vs frontend/src/lib/nutritionMath.ts's calculateTargets) are written once
 per language and kept in step by hand. Nothing tied them together, so a
 changed constant on one side would make the live cardio estimate in the form
 disagree with the figure the server stores, or the Settings calculator

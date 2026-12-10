@@ -1,52 +1,27 @@
 // Settings → App → Notifications (UPGRADE_PLAN.md Phase 3.1b), ported from
-// index.html's markup and js/notifications.js's render functions. Same
+// index.html's markup and the old notifications.js's render functions. Same
 // markup, ids and classes, so style.css styles it unchanged (the toggle
 // switches are real checkboxes in .checkbox-row, and .reminder-detail-group
 // still collapses off #reminder-mode-row[hidden]).
 //
 // It holds no state of its own beyond the brief "Saved" flash: everything
-// comes from notifications.js's store, which also serves the sign-in device
+// comes from notifications.ts's store, which also serves the sign-in device
 // check, the dashboard toast and the onboarding's reminder step.
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   getNotificationsSnapshot,
+  type NotificationPreferences,
+  type NotificationsSnapshot,
   reactivateThisDevice,
   sendTestNotification,
   setNotificationPreference,
   setPushEnabled,
   subscribeNotifications,
-} from "../../js/notifications.js";
+} from "./notifications";
 import { useT } from "../i18n";
 
-export interface NotificationPreferences {
-  push_enabled: boolean;
-  daily_reminder_enabled: boolean;
-  reminder_mode: "fixed" | "interval";
-  daily_reminder_time: string;
-  reminder_interval_hours: number;
-  smart_nudges_enabled: boolean;
-  weekly_recap_enabled: boolean;
-  quiet_hours_start: string;
-  quiet_hours_end: string;
-}
-
-export type DeviceState = "ok" | "needs-action" | "blocked" | "unsupported";
-
-export interface NotificationsSnapshot {
-  preferences: NotificationPreferences;
-  loaded: boolean;
-  supported: boolean;
-  pushBusy: boolean;
-  deviceState: DeviceState;
-  deviceCount: number | null;
-  savedCount: number;
-}
-
-const read = getNotificationsSnapshot as () => NotificationsSnapshot;
-const subscribe = subscribeNotifications as (listener: () => void) => () => void;
-
 export function useNotifications(): NotificationsSnapshot {
-  return useSyncExternalStore(subscribe, read, read);
+  return useSyncExternalStore(subscribeNotifications, getNotificationsSnapshot, getNotificationsSnapshot);
 }
 
 type DeviceNoticeKey = "reminders.deviceNoticeBlocked" | "reminders.deviceNoticeOther" | "reminders.deviceNoticeNone";

@@ -3,7 +3,7 @@
 // is one store per device, and a replay is sent with whoever is signed in.
 import "fake-indexeddb/auto";
 import { beforeEach, expect, test } from "vitest";
-import * as db from "../../js/db.js";
+import * as db from "../../src/data/db";
 
 const queue = db as {
   setQueueOwner(userId: string | null): void;

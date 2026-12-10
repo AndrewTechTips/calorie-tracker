@@ -13,7 +13,7 @@
 //     while navigator.onLine is false and resolves it only when the network
 //     returns. js/app.js's loadAll() awaits these fetches and falls back to
 //     the offline cache when they fail; a paused fetch would hang that boot
-//     forever instead. js/api.js already reports offline as an error.
+//     forever instead. api.ts already reports offline as an error.
 //   * retry 0: loadAll() has its own retry (the toast's button and pull to
 //     refresh). A silent retry here would only delay that toast.
 //   * gcTime 7 days: data must outlive the 5-minute default to be worth

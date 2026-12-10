@@ -15,6 +15,9 @@
 let account: string | null = null;
 const listeners = new Set<() => void>();
 
+/** Whose device it is now; null signed out. */
+export const currentAccount = (): string | null => account;
+
 export function setAccount(userId: string | null): void {
   if (userId === account) return;
   account = userId;

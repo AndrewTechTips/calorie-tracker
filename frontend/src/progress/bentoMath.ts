@@ -1,7 +1,7 @@
 // The Progress bento and the target-review banner (UPGRADE_PLAN.md Phase
 // 3.4c; was progress.js's renderBento and countConsecutiveDirection). Pure:
 // no DOM, no i18n, the clock passed in.
-import { computeWeightVerdict } from "../../js/nutritionMath.js";
+import { computeWeightVerdict } from "../lib/nutritionMath";
 import { computeMuscleHeatmap, type CountedSet, MUSCLE_HEATMAP_CATEGORIES, type MuscleGroup } from "../train/muscleStats";
 import { signed } from "./bodyMath";
 import { type MacroKey, computeMacroWeeklyStats, type TrendDay, type TrendLog, type TrendTargets } from "./trendsMath";

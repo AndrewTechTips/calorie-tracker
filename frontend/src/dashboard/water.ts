@@ -5,8 +5,8 @@
 // js/app.js still holds the day's water with the rest of its state. It hands
 // it over on every paint (showWater), and changes made here go back to it
 // through the host it registers.
-import { api, isConnectivityError } from "../../js/api.js";
-import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../../js/db.js";
+import { api, isConnectivityError } from "../api/api";
+import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../data/db";
 import { animateItemRemoval, deleteWithUndo, showToast, vibrate } from "../../js/ui.js";
 import type { components } from "../api/schema";
 import { PetHud } from "../coach/petModel";

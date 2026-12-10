@@ -20,14 +20,14 @@
 const AVATAR_MAX_DIMENSION = 256;
 const AVATAR_JPEG_QUALITY = 0.85;
 
-export function isImageFile(file) {
+export function isImageFile(file: File | null | undefined): file is File {
   return Boolean(file?.type?.startsWith("image/"));
 }
 
 // Center-crops to a square (so an arbitrary-aspect-ratio photo doesn't get
 // squashed into a circle) then downsamples to AVATAR_MAX_DIMENSION.
-export async function fileToAvatarDataUrl(file) {
-  let bitmap;
+export async function fileToAvatarDataUrl(file: Blob): Promise<string> {
+  let bitmap: ImageBitmap | undefined;
   try {
     bitmap = await createImageBitmap(file);
     const side = Math.min(bitmap.width, bitmap.height);
@@ -37,10 +37,10 @@ export async function fileToAvatarDataUrl(file) {
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
-    canvas.getContext("2d").drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
+    canvas.getContext("2d")?.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
     return canvas.toDataURL("image/jpeg", AVATAR_JPEG_QUALITY);
   } finally {
-    bitmap?.close?.();
+    bitmap?.close();
   }
 }
 
@@ -48,7 +48,7 @@ export async function fileToAvatarDataUrl(file) {
 // protein/carbs/fats/water/fiber — see style.css's --c-*-rgb tokens) so a
 // generated avatar always reads as "part of this app's palette," never an
 // arbitrary color a hash could otherwise produce.
-const PALETTE = [
+const PALETTE: [string, string][] = [
   ["#ff6b4a", "#ff8a5c"],
   ["#33d6a6", "#5be0c2"],
   ["#ffc24b", "#ffd67a"],
@@ -57,7 +57,7 @@ const PALETTE = [
   ["#8bc34a", "#a8d66a"],
 ];
 
-function hashString(str) {
+function hashString(str: string): number {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     hash = (hash << 5) - hash + str.charCodeAt(i);
@@ -66,22 +66,24 @@ function hashString(str) {
   return Math.abs(hash);
 }
 
-function initialsFrom(text) {
-  const trimmed = (text || "").trim();
-  if (!trimmed) return "?";
-  const parts = trimmed.split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+// By character, not by code unit: half of an emoji is not valid text, and
+// encodeURIComponent() throws on it.
+function initialsFrom(text: string): string {
+  const words = text.trim().split(/\s+/).filter(Boolean).map((word) => [...word]);
+  const [first, ...rest] = words;
+  if (!first) return "?";
+  const last = rest[rest.length - 1];
+  return (last ? `${first[0]}${last[0]}` : first.slice(0, 2).join("")).toUpperCase();
 }
 
 // `seed` should be something stable per-user (email is the reliable one —
 // always present; display_name is optional and can change) so the color
 // never shifts across reloads/renames. `label` drives the initials shown —
 // the display name when set, else the seed itself.
-function generateInitialsAvatarUrl(seed, label) {
+function generateInitialsAvatarUrl(seed: string | null | undefined, label: string | null | undefined): string {
   const key = seed || label || "?";
-  const [c1, c2] = PALETTE[hashString(key) % PALETTE.length];
-  const initials = initialsFrom(label || seed);
+  const [c1, c2] = PALETTE[hashString(key) % PALETTE.length] as [string, string];
+  const initials = initialsFrom(label || seed || "").replace(/[<>&]/g, (c) => `&#${c.charCodeAt(0)};`);
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
     `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
@@ -95,7 +97,7 @@ function generateInitialsAvatarUrl(seed, label) {
 
 // The single entry point every avatar <img> in the app should be fed from:
 // the real uploaded photo when one exists, otherwise the generated fallback.
-export function resolveAvatarUrl({ avatar_url, email, display_name } = {}) {
+export function resolveAvatarUrl({ avatar_url, email, display_name }: { avatar_url?: string | null; email?: string | null; display_name?: string | null } = {}): string {
   if (avatar_url) return avatar_url;
   return generateInitialsAvatarUrl(email, display_name);
 }

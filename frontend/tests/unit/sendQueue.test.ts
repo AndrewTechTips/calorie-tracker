@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   toasts: [] as unknown[][],
   during: () => {},
 }));
-vi.mock("../../js/api.js", () => {
+vi.mock("../../src/api/api", () => {
   const post = (name: string) => async (...args: unknown[]) => {
     h.calls.push([name, ...args]);
     h.during();
@@ -20,7 +20,7 @@ vi.mock("../../js/api.js", () => {
   };
   return { api: { addWater: post("water"), createWorkoutSession: post("session"), addWorkoutSet: post("set") } };
 });
-vi.mock("../../js/db.js", () => ({
+vi.mock("../../src/data/db", () => ({
   listQueuedWrites: async () => h.queue.map((w) => ({ ...w })),
   countQueuedWrites: async () => h.queue.length,
   removeQueuedWrite: async (id: number) => {
@@ -123,4 +123,15 @@ test("asked twice at once, it sends once", async () => {
   h.queue = [water(1)];
   await Promise.all([sendQueue(), sendQueue()]);
   expect(names()).toEqual(["water", "synced"]);
+});
+
+test("asked again while one is under way, it goes once more after it", async () => {
+  // At start: begun for nobody, and then someone is signed in.
+  const first = sendQueue();
+  setAccount(`u${++n}`);
+  h.queue = [log(1)];
+  void sendQueue();
+  await first;
+  await vi.waitFor(() => expect(h.queue).toEqual([]));
+  expect(h.calls).toEqual([["log", "l1"]]);
 });

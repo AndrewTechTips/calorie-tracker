@@ -4,7 +4,7 @@
 // legalContent.js (the same source the in-app legal sheet uses, see
 // app.js::openLegalSheet) so the public pages Google Play requires a URL for
 // can never say something different from what's shown natively in the app.
-import { getLastUpdated, getLegalDoc, renderLegalSectionsHtml } from "./legalContent.js";
+import { getLastUpdated, getLegalDoc, type LegalDocId, renderLegalSectionsHtml } from "./legalContent";
 
 // Deliberately the SAME localStorage key i18n.js uses for the in-app
 // language switcher: picking a language here and later opening the app (or
@@ -12,9 +12,15 @@ import { getLastUpdated, getLegalDoc, renderLegalSectionsHtml } from "./legalCon
 // mismatched default.
 const STORAGE_KEY = "ironlog_lang";
 
-function detectDefaultLang() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === "en" || stored === "ro") return stored;
+type Lang = "en" | "ro";
+
+function detectDefaultLang(): Lang {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "en" || stored === "ro") return stored;
+  } catch {
+    // storage blocked: these pages must still read
+  }
   return (navigator.language || "").toLowerCase().startsWith("ro") ? "ro" : "en";
 }
 
@@ -23,12 +29,12 @@ const UI_STRINGS = {
   ro: { updatedPrefix: "Ultima actualizare" },
 };
 
-export function initLegalPage(docId) {
+export function initLegalPage(docId: LegalDocId): void {
   let lang = detectDefaultLang();
-  const titleEl = document.getElementById("legal-title");
-  const updatedEl = document.getElementById("legal-updated");
-  const bodyEl = document.getElementById("legal-body");
-  const toggleButtons = document.querySelectorAll("[data-lang-choice]");
+  const titleEl = document.getElementById("legal-title") as HTMLElement;
+  const updatedEl = document.getElementById("legal-updated") as HTMLElement;
+  const bodyEl = document.getElementById("legal-body") as HTMLElement;
+  const toggleButtons = document.querySelectorAll<HTMLElement>("[data-lang-choice]");
 
   function render() {
     const doc = getLegalDoc(docId, lang);
@@ -47,9 +53,13 @@ export function initLegalPage(docId) {
 
   toggleButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      lang = btn.dataset.langChoice;
-      localStorage.setItem(STORAGE_KEY, lang);
+      lang = btn.dataset.langChoice === "ro" ? "ro" : "en";
       render();
+      try {
+        localStorage.setItem(STORAGE_KEY, lang);
+      } catch {
+        // for this visit only, then
+      }
     });
   });
 

@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const getWeeklyRecap = vi.fn();
-vi.mock("../../js/api.js", () => ({ api: { getWeeklyRecap: () => getWeeklyRecap() } }));
+vi.mock("../../src/api/api", () => ({ api: { getWeeklyRecap: () => getWeeklyRecap() } }));
 
 type Store = typeof import("../../src/recap/recapStore");
 let store: Store;

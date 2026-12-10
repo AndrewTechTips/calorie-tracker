@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const unlockAppScroll = vi.fn();
 vi.mock("../../js/ui.js", () => ({ showToast: vi.fn(), lockAppScroll: vi.fn(), unlockAppScroll: () => unlockAppScroll(), vibrate: vi.fn() }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k, onLanguageChange: vi.fn(), getLanguage: () => "en" }));
-vi.mock("../../js/api.js", () => ({ api: {}, isConnectivityError: () => false }));
-vi.mock("../../js/db.js", () => ({ enqueueWrite: vi.fn() }));
+vi.mock("../../src/api/api", () => ({ api: {}, isConnectivityError: () => false }));
+vi.mock("../../src/data/db", () => ({ enqueueWrite: vi.fn() }));
 vi.mock("../../src/train/lazy", () => ({ withTrain: vi.fn() }));
 
 import { queryClient } from "../../src/data/queryClient";

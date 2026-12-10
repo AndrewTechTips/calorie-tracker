@@ -1,7 +1,7 @@
-import { api, warmBackend } from "./api.js";
+import { api, warmBackend } from "../src/api/api";
 import { initAuth } from "../src/auth/session";
-import { isBackdropTap } from "./backdrop.js";
-import { localDateStr } from "./dates.js";
+import { isBackdropTap } from "../src/components/backdrop";
+import { localDateStr } from "../src/lib/dates";
 import {
   clearDraft as clearScanDraft,
   initScan,
@@ -22,7 +22,7 @@ import {
   setManualHooks,
 } from "../src/log/manualStore";
 import { mountManualForm } from "../src/log/manualMount";
-import { initBackButton } from "./backButton.js";
+import { initBackButton } from "../src/shell/backButton";
 import { destinationFromParam, takeBootDestination } from "../src/router/routes";
 // perf audit Phase 2 — the Progress tab (src/progress/index.ts) and its analytics (src/progress/analytics.ts), src/coach/coachInsight.ts, src/coach/coachSheet.ts,
 // mealSuggester.js and discover.js are no longer statically
@@ -51,9 +51,10 @@ import {
   canOfferReminders,
   initNotifications,
   loadNotificationState,
+  releaseDevice,
   resetNotificationState,
   turnOnDailyReminder,
-} from "./notifications.js";
+} from "../src/settings/notifications";
 import { PetHud, resetPet } from "../src/coach/petModel";
 import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
 import { putBack } from "../src/data/undo";
@@ -78,14 +79,14 @@ import {
   forgetSavedMealStat,
   loadSavedMealStats,
   recordSavedMealUse,
-} from "./savedMealStats.js";
+} from "../src/pantry/savedMealStats";
 import {
   clearAllSavedMealPhotos,
   detachPhoto,
   reconcile as reconcileSavedMealPhotos,
   refreshSavedMealPhotos,
-} from "./savedMealPhotos.js";
-import { initScrollProgress } from "./scrollProgress.js";
+} from "../src/pantry/savedMealPhotos";
+import { initScrollProgress } from "../src/shell/scrollProgress";
 import {
   animateItemRemoval,
   closeAllSheets,
@@ -105,11 +106,13 @@ import { asImplicitIngredient } from "../src/log/ingredientsModel";
 import {
   cacheFoodNames,
   getCachedFoodNames,
+  clearAiResponses,
   clearDashboardSnapshot,
+  clearFoodNames,
   clearWorkoutSessionsCache,
   currentQueueOwner,
   setQueueOwner,
-} from "./db.js";
+} from "../src/data/db";
 import { queryClient } from "../src/data/queryClient.ts";
 import { initInstallPrompt } from "../src/settings/installPrompt.ts";
 import { initTheme } from "../src/settings/theme.ts";
@@ -142,10 +145,10 @@ import {
   publishLegacyState,
   resetBridge,
 } from "../src/data/legacyBridge.ts";
-import { fireConfetti } from "./confetti.js";
-import { initPhotoStore, purgeStalePhotos } from "./photoStore.js";
+import { fireConfetti } from "../src/lib/confetti";
+import { askToKeepStorage } from "../src/data/files";
+import { purgeStalePhotos } from "../src/log/photoStore";
 import { initPhotoLightbox, openPhotoLightbox } from "./photoLightbox.js";
-import { initPdfArchiveStore } from "./pdfArchiveStore.js";
 
 const el = (id) => document.getElementById(id);
 
@@ -808,7 +811,7 @@ async function loadAll() {
     // here, into its still-hidden view, so the first visit shows a filled
     // Today card instead of an empty tab while the chunk loads.
     prewarmTrain();
-    import("./modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer()).catch(() => {}); // the sheet tries again when opened
+    import("../src/coach/modelViewerLoader").then((mod) => mod.lazyLoadModelViewer()).catch(() => {}); // the sheet tries again when opened
     // The model's BYTES only, into the HTTP cache. It is no longer attached
     // to the element until the coach sheet first opens (see src/coach/ollie3d.ts's
     // init()): decoding it here blocked the main thread for 1.6 s right
@@ -916,7 +919,9 @@ let popularFoodNames = [];
 // live sources (saved meals, recent logs, popular foods) always take the
 // same-name slot first since Map.set() below is first-occurrence-wins.
 let cachedFoodNames = [];
+let leftAnAccount = false;
 getCachedFoodNames().then((names) => {
+  if (leftAnAccount) return; // these were theirs
   cachedFoodNames = names;
   syncFoodNameOptions();
 });
@@ -2418,9 +2423,8 @@ initSheetDragToDismiss();
 // leaves — see backButton.js. After the sheets are wired, before sign-in.
 initBackButton({ closeSheet });
 initTabSwipe();
-initPhotoStore();
+askToKeepStorage();
 initPhotoLightbox();
-initPdfArchiveStore();
 // This is a pure document-level event delegation
 // setup (see its own comment in ui.js), so it belongs in the boot sequence
 // rather than gated behind sign-in.
@@ -2807,6 +2811,7 @@ initAuth({
       .catch(() => {});
     return loaded;
   },
+  onLeaving: releaseDevice,
   onSignedOut: () => {
     endFirstRun();
     resetNotificationState();
@@ -2876,6 +2881,12 @@ initAuth({
     // login screen reads either store.
     clearAllSavedMealStats();
     clearAllSavedMealPhotos();
+    // So do the names of what they eat, and the AI's answers about it.
+    cachedFoodNames = [];
+    leftAnAccount = true;
+    el("food-name-options").replaceChildren();
+    clearFoodNames();
+    clearAiResponses();
     switchView("dashboard");
   },
 });

@@ -13,7 +13,7 @@
 //     `pointer-events: all` on .muscle-region (style.css) is what makes an
 //     unfilled region tappable at all.
 import { type CSSProperties, type MouseEvent, type ReactElement, useState } from "react";
-import { translateExerciseName } from "../../js/exerciseI18n.js";
+import { translateExerciseName } from "./exerciseI18n";
 import { useLanguage, useT } from "../i18n";
 import { computeMuscleStats, daysSince, MUSCLE_HEATMAP_CATEGORIES, type MuscleGroup } from "./muscleStats";
 import { useSessions } from "./useSessions";

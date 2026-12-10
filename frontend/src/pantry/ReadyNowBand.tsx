@@ -2,7 +2,7 @@
 // js/suggestions.js and app.js's recipe sheet over static markup). Same ids
 // and classes.
 import { useMemo, useRef, useState } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { t as legacyT } from "../../js/i18n.js";
 import { showToast, vibrate } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";

@@ -6,7 +6,7 @@
 // for a user with no weigh-in, so the two agree. The SAVED figure is always
 // computed server-side from the real latest weigh-in.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 
 export const FALLBACK_BODYWEIGHT_KG = 70; // mirrors workout_service.DEFAULT_BODYWEIGHT_KG
 

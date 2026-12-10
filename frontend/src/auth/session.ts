@@ -1,7 +1,7 @@
 // Who is signed in, and which of the two screens that puts in front of them.
 // Loaded at boot, so no React: the sign-in screen itself (mountAuth.tsx) is
 // downloaded only by someone who needs it.
-import { supabaseClient } from "../../js/supabaseClient.js";
+import { supabaseClient } from "./supabaseClient";
 import { commitPendingDeletes } from "../../js/ui.js";
 import { onLanguageChange } from "../../js/i18n.js";
 import { t } from "../i18n";
@@ -18,6 +18,8 @@ export interface SessionHost {
   /** Resolves once the account's data has loaded (or failed to). */
   onSignedIn(session: Session): Promise<unknown>;
   onSignedOut(): void;
+  /** Someone asked to sign out, and still is signed in. */
+  onLeaving?(): Promise<unknown>;
 }
 
 type Screen = typeof import("./mountAuth");
@@ -222,5 +224,6 @@ export const isSignedIn = (): boolean => signedInUserId !== null;
 
 export async function logOut(): Promise<void> {
   await commitPendingDeletes();
+  await host?.onLeaving?.();
   await supabaseClient.auth.signOut();
 }

@@ -1,8 +1,8 @@
 // Sends what was logged without a connection (UPGRADE_PLAN.md Phase 3.8e;
-// was in js/app.js): food, water and workouts wait in js/db.js's queue, per
+// was in js/app.js): food, water and workouts wait in db.ts's queue, per
 // account, and go out in order when it is back.
-import { api } from "../../js/api.js";
-import { countQueuedWrites, listQueuedWrites, removeQueuedWrite, updateQueuedWrite } from "../../js/db.js";
+import { api } from "../api/api";
+import { countQueuedWrites, listQueuedWrites, type QueuedWrite, removeQueuedWrite, updateQueuedWrite } from "./db";
 import { showToast } from "../../js/ui.js";
 import { waterRefused, waterSynced } from "../dashboard/water";
 import { t } from "../i18n";
@@ -11,17 +11,6 @@ import { pendingDeletes } from "../log/pendingDeletes";
 import { applySyncedWorkoutSession, dropUnsyncableWorkoutSession } from "../train";
 import { onAccountChange } from "./accountStorage";
 
-interface Item {
-  id: number;
-  type: string;
-  // biome-ignore lint/suspicious/noExplicitAny: whatever was going to be posted
-  payload: any;
-  tempId: string;
-  sessionId?: string | null;
-  sessionTempId?: string | null;
-  createdAt: number;
-}
-
 let session = 0;
 onAccountChange(() => {
   session++;
@@ -29,7 +18,7 @@ onAccountChange(() => {
 
 /** Sends one, and takes it out of the queue. `still()`: nobody else has
  *  signed in since. */
-async function send(item: Item, still: () => boolean): Promise<void> {
+async function send(item: QueuedWrite, still: () => boolean): Promise<void> {
   switch (item.type) {
     case "createLog":
       return sendQueuedLog(item);
@@ -44,13 +33,13 @@ async function send(item: Item, still: () => boolean): Promise<void> {
       await removeQueuedWrite(item.id);
       // Its sets wait behind it under its temporary id. In the queue itself:
       // the connection may go again before they are all sent.
-      for (const set of (await listQueuedWrites()) as Item[])
+      for (const set of await listQueuedWrites())
         if (set.sessionTempId === item.tempId) await updateQueuedWrite(set.id, { sessionId: saved.id, sessionTempId: null });
       if (still()) applySyncedWorkoutSession(saved, item.tempId);
       return;
     }
     case "addWorkoutSet": {
-      const saved = await api.addWorkoutSet(item.sessionId, item.payload);
+      const saved = await api.addWorkoutSet(item.sessionId as string, item.payload);
       await removeQueuedWrite(item.id);
       if (still()) applySyncedWorkoutSession(saved);
       return;
@@ -61,7 +50,7 @@ async function send(item: Item, still: () => boolean): Promise<void> {
 }
 
 /** One the server will never take. */
-function drop(item: Item): void {
+function drop(item: QueuedWrite): void {
   if (item.type === "createLog") {
     refused(item.tempId, t("toast.couldNotSyncQueuedRemoved"));
     return;
@@ -82,9 +71,15 @@ export function verdict(status: number | undefined): "wait" | "skip" | "never" {
 }
 
 let sending = false;
+let again = false;
 
 export async function sendQueue(): Promise<void> {
-  if (sending) return;
+  // Asked while at it: the one under way may be for nobody (begun at start,
+  // before the account was known) and about to end empty-handed.
+  if (sending) {
+    again = true;
+    return;
+  }
   sending = true;
   const mine = session;
   const still = () => mine === session;
@@ -93,7 +88,7 @@ export async function sendQueue(): Promise<void> {
   try {
     while (still()) {
       // Read again each time: one may have been deleted, or changed.
-      const queue = (await listQueuedWrites()) as Item[];
+      const queue = await listQueuedWrites();
       const going = pendingDeletes();
       const item = queue.find(
         (w) =>
@@ -122,6 +117,10 @@ export async function sendQueue(): Promise<void> {
   } finally {
     sending = false;
     showQueue();
+    if (again) {
+      again = false;
+      void sendQueue();
+    }
   }
 }
 

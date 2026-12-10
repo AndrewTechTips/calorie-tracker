@@ -2,7 +2,7 @@
 // module state of js/weeklyRecap.js): whether it is open, and the week it
 // shows. GET /coach/weekly-recap is fetched on every open, as before.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import type { components } from "../api/schema";
 
 export type Recap = components["schemas"]["WeeklyRecapResponse"];

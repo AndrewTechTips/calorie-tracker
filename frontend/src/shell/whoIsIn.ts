@@ -1,7 +1,7 @@
 // Whose name and picture the header shows (UPGRADE_PLAN.md Phase 3.8g; was
 // ui.js's setGreeting and app.js's syncProfileUi). No React; the view is
 // Header.tsx.
-import { resolveAvatarUrl } from "../../js/avatar.js";
+import { resolveAvatarUrl } from "../lib/avatar";
 
 interface Account {
   display_name?: string | null;

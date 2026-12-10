@@ -1,7 +1,21 @@
+import logging
+
+import httpx
 from fastapi import Header, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 
+from supabase_auth.errors import AuthApiError, AuthRetryableError, AuthUnknownError
+
 from database import get_supabase_anon
+
+logger = logging.getLogger(__name__)
+
+
+def _is_outage(err: Exception) -> bool:
+    """Supabase failed to answer, as opposed to answering "no"."""
+    if isinstance(err, AuthApiError):
+        return err.status == 429 or err.status >= 500
+    return isinstance(err, (AuthRetryableError, AuthUnknownError, httpx.HTTPError))
 
 
 async def get_current_user(authorization: str | None = Header(default=None)):
@@ -26,7 +40,16 @@ async def get_current_user(authorization: str | None = Header(default=None)):
         # call in this codebase is wrapped in run_in_threadpool for the same
         # reason; this dependency was the one exception.
         response = await run_in_threadpool(lambda: get_supabase_anon().auth.get_user(token))
-    except Exception:
+    except Exception as err:
+        # The app signs the user out on a 401 (and loses whatever they were
+        # typing), so one may only mean that the token itself was refused.
+        if _is_outage(err):
+            logger.warning("Could not verify a session, Supabase did not answer: %s", type(err).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="The server is briefly unavailable, please try again",
+                headers={"Retry-After": "2"},
+            ) from err
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired session, please log in again",

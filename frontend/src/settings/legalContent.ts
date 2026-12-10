@@ -16,15 +16,22 @@ const LAST_UPDATED = "2026-08-11";
 const CONTACT_EMAIL = "condrea.andrey777@gmail.com";
 const DEVELOPER_NAME = "Condrea Andrei";
 
-function p(sections) {
-  return sections;
+export type LegalDocId = "privacy" | "dataDeletion" | "terms" | "disclaimers";
+export interface LegalSection {
+  heading?: string;
+  paragraphs?: string[];
+  list?: string[];
+}
+interface LegalDoc {
+  title: string;
+  sections: LegalSection[];
 }
 
-const LEGAL_DOCS = {
+const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
   privacy: {
     en: {
       title: "Privacy Policy",
-      sections: p([
+      sections: [
         {
           paragraphs: [
             `This Privacy Policy explains what data Iron Log ("the app", "we", "our") collects, how it is used and stored, and what choices you have. Iron Log is developed and operated by <strong>${DEVELOPER_NAME}</strong>. By creating an account you agree to the collection and use of information as described here.`,
@@ -107,11 +114,11 @@ const LEGAL_DOCS = {
           heading: "Contact us",
           paragraphs: [`Questions about this policy or your data? Email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`],
         },
-      ]),
+      ],
     },
     ro: {
       title: "Politica de confidențialitate",
-      sections: p([
+      sections: [
         {
           paragraphs: [
             `Această Politică de confidențialitate explică ce date colectează Iron Log ("aplicația", "noi"), cum sunt folosite și stocate, și ce opțiuni ai. Iron Log este dezvoltată și operată de <strong>${DEVELOPER_NAME}</strong>. Prin crearea unui cont, ești de acord cu colectarea și utilizarea informațiilor descrise aici.`,
@@ -194,14 +201,14 @@ const LEGAL_DOCS = {
           heading: "Contactează-ne",
           paragraphs: [`Întrebări despre această politică sau despre datele tale? Scrie la <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`],
         },
-      ]),
+      ],
     },
   },
 
   dataDeletion: {
     en: {
       title: "Data Deletion Policy",
-      sections: p([
+      sections: [
         {
           paragraphs: [
             "Iron Log gives you two built-in, self-service ways to delete your data — both directly in the app, with no need to email us. You'll find both under <strong>Settings → Danger zone</strong>.",
@@ -229,11 +236,11 @@ const LEGAL_DOCS = {
             "Independent of anything you do manually: food and water logs are automatically deleted on a rolling 7-day basis as part of normal operation, described in our Privacy Policy.",
           ],
         },
-      ]),
+      ],
     },
     ro: {
       title: "Politica de ștergere a datelor",
-      sections: p([
+      sections: [
         {
           paragraphs: [
             "Iron Log îți oferă două moduri integrate, de sine stătător, pentru a-ți șterge datele — ambele direct din aplicație, fără să fie nevoie să ne scrii. Le găsești ambele în <strong>Setări → Zonă periculoasă</strong>.",
@@ -261,14 +268,14 @@ const LEGAL_DOCS = {
             "Independent de orice acțiune manuală: jurnalele de mese și apă sunt șterse automat, continuu, după 7 zile, ca parte a funcționării normale, descrisă în Politica noastră de confidențialitate.",
           ],
         },
-      ]),
+      ],
     },
   },
 
   terms: {
     en: {
       title: "Terms of Service",
-      sections: p([
+      sections: [
         {
           paragraphs: [
             `These Terms of Service ("Terms") govern your use of Iron Log, developed and operated by <strong>${DEVELOPER_NAME}</strong>. By creating an account or using the app, you agree to these Terms. If you don't agree, please don't use Iron Log.`,
@@ -344,11 +351,11 @@ const LEGAL_DOCS = {
           heading: "Contact us",
           paragraphs: [`Questions about these Terms? Email <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`],
         },
-      ]),
+      ],
     },
     ro: {
       title: "Termeni și condiții",
-      sections: p([
+      sections: [
         {
           paragraphs: [
             `Acești Termeni și condiții ("Termenii") reglementează utilizarea Iron Log, dezvoltată și operată de <strong>${DEVELOPER_NAME}</strong>. Prin crearea unui cont sau utilizarea aplicației, ești de acord cu acești Termeni. Dacă nu ești de acord, te rugăm să nu folosești Iron Log.`,
@@ -424,14 +431,14 @@ const LEGAL_DOCS = {
           heading: "Contactează-ne",
           paragraphs: [`Întrebări despre acești Termeni? Scrie la <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`],
         },
-      ]),
+      ],
     },
   },
 
   disclaimers: {
     en: {
       title: "Medical & AI Disclaimers",
-      sections: p([
+      sections: [
         {
           paragraphs: ["Please read this carefully before relying on anything Iron Log tells you."],
         },
@@ -462,11 +469,11 @@ const LEGAL_DOCS = {
           heading: "In an emergency",
           paragraphs: ["Iron Log is not monitored for emergencies and cannot respond to one. If you are experiencing a medical emergency, contact your local emergency services immediately — not the app."],
         },
-      ]),
+      ],
     },
     ro: {
       title: "Disclaimere medicale și AI",
-      sections: p([
+      sections: [
         {
           paragraphs: ["Te rugăm să citești cu atenție înainte de a te baza pe orice îți spune Iron Log."],
         },
@@ -497,25 +504,23 @@ const LEGAL_DOCS = {
           heading: "În caz de urgență",
           paragraphs: ["Iron Log nu este monitorizată pentru urgențe și nu poate răspunde uneia. Dacă te confrunți cu o urgență medicală, contactează imediat serviciile locale de urgență — nu aplicația."],
         },
-      ]),
+      ],
     },
   },
 };
 
-export function getLastUpdated() {
+export function getLastUpdated(): string {
   return LAST_UPDATED;
 }
 
-export function getLegalDoc(docId, lang) {
-  const doc = LEGAL_DOCS[docId];
-  if (!doc) return null;
-  return doc[lang] || doc.en;
+export function getLegalDoc(docId: LegalDocId, lang: "en" | "ro"): LegalDoc {
+  return LEGAL_DOCS[docId][lang];
 }
 
 // Shared renderer — used by both the in-app sheet (innerHTML target already
 // exists in the sheet's own container) and the standalone pages (which build
 // a full document around this same fragment).
-export function renderLegalSectionsHtml(sections) {
+export function renderLegalSectionsHtml(sections: LegalSection[]): string {
   return sections
     .map((section) => {
       let html = "";

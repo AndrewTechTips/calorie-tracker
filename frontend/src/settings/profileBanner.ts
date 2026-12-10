@@ -24,10 +24,10 @@ export const BANNER_PRESETS = [
   { id: "glacier", labelKey: "settings.bannerGlacier" },
   { id: "iron", labelKey: "settings.bannerIron" },
   { id: "grove", labelKey: "settings.bannerGrove" },
-];
+] as const;
 export const DEFAULT_BANNER = "preset:ember";
 
-const PRESET_IDS = new Set(BANNER_PRESETS.map((p) => p.id));
+const PRESET_IDS: ReadonlySet<string> = new Set(BANNER_PRESETS.map((p) => p.id));
 const DATA_URI = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const LOCAL_KEY_PREFIX = "ironlog_profile_banner:";
 
@@ -39,28 +39,28 @@ const BANNER_WIDTH = 900;
 const BANNER_HEIGHT = 300;
 const BANNER_JPEG_QUALITY = 0.8;
 
-export function isValidBanner(value) {
+export function isValidBanner(value: unknown): value is string {
   if (typeof value !== "string") return false;
   if (value.startsWith("preset:")) return PRESET_IDS.has(value.slice("preset:".length));
   return DATA_URI.test(value);
 }
 
-export function presetValue(id) {
+export function presetValue(id: string): string {
   return `preset:${id}`;
 }
 
-export function isCustomBanner(value) {
+export function isCustomBanner(value: unknown): boolean {
   return isValidBanner(value) && !value.startsWith("preset:");
 }
 
-function localKey(userId) {
+function localKey(userId: string | null | undefined): string | null {
   return userId ? LOCAL_KEY_PREFIX + userId : null;
 }
 
 // Every storage access is wrapped: a private window or a browser blocking
 // site data throws on the accessor itself, and a cover is never worth
 // breaking the profile render for.
-function readLocal(userId) {
+function readLocal(userId: string | null | undefined): string | null {
   const key = localKey(userId);
   if (!key) return null;
   try {
@@ -70,7 +70,7 @@ function readLocal(userId) {
   }
 }
 
-export function writeLocalBanner(userId, value) {
+export function writeLocalBanner(userId: string | null | undefined, value: string | null | undefined): void {
   const key = localKey(userId);
   if (!key) return;
   try {
@@ -83,7 +83,7 @@ export function writeLocalBanner(userId, value) {
 
 // The cover to show for this profile: the server's value when it has one,
 // else this device's copy, else the default.
-export function resolveBanner(targets) {
+export function resolveBanner(targets: { id?: string; profile_banner?: string | null } | null | undefined): string {
   const server = targets?.profile_banner;
   if (isValidBanner(server)) return server;
   const local = readLocal(targets?.id);
@@ -91,7 +91,7 @@ export function resolveBanner(targets) {
   return DEFAULT_BANNER;
 }
 
-export function bannerSrc(value) {
+export function bannerSrc(value: unknown): string {
   const v = isValidBanner(value) ? value : DEFAULT_BANNER;
   return v.startsWith("preset:") ? `assets/banners/${v.slice("preset:".length)}.webp` : v;
 }
@@ -99,7 +99,7 @@ export function bannerSrc(value) {
 // The picker tiles' image: a 288x96 thumbnail (~3 KB) for a preset, so opening
 // the picker never decodes six full 1200x400 covers just to draw them 96px
 // wide. A custom photo is already small and is used as-is.
-export function bannerThumbSrc(value) {
+export function bannerThumbSrc(value: unknown): string {
   const v = isValidBanner(value) ? value : DEFAULT_BANNER;
   return v.startsWith("preset:") ? `assets/banners/${v.slice("preset:".length)}-thumb.webp` : v;
 }
@@ -108,7 +108,7 @@ export function bannerThumbSrc(value) {
 // rather than a squashed strip) and downsamples. Same canvas approach as
 // avatar.js::fileToAvatarDataUrl. Throws when the browser cannot decode the
 // file (e.g. HEIC outside Safari) — the caller shows the error.
-export async function fileToBannerDataUrl(file) {
+export async function fileToBannerDataUrl(file: Blob): Promise<string> {
   const bitmap = await createImageBitmap(file);
   try {
     const targetRatio = BANNER_WIDTH / BANNER_HEIGHT;
@@ -125,7 +125,7 @@ export async function fileToBannerDataUrl(file) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    canvas.getContext("2d").drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
+    canvas.getContext("2d")?.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
     return canvas.toDataURL("image/jpeg", BANNER_JPEG_QUALITY);
   } finally {
     bitmap.close?.();

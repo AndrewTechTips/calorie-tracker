@@ -2,7 +2,7 @@
 // state of js/mealSuggester.js). js/app.js pushes what is left of today's
 // budget and the End Day lock; logging a suggestion is app.js's.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { t as legacyT } from "../../js/i18n.js";
 import { showToast } from "../../js/ui.js";
 import { type Ingredient, normalizeIngredients, type Suggestion } from "./suggesterMath";

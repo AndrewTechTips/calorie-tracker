@@ -8,8 +8,8 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { getLocale, t as legacyT } from "../../js/i18n.js";
-import { savedMealPhotoUrl } from "../../js/savedMealPhotos.js";
-import { bandFor, logCountFor, monthlyRotation, shouldGroupIntoBands, wearTier } from "../../js/savedMealStats.js";
+import { savedMealPhotoUrl } from "./savedMealPhotos";
+import { bandFor, logCountFor, monthlyRotation, shouldGroupIntoBands, wearTier } from "./savedMealStats";
 import { closeSheet, vibrate } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";

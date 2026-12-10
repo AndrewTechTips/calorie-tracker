@@ -8,7 +8,7 @@ let language = "en";
 const getDiscoverActivity = vi.fn();
 const getDiscoverChallenge = vi.fn();
 vi.mock("../../js/i18n.js", () => ({ getLanguage: () => language }));
-vi.mock("../../js/api.js", () => ({
+vi.mock("../../src/api/api", () => ({
   api: {
     getDiscoverActivity: () => getDiscoverActivity(),
     getDiscoverChallenge: () => getDiscoverChallenge(language),

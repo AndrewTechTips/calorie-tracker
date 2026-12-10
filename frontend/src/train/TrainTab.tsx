@@ -11,7 +11,7 @@
 // It owns no state. The sessions come from the query cache (useSessions), the
 // plan from weeklyPlan.ts, and every action is one that already existed.
 import { useSyncExternalStore } from "react";
-import { translateExerciseName } from "../../js/exerciseI18n.js";
+import { translateExerciseName } from "./exerciseI18n";
 import { getLocale } from "../../js/i18n.js";
 import { useLanguage, useT } from "../i18n";
 import { openWorkoutDiary, startFreeSession, startRoutineToday, subscribeTrainOpens, trainOpens } from "./index";

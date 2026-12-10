@@ -1788,6 +1788,19 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         signing in left a blank screen; the photo picked at sign-up was covered by its
         placeholder; errors were not announced; a name too long for the profile could be
         typed. First load 176.0 kB gz (184.9), `index.html` 17.7 kB (23.9).
+  - [x] **3.9b** The small modules → TypeScript, each in the folder it belongs to: `api.ts`
+        (typed from the backend's schema), `data/db.ts`, `data/files.ts` (new: the file storage
+        two modules each had a copy of), notifications, the PDF archive, photos, the Pantry's
+        tally and photos, charts, dates, the back button and the rest. 23 files left `js/`;
+        what is in it now is `app.js`, `ui.js`, `i18n` and its chunks, `pdfExport.js`,
+        `pdfFonts.js`, `photoLightbox.js` and `config.js`. Bugs fixed on the way: a Supabase
+        outage answered 401 and signed everyone out (now 503); a meal logged offline could wait
+        30 s after signing in; notification settings changed before the real ones had loaded
+        were saved over them with the defaults; a failed save threw away later changes too;
+        another account on the device saw the last one's PDF reports, food suggestions and
+        cached AI answers, and kept getting its reminders; an answer cut short passed for an
+        empty success; a connection to IndexedDB the browser had closed was never reopened; an
+        emoji in a name broke the screen; deleting the account left its photos on the device.
 
 ### Phase 4 — Backend and data (M, parallel)
 

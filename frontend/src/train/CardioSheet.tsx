@@ -6,7 +6,7 @@
 // The estimate is computed locally (src/train/cardioMath.ts) so it moves as
 // the inputs do; what is SAVED is always the backend's own figure.
 import { type ReactNode, useState } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { showToast, vibrate } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";

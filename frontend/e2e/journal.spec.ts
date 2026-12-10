@@ -472,6 +472,50 @@ test("signed out, nothing of the list stays in the page", async ({ page, api }) 
   await expect(list(page)).not.toContainText("Secret snack");
 });
 
+/** How many rows are kept on this device in one of its stores. */
+const kept = (page: Page, store: string) =>
+  page.evaluate(
+    (store) =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open("ironlog-db");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const count = open.result.transaction(store).objectStore(store).count();
+          count.onsuccess = () => {
+            resolve(count.result);
+            open.result.close();
+          };
+        };
+      }),
+    store,
+  );
+
+test("signed out, the suggestions are not the last account's", async ({ page, api }) => {
+  api.logs = [log("a", "Secret snack", 9)];
+  await openApp(page);
+  await expect(page.locator("#food-name-options option")).not.toHaveCount(0);
+  await expect.poll(() => kept(page, "foodNames")).toBeGreaterThan(0);
+  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#logout-btn").click();
+  await expect(page.locator("#auth-screen")).toBeVisible();
+  await expect(page.locator("#food-name-options option")).toHaveCount(0);
+  await expect.poll(() => kept(page, "foodNames")).toBe(0);
+});
+
+test("deleting the account deletes its photos on this device", async ({ page, api }) => {
+  api.logs = [log("a", "Apple", 9)];
+  await openApp(page);
+  await withPhotos(page, ["a"]);
+  expect(await kept(page, "recentScans")).toBe(1);
+  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#delete-account-btn").evaluate((button: HTMLElement) => button.click());
+  const confirm = page.locator("#delete-account-sheet");
+  await confirm.getByLabel("Type DELETE to confirm").fill("delete");
+  await confirm.getByRole("button", { name: "Delete my account forever" }).click();
+  await expect(page.locator("#toast")).toContainText("Your account has been deleted.");
+  await expect.poll(() => kept(page, "recentScans")).toBe(0);
+});
+
 test.describe("in Romanian", () => {
   test.use({ lang: "ro" });
   test("all of it", async ({ page, api }) => {

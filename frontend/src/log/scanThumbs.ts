@@ -5,9 +5,9 @@
 // abandoned was never eaten, so it does not belong in the history. A scan
 // whose log has aged out or been deleted simply never matches a card again,
 // and the capped, self-pruning store needs no cleanup of its own.
-import { addRecentScan, deleteRecentScanByLogId, listRecentScans } from "../../js/db.js";
-import { putHeroPhoto, removeHeroPhoto } from "../../js/photoStore.js";
-import { attachPhotoBlob } from "../../js/savedMealPhotos.js";
+import { addRecentScan, deleteRecentScanByLogId, listRecentScans } from "../data/db";
+import { putHeroPhoto, removeHeroPhoto } from "./photoStore";
+import { attachPhotoBlob } from "../pantry/savedMealPhotos";
 import { makeThumbnail } from "./scanImage";
 
 interface RecentScan {

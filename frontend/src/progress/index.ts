@@ -8,10 +8,10 @@
 // data: fetching the week, keeping the trends in step with the app's live
 // food logs, and publishing into the stores the islands read, plus what a
 // detail sheet does as it opens (measure its charts, refresh its analytics).
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { setContext as setAiCoachContext } from "../coach/coachInsight";
 import { t } from "../../js/i18n.js";
-import { computeWeightForecast } from "../../js/nutritionMath.js";
+import { computeWeightForecast } from "../lib/nutritionMath";
 import { fadeOutSkeleton, showSkeleton, showToast, vibrate } from "../../js/ui.js";
 import { runOrDeferDuringSwipe } from "../shell/swipeState";
 import { readAccountItem } from "../data/accountStorage";

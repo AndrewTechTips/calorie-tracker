@@ -1,13 +1,13 @@
 // The on-device PDF archive as Settings sees it (UPGRADE_PLAN.md Phase
 // 3.1c-3): the row's count badge, the sheet's list and its usage line. The
-// files themselves stay in js/pdfArchiveStore.js (OPFS, IndexedDB fallback).
+// files themselves stay in pdfArchive.ts (OPFS, IndexedDB fallback).
 //
 // The list is local state while the sheet is open, refreshed on each open.
 // A delete removes the row at once and only reaches storage after the undo
 // window, so during that window the count comes from the list, not from
 // storage (which would still show the report).
 import { useSyncExternalStore } from "react";
-import { getArchiveUsageSummary, listArchivedReports } from "../../js/pdfArchiveStore.js";
+import { getArchiveUsageSummary, listArchivedReports } from "./pdfArchive";
 
 export interface ArchiveEntry {
   id: string;

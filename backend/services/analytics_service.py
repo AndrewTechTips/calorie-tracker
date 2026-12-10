@@ -5,7 +5,7 @@ CLAUDE.md/the task this was built against: "do NOT use any external AI/LLM
 API calls for these features"). Every formula here is a named, published,
 industry-standard method:
 
-  - Mifflin-St Jeor for BMR (the same formula frontend/js/nutritionMath.js's
+  - Mifflin-St Jeor for BMR (the same formula frontend/src/lib/nutritionMath.ts's
     calculateBMR already uses for the Settings target calculator — the
     constants below are kept identical to that file's ACTIVITY_MULTIPLIERS/
     GOAL_CALORIE_OFFSET/GOAL_PROTEIN_PER_KG/FAT_FRACTION_OF_CALORIES so the
@@ -39,7 +39,7 @@ from models import AdaptiveGoalSuggestion, AnomalyDay, WeightForecastPoint, Weig
 
 # ---------------------------------------------------------------------------
 # Shared constants — kept byte-for-byte equivalent (same values, same keys)
-# to frontend/js/nutritionMath.js's own constants of the same name, since
+# to frontend/src/lib/nutritionMath.ts's own constants of the same name, since
 # both this engine and the existing "Calculate my targets" calculator must
 # agree on what e.g. "moderate activity" or "a cut" numerically means.
 # ---------------------------------------------------------------------------
@@ -184,7 +184,7 @@ def _parse_weight_rows(weight_rows: list[dict]) -> list[tuple[datetime, float]]:
 
 def compute_weight_trend_rate(weight_rows: list[dict]) -> Optional[float]:
     """Ordinary-least-squares slope of weight-over-time, in kg/week —
-    mirrors frontend/js/nutritionMath.js's computeLinearTrendRate exactly
+    mirrors frontend/src/lib/nutritionMath.ts's computeLinearTrendRate exactly
     (same x-in-days-since-first-entry construction, same *7 conversion),
     just reimplemented server-side since this engine runs entirely on the
     backend. Returns None with fewer than 2 points (can't fit a line) —

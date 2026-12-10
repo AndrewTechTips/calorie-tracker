@@ -11,8 +11,8 @@
 // A save writes the server's answer into the shared boot cache, which
 // app.js applies to its state and renders, so this never imports app.js.
 import { type FormEvent, useEffect, useState } from "react";
-import { api } from "../../js/api.js";
-import { calculateTargets } from "../../js/nutritionMath.js";
+import { api } from "../api/api";
+import { calculateTargets } from "../lib/nutritionMath";
 import { showToast, vibrate } from "../../js/ui.js";
 import { showHeader } from "../shell/whoIsIn";
 import type { components } from "../api/schema";

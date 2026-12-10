@@ -8,8 +8,8 @@
 // of the account, and the sheet asks for a redraw on every open. The width is
 // part of the check because the first draw can land while the sheet is still
 // hidden (no measured width), and it must redraw once the real width is known.
-import { appendTrendDots, chartSignature, sizeSvgToContainer, svgEl } from "../../js/charts.js";
-import { computeEMA } from "../../js/nutritionMath.js";
+import { appendTrendDots, chartSignature, sizeSvgToContainer, svgEl } from "../lib/charts";
+import { computeEMA } from "../lib/nutritionMath";
 import type { WeightEntry } from "./bodyMath";
 
 const HEIGHT = 140;

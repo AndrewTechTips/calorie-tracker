@@ -4,8 +4,8 @@
 // 1,600 lines that every visitor used to download and parse at boot for an
 // action few of them ever take. Moving it out is what paid for the shared
 // query cache (UPGRADE_PLAN.md Phase 2.1) inside the first-load budget.
-import { archivePdfReport } from "./pdfArchiveStore.js";
-import { localDateStr, pad2 } from "./dates.js";
+import { archivePdfReport } from "../src/settings/pdfArchive";
+import { localDateStr, pad2 } from "../src/lib/dates";
 
 // ---------------------------------------------------------------------------
 // Data export — a PDF (replacing the previous CSV) of whatever's still in

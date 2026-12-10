@@ -4,8 +4,8 @@
 // The values are kept per 100 g, and the form is the ingredient editor with
 // one row of 100 g: the same thing. So a label that gives its values per
 // 30 g can be copied as it is, by typing 30 as the weight; saving converts.
-import { api } from "../../js/api.js";
-import { currentQueueOwner } from "../../js/db.js";
+import { api } from "../api/api";
+import { currentQueueOwner } from "../data/db";
 import { showToast } from "../../js/ui.js";
 import type { components } from "../api/schema";
 import { t } from "../i18n";

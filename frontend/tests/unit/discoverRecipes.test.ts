@@ -12,14 +12,14 @@ const cached = new Map<string, unknown>();
 const pulseRecipe = vi.fn();
 
 vi.mock("../../js/i18n.js", () => ({ getLanguage: () => language, t: (k: string) => k }));
-vi.mock("../../js/api.js", () => ({
+vi.mock("../../src/api/api", () => ({
   api: {
     getRecipes: (...args: unknown[]) => getRecipes(...args),
     saveMeal: (...args: unknown[]) => saveMeal(...args),
     logSavedMeal: (...args: unknown[]) => logSavedMeal(...args),
   },
 }));
-vi.mock("../../js/db.js", () => ({
+vi.mock("../../src/data/db", () => ({
   cacheDiscoverList: async (type: string, lang: string, list: unknown) => void cached.set(`${type}|${lang}`, list),
   getCachedDiscoverList: async (type: string, lang: string) => cached.get(`${type}|${lang}`) ?? null,
 }));

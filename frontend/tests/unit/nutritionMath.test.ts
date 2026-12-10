@@ -10,7 +10,7 @@ import {
   computeWeightVerdict,
   roundTo1,
   scaleMacrosByWeight,
-} from "../../js/nutritionMath.js";
+} from "../../src/lib/nutritionMath";
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n, 8)).toISOString();
 

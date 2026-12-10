@@ -24,7 +24,7 @@ export const API_BASE_URL = "https://162.55.170.103.nip.io";
 // matching *secret* key (that secret never goes in frontend code).
 export const TURNSTILE_SITE_KEY = "";
 
-// VAPID public key for Web Push (js/notifications.js) — same non-secret,
+// VAPID public key for Web Push (src/settings/notifications.ts) — same non-secret,
 // safe-to-embed trust level as everything else on this page; only the
 // matching private key (backend-only, VAPID_PRIVATE_KEY) needs protecting.
 // Leave blank to keep the notifications settings panel showing its "not

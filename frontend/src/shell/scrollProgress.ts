@@ -18,14 +18,14 @@
 // starts on first scroll and stops itself once the fill has caught up to the
 // true position, so an idle page costs nothing.
 
-let appEl = null;
-let track = null;
-let fill = null;
-let hideTimer = null;
-let rafId = null;
+let appEl: HTMLElement;
+let track: HTMLElement;
+let fill: HTMLElement;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+let rafId: number | null = null;
 
 let isScrolling = false;
-let lastFrameTime = null;
+let lastFrameTime: number | null = null;
 let displayedProgress = 0;
 
 const FADE_HOLD_MS = 900;
@@ -38,7 +38,7 @@ const SETTLE_EPSILON = 0.0015;
 
 const REDUCED_MOTION = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-function clamp01(n) {
+function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
 }
 
@@ -47,7 +47,7 @@ function currentProgress() {
   return scrollable > 0 ? clamp01(appEl.scrollTop / scrollable) : 0;
 }
 
-function tick(now) {
+function tick(now: number): void {
   const target = currentProgress();
 
   if (REDUCED_MOTION) {
@@ -108,7 +108,7 @@ function syncProgressStatic() {
 }
 
 export function initScrollProgress() {
-  appEl = document.getElementById("app");
+  appEl = document.getElementById("app") as HTMLElement;
 
   track = document.createElement("div");
   track.className = "scroll-progress";

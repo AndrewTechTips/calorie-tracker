@@ -2,7 +2,7 @@
 // drawForecastChart): today's weight and the 30/60/90-day projections as one
 // line, in the weight trend chart's classes. Imperative, like weightChart.ts:
 // Analytics.tsx owns the <svg>, this owns what is inside it.
-import { sizeSvgToContainer, svgEl } from "../../js/charts.js";
+import { sizeSvgToContainer, svgEl } from "../lib/charts";
 
 export const FORECAST_CHART_HEIGHT = 130;
 const PAD = 24;

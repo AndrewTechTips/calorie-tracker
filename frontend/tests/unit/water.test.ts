@@ -5,15 +5,15 @@ vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, se
 vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), addEventListener: () => {} });
 vi.stubGlobal("document", { getElementById: () => null, addEventListener: () => {} });
 vi.mock("../../js/ui.js", () => ({ animateItemRemoval: vi.fn(), deleteWithUndo: vi.fn(), showToast: vi.fn(), vibrate: vi.fn() }));
-vi.mock("../../js/api.js", () => ({ api: { addWater: vi.fn(), getTodayWater: vi.fn(), deleteWaterEntry: vi.fn() }, isConnectivityError: () => false }));
-vi.mock("../../js/db.js", () => ({ enqueueWrite: vi.fn(), listQueuedWrites: async () => [], removeQueuedWrite: vi.fn() }));
+vi.mock("../../src/api/api", () => ({ api: { addWater: vi.fn(), getTodayWater: vi.fn(), deleteWaterEntry: vi.fn() }, isConnectivityError: () => false }));
+vi.mock("../../src/data/db", () => ({ enqueueWrite: vi.fn(), listQueuedWrites: async () => [], removeQueuedWrite: vi.fn() }));
 vi.mock("../../src/coach/petModel", () => ({ PetHud: { pulseHydrate: vi.fn(), pulseUndo: vi.fn() } }));
 vi.mock("../../src/i18n", () => ({ t: (k: string) => k }));
 
-const { api } = await import("../../js/api.js");
+const { api } = await import("../../src/api/api");
 const w = await import("../../src/dashboard/water");
 type Water = import("../../src/dashboard/water").Water;
-const glass = (id: string, amount_ml: number) => ({ id, amount_ml, logged_at: "2026-12-10T08:00:00Z" });
+const glass = (id: string, amount_ml: number) => ({ id, amount_ml, log_date: "2026-12-10", logged_at: "2026-12-10T08:00:00Z" });
 let day: Water;
 beforeEach(() => {
   day = { total_ml: 250, target_ml: 2000, entries: [glass("a", 250)] };

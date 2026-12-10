@@ -11,8 +11,8 @@
 //   EXERCISES  a live wger.de search. An empty query answers the curated
 //              popular list, which sw.js has already warmed for offline.
 import { useEffect, useRef, useState } from "react";
-import { api } from "../../js/api.js";
-import { cacheDiscoverList, getCachedDiscoverList } from "../../js/db.js";
+import { api } from "../api/api";
+import { cacheDiscoverList, getCachedDiscoverList } from "../data/db";
 import { useLanguage } from "../i18n";
 import { Chip } from "../components/primitives";
 import { toast } from "../components/toast";

@@ -2,7 +2,7 @@
 // the profile's, but only where it is still empty: a later change in Settings
 // is never overwritten. Checked once per account on each device.
 import type { components } from "../api/schema";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { bootKeys, queryClient } from "../data/queryClient";
 import { targetsPayload } from "../settings/targetsPayload";
 

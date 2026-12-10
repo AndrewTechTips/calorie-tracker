@@ -6,7 +6,7 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const listWorkoutSessions = vi.fn();
-vi.mock("../../js/api.js", () => ({ api: { listWorkoutSessions: () => listWorkoutSessions() } }));
+vi.mock("../../src/api/api", () => ({ api: { listWorkoutSessions: () => listWorkoutSessions() } }));
 
 import { createIdbPersister, endCacheSession, startCacheSession } from "../../src/data/persist";
 import { createQueryClient, queryClient, sessionsKey } from "../../src/data/queryClient";

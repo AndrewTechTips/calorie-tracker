@@ -7,9 +7,9 @@
 // button), and goes into the shared boot cache, which app.js applies to its
 // state and renders (the header avatar and the greeting follow from there).
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { logOut } from "../auth/session";
-import { fileToAvatarDataUrl, isImageFile, resolveAvatarUrl } from "../../js/avatar.js";
+import { fileToAvatarDataUrl, isImageFile, resolveAvatarUrl } from "../lib/avatar";
 import { getLocale } from "../../js/i18n.js";
 import {
   BANNER_PRESETS,
@@ -20,7 +20,7 @@ import {
   presetValue,
   resolveBanner,
   writeLocalBanner,
-} from "../../js/profileBanner.js";
+} from "./profileBanner";
 import { showToast, vibrate } from "../../js/ui.js";
 import { showHeader } from "../shell/whoIsIn";
 import type { components } from "../api/schema";

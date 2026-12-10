@@ -6,7 +6,7 @@
 // therefore fails `npm run typecheck` here instead of failing on a user's
 // screen.
 //
-// It reproduces the behaviour of the legacy js/api.js request() exactly, so
+// It reproduces the behaviour of the legacy api.ts request() exactly, so
 // screens can move onto it one at a time:
 //   * a bearer token on every call, from whatever session provider is passed in;
 //   * a default 15s timeout, overridable per call, combined with any caller
@@ -23,7 +23,7 @@ import type { paths } from "./schema";
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
 /** POST /scan and /scan/describe. Must stay above the backend's own worst
- *  case (gemini_service.py's deadline block); same value as js/api.js. */
+ *  case (gemini_service.py's deadline block); same value as api.ts. */
 export const SCAN_TIMEOUT_MS = 65_000;
 
 export type ApiErrorKind =

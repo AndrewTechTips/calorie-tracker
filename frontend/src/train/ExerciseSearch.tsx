@@ -19,8 +19,8 @@
 //     input has not changed, instead of spending a request on them.
 // A parent that wants a fresh search remounts it with a new `key`.
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { api } from "../../js/api.js";
-import { MUSCLE_GROUPS, translateCategory, translateExerciseName, translateQueryToEnglish } from "../../js/exerciseI18n.js";
+import { api } from "../api/api";
+import { MUSCLE_GROUPS, translateCategory, translateExerciseName, translateQueryToEnglish } from "./exerciseI18n";
 import type { components } from "../api/schema";
 import { useLanguage, useT } from "../i18n";
 

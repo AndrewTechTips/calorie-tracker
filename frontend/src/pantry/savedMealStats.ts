@@ -20,14 +20,7 @@
 // once at boot into `cache`, every write updates both, and all the read
 // helpers below are synchronous and safe to call from inside a render.
 
-import {
-  SAVED_MEAL_STATS_STORE,
-  bumpSavedMealStat,
-  clearStore,
-  deleteSavedMealStat,
-  getSavedMealStats,
-  putSavedMealStat,
-} from "./db.js";
+import { bumpSavedMealStat, clearSavedMealStats, deleteSavedMealStat, getSavedMealStats, putSavedMealStat, type SavedMealStat } from "../data/db";
 
 // ---------------------------------------------------------------------------
 // Day parts
@@ -39,7 +32,8 @@ import {
 // could read, so the evening bucket simply runs to the small hours: a 1am
 // snack belongs to the end of the day it felt like, not the start of the next.
 // Boundaries are exhaustive — every hour of the clock lands in exactly one.
-const DAY_PARTS = ["morning", "midday", "evening"];
+const DAY_PARTS = ["morning", "midday", "evening"] as const;
+export type Band = (typeof DAY_PARTS)[number] | "anytime";
 const MORNING_START_HOUR = 5;
 const MIDDAY_START_HOUR = 11;
 const EVENING_START_HOUR = 17;
@@ -107,19 +101,24 @@ function previousMonthKey(now = new Date()) {
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-let cache = new Map(); // mealId -> { count, lastLoggedAt, parts: number[] }
+let cache = new Map<string, SavedMealStat>();
 let loaded = false;
+// Goes up at each sign-out: a read begun before it is another account's.
+let session = 0;
 
 // Awaited once near boot. Safe to call repeatedly; only the first call reads.
-export async function loadSavedMealStats() {
+export async function loadSavedMealStats(): Promise<void> {
   if (loaded) return;
+  const at = session;
   const rows = await getSavedMealStats();
-  cache = new Map(rows.map((r) => [r.mealId, r]));
+  if (loaded || at !== session) return;
+  // One counted while this was being read is the newer of the two.
+  cache = new Map([...rows.map((r): [string, SavedMealStat] => [r.mealId, r]), ...cache]);
   loaded = true;
 }
 
 
-export function logCountFor(mealId) {
+export function logCountFor(mealId: string): number {
   return cache.get(mealId)?.count || 0;
 }
 
@@ -127,14 +126,14 @@ export function logCountFor(mealId) {
 // already shows the incremented count, then persists; a failed write leaves
 // the mirror ahead by one until the next reload, which is a better failure
 // than a count that visibly refuses to move when you just logged something.
-export async function recordSavedMealUse(mealId, when = new Date()) {
+export async function recordSavedMealUse(mealId: string | undefined, when = new Date()) {
   if (!mealId) return;
   const partIndex = dayPartIndex(when);
   const existing = cache.get(mealId);
   const parts = DAY_PARTS.map((_, i) => Number(existing?.parts?.[i]) || 0);
-  parts[partIndex] += 1;
+  parts[partIndex] = (parts[partIndex] ?? 0) + 1;
   const key = monthKey(when);
-  const months = { ...(existing?.months || {}) };
+  const months: Record<string, number> = { ...existing?.months };
   months[key] = (Number(months[key]) || 0) + 1;
   cache.set(mealId, { mealId, count: (existing?.count || 0) + 1, lastLoggedAt: when.getTime(), parts, months });
   await bumpSavedMealStat(mealId, { partIndex, partCount: DAY_PARTS.length, monthKey: key, monthsKept: MONTHS_KEPT });
@@ -143,19 +142,19 @@ export async function recordSavedMealUse(mealId, when = new Date()) {
 // Undoing a log has to undo the tally too, or an accidental tap permanently
 // inflates a count the user never meant to make — the wear treatment would
 // then be reporting something that did not happen.
-export async function unrecordSavedMealUse(mealId, when = new Date()) {
+export async function unrecordSavedMealUse(mealId: string | undefined, when = new Date()) {
   if (!mealId) return;
   const existing = cache.get(mealId);
   if (!existing) return;
   const partIndex = dayPartIndex(when);
   const parts = DAY_PARTS.map((_, i) => Number(existing.parts?.[i]) || 0);
-  parts[partIndex] = Math.max(0, parts[partIndex] - 1);
+  parts[partIndex] = Math.max(0, (parts[partIndex] ?? 0) - 1);
   const count = Math.max(0, (existing.count || 0) - 1);
   // The month bucket rolls back against the SAME timestamp the increment
   // used, so an undo that crosses midnight on the 1st still decrements the
   // month the log was actually made in.
   const key = monthKey(when);
-  const months = { ...(existing.months || {}) };
+  const months: Record<string, number> = { ...existing.months };
   if (months[key]) {
     months[key] = Math.max(0, months[key] - 1);
     if (!months[key]) delete months[key];
@@ -175,12 +174,13 @@ export async function unrecordSavedMealUse(mealId, when = new Date()) {
 // something happened to reload. `loaded` is reset so the next sign-in
 // re-hydrates from a genuinely empty store rather than trusting this cache.
 export async function clearAllSavedMealStats() {
+  session++;
   cache = new Map();
   loaded = false;
-  await clearStore(SAVED_MEAL_STATS_STORE);
+  await clearSavedMealStats();
 }
 
-export async function forgetSavedMealStat(mealId) {
+export async function forgetSavedMealStat(mealId: string) {
   cache.delete(mealId);
   await deleteSavedMealStat(mealId);
 }
@@ -190,7 +190,7 @@ export async function forgetSavedMealStat(mealId) {
 // ---------------------------------------------------------------------------
 
 // 0 = never logged (no count, no tint), 1/2/3 = rising presence.
-export function wearTier(count) {
+export function wearTier(count: number): 0 | 1 | 2 | 3 {
   if (!count) return 0;
   if (count >= WEAR_TIER_3_AT) return 3;
   if (count >= WEAR_TIER_2_AT) return 2;
@@ -201,7 +201,7 @@ export function wearTier(count) {
 // history yet" and "genuinely eaten at all hours" — deliberately the same
 // bucket, because to the user they read the same way ("no particular time")
 // and splitting them would put an empty-ish "not sure yet" header on screen.
-export function bandFor(mealId) {
+export function bandFor(mealId: string): Band {
   const stats = cache.get(mealId);
   if (!stats) return "anytime";
   const parts = stats.parts || [];
@@ -211,12 +211,12 @@ export function bandFor(mealId) {
   parts.forEach((n, i) => {
     if ((Number(n) || 0) > (Number(parts[bestIndex]) || 0)) bestIndex = i;
   });
-  return (parts[bestIndex] || 0) / total > BAND_DOMINANCE ? DAY_PARTS[bestIndex] : "anytime";
+  return (parts[bestIndex] || 0) / total > BAND_DOMINANCE ? (DAY_PARTS[bestIndex] ?? "anytime") : "anytime";
 }
 
 // Whether the library has earned grouping at all. Counts meals that resolved
 // to a REAL band — an Anytime pile is not evidence of a pattern.
-export function shouldGroupIntoBands(mealIds) {
+export function shouldGroupIntoBands(mealIds: Iterable<string>): boolean {
   let banded = 0;
   for (const id of mealIds) {
     if (bandFor(id) !== "anytime") banded += 1;
@@ -230,6 +230,15 @@ export function shouldGroupIntoBands(mealIds) {
 // Monthly rotation
 // ---------------------------------------------------------------------------
 
+export interface MonthlyRotation {
+  monthKey: string;
+  year: number;
+  monthIndex: number;
+  totalLogs: number;
+  mealCount: number;
+  topMealId: string;
+  topCount: number;
+}
 // Returns { monthKey, year, monthIndex, totalLogs, mealCount, topMealId,
 // topCount } for the previous complete month, or null when that month does not
 // clear the gates above. Null is the ONLY "not yet" signal callers need — see
@@ -238,13 +247,13 @@ export function shouldGroupIntoBands(mealIds) {
 // `liveMealIds` filters to meals the user still has saved: summarising a month
 // around a meal they have since deleted would name something they cannot see,
 // look for, or log again.
-export function monthlyRotation(liveMealIds, now = new Date()) {
+export function monthlyRotation(liveMealIds: Iterable<string> | null, now = new Date()): MonthlyRotation | null {
   const key = previousMonthKey(now);
   const live = liveMealIds ? new Set(liveMealIds) : null;
 
   let totalLogs = 0;
   let mealCount = 0;
-  let topMealId = null;
+  let topMealId = "";
   let topCount = 0;
 
   for (const [mealId, stats] of cache) {
@@ -261,6 +270,6 @@ export function monthlyRotation(liveMealIds, now = new Date()) {
 
   if (totalLogs < MIN_MONTH_LOGS || mealCount < MIN_MONTH_MEALS || topCount < MIN_TOP_MEAL_LOGS) return null;
 
-  const [year, month] = key.split("-").map(Number);
+  const [year = 0, month = 1] = key.split("-").map(Number);
   return { monthKey: key, year, monthIndex: month - 1, totalLogs, mealCount, topMealId, topCount };
 }

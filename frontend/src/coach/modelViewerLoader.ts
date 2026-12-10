@@ -19,19 +19,19 @@
 // already uses for Turnstile.
 const MODEL_VIEWER_SRC = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.3.1/dist/model-viewer.min.js";
 const MODEL_VIEWER_INTEGRITY = "sha384-cprcVQt7wbUl0xngF3PGP6yBB7n4/t+4AoAMG9biiMCGFiWOdzUH10Ie2COTqFNW";
-let modelViewerLoadPromise = null;
+let modelViewerLoadPromise: Promise<void> | null = null;
 
 // Safe to call from more than one place (src/coach/coachSheet.ts's openCoachSheet() on
 // every real open, app.js's idle-time warm-up once per boot) — memoized on
 // modelViewerLoadPromise, so a second call reuses the same in-flight/settled
 // promise rather than injecting a second <script> tag.
-export function lazyLoadModelViewer() {
+export function lazyLoadModelViewer(): Promise<void> {
   if (modelViewerLoadPromise) return modelViewerLoadPromise;
   if (customElements.get("model-viewer")) {
     modelViewerLoadPromise = Promise.resolve();
     return modelViewerLoadPromise;
   }
-  modelViewerLoadPromise = new Promise((resolve, reject) => {
+  modelViewerLoadPromise = new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
     script.type = "module";
     script.src = MODEL_VIEWER_SRC;

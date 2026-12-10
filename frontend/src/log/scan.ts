@@ -4,10 +4,10 @@
 // and calls the actions below. The pieces it drives are their own modules:
 // scanImage (compression), barcodeScanner, voiceInput, scanCacheKeys,
 // scanErrors, scanThumbs, scanReviewStore.
-import { api } from "../../js/api.js";
-import { getCachedAiResponse, putCachedAiResponse } from "../../js/db.js";
+import { api } from "../api/api";
+import { getCachedAiResponse, putCachedAiResponse } from "../data/db";
 import { getLanguage, t } from "../../js/i18n.js";
-import { scaleMacrosByWeight } from "../../js/nutritionMath.js";
+import { scaleMacrosByWeight } from "../lib/nutritionMath";
 import { closeSheet, openSheet, showToast } from "../../js/ui.js";
 import { barcodeStreamEnded, startBarcodeScanner, stopBarcodeScanner } from "./barcodeScanner";
 import type { Aggregate, Ingredient } from "./ingredientsModel";
@@ -529,7 +529,7 @@ export async function analyze(): Promise<void> {
 
   showLoading({ staged: true, photo: description === null, textKey: "scan.loadingText" });
   try {
-    const result = description === null ? await api.scanFood(file, context, attached) : await api.scanDescription(description, attached);
+    const result = description === null ? await api.scanFood(file as File, context, attached) : await api.scanDescription(description, attached);
     // Kept even if the sheet moved on: it was paid for.
     if (cacheKey) putCachedAiResponse(cacheKey, result);
     if (mine === run) showResult(result);

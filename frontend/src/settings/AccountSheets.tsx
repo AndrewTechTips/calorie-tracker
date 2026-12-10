@@ -10,12 +10,15 @@
 // undo endpoint behind either, so a toast with "Undo" would be a false
 // safety net.
 import { useEffect, useLayoutEffect, useState } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { logOut } from "../auth/session";
 import { getLocale } from "../../js/i18n.js";
-import { getLastUpdated, getLegalDoc, renderLegalSectionsHtml } from "../../js/legalContent.js";
-import { clearAllSavedMealPhotos } from "../../js/savedMealPhotos.js";
-import { clearAllSavedMealStats } from "../../js/savedMealStats.js";
+import { getLastUpdated, getLegalDoc, renderLegalSectionsHtml } from "./legalContent";
+import { deleteAllArchivedReports } from "./pdfArchive";
+import { clearRecentScans } from "../data/db";
+import { removeAllHeroPhotos } from "../log/photoStore";
+import { clearAllSavedMealPhotos } from "../pantry/savedMealPhotos";
+import { clearAllSavedMealStats } from "../pantry/savedMealStats";
 import { showToast } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
@@ -72,7 +75,7 @@ function LegalSheet() {
       <p className="legal-doc-updated">{t("legal.lastUpdated", { date: updated })}</p>
       <div
         className="legal-doc-body"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: authored in js/legalContent.js (links, bold), never user input; the same renderer builds the public pages
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: authored in legalContent.ts (links, bold), never user input; the same renderer builds the public pages
         dangerouslySetInnerHTML={{ __html: doc ? renderLegalSectionsHtml(doc.sections) : "" }}
       />
       <SheetClose className="btn btn-ghost-sm sheet-close">{t("common.close")}</SheetClose>
@@ -97,7 +100,7 @@ function ResetProgressSheet() {
       // device, so the server cannot clear them; a reset that left them would
       // still remember the habits the user asked it to forget. Awaited so the
       // reload cannot race the clear.
-      await Promise.all([clearAllSavedMealStats(), clearAllSavedMealPhotos()]);
+      await Promise.all([clearAllSavedMealStats(), clearAllSavedMealPhotos(), removeAllHeroPhotos(), clearRecentScans()]);
       closeResetProgress();
       showToast(t("settings.resetProgressSuccessToast"), "success");
       // A reload rather than a patch: weight, measurements, workouts and the
@@ -145,6 +148,8 @@ function DeleteAccountSheet() {
     setBusy(true);
     try {
       await api.deleteAccount();
+      // Before signing out: they are kept by account.
+      await Promise.all([removeAllHeroPhotos(), clearRecentScans(), deleteAllArchivedReports()]);
       closeDeleteAccount();
       showToast(t("settings.deleteAccountSuccessToast"), "success");
       // The account is gone, so the session is dead; signing out still clears

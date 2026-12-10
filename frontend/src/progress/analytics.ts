@@ -18,7 +18,7 @@
 //     fetch landed, and a save in flight could hand the old account's
 //     targets to the next one.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { t as legacyT } from "../../js/i18n.js";
 import { showToast } from "../../js/ui.js";
 import type { components } from "../api/schema";
@@ -64,7 +64,7 @@ export function getAnalytics(): AnalyticsState {
 let context: {
   /** The whole PUT /targets payload, so a lock round-trips the rest of the
    *  user's targets unchanged. Null while there are no targets. */
-  getTargetsPayload: () => Record<string, unknown> | null;
+  getTargetsPayload: () => components["schemas"]["TargetsUpdate"] | null;
   /** The fresh profile after either write, for app.js's own state. */
   onTargetsUpdated: (targets: unknown) => void;
 } = { getTargetsPayload: () => null, onTargetsUpdated: () => {} };

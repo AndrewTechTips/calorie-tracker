@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 # ---------------------------------------------------------------------------
 # Profile cover (TargetsUpdate.profile_banner)
 # ---------------------------------------------------------------------------
-# Must match frontend/js/profileBanner.js::BANNER_PRESETS and the files in
+# Must match frontend/src/settings/profileBanner.ts::BANNER_PRESETS and the files in
 # frontend/public/assets/banners/<id>.webp — kept in sync by hand.
 PROFILE_BANNER_PRESETS = frozenset({"ember", "aurora", "citrus", "glacier", "iron", "grove"})
 # Raster formats only. SVG is deliberately excluded even though the bundled
@@ -52,7 +52,7 @@ class TargetsUpdate(BaseModel):
     display_name: Optional[str] = Field(default=None, max_length=40)
     # Optional profile picture, a data: URI (see sql/schema.sql's column
     # comment for why this is stored inline rather than in a Storage
-    # bucket). frontend/js/avatar.js compresses/resizes client-side to a
+    # bucket). frontend/src/lib/avatar.ts compresses/resizes client-side to a
     # small square JPEG before ever sending this — the generous max_length
     # here is a sanity ceiling against abuse, not the real expected size
     # (~15-40KB base64 in practice), same "upper bounds are generous, not a
@@ -443,7 +443,7 @@ class DailyLogCreate(BaseModel):
     # Always a whole number — matches the top-level meal circle UI. Unlike
     # protein/carbs/fats/fiber below, which keep 1-decimal precision. The
     # frontend always rounds calories before submitting (see
-    # frontend/js/nutritionMath.js's scaleMacrosByWeight/caloriesFromMacros
+    # frontend/src/lib/nutritionMath.ts's scaleMacrosByWeight/caloriesFromMacros
     # and ingredientsList.js's createIngredientsEditor); this int type is the
     # backend's own guarantee of that same contract.
     calories: int = Field(ge=0, le=20000)

@@ -15,23 +15,24 @@ const FADE_PER_FRAME = 0.012;
 // originEl (optional): the element the burst should radiate from (e.g. the
 // macro row that just crossed its target) — falls back to upper-center of
 // the viewport when omitted, e.g. for a milestone with no obvious anchor.
-export function fireConfetti(originEl) {
+export function fireConfetti(originEl?: Element | null): void {
   // A celebratory particle burst is exactly the kind of motion
   // prefers-reduced-motion opts out of — skipping it entirely (not a
   // reduced/instant version) is the right call here since it's decorative,
   // never load-bearing information.
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const rect = originEl?.getBoundingClientRect?.();
+  const rect = originEl?.getBoundingClientRect();
   const originX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
   const originY = rect ? rect.top + rect.height / 2 : window.innerHeight / 3;
 
   const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
   canvas.className = "confetti-canvas";
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
   document.body.appendChild(canvas);
-  const ctx = canvas.getContext("2d");
 
   const particles = Array.from({ length: PARTICLE_COUNT }, () => {
     const angle = Math.random() * Math.PI * 2;
@@ -42,15 +43,14 @@ export function fireConfetti(originEl) {
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed - 2, // slight upward bias so the burst reads as a "pop", not a scatter
       size: 4 + Math.random() * 4,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      color: COLORS[Math.floor(Math.random() * COLORS.length)] as string,
       rotation: Math.random() * Math.PI * 2,
       rotationSpeed: (Math.random() - 0.5) * 0.3,
       life: 1,
     };
   });
 
-  let raf;
-  function tick() {
+  const tick = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     let anyAlive = false;
     for (const p of particles) {
@@ -70,12 +70,8 @@ export function fireConfetti(originEl) {
       ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
       ctx.restore();
     }
-    if (anyAlive) {
-      raf = requestAnimationFrame(tick);
-    } else {
-      cancelAnimationFrame(raf);
-      canvas.remove();
-    }
-  }
-  raf = requestAnimationFrame(tick);
+    if (anyAlive) requestAnimationFrame(tick);
+    else canvas.remove();
+  };
+  requestAnimationFrame(tick);
 }

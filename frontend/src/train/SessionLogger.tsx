@@ -14,9 +14,9 @@
 // (src/train/sessionsStore.ts), re-rendering when they change: the set list, the rail's counts, the routine's
 // checkmarks, the "last time" values, the 1RM card and the totals.
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { drawTrendLine } from "../../js/charts.js";
-import { translateExerciseName } from "../../js/exerciseI18n.js";
-import { oneRepMaxSeries } from "../../js/oneRepMax.js";
+import { drawTrendLine } from "../lib/charts";
+import { translateExerciseName } from "./exerciseI18n";
+import { oneRepMaxSeries } from "./oneRepMax";
 import { vibrate } from "../../js/ui.js";
 import { useLanguage, useT } from "../i18n";
 import { CardioList } from "./CardioList";

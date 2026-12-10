@@ -2,7 +2,7 @@
 // (UPGRADE_PLAN.md Phase 3.2d). Same calls, same toasts, same undo windows as
 // js/workouts/routines.js.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { deleteWithUndo, showToast } from "../../js/ui.js";
 import { putBack } from "../data/undo";
 import { t } from "../i18n";

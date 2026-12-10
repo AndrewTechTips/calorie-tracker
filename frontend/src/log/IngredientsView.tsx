@@ -21,7 +21,7 @@
 // never writing to the input being typed in.
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { roundTo1 } from "../../js/nutritionMath.js";
+import { roundTo1 } from "../lib/nutritionMath";
 import { useT } from "../i18n";
 import { type IngredientsModel, type Ingredient, type MacroField, type Row, scaleRatio } from "./ingredientsModel";
 import { isPresetActive, presetsFor, syncPortionScrollHints } from "./portionPresets";

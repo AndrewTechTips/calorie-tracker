@@ -16,7 +16,7 @@
 // One request per kind at a time; a refresh (after a recipe log) always asks
 // anew, and only the newest answer is kept.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { getLanguage } from "../../js/i18n.js";
 import type { components } from "../api/schema";
 

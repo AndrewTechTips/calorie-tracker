@@ -8,7 +8,7 @@
 // product's localized fields Open Food Facts searches, so a language switch
 // re-runs the current search.
 import { useEffect, useRef, useState } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { openProductResult } from "../log/scan";
 import { toast } from "../components/toast";
 import { useLanguage } from "../i18n";

@@ -1,7 +1,7 @@
 // What logging a saved meal logs (UPGRADE_PLAN.md Phase 3.8f; was spelled out
 // in three places in js/app.js). A saved meal's figures are the whole batch;
 // one with several servings logs one of them.
-import { roundTo1 } from "../../js/nutritionMath.js";
+import { roundTo1 } from "../lib/nutritionMath";
 import type { SavedMeal } from "../pantry/pantryModel";
 import type { NewLog } from "./foodLogs";
 

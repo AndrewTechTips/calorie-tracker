@@ -13,7 +13,7 @@ import { recordOllieTap } from "./ollieTaps";
 import { bubbleLifetimeFor, dismissBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble } from "./speechBubble";
 
 /** The model-viewer API this file uses (the element is a CDN web component,
- *  loaded on demand by js/modelViewerLoader.js). */
+ *  loaded on demand by modelViewerLoader.ts). */
 export interface ModelViewerElement extends HTMLElement {
   loaded?: boolean;
   availableAnimations?: string[];

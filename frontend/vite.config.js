@@ -86,7 +86,7 @@ export default defineConfig(({ mode }) => ({
     // Every real HTML entry point in this app — Vite's standard multi-page
     // pattern (each gets its own independent module graph / output
     // bundle). The legal pages' own inline `<script type="module">` blocks
-    // and their `js/legalPage.js` import are picked up automatically as
+    // and their `src/settings/legalPage.ts` import are picked up automatically as
     // part of each page's own entry, same as index.html's js/app.js.
     rollupOptions: {
       input: {

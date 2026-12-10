@@ -1,6 +1,6 @@
 // The first-run onboarding's logic, kept free of React and the DOM so every
 // rule here is unit-tested on its own (tests/unit/onboardingModel.test.ts).
-import { calculateTargets } from "../../js/nutritionMath.js";
+import { calculateTargets } from "../lib/nutritionMath";
 
 export type Goal = "cut" | "maintain" | "bulk";
 export type Sex = "female" | "male";

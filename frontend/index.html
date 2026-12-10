@@ -81,7 +81,7 @@
          were stored, so it stays listed.
 
      img-src 'data:' — the profile avatar (header + Settings, see
-     js/avatar.js) is almost always a data: URI: either an uploaded photo
+     src/lib/avatar.ts) is almost always a data: URI: either an uploaded photo
      (compressed client-side to a data:image/jpeg;base64,... string, stored
      as-is in profiles.avatar_url — no Storage bucket in this app) or, when
      no photo is set, a locally-generated data:image/svg+xml initials
@@ -290,7 +290,7 @@
      connectivity notice, wired in app.js off window's online/offline events.
      A genuine IndexedDB-backed write queue now backs this for the two
      mutations reached for while offline (new food/water entries — see
-     js/db.js + app.js's drainWriteQueue()), so the copy below reflects that
+     src/data/db.ts + app.js's drainWriteQueue()), so the copy below reflects that
      honestly: entries ARE queued and retried automatically. What's still NOT
      queued — editing/deleting an entry, AI photo scans (they need a live
      Gemini call) — simply keep failing with their own per-action error toast
@@ -796,7 +796,7 @@
      model) is deliberately NOT loaded here anymore — perf audit Phase 0.
      model-viewer (~250-300KB gzipped) + assets/ollie_model.glb (738KB) were
      previously fetched/parsed on every single cold boot regardless of
-     whether AI Coach was ever opened. js/modelViewerLoader.js::lazyLoadModelViewer()
+     whether AI Coach was ever opened. src/coach/modelViewerLoader.ts::lazyLoadModelViewer()
      now injects this exact script tag (same SRI hash, same jsdelivr host
      already allow-listed in the CSP's script-src above, so no CSP change)
      on demand, the first time src/coach/coachSheet.ts's openCoachSheet() runs — same

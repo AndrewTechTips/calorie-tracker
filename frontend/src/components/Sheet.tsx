@@ -19,8 +19,8 @@
 // kept there with Tab, and returned to whatever opened it on close.
 import { createContext, type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { watchLayer } from "../../js/backButton.js";
-import { isBackdropTap } from "../../js/backdrop.js";
+import { watchLayer } from "../shell/backButton";
+import { isBackdropTap } from "./backdrop";
 import { closeSheet, openSheet, registerSheet, unregisterSheet } from "../../js/ui.js";
 
 const FOCUSABLE =

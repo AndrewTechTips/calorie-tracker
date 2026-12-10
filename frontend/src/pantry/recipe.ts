@@ -2,7 +2,7 @@
 // computeRecipeTotals and the recipe form's submit). A recipe is two or more
 // saved meals summed into one new saved meal; the backend does not know or
 // need to know how its numbers were derived.
-import { roundTo1 } from "../../js/nutritionMath.js";
+import { roundTo1 } from "../lib/nutritionMath";
 import type { SavedMeal } from "./pantryModel";
 
 const round1 = roundTo1 as (n: number) => number;

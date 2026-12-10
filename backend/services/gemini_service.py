@@ -295,7 +295,7 @@ _STAGE1_EXTRACTION_TIMEOUT_SECONDS = 43.0
 # Budgeted against a wall clock, not a per-attempt timeout, so two attempts
 # cannot outlive one: the whole stage is capped at _STAGE1_TOTAL_BUDGET_SECONDS
 # and the retry is skipped unless at least _STAGE1_RETRY_MIN_REMAINING_SECONDS
-# of that is left. This matters because frontend/js/api.js aborts POST /scan
+# of that is left. This matters because frontend/src/api/api.ts aborts POST /scan
 # at 65s and Stage 2/3 pricing still has to run after this: a retry that
 # pushed Stage 1 past the budget would turn a recoverable failure into a
 # client-side timeout on a scan credit already spent, which is strictly worse

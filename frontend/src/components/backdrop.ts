@@ -5,7 +5,7 @@
 // press starts on the button and ends beside it, and the browser gives the
 // click to the two's common ancestor: the backdrop. Taking that for "close"
 // threw away a form the user was saving. So it must have started there too.
-let pressed = null;
+let pressed: EventTarget | null = null;
 document.addEventListener(
   "pointerdown",
   (e) => {
@@ -14,5 +14,4 @@ document.addEventListener(
   true,
 );
 
-/** @param {{ target: EventTarget | null, currentTarget: EventTarget | null }} event */
-export const isBackdropTap = (event) => event.target === event.currentTarget && pressed === event.currentTarget;
+export const isBackdropTap = (event: { target: EventTarget | null; currentTarget: EventTarget | null }): boolean => event.target === event.currentTarget && pressed === event.currentTarget;

@@ -4,7 +4,7 @@ import { readArrival } from "../../src/auth/arrival";
 import { missingFromProfile } from "../../src/auth/profileFill";
 
 vi.mock("../../js/ui.js", () => ({ commitPendingDeletes: async () => {} }));
-vi.mock("../../js/supabaseClient.js", () => ({ supabaseClient: { auth: { onAuthStateChange: () => {}, signOut: async () => {} } } }));
+vi.mock("../../src/auth/supabaseClient", () => ({ supabaseClient: { auth: { onAuthStateChange: () => {}, signOut: async () => {} } } }));
 
 describe("readArrival", () => {
   test("an ordinary open", () => {

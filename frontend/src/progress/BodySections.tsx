@@ -15,10 +15,10 @@
 // set the list's classes and max-height and the toggle's hidden state and
 // label, and React never re-applies those props because they never change.
 import { type FormEvent, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { api } from "../../js/api.js";
-import { computeWeightVerdict } from "../../js/nutritionMath.js";
+import { api } from "../api/api";
+import { computeWeightVerdict } from "../lib/nutritionMath";
 import { deleteWithUndo, showToast, updateCollapsibleList, wireCollapsibleListToggle } from "../../js/ui.js";
-import { drawTrendLine, setSvgHidden } from "../../js/charts.js";
+import { drawTrendLine, setSvgHidden } from "../lib/charts";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { putBack } from "../data/undo";
 import { t } from "../i18n";

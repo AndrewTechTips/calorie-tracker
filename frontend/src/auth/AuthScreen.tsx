@@ -2,8 +2,8 @@
 // shows and hides it, and stage.ts animates it, so neither is rendered here.
 import { type Dispatch, type RefObject, type SetStateAction, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { fileToAvatarDataUrl, isImageFile } from "../../js/avatar.js";
-import { supabaseClient } from "../../js/supabaseClient.js";
+import { fileToAvatarDataUrl, isImageFile } from "../lib/avatar";
+import { supabaseClient } from "./supabaseClient";
 import { showToast, vibrate } from "../../js/ui.js";
 import { type CoreKey, getLanguage, setLanguage, t, useLanguage, useT } from "../i18n";
 import { resolvedTheme, setTheme, subscribeTheme } from "../settings/theme";

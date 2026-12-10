@@ -345,7 +345,7 @@ async def coach_chat(
     before it reaches the model."""
     lang = "ro" if payload.language == "ro" else "en"
 
-    # 429 with a real {"detail": ...} body — frontend/js/api.js's 429 handler
+    # 429 with a real {"detail": ...} body — frontend/src/api/api.ts's 429 handler
     # prefers that detail text over slowapi's own generic rate-limit message
     # (slowapi's 429s use a bare {"error": ...} body with no "detail" key,
     # which is what that branch's fallback message is actually for), so this

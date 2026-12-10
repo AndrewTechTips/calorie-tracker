@@ -9,7 +9,7 @@
 // button's "listening" class with its hint's `hidden`, and a barcode frame's
 // success flash.
 import { type DragEvent, type ReactNode, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { scaleMacrosByWeight } from "../../js/nutritionMath.js";
+import { scaleMacrosByWeight } from "../lib/nutritionMath";
 import { closeSheet } from "../../js/ui.js";
 import { useT } from "../i18n";
 import { LogDayPicker } from "./LogDayPicker";

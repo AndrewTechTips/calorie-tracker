@@ -8,7 +8,7 @@
 // bubble are OllieStage.tsx, portalled the same way.
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { isBackdropTap } from "../../js/backdrop.js";
+import { isBackdropTap } from "../components/backdrop";
 import { t as legacyT } from "../../js/i18n.js";
 import { PetController } from "./ollie3d";
 import { isVoiceInputSupported, toggleVoiceInput } from "../log/voiceInput";

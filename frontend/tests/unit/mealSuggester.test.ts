@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const { api, showToast } = vi.hoisted(() => ({ api: { suggestMeals: vi.fn() }, showToast: vi.fn() }));
-vi.mock("../../js/api.js", () => ({ api }));
+vi.mock("../../src/api/api", () => ({ api }));
 vi.mock("../../js/ui.js", () => ({ showToast }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
 vi.mock("../../src/log/ingredientsModel", () => ({

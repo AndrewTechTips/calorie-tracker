@@ -39,7 +39,7 @@ const storageKey = (userId: string) => `query-cache:${userId}`;
 
 /** An IndexedDB persister for one account. Every operation swallows its own
  *  failure (private browsing, quota): the cache is an optimisation, never a
- *  requirement, the same contract js/db.js keeps. */
+ *  requirement, the same contract db.ts keeps. */
 export function createIdbPersister(userId: string, throttleMs = THROTTLE_MS): Persister & { flush(): Promise<void> } {
   const key = storageKey(userId);
   let timer: ReturnType<typeof setTimeout> | null = null;

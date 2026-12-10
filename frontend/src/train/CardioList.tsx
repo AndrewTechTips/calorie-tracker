@@ -6,7 +6,7 @@
 // does: a treadmill priced by the ACSM equation and an elliptical priced from
 // a MET band must not look equally certain. Tapping a row reopens the sheet on
 // it; deleting goes through the shared undo toast, like deleting a session.
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { deleteWithUndo } from "../../js/ui.js";
 import { useT } from "../i18n";
 import { machineLabelKey, paramsSummary, type StoredCardio } from "./cardioModel";

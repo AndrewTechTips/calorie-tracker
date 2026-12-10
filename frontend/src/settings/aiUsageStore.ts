@@ -4,7 +4,7 @@
 // GET /ai-usage runs. Quota state changes with every AI call, so the cache
 // never outlives the tab.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import type { AiUsageSummary } from "./aiUsageModel";
 
 export const USAGE_CACHE_KEY = "ironlog:ai-usage-cache";

@@ -16,7 +16,7 @@
 // One headline per finish: all are judged, the highest-ranked gets the
 // confetti and the toast, and Ollie speaks for that one. Three bursts for one
 // tap would read as a bug.
-import { fireConfetti } from "../../js/confetti.js";
+import { fireConfetti } from "../lib/confetti";
 import { t } from "../../js/i18n.js";
 import { PetHud } from "../coach/petModel";
 import { showToast, vibrate } from "../../js/ui.js";

@@ -13,7 +13,7 @@ const controller = vi.hoisted(() => ({
 const sendCoachChat = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/coach/ollie3d", () => ({ PetController: controller }));
-vi.mock("../../js/api.js", () => ({ api: { sendCoachChat } }));
+vi.mock("../../src/api/api", () => ({ api: { sendCoachChat } }));
 vi.mock("../../js/i18n.js", () => ({
   t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
 }));

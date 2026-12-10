@@ -3,10 +3,10 @@
 // js/discover.js, which imports it back for the parts still there: the
 // rotation and cook mode). No React: the collection
 // rules and the serving maths are unit-tested on their own.
-import { api } from "../../js/api.js";
-import { cacheDiscoverList, getCachedDiscoverList } from "../../js/db.js";
+import { api } from "../api/api";
+import { cacheDiscoverList, getCachedDiscoverList } from "../data/db";
 import { getLanguage } from "../../js/i18n.js";
-import { roundTo1 } from "../../js/nutritionMath.js";
+import { roundTo1 } from "../lib/nutritionMath";
 import { PetHud } from "../coach/petModel";
 import type { components } from "../api/schema";
 

@@ -8,8 +8,8 @@
 // deep links from Discover and the suggestions all open the logger from the
 // first-load bundle. The view itself (SessionLogger.tsx) is in the lazy Train
 // chunk and mounts the first time a session is opened.
-import { api, isConnectivityError } from "../../js/api.js";
-import { currentQueueOwner, enqueueWrite } from "../../js/db.js";
+import { api, isConnectivityError } from "../api/api";
+import { currentQueueOwner, enqueueWrite } from "../data/db";
 import { t } from "../../js/i18n.js";
 import { lockAppScroll, showToast, unlockAppScroll, vibrate } from "../../js/ui.js";
 import { isDiaryOpen, selectedDate } from "./diaryStore";

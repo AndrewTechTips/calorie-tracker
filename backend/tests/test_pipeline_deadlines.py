@@ -187,12 +187,12 @@ def test_the_vision_fallback_is_opportunistic_not_reserved():
 
 
 def _client_scan_abort_seconds() -> float:
-    """Read api.js's SCAN_TIMEOUT_MS rather than restating it here, so the
+    """Read api.ts's SCAN_TIMEOUT_MS rather than restating it here, so the
     two sides of this budget cannot drift apart silently — this test used to
     hardcode 45s, and it was the backend side that moved (2026-09-30)."""
-    api_js = Path(__file__).resolve().parents[2] / "frontend" / "js" / "api.js"
-    match = re.search(r"const SCAN_TIMEOUT_MS = (\d+);", api_js.read_text())
-    assert match, "api.js no longer defines SCAN_TIMEOUT_MS — update this test"
+    api_js = Path(__file__).resolve().parents[2] / "frontend" / "src" / "api" / "api.ts"
+    match = re.search(r"const SCAN_TIMEOUT_MS = ([\d_]+);", api_js.read_text())
+    assert match, "api.ts no longer defines SCAN_TIMEOUT_MS — update this test"
     return int(match.group(1)) / 1000
 
 

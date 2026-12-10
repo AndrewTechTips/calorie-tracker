@@ -7,10 +7,10 @@
 // sets on gym wifi, so the row, the haptic, the rest timer and a PR all happen
 // on the user's own numbers before the request is sent; the answer then
 // reconciles or rolls back. Do not "simplify" it back to await-then-render.
-import { api, isConnectivityError } from "../../js/api.js";
-import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../../js/db.js";
+import { api, isConnectivityError } from "../api/api";
+import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../data/db";
 import { t } from "../../js/i18n.js";
-import { bestOneRepMax, estimateOneRepMax } from "../../js/oneRepMax.js";
+import { bestOneRepMax, estimateOneRepMax } from "./oneRepMax";
 import { deleteWithUndo, showToast, vibrate } from "../../js/ui.js";
 import { celebrateFinishedSession, celebratePr, type JudgedSession } from "./celebrations";
 import { closeSession, getLogger, startRest } from "./logger";

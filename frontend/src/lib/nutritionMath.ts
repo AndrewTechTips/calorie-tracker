@@ -3,7 +3,7 @@
 // the AI-scan/barcode result-review form) — factored out so every call site
 // uses the exact same formulas instead of duplicating them.
 
-export const roundTo1 = (n) => Math.round(n * 10) / 10;
+export const roundTo1 = (n: number): number => Math.round(n * 10) / 10;
 
 // Standard Atwater energy-density factors (kcal per gram) — the same
 // textbook conversion nutrition labels themselves are built from. Used by
@@ -15,9 +15,10 @@ export const roundTo1 = (n) => Math.round(n * 10) / 10;
 // separate field throughout (see e.g. progress.js's macro consistency rows),
 // not folded into the calorie total the way total/net-carb-labeling
 // conventions sometimes do.
+type Amount = number | string | null;
 const KCAL_PER_G = { protein: 4, carbs: 4, fats: 9 };
 
-export function caloriesFromMacros({ protein, carbs, fats }) {
+export function caloriesFromMacros({ protein, carbs, fats }: { protein?: Amount; carbs?: Amount; fats?: Amount }): number {
   return Math.round((Number(protein) || 0) * KCAL_PER_G.protein + (Number(carbs) || 0) * KCAL_PER_G.carbs + (Number(fats) || 0) * KCAL_PER_G.fats);
 }
 
@@ -27,7 +28,17 @@ export function caloriesFromMacros({ protein, carbs, fats }) {
 // log edits; this makes it reusable and extends the same convenience to the
 // scan-review form, which never had it (editing weight there used to leave
 // the other fields stale).
-export function scaleMacrosByWeight(original, newWeightG) {
+interface Portion {
+  weight_g: number;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  fiber?: number | null;
+  sugar?: number | null;
+  sodium?: number | null;
+}
+export function scaleMacrosByWeight(original: Portion, newWeightG: number) {
   const ratio = newWeightG / original.weight_g;
   return {
     calories: Math.round(original.calories * ratio),
@@ -69,7 +80,15 @@ export function scaleMacrosByWeight(original, newWeightG) {
 // on accuracy). It needs a biological-sex constant specifically because body
 // composition at a given weight/height shifts the equation's intercept —
 // there's no sex-neutral version of this particular formula.
-function calculateBMR({ weightKg, heightCm, age, sex }) {
+export interface Body {
+  weightKg: number;
+  heightCm: number;
+  age: number;
+  sex: string;
+  activityLevel: string;
+  goal: string;
+}
+function calculateBMR({ weightKg, heightCm, age, sex }: Omit<Body, "activityLevel" | "goal">): number {
   const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
   return sex === "female" ? base - 161 : base + 5;
 }
@@ -77,16 +96,17 @@ function calculateBMR({ weightKg, heightCm, age, sex }) {
 // Standard activity multipliers — Mifflin-St Jeor is always paired with one
 // of these, never used alone. "Activity" means overall daily movement plus
 // training, not just gym sessions.
-const ACTIVITY_MULTIPLIERS = {
+const DEFAULT_ACTIVITY = 1.55;
+const ACTIVITY_MULTIPLIERS: Record<string, number> = {
   sedentary: 1.2, // little/no exercise, desk job
   light: 1.375, // light exercise 1-3 days/week
-  moderate: 1.55, // moderate exercise 3-5 days/week
+  moderate: DEFAULT_ACTIVITY, // moderate exercise 3-5 days/week
   active: 1.725, // hard exercise 6-7 days/week
   very_active: 1.9, // physical job, or training ~2x/day
 };
 
-function calculateTDEE(bmr, activityLevel) {
-  return bmr * (ACTIVITY_MULTIPLIERS[activityLevel] || ACTIVITY_MULTIPLIERS.moderate);
+function calculateTDEE(bmr: number, activityLevel: string): number {
+  return bmr * (ACTIVITY_MULTIPLIERS[activityLevel] || DEFAULT_ACTIVITY);
 }
 
 // Calorie offset per goal — a moderate, sustainable rate rather than an
@@ -94,7 +114,7 @@ function calculateTDEE(bmr, activityLevel) {
 // starting daily suggestion, not a competition-prep plan. Not hypertrophy-
 // specific: cut/maintain/bulk covers fat loss, maintenance, and muscle gain
 // equally, since that's the actual range of goals this app supports.
-const GOAL_CALORIE_OFFSET = {
+const GOAL_CALORIE_OFFSET: Record<string, number> = {
   cut: -0.2, // ~20% deficit
   maintain: 0,
   bulk: 0.12, // ~12% surplus — a lean bulk, not "eat everything"
@@ -105,9 +125,10 @@ const GOAL_CALORIE_OFFSET = {
 // 1.6-2.2 g/kg. Cutting uses the top of that range specifically to help
 // protect lean mass at a deficit, which is also why this doesn't just use
 // one flat protein-per-kg number for every goal.
-const GOAL_PROTEIN_PER_KG = {
+const DEFAULT_PROTEIN_PER_KG = 1.8;
+const GOAL_PROTEIN_PER_KG: Record<string, number> = {
   cut: 2.2,
-  maintain: 1.8,
+  maintain: DEFAULT_PROTEIN_PER_KG,
   bulk: 1.8,
 };
 
@@ -117,12 +138,12 @@ const GOAL_PROTEIN_PER_KG = {
 // bodyweight and carbs simply filling whatever calories remain.
 const FAT_FRACTION_OF_CALORIES = 0.25;
 
-export function calculateTargets({ weightKg, heightCm, age, sex, activityLevel, goal }) {
+export function calculateTargets({ weightKg, heightCm, age, sex, activityLevel, goal }: Body) {
   const bmr = calculateBMR({ weightKg, heightCm, age, sex });
   const tdee = calculateTDEE(bmr, activityLevel);
   const calories = Math.round(tdee * (1 + (GOAL_CALORIE_OFFSET[goal] ?? 0)));
 
-  const protein = Math.round(weightKg * (GOAL_PROTEIN_PER_KG[goal] ?? GOAL_PROTEIN_PER_KG.maintain));
+  const protein = Math.round(weightKg * (GOAL_PROTEIN_PER_KG[goal] ?? DEFAULT_PROTEIN_PER_KG));
   const fatCalories = calories * FAT_FRACTION_OF_CALORIES;
   const fats = Math.round(fatCalories / 9);
   const proteinCalories = protein * 4;
@@ -151,9 +172,9 @@ const DEFAULT_EMA_ALPHA = 0.25;
 // other chart helper in this app (see progress.js's drawTrendLine). Returns
 // one smoothed value per input entry, first point seeded at the first raw
 // value (nothing to blend with yet).
-export function computeEMA(entries, valueKey, alpha = DEFAULT_EMA_ALPHA) {
+export function computeEMA<K extends string>(entries: readonly Record<K, number>[] | null | undefined, valueKey: K, alpha = DEFAULT_EMA_ALPHA): number[] {
   if (!entries?.length) return [];
-  let prev = entries[0][valueKey];
+  let prev = 0;
   return entries.map((entry, i) => {
     prev = i === 0 ? entry[valueKey] : alpha * entry[valueKey] + (1 - alpha) * prev;
     return prev;
@@ -167,9 +188,11 @@ export function computeEMA(entries, valueKey, alpha = DEFAULT_EMA_ALPHA) {
 // the EMA above exists to smooth out). `entries` chronological, same as
 // computeEMA. Returns kg/week (or whatever `valueKey`'s unit is, per week)
 // so it reads as a familiar "rate" figure; null if fewer than 2 points.
-export function computeLinearTrendRate(entries, valueKey) {
-  if (!entries || entries.length < 2) return null;
-  const first = new Date(entries[0].logged_at).getTime();
+type Dated = { logged_at: string };
+export function computeLinearTrendRate<K extends string>(entries: readonly (Record<K, number> & Dated)[] | null | undefined, valueKey: K): number | null {
+  const oldest = entries?.[0];
+  if (!entries || !oldest || entries.length < 2) return null;
+  const first = new Date(oldest.logged_at).getTime();
   // x in days since the first entry — keeps the slope's units directly
   // interpretable (per day, then scaled to per week below) regardless of
   // how the entries happen to be spaced.
@@ -199,18 +222,22 @@ const WEIGHT_VERDICT_STEADY_KG_PER_WK = 0.15; // |rate| under this reads as main
 const WEIGHT_VERDICT_MIN_ENTRIES = 3;
 const WEIGHT_VERDICT_RECENT_DAYS = 21; // judge the *current* trajectory, not months-old history
 
-export function computeWeightVerdict(entries) {
-  if (!entries || entries.length < WEIGHT_VERDICT_MIN_ENTRIES) {
+type WeighIn = Dated & { weight_kg: number };
+export type WeightVerdict = { kind: "steady" | "down" | "up" | "insufficient"; ratePerWeek: number };
+
+export function computeWeightVerdict(entries: readonly WeighIn[] | null | undefined): WeightVerdict {
+  const last = entries?.[entries.length - 1];
+  if (!entries || !last || entries.length < WEIGHT_VERDICT_MIN_ENTRIES) {
     return { kind: "insufficient", ratePerWeek: 0 };
   }
-  const lastMs = new Date(entries[entries.length - 1].logged_at).getTime();
+  const lastMs = new Date(last.logged_at).getTime();
   let window = entries.filter((e) => lastMs - new Date(e.logged_at).getTime() <= WEIGHT_VERDICT_RECENT_DAYS * 86400000);
   if (window.length < WEIGHT_VERDICT_MIN_ENTRIES) window = entries.slice(-Math.max(WEIGHT_VERDICT_MIN_ENTRIES, 4));
   // Re-seed the EMA on just the recent window: a plateau after an earlier
   // losing/gaining phase then reads as flat, instead of the smoothed line
   // inheriting the old slope as multi-week catch-up lag.
   const ema = computeEMA(window, "weight_kg");
-  const smoothed = window.map((e, i) => ({ logged_at: e.logged_at, ema: ema[i] }));
+  const smoothed = window.map((e, i) => ({ logged_at: e.logged_at, ema: ema[i] ?? 0 }));
   const rate = computeLinearTrendRate(smoothed, "ema"); // OLS slope of the smoothed line, kg/week
   if (rate === null) return { kind: "insufficient", ratePerWeek: 0 };
   if (Math.abs(rate) < WEIGHT_VERDICT_STEADY_KG_PER_WK) return { kind: "steady", ratePerWeek: 0 };
@@ -234,11 +261,12 @@ const FORECAST_HORIZONS_DAYS = [30, 60, 90];
 // sheet) that every estimate here is a starting point, not medical advice.
 // `entries` chronological (oldest first), same convention as computeEMA/
 // computeLinearTrendRate. Returns null when there isn't enough history yet.
-export function computeWeightForecast(entries) {
-  if (!entries || entries.length < WEIGHT_FORECAST_MIN_ENTRIES) return null;
+export function computeWeightForecast(entries: readonly WeighIn[] | null | undefined) {
+  const last = entries?.[entries.length - 1];
+  if (!entries || !last || entries.length < WEIGHT_FORECAST_MIN_ENTRIES) return null;
   const ratePerWeek = computeLinearTrendRate(entries, "weight_kg");
   if (ratePerWeek === null) return null;
-  const current = entries[entries.length - 1].weight_kg;
+  const current = last.weight_kg;
   const ratePerDay = ratePerWeek / 7;
   return {
     ratePerWeek,
@@ -255,8 +283,8 @@ export function computeWeightForecast(entries) {
 // ranks by calorie contribution across all macros for the Progress tab's
 // "What's driving your calories" list) — a different question ("what gave me
 // my protein today") deserves its own ranking, not a reuse of the calorie one.
-export function computeMacroContributions(logs, macroKey) {
-  const totals = new Map();
+export function computeMacroContributions<K extends string>(logs: readonly ({ food_name: string } & Partial<Record<K, number | null>>)[], macroKey: K): { name: string; value: number; pct: number }[] {
+  const totals = new Map<string, number>();
   let grandTotal = 0;
   logs.forEach((log) => {
     const value = log[macroKey] || 0;

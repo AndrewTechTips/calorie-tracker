@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
   undo: null as null | { removeNow(): void; restore(): void; callDelete(): Promise<void> },
   toasts: [] as string[],
 }));
-vi.mock("../../js/api.js", () => ({ api: h.api, isConnectivityError: (e: { status?: number }) => e.status === undefined }));
-vi.mock("../../js/db.js", () => ({
+vi.mock("../../src/api/api", () => ({ api: h.api, isConnectivityError: (e: { status?: number }) => e.status === undefined }));
+vi.mock("../../src/data/db", () => ({
   currentQueueOwner: () => h.owner,
   deleteRecentScanByLogId: async () => {},
   enqueueWrite: async (w: object) => h.kept.push(w),
@@ -22,8 +22,8 @@ vi.mock("../../js/db.js", () => ({
   },
   updateQueuedWrite: async () => {},
 }));
-vi.mock("../../js/photoStore.js", () => ({ removeHeroPhoto: () => {} }));
-vi.mock("../../js/savedMealStats.js", () => ({ recordSavedMealUse: () => {}, unrecordSavedMealUse: () => {} }));
+vi.mock("../../src/log/photoStore", () => ({ removeHeroPhoto: () => {} }));
+vi.mock("../../src/pantry/savedMealStats", () => ({ recordSavedMealUse: () => {}, unrecordSavedMealUse: () => {} }));
 vi.mock("../../js/ui.js", () => ({
   deleteWithUndo: (d: NonNullable<typeof h.undo>) => {
     h.undo = d;

@@ -2,7 +2,7 @@
 // js/mealSuggester.js). Each suggestion's ingredients are rescaled from the
 // weights the user dials in; what is logged is exactly what the card shows.
 import { computeAggregate } from "../log/ingredientsModel";
-import { scaleMacrosByWeight } from "../../js/nutritionMath.js";
+import { scaleMacrosByWeight } from "../lib/nutritionMath";
 import type { components } from "../api/schema";
 
 export type Suggestion = components["schemas"]["MealSuggestion"];

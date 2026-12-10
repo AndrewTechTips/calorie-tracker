@@ -9,10 +9,10 @@
 // arrives it takes the place of the temporary one and keeps that id as
 // `_domKey`, so it stays the same card on screen. Whoever held on to the
 // temporary id (an open edit form, an Undo) can keep using it here.
-import { api, isConnectivityError } from "../../js/api.js";
-import { currentQueueOwner, deleteRecentScanByLogId, enqueueWrite, listQueuedWrites, removeQueuedWrite, updateQueuedWrite } from "../../js/db.js";
-import { removeHeroPhoto } from "../../js/photoStore.js";
-import { recordSavedMealUse, unrecordSavedMealUse } from "../../js/savedMealStats.js";
+import { api, isConnectivityError } from "../api/api";
+import { currentQueueOwner, deleteRecentScanByLogId, enqueueWrite, listQueuedWrites, removeQueuedWrite, updateQueuedWrite } from "../data/db";
+import { removeHeroPhoto } from "./photoStore";
+import { recordSavedMealUse, unrecordSavedMealUse } from "../pantry/savedMealStats";
 import { deleteWithUndo, showToast, vibrate } from "../../js/ui.js";
 import type { components } from "../api/schema";
 import { PetHud } from "../coach/petModel";
@@ -34,7 +34,7 @@ export type FoodLog = NewLog & {
   /** The id it was first shown under. */
   _domKey?: string;
 };
-/** One entry of js/db.js's offline queue. */
+/** One entry of data/db.ts's offline queue. */
 export interface QueuedWrite {
   id: number;
   type: string;

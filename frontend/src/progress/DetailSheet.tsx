@@ -9,7 +9,7 @@
 // openedHook bumps the stores' layout counters), and switching tiles must
 // not rebuild them.
 import { useLayoutEffect } from "react";
-import { translateExerciseName } from "../../js/exerciseI18n.js";
+import { translateExerciseName } from "../train/exerciseI18n";
 import { closeSheet } from "../../js/ui.js";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";

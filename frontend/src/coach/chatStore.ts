@@ -5,7 +5,7 @@
 // bubble (PetController, ollie3d.ts, and speechBubble.ts); the user's own line is a
 // small echo bubble near the composer.
 import { useSyncExternalStore } from "react";
-import { api } from "../../js/api.js";
+import { api } from "../api/api";
 import { PetController } from "./ollie3d";
 import { waveOllie } from "./coachInsight";
 import { resetBubble } from "./speechBubble";

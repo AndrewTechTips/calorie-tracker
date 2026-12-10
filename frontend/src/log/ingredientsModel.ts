@@ -23,7 +23,7 @@
 //             the row's own fields, so what is on screen is what is sent.
 //   expanded  whether its trust card (the scan review's folded rows) is open.
 import { t } from "../../js/i18n.js";
-import { caloriesFromMacros, roundTo1, scaleMacrosByWeight } from "../../js/nutritionMath.js";
+import { caloriesFromMacros, roundTo1, scaleMacrosByWeight } from "../lib/nutritionMath";
 
 export interface Ingredient {
   food_name: string;
