@@ -3,7 +3,8 @@
 // index.html with the same markup, ids and classes, so style.css styles it
 // unchanged.
 import { useState, useSyncExternalStore } from "react";
-import { isRingPaceEnabled, setRingPaceEnabled, showToast } from "../../js/ui.js";
+import { showToast } from "../../js/ui.js";
+import { isRingPaceEnabled, setRingPaceEnabled } from "../dashboard/day";
 import { useT } from "../i18n";
 import { canOfferInstall, promptInstall, subscribeInstall } from "./installPrompt";
 import { NotificationSettings } from "./NotificationSettings";
@@ -38,7 +39,7 @@ function RingPace() {
           checked={on}
           onChange={(event) => {
             setOn(event.target.checked);
-            // Re-renders just the tick (ui.js); no full render() needed.
+            // The dashboard's tick follows on its own.
             setRingPaceEnabled(event.target.checked);
           }}
         />

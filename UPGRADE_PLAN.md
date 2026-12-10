@@ -1716,7 +1716,16 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         the glass for good; the last account's glasses stayed in the page after
         signing out. Verified: 681 unit (4 new), 591 browser tests (16 new); 29 deliberate
         breakages, all caught.
-  - [ ] **3.8c** The hero: ring, macros, status banner, End Day
+  - [x] **3.8c** The hero → React: the calorie ring and macros, Ollie's status line, End day
+        and its recap (`src/dashboard/Hero.tsx`, on the React-free `day.ts`; `js/coach.js` →
+        `calorieStatus.ts`). Parity first (`e2e/hero.spec.ts`), which found five old bugs,
+        all fixed: over the target the ring still said "kcal left" (a lazy dictionary
+        load re-applied the static label); the end-of-day recap ignored "Trim tomorrow"
+        and disagreed with the status line; an open macro detail went stale; Enter on the
+        status line did nothing until Ollie had been opened once; the last account's
+        day stayed in the page after signing out. The unused Ring and MacroBar primitives
+        are gone. First load 198.7 → 195.6 kB gz. Verified: 681 unit, 612 browser tests (21
+        new); 36 deliberate breakages, all caught (2 first survived and got a test).
   - [ ] **3.8d** The journal: list, swipe, undo
   - [ ] **3.8e** Optimistic logs, pending deletes and the offline queue, out of app.js
         (known: deleting a meal still waiting for the network leaves a marker that is

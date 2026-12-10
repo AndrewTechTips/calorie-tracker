@@ -802,98 +802,16 @@
       <div class="skeleton-block skeleton-row"></div>
     </div>
 
-    <section class="gauge-cluster glass-strong">
-      <div class="ring-wrap" id="ring-wrap">
-        <svg class="ring ring-cal" viewBox="0 0 200 200">
-          <circle class="ring-track" cx="100" cy="100" r="88"/>
-          <circle class="ring-fill" id="ring-calories" cx="100" cy="100" r="88"/>
-          <!-- "Expected consumption by now" tick — a thin radial line, not a
-               second arc, so it reads as a pace marker rather than a second
-               progress indicator competing with the ring-fill above. Its
-               endpoints are computed in ui.js (renderDashboard) from the
-               fraction of the calendar day elapsed; being a child of this
-               same rotated <svg>, it lands at the correct clock position
-               with no separate rotation math of its own. -->
-          <line class="ring-pace-marker" id="ring-pace-marker" aria-hidden="true"/>
-        </svg>
-        <div class="ring-center">
-          <span class="ring-value mono" id="cal-remaining">0</span>
-          <span class="ring-label" id="ring-label" data-i18n="dashboard.kcalLeft">kcal left</span>
-          <span class="ring-sub mono" id="cal-consumed-of-target">0 / 0</span>
-        </div>
-      </div>
-
-      <!-- Each row is tap-to-expand (see app.js's macro-rows click handler):
-           tapping the top area toggles a per-food breakdown of today's
-           contribution to that one macro, reusing the same calorie-weighted
-           ranking math as "What's driving your calories" (Progress tab), just
-           scoped to today and one macro instead of the whole retention window. -->
-      <div class="macro-rows">
-        <div class="macro-row" data-macro="protein">
-          <div class="macro-row-top" role="button" tabindex="0" aria-expanded="false">
-            <span class="macro-dot dot-protein"></span>
-            <span class="macro-name" data-i18n="dashboard.protein">Protein</span>
-            <span class="macro-figure mono"><span id="protein-current">0</span><span class="dim">/<span id="protein-target">0</span>g</span></span>
-            <span class="macro-warning" id="protein-warning" role="img">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </span>
-          </div>
-          <div class="bar-track"><div class="bar-fill fill-protein" id="bar-protein"></div></div>
-          <ul class="macro-row-detail" id="protein-detail" hidden></ul>
-        </div>
-        <div class="macro-row" data-macro="carbs">
-          <div class="macro-row-top" role="button" tabindex="0" aria-expanded="false">
-            <span class="macro-dot dot-carbs"></span>
-            <span class="macro-name" data-i18n="dashboard.carbs">Carbs</span>
-            <span class="macro-figure mono"><span id="carbs-current">0</span><span class="dim">/<span id="carbs-target">0</span>g</span></span>
-            <span class="macro-warning" id="carbs-warning" role="img">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </span>
-          </div>
-          <div class="bar-track"><div class="bar-fill fill-carbs" id="bar-carbs"></div></div>
-          <ul class="macro-row-detail" id="carbs-detail" hidden></ul>
-        </div>
-        <div class="macro-row" data-macro="fats">
-          <div class="macro-row-top" role="button" tabindex="0" aria-expanded="false">
-            <span class="macro-dot dot-fats"></span>
-            <span class="macro-name" data-i18n="dashboard.fats">Fats</span>
-            <span class="macro-figure mono"><span id="fats-current">0</span><span class="dim">/<span id="fats-target">0</span>g</span></span>
-            <span class="macro-warning" id="fats-warning" role="img">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </span>
-          </div>
-          <div class="bar-track"><div class="bar-fill fill-fats" id="bar-fats"></div></div>
-          <ul class="macro-row-detail" id="fats-detail" hidden></ul>
-        </div>
-        <div class="macro-row" data-macro="fiber">
-          <div class="macro-row-top" role="button" tabindex="0" aria-expanded="false">
-            <span class="macro-dot dot-fiber"></span>
-            <span class="macro-name" data-i18n="dashboard.fiber">Fiber</span>
-            <span class="macro-figure mono"><span id="fiber-current">0</span><span class="dim">/<span id="fiber-target">0</span>g</span></span>
-            <span class="macro-warning" id="fiber-warning" role="img">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </span>
-          </div>
-          <div class="bar-track"><div class="bar-fill fill-fiber" id="bar-fiber"></div></div>
-          <ul class="macro-row-detail" id="fiber-detail" hidden></ul>
-        </div>
-      </div>
-    </section>
+    <!-- The calorie ring and the macros: src/dashboard/Hero.tsx, which also
+         draws the status line and End day in their own roots below. -->
+    <div id="hero-root"></div>
 
     <!-- "First steps" for a newly onboarded account: a React island
          (src/onboarding/FirstSteps.tsx) mounted here by js/app.js's
          showFirstSteps. Empty, and so invisible, for everyone else. -->
     <div id="first-steps-root"></div>
 
-    <section class="status-banner glass" id="status-banner" data-tone="info" role="button" tabindex="0" aria-label="" data-i18n-aria-label="dashboard.statusBannerAriaLabel">
-      <span class="status-banner-icon" id="status-banner-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v5M12 15.9v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </span>
-      <p class="status-banner-text" id="status-banner-text"></p>
-      <span class="status-banner-cta" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>
-    </section>
+    <div id="status-root"></div>
 
     <!-- Plan-first prompt (src/train/weeklyPlan.ts renders it) — only shown
          when today's weekday has a routine assigned. Not a [role="button"]
@@ -914,8 +832,7 @@
     <section class="log-section">
       <div class="section-heading">
         <h2 data-i18n="dashboard.todaysLog">Today's Journal</h2>
-        <button id="end-day-btn" class="section-action-btn" type="button" data-i18n="endDay.button">End day</button>
-        <button id="reopen-day-btn" class="section-action-btn reopen-day-btn" type="button" hidden data-i18n="endDay.reopenButton">Reopen day</button>
+        <div id="end-day-root"></div>
       </div>
       <!-- No filter/sort row above this list any more. It held five meal-period
            chips plus a sort toggle, and it was a control panel for a problem
@@ -1402,51 +1319,6 @@
 <!-- The weekly plan's sheets (one weekday, My routines, the routine picker and
      editor) are src/train/RoutineSheets.tsx (Phase 3.2d), mounted with the
      Train tab. -->
-
-<!-- ======================= END DAY SHEET ======================= -->
-<div id="end-day-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="endDay.title">Today's summary</h2>
-
-    <div class="end-day-stat-grid">
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="field.calories">Calories</span>
-        <span class="end-day-stat-value mono" id="end-day-calories"></span>
-      </div>
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="dashboard.protein">Protein</span>
-        <span class="end-day-stat-value mono" id="end-day-protein"></span>
-      </div>
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="dashboard.carbs">Carbs</span>
-        <span class="end-day-stat-value mono" id="end-day-carbs"></span>
-      </div>
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="dashboard.fats">Fats</span>
-        <span class="end-day-stat-value mono" id="end-day-fats"></span>
-      </div>
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="dashboard.fiber">Fiber</span>
-        <span class="end-day-stat-value mono" id="end-day-fiber"></span>
-      </div>
-      <div class="end-day-stat end-day-stat-wide">
-        <span class="end-day-stat-label" data-i18n="dashboard.water">Water</span>
-        <span class="end-day-stat-value mono" id="end-day-water"></span>
-      </div>
-    </div>
-
-    <div class="status-banner" id="end-day-message-wrap" data-tone="info">
-      <span class="status-banner-icon" id="end-day-message-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v5M12 15.9v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </span>
-      <p class="status-banner-text" id="end-day-message"></p>
-    </div>
-
-    <button type="button" class="btn btn-primary btn-block" id="end-day-done-btn" data-i18n="endDay.doneBtn">Done — see you tomorrow</button>
-    <button type="button" class="btn btn-ghost-sm sheet-close" data-close="end-day-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
 
 <!-- The Pantry's per-item sheet (#pantry-item-sheet) is React:
      src/pantry/PantryScreen.tsx's ItemSheet (Phase 3.5a). -->

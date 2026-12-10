@@ -4705,8 +4705,11 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Water card — liquid fill capsule
 --------------------------------------------------------------------------- */
-/* Holds the card's place until its code has loaded. */
-#water-root:empty { min-height: 168px; margin-bottom: 22px; }
+/* Hold each part's place until the dashboard's code has loaded. */
+#hero-root:empty { min-height: 470px; margin-bottom: 16px; }
+#status-root:empty { min-height: 66px; margin-bottom: 22px; }
+#water-root:empty { min-height: 150px; margin-bottom: 22px; }
+#end-day-root { display: contents; }
 .water-card {
   border-radius: var(--radius-lg);
   padding: 18px 20px;
@@ -4756,7 +4759,7 @@ input[type="time"] {
   100% { transform: scale(1); }
 }
 /* A ring, not a glow — reads as an actual ripple, no extra paint cost.
-   `top` tracks --surface-y (set in ui.js's renderDashboard from the actual
+   `top` tracks --surface-y (set in src/dashboard/WaterCard.tsx from the actual
    fill percentage) so the splash always lands right at the real water line,
    not a fixed height that only looked right at one particular fill level.
    The 0.28s delay makes it start right as the droplet arrives instead of
@@ -4926,7 +4929,7 @@ input[type="time"] {
    slosh/disturb animations below ever move — .water-wave's own
    overflow:hidden clips to exactly this band regardless of how far the
    animated circle inside it drifts), driven by --wave-reach (set in ui.js's
-   renderDashboard from the actual remaining headroom). A constant offset
+   WaterCard.tsx from the actual remaining headroom). A constant offset
    here used to be a bigger and bigger fraction of the shrinking headroom as
    the glass filled up, until a ~90%-full glass had the crest visually
    touching the rim and reading as completely full well before it was —
@@ -5116,7 +5119,7 @@ input[type="time"] {
 /* Steady state (not a one-shot) while total_ml stays over target_ml — a
    calm glow rather than a constantly-looping animation, so "you're over
    your goal" reads clearly without ever feeling busy or costing continuous
-   paint work. Toggled in ui.js's renderDashboard alongside --surface-y.
+   paint work. Toggled in WaterCard.tsx alongside --surface-y.
    Appends the glow to the capsule's own static depth shadow (rather than
    replacing it outright) so the glass still reads as a glass while it glows. */
 .water-visual.at-target .water-capsule {

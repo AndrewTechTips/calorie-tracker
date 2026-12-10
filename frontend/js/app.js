@@ -59,6 +59,7 @@ import {
 import { PetHud, resetPet } from "../src/coach/petModel";
 import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
 import { putBack } from "../src/data/undo";
+import { initDay, showDay } from "../src/dashboard/day";
 import { addWater, initWater, showWater, WATER_GLASS_ML, waterRefused, waterSynced } from "../src/dashboard/water";
 import { readAccountItem, setAccount, writeAccountItem } from "../src/data/accountStorage";
 import { initFastingHeader } from "../src/coach/fastingModel";
@@ -82,7 +83,6 @@ import {
   closeAllSheets,
   closeSheet,
   computeDailyTotals,
-  computeMacroContributions,
   deleteWithUndo,
   dropPendingDeletes,
   escapeHtml,
@@ -96,15 +96,12 @@ import {
   renderDayDetailTotals,
   renderDaySavedPickerList,
   renderJournal,
-  renderNutritionSummary,
   setGreeting,
-  setStatusBannerTone,
   setTabSwipeActive,
   showToast,
   vibrate,
 } from "./ui.js";
 import { applyStaticTranslations, getLocale, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
-import { getCalorieStatus } from "./coach.js";
 import { roundTo1 } from "./nutritionMath.js";
 import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
 import {
@@ -380,7 +377,6 @@ let coachChatLoadPromise = null;
 function loadCoachChatModule() {
   if (!coachChatLoadPromise) {
     el("ai-coach-btn").removeEventListener("click", coachChatBootstrap);
-    el("status-banner")?.removeEventListener("click", coachChatBootstrap);
     coachChatLoadPromise = Promise.all([import("../src/coach/coachSheet"), import("../src/coach/coachInsight")]).then(
       ([coachChatMod, aiCoachMod]) => {
         aiCoachContextBridge.bind(aiCoachMod.setContext);
@@ -395,7 +391,6 @@ function coachChatBootstrap() {
   loadCoachChatModule().then(() => el("ai-coach-btn").click());
 }
 el("ai-coach-btn").addEventListener("click", coachChatBootstrap);
-el("status-banner")?.addEventListener("click", coachChatBootstrap);
 
 // Fired immediately on script load, well before sign-in — see api.js for why
 // this returns a promise instead of being pure fire-and-forget.
@@ -477,7 +472,7 @@ const formatShortDate = (dateStr) =>
 // Data loading
 // ---------------------------------------------------------------------------
 // Drives the whole live dashboard (ring, macro bars, status banner, visible
-// log list) — see renderDashboard() in ui.js. "Today" is whatever local date
+// log list). "Today" is whatever local date
 // GET /day resolved (backend/routers/day.py, timezone-aware — see
 // daytime_service.py), matched against each log's own log_date. Ending the
 // day no longer clears this: there's no forward-moving boundary anymore, so
@@ -506,12 +501,17 @@ function effectiveCalorieTarget() {
 }
 
 // state.targets with daily_calories swapped for today's effective value —
-// passed to renderDashboard() so the ring/remaining reflect a live trim
-// without ui.js needing to know the override exists. Only daily_calories
+// what the ring and the status line are given, so they reflect a live trim
+// without needing to know the override exists. Only daily_calories
 // changes; protein/carbs/fats targets are untouched by a trim.
 function effectiveTargets() {
   if (!state.targets) return state.targets;
   return { ...state.targets, daily_calories: effectiveCalorieTarget() };
+}
+
+// Hands today to the top of the dashboard (src/dashboard/Hero.tsx).
+function paintDay() {
+  showDay({ targets: effectiveTargets(), logs: todaysLogs(state.logs), ended: !!state.dayState?.ended });
 }
 
 // Feeds the AI Coach's dashboard context (setAiCoachContext below) —
@@ -1072,7 +1072,7 @@ export function render(highlightId, changed) {
   // quick-add no longer recomputes the day's totals, re-animates the calorie
   // ring or re-runs the status banner, and a food log no longer recomputes the
   // capsule's wave geometry.
-  if (dirty("logs", "targets")) renderNutritionSummary(effectiveTargets(), logs, state.dayState?.ended);
+  if (dirty("logs", "targets")) paintDay();
   if (dirty("water", "targets")) showWater(state.water);
   // Any card left revealed by an in-progress swipe (see initJournalSwipe)
   // can't survive reconcileList rebuilding every card's innerHTML below —
@@ -1182,36 +1182,9 @@ export function render(highlightId, changed) {
   // setXContext call above.
   setScanDayLockContext(state.dayState);
   mealSuggesterDayLockBridge.push(state.dayState?.ended);
-  syncEndDayButton();
-}
-
-// Keeps the header's End day / Reopen day button in sync with
-// state.dayState?.ended on every render — a plain `hidden` toggle on two
-// permanent DOM buttons in the same flex slot, not a re-render of any kind,
-// so it can never lag behind or diverge from whatever the rest of render()
-// just drew (see the "Absolute Isolation" requirement this was built
-// against: toggling the day's lock must never leave the button and the
-// status banner disagreeing). Safe to call on every render regardless of
-// what triggered it — the `hidden` check below is what makes it a no-op
-// (and skips the pop-in replay) on the vast majority of calls where the day
-// state hasn't actually changed.
-function syncEndDayButton() {
-  const ended = !!state.dayState?.ended;
   // Nothing can be logged to an ended day, so its empty journal offers no way
   // to try (blockIfDayLocked would only answer with an error toast).
-  el("journal-empty-actions").hidden = ended;
-  const showEl = el(ended ? "reopen-day-btn" : "end-day-btn");
-  const hideEl = el(ended ? "end-day-btn" : "reopen-day-btn");
-  hideEl.hidden = true;
-  hideEl.classList.remove("pop-in");
-  if (showEl.hidden) {
-    showEl.hidden = false;
-    // Force a reflow so re-adding the class restarts the animation even if
-    // it was already applied and removed earlier in the same session.
-    showEl.classList.remove("pop-in");
-    void showEl.offsetWidth;
-    showEl.classList.add("pop-in");
-  }
+  el("journal-empty-actions").hidden = !!state.dayState?.ended;
 }
 
 // "Thursday, Jul 23" in the header, next to the greeting. No day-number
@@ -1270,6 +1243,18 @@ initWater({
   dayEnded: () => !!state.dayState?.ended,
   queueChanged: updateQueueIndicator,
 });
+initDay({
+  openCoach: () => loadCoachChatModule().then((m) => m.openCoachSheet()),
+  endDay: () => setDayState(() => api.endDay()),
+  reopenDay: () => setDayState(() => api.reopenDay()),
+});
+async function setDayState(request) {
+  const next = await request();
+  if (!state.targets) return; // signed out meanwhile
+  state.dayState = next;
+  render();
+  renderDayHeader();
+}
 // From the first moment, not once data is in: the skeleton covers it until
 // then, and it should be ready underneath.
 import("../src/dashboard/mount").then((m) => m.mountDashboard()).catch((err) => console.error("The dashboard failed to load", err));
@@ -2988,7 +2973,7 @@ async function deleteJournalEntry(id, domKey = id) {
       PetHud.pulseUndo({ kind: "feed", food: removedLog?.food_name });
       const logs = todaysLogs(state.logs);
       if (state.targets) {
-        renderNutritionSummary(effectiveTargets(), logs, state.dayState?.ended);
+        paintDay();
       }
       // renderJournal's own reconcileList has nothing left to do here — the
       // one card that changed was already pulled out of the DOM above, and
@@ -4022,85 +4007,6 @@ el("day-detail-list").addEventListener("click", async (e) => {
 });
 
 // ---------------------------------------------------------------------------
-// End Day — shows the day's recap, then locks it: POST /day/end sets
-// day_ended_date to today (backend/routers/day.py), which blocks *new*
-// logging for today (see the 409 responses handled by the existing
-// optimistic-insert rollback paths above) until real local midnight passes
-// and a new date naturally begins. Nothing is deleted or reset — every log
-// made today stays visible, and editing/deleting an existing entry is still
-// allowed — this only stops *adding more*.
-// ---------------------------------------------------------------------------
-el("end-day-btn").addEventListener("click", () => {
-  if (!state.targets) return;
-  const totals = computeDailyTotals(todaysLogs(state.logs));
-  const targets = state.targets;
-
-  el("end-day-calories").textContent = `${Math.round(totals.calories).toLocaleString()} / ${Math.round(targets.daily_calories).toLocaleString()}`;
-  el("end-day-protein").textContent = `${Math.round(totals.protein)} / ${Math.round(targets.daily_protein)}g`;
-  el("end-day-carbs").textContent = `${Math.round(totals.carbs)} / ${Math.round(targets.daily_carbs)}g`;
-  el("end-day-fats").textContent = `${Math.round(totals.fats)} / ${Math.round(targets.daily_fats)}g`;
-  el("end-day-fiber").textContent = `${Math.round(totals.fiber)} / ${Math.round(targets.daily_fiber)}g`;
-  el("end-day-water").textContent = `${state.water.total_ml.toLocaleString()} / ${state.water.target_ml.toLocaleString()} ml`;
-
-  // Same humanized status logic as the dashboard's own banner (coach.js) —
-  // the recap should agree with what they already saw all day, not invent a
-  // second opinion.
-  const status = getCalorieStatus(totals, targets);
-  setStatusBannerTone(
-    el("end-day-message-wrap"),
-    el("end-day-message-icon"),
-    el("end-day-message"),
-    status.tone,
-    status.icon,
-    status.text,
-  );
-
-  openSheet("end-day-sheet");
-});
-
-el("end-day-done-btn").addEventListener("click", async () => {
-  const btn = el("end-day-done-btn");
-  btn.disabled = true;
-  try {
-    // Ending the day changes nothing about today's totals (no boundary jump
-    // anymore) — logs/water need no re-fetch, only the ended flag changes,
-    // which render() picks up as the locked banner.
-    state.dayState = await api.endDay();
-    render();
-    renderDayHeader();
-    closeSheet("end-day-sheet");
-    showToast(t("endDay.startedToast"), "success");
-  } catch (err) {
-    showToast(err.message || t("endDay.couldNotEnd"), "error");
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// Reopen Day — no confirmation sheet (see reopen_day's own docstring in
-// backend/routers/day.py for why: unlike ending, it's trivially reversible).
-// `btn.disabled` both prevents a double-submit from a rapid double-tap and,
-// since the button is swapped for "End day" the instant state.dayState
-// updates (syncEndDayButton, called from render()), naturally can't overlap
-// with a fresh end_day request either — the two actions can never race each
-// other because only one of the two buttons is ever in the DOM as visible at
-// a time.
-el("reopen-day-btn").addEventListener("click", async () => {
-  const btn = el("reopen-day-btn");
-  if (btn.disabled || !state.targets) return;
-  btn.disabled = true;
-  try {
-    state.dayState = await api.reopenDay();
-    render();
-    showToast(t("endDay.reopenedToast"), "success");
-  } catch (err) {
-    showToast(err.message || t("endDay.couldNotReopen"), "error");
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// ---------------------------------------------------------------------------
 // Saved meals list — instant log / delete
 // ---------------------------------------------------------------------------
 async function reloadSavedMeals() {
@@ -4338,52 +4244,6 @@ async function deleteSavedMeal(id) {
 
 // The recipe builder (Saved meals → "+ Recipe") is React:
 // src/pantry/ReadyNowBand.tsx's RecipeSheet (Phase 3.5b).
-
-// ---------------------------------------------------------------------------
-// Tap-to-expand macro rows — tapping a macro row's top area (protein/carbs/
-// fats/fiber) reveals which of today's logged foods actually drove that
-// number, instead of that breakdown only being visible in the Progress tab's
-// "What's driving your calories" card. Each row's detail list is toggled
-// independently and (re)populated fresh from state.logs every time it opens,
-// so it can never show stale data from before the day's latest log.
-// ---------------------------------------------------------------------------
-function renderMacroRowDetail(macro) {
-  const list = el(`${macro}-detail`);
-  const items = computeMacroContributions(todaysLogs(state.logs), macro);
-  if (!items.length) {
-    list.innerHTML = `<li class="macro-row-detail-empty">${t("dashboard.macroDetailEmpty")}</li>`;
-    return;
-  }
-  list.innerHTML = items
-    .slice(0, 6)
-    .map(
-      (item) => `
-      <li class="macro-row-detail-item">
-        <span class="macro-row-detail-name">${escapeHtml(item.name)}</span>
-        <span class="macro-row-detail-value mono">${Math.round(item.value)}g · ${Math.round(item.pct)}%</span>
-      </li>
-    `,
-    )
-    .join("");
-}
-
-document.querySelectorAll(".macro-row-top").forEach((top) => {
-  const macro = top.closest(".macro-row").dataset.macro;
-  const detail = el(`${macro}-detail`);
-  const toggle = () => {
-    const opening = detail.hidden;
-    if (opening) renderMacroRowDetail(macro);
-    detail.hidden = !opening;
-    top.setAttribute("aria-expanded", String(opening));
-  };
-  top.addEventListener("click", toggle);
-  top.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      toggle();
-    }
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Settings / targets
@@ -5243,6 +5103,7 @@ initAuth({
       // Ollie's hearts are per account too; the next sign-in loads its own.
       pet: { hearts: 4, mood: "happy", max_hearts: 4 },
     };
+    paintDay();
     showWater(state.water); // render() above skips a signed-out screen
     resetManual();
     dayDetailDate = null;

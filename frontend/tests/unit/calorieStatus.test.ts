@@ -1,8 +1,8 @@
-// The dashboard status banner (js/coach.js): which tone and icon a user gets
+// The dashboard status banner (src/dashboard/calorieStatus.ts): which tone and icon a user gets
 // for a given day, and that the numbers in the copy are the right ones.
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
-let getCalorieStatus: typeof import("../../js/coach.js").getCalorieStatus;
+let getCalorieStatus: typeof import("../../src/dashboard/calorieStatus").getCalorieStatus;
 
 beforeAll(async () => {
   const store = new Map<string, string>([["ironlog_lang", "en"]]);
@@ -11,7 +11,7 @@ beforeAll(async () => {
     setItem: (k: string, v: string) => void store.set(k, v),
   });
   vi.stubGlobal("document", { documentElement: {}, querySelectorAll: () => [] });
-  ({ getCalorieStatus } = await import("../../js/coach.js"));
+  ({ getCalorieStatus } = await import("../../src/dashboard/calorieStatus"));
 });
 
 const targets = { daily_calories: 2000, daily_protein: 150, daily_carbs: 200, daily_fats: 70, goal_type: "maintain" };

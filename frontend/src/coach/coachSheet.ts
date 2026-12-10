@@ -20,7 +20,8 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 
 const insight = () => computeInsight();
 
-function openCoachSheet(): void {
+/** Also the dashboard's status line's, which is a preview of the same coach. */
+export function openCoachSheet(): void {
   // Fire-and-forget: model-viewer and the .glb, unless app.js's idle
   // warm-up already fetched them (memoised either way).
   void import("../../js/modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer());
@@ -88,17 +89,6 @@ export function initCoachChat(): void {
       pressPending = false;
       openCoachSheet();
     }, PRESS_ANIMATION_MS);
-  });
-
-  // The dashboard's status banner is a preview of the same coach. It is a
-  // role="button" div (its layout is shared with a static variant), so it
-  // needs its own keyboard activation.
-  const banner = document.getElementById("status-banner");
-  banner?.addEventListener("click", openCoachSheet);
-  banner?.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    openCoachSheet();
   });
 }
 

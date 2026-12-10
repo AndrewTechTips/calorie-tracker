@@ -1,8 +1,5 @@
 import { getLocale, t } from "./i18n.js";
 import { macroMarkSvg } from "./macroMark.js";
-import { getCalorieStatus } from "./coach.js";
-
-const RING_CIRCUMFERENCE = 2 * Math.PI * 88; // matches r="88" in the SVG
 
 const el = (id) => document.getElementById(id);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -204,15 +201,6 @@ const TOAST_ICONS = {
   learned:
     '<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-
-// Macros where going past the daily number is a good outcome, not something
-// to flag — right now just fiber (more fiber than the target is still
-// healthy; there's no "too much" ceiling the way there is for calories).
-// setMacroBar() below swaps the shared warning-icon slot to this checkmark
-// and skips the danger styling entirely for any macro in this set.
-const BONUS_OVERAGE_MACROS = new Set(["fiber"]);
-const BONUS_ICON =
-  '<svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // How long a toast carrying an undoable action stays on screen — and, since
 // deleteWithUndo() below hands this same number to its own delayed DELETE,
@@ -564,164 +552,6 @@ export function computeDailyTotals(logs) {
     },
     { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0 }
   );
-}
-
-// computeMacroContributions moved to nutritionMath.js (pure, so the Progress
-// tab's React maths can use it without loading this module); re-exported
-// here for app.js.
-export { computeMacroContributions } from "./nutritionMath.js";
-
-// ---------------------------------------------------------------------------
-// Ring pace marker — see its call site in renderDashboard below for the full
-// "why waking hours, not midnight-to-midnight" reasoning. Fixed constants
-// rather than a per-user setting: the ask was a way to turn the marker off
-// entirely (see RING_PACE_KEY below), not to fine-tune exactly when each
-// individual user wakes/sleeps — these two numbers cover the large majority
-// of real schedules well enough for an at-a-glance pace check.
-// ---------------------------------------------------------------------------
-const PACE_WAKE_HOUR = 7;
-const PACE_SLEEP_HOUR = 23;
-const RING_PACE_KEY = "ironlog_ring_pace_enabled";
-
-export function isRingPaceEnabled() {
-  return localStorage.getItem(RING_PACE_KEY) !== "0"; // on by default
-}
-
-export function setRingPaceEnabled(enabled) {
-  localStorage.setItem(RING_PACE_KEY, enabled ? "1" : "0");
-  renderPaceMarker();
-}
-
-// Split out from renderDashboard (which still calls this on every render) so
-// the Settings toggle can also re-run just this piece instantly on change,
-// without needing a full dashboard re-render.
-export function renderPaceMarker() {
-  const paceMarker = el("ring-pace-marker");
-  // Plain `.hidden = true/false` (the IDL property) is what every other
-  // toggle in this app relies on, but it doesn't reliably reflect to the
-  // actual `hidden` content attribute on an SVG element the way it does on
-  // a normal HTML element in every browser — the reflection is defined on
-  // HTMLElement, and support for it on SVGElement is inconsistent. Since the
-  // global `[hidden] { display: none !important; }` rule (see near the top
-  // of style.css) matches the ATTRIBUTE, not the property, that mismatch
-  // left this specific marker visibly stuck on-screen even though `.hidden`
-  // itself correctly read back `true` — driving the attribute explicitly
-  // sidesteps the inconsistency entirely.
-  if (!isRingPaceEnabled()) {
-    paceMarker.setAttribute("hidden", "");
-    return;
-  }
-  paceMarker.removeAttribute("hidden");
-
-  const now = new Date();
-  const nowHour = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
-  const paceFraction = (nowHour - PACE_WAKE_HOUR) / (PACE_SLEEP_HOUR - PACE_WAKE_HOUR);
-  const paceAngle = Math.min(Math.max(paceFraction, 0), 1) * 2 * Math.PI;
-  const PACE_INNER_R = 75;
-  const PACE_OUTER_R = 99;
-  paceMarker.setAttribute("x1", (100 + PACE_INNER_R * Math.cos(paceAngle)).toFixed(2));
-  paceMarker.setAttribute("y1", (100 + PACE_INNER_R * Math.sin(paceAngle)).toFixed(2));
-  paceMarker.setAttribute("x2", (100 + PACE_OUTER_R * Math.cos(paceAngle)).toFixed(2));
-  paceMarker.setAttribute("y2", (100 + PACE_OUTER_R * Math.sin(paceAngle)).toFixed(2));
-}
-
-// `logs` is today's log_date-scoped entries (see todaysLogs() in app.js) —
-// it drives everything below: ring, macro bars, status banner, and the
-// visible log list. `dayEnded` (true once the user has pressed "End day" for
-// today — backend/routers/day.py) overrides the status banner with a locked
-// notice instead of the usual calorie-status message; it does NOT clear the
-// ring/macros/list, since ending a day no longer starts a fresh one — it
-// just blocks further logging until real local midnight.
-// Perf audit Sprint 4 (RND-1) — renderDashboard() split along the seam its two
-// halves already had. The nutrition half reads logs + targets; the water half
-// reads only `water`. They share nothing but the card they sit on, so a water
-// quick-add had no reason to recompute the day's totals, re-animate the calorie
-// ring and re-run the status banner, and a food log had no reason to touch the
-// capsule geometry.
-//
-// renderDashboard() below is kept as the both-halves wrapper so callers that
-// genuinely changed everything stay a single call. app.js's render() is what
-// picks a half when it knows only one is dirty.
-export function renderNutritionSummary(targets, logs, dayEnded) {
-  const totals = computeDailyTotals(logs);
-
-  // Calorie ring
-  const calProgress = Math.min(totals.calories / (targets.daily_calories || 1), 1);
-  const offset = RING_CIRCUMFERENCE * (1 - calProgress);
-  const overTarget = totals.calories > targets.daily_calories;
-  const ring = el("ring-calories");
-  ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
-  ring.style.strokeDashoffset = String(offset);
-  ring.style.stroke = overTarget ? "var(--c-danger)" : "var(--c-calories)";
-  el("ring-wrap").classList.toggle("over-target", overTarget);
-
-  // Pace marker: a tick at "expected consumption by this point in your day"
-  // if calories were spread evenly across your WAKING hours — lets the ring
-  // answer "am I ahead or behind pace" at a glance, not just "how much so
-  // far." Anchored to a waking-hours window rather than the full midnight-
-  // to-midnight clock: spreading the day's target evenly across all 24 hours
-  // put the marker meaningfully "behind" the moment you wake up (you're
-  // asleep for a third of the denominator), which read as an odd, faintly
-  // accusatory start to the day rather than a useful pace check. Before
-  // PACE_WAKE_HOUR the marker sits at the very start (you haven't started
-  // your eating day yet — no pace to be behind on); after PACE_SLEEP_HOUR it
-  // sits at the very end (the day's over, judge the whole thing, not "pace").
-  // The marker is a child of the same rotated <svg> as the ring itself (see
-  // .ring's transform: rotate(-90deg) in style.css), so plain unrotated
-  // circle math here still lands at the correct clock position.
-  renderPaceMarker();
-
-  // Once over target, show how much has been exceeded (not a clamped-at-zero
-  // "0 left", which hid the actual overage) and swap the ring's label to say
-  // so instead of leaving a now-misleading "kcal left".
-  const diff = targets.daily_calories - totals.calories;
-  animateNumber("cal-remaining", Math.abs(Math.round(diff)));
-  el("ring-label").textContent = overTarget ? t("dashboard.kcalOver") : t("dashboard.kcalLeft");
-  el("cal-consumed-of-target").textContent = `${Math.round(totals.calories)} / ${Math.round(targets.daily_calories)} kcal`;
-
-  // Macro bars
-  setMacroBar("protein", totals.protein, targets.daily_protein);
-  setMacroBar("carbs", totals.carbs, targets.daily_carbs);
-  setMacroBar("fats", totals.fats, targets.daily_fats);
-  setMacroBar("fiber", totals.fiber, targets.daily_fiber);
-
-  renderStatusBanner(totals, targets);
-  if (dayEnded) {
-    setStatusBannerTone(el("status-banner"), el("status-banner-icon"), el("status-banner-text"), "info", "info", t("day.endedBanner"));
-  }
-
-}
-
-const STATUS_TONES = ["success", "info", "warning", "danger"];
-
-// One icon per *kind* of thing coach.js is actually saying, not just one
-// generic circle-i for every tone — a goal genuinely hit reads as a trophy,
-// an early-day on-pace nudge as a flame, a perfectly balanced day as a leaf,
-// routine logging as a plate, and an over-target caution as an alert
-// triangle. Same safe static-SVG-map pattern as TOAST_ICONS above.
-const STATUS_ICONS = {
-  info: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v5M12 15.9v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  trophy:
-    '<svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 01-8 0V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 5H5a3 3 0 003 3M16 5h3a3 3 0 01-3 3M10 14v3M14 14v3M8 20h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  flame:
-    '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3s-5 5.5-5 9.5a5 5 0 0010 0c0-1.5-.7-2.8-1.5-3.8.2 1-.2 2-1 2.3C15 9 14 6.5 12 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-  leaf: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 19c3-3 6-6 9-11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  plate: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>',
-  alert:
-    '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-};
-
-export function setStatusBannerTone(bannerEl, iconEl, textEl, tone, icon, text) {
-  bannerEl.dataset.tone = tone;
-  bannerEl.classList.remove(...STATUS_TONES.map((toneName) => `tone-${toneName}`));
-  bannerEl.classList.add(`tone-${tone}`);
-  iconEl.innerHTML = STATUS_ICONS[icon] || STATUS_ICONS.info;
-  textEl.textContent = text;
-}
-
-function renderStatusBanner(totals, targets) {
-  const { tone, icon, text } = getCalorieStatus(totals, targets);
-  setStatusBannerTone(el("status-banner"), el("status-banner-icon"), el("status-banner-text"), tone, icon, text);
 }
 
 // Replaces the old "first letter of the food name in a circle" avatar (S/M/R/
@@ -1144,37 +974,6 @@ export function wireCollapsibleListToggle(listId, toggleId) {
   };
   toggle.addEventListener("click", onClick);
   return () => toggle.removeEventListener("click", onClick);
-}
-
-function setMacroBar(key, current, target) {
-  const pct = Math.min((current / (target || 1)) * 100, 100);
-  const over = target > 0 && current > target;
-  const isBonus = BONUS_OVERAGE_MACROS.has(key);
-  el(`bar-${key}`).style.transform = `scaleX(${pct / 100})`;
-  animateNumber(`${key}-current`, current);
-  el(`${key}-target`).textContent = Math.round(target);
-
-  const row = document.querySelector(`.macro-row[data-macro="${key}"]`);
-  row?.classList.toggle("over-target", over && !isBonus);
-  row?.classList.toggle("bonus-target", over && isBonus);
-
-  // `.is-visible` (visibility, not the `hidden` attribute) so this icon
-  // always keeps reserving its own layout space — toggling `hidden` used to
-  // remove it from the flex row entirely, which shifted .macro-figure's
-  // margin-left:auto position left/right depending on which macros happened
-  // to be over target that render, so the four rows' numbers never lined up
-  // at a shared right edge. See the CSS comment on .macro-warning.
-  const warning = el(`${key}-warning`);
-  warning.classList.toggle("is-visible", over);
-  warning.classList.toggle("macro-warning-bonus", isBonus);
-  if (over) {
-    if (isBonus) {
-      warning.innerHTML = BONUS_ICON;
-      warning.setAttribute("aria-label", t("dashboard.fiberBonusLabel", { amount: Math.round(current - target) }));
-    } else {
-      warning.setAttribute("aria-label", t("dashboard.overByLabel", { amount: Math.round(current - target) }));
-    }
-  }
 }
 
 // A small corner badge on the placeholder — only ever shown when there's no
@@ -1683,7 +1482,7 @@ export function renderDayDetailList(logs, highlightId) {
 // showing only a bare item list with no running total anywhere, so there was
 // no way to tell "did my numbers actually move" without closing the sheet
 // and finding this day's row back in Daily History. Reuses computeDailyTotals
-// (same helper renderDashboard uses for today) and the same animateNumber
+// (same helper Hero.tsx uses for today) and the same animateNumber
 // ticker every other stat in the app settles with, instead of a flat instant
 // overwrite.
 export function renderDayDetailTotals(logs) {
@@ -1836,7 +1635,6 @@ const SHEET_IDS = [
   "scan-sheet",
   "manual-sheet",
   "ai-coach-sheet",
-  "end-day-sheet",
   "day-detail-sheet",
   "save-favorite-choice-sheet",
   "trust-info-sheet-overlay",

@@ -1,9 +1,20 @@
-import { t } from "./i18n.js";
+import { t as translate } from "../i18n";
+import type { DayTargets, DayTotals } from "./day";
+
+const t = (key: string, vars?: Record<string, string | number>) => (translate as (k: string, v?: Record<string, string | number>) => string)(key, vars);
+
+export type StatusTone = "success" | "info" | "warning" | "danger";
+export type StatusIcon = "info" | "trophy" | "flame" | "leaf" | "plate" | "alert";
+export interface CalorieStatus {
+  tone: StatusTone;
+  icon: StatusIcon;
+  text: string;
+}
 
 // Turns today's totals-vs-targets into one short, professional-macro-coach
 // style message — not just a calorie number, but one that reacts to *which*
 // macro actually needs attention (low protein, carbs/fats already maxed,
-// which macro drove an overage). Tone drives the banner color in ui.js; the
+// which macro drove an overage). Tone drives the banner's colour; the
 // thresholds below are deliberately simple (percentage-of-target bands)
 // rather than a "smart" model — this is a UI status line, not another AI
 // call, so it has to be instant and free every time it renders.
@@ -21,7 +32,7 @@ const FATS_DISCIPLINE_THRESHOLD = 0.75; // fats at/under 75% of target — worth
 // looking at today's numbers. `key` is used bare for variant 0 (keeping
 // every existing i18n key/string as-is) and as `${key}2`, `${key}3`, ... for
 // the rest.
-function tv(key, variantCount, vars) {
+function tv(key: string, variantCount: number, vars?: Record<string, string | number>): string {
   if (variantCount <= 1) return t(key, vars);
   const dayIndex = Math.floor(Date.now() / 86400000);
   const variant = dayIndex % variantCount;
@@ -34,14 +45,14 @@ function tv(key, variantCount, vars) {
 // reinforcing for hypertrophy, so it gets its own, more specific message
 // instead of the plain "protein goal hit" one. Shared by every pct band
 // below instead of repeating the same branch three times.
-function proteinGoalMessage(remaining, fatsConsumedPct, fatsTarget) {
+function proteinGoalMessage(remaining: number, fatsConsumedPct: number, fatsTarget: number): CalorieStatus {
   if (fatsTarget > 0 && fatsConsumedPct <= FATS_DISCIPLINE_THRESHOLD) {
     return { tone: "success", icon: "trophy", text: tv("status.dialedIn", 2, { remaining }) };
   }
   return { tone: "success", icon: "trophy", text: tv("status.proteinGoalHit", 2, { remaining }) };
 }
 
-export function getCalorieStatus(totals, targets) {
+export function getCalorieStatus(totals: Omit<DayTotals, "fiber">, targets: Partial<DayTargets>): CalorieStatus {
   const calTarget = targets.daily_calories || 1;
   const calRemaining = calTarget - totals.calories;
   const pct = totals.calories / calTarget;

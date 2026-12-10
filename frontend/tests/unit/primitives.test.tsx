@@ -8,11 +8,6 @@ import {
   Button,
   Card,
   Chip,
-  MacroBar,
-  macroFill,
-  RING_CIRCUMFERENCE,
-  Ring,
-  ringProgress,
   SegmentedControl,
 } from "../../src/components/primitives";
 
@@ -100,46 +95,6 @@ describe("Card", () => {
     );
     expect($("section").className).toBe("glass");
     expect($("div").className).toBe("glass-strong");
-  });
-});
-
-describe("Ring", () => {
-  test("progress is clamped and safe without a target", () => {
-    expect(ringProgress(500, 2000)).toBe(0.25);
-    expect(ringProgress(2600, 2000)).toBe(1);
-    expect(ringProgress(500, 0)).toBe(0);
-    expect(ringProgress(-20, 2000)).toBe(0);
-  });
-
-  test("fills by dash offset and turns to the danger colour over target", () => {
-    render(<Ring value={500} target={2000} label="500 of 2000 kcal" />);
-    const fill = $<SVGCircleElement>(".ring-fill");
-    expect(Number(fill.style.strokeDashoffset)).toBeCloseTo(RING_CIRCUMFERENCE * 0.75);
-    expect(fill.style.stroke).toBe("var(--c-calories)");
-    expect($(".ring-wrap").getAttribute("aria-label")).toBe("500 of 2000 kcal");
-
-    render(<Ring value={2100} target={2000} label="over" />);
-    expect($(".ring-wrap").classList.contains("over-target")).toBe(true);
-    expect($<SVGCircleElement>(".ring-fill").style.stroke).toBe("var(--c-danger)");
-  });
-});
-
-describe("MacroBar", () => {
-  test("scales the fill and exposes it as a progress bar", () => {
-    expect(macroFill(75, 150)).toBe(0.5);
-    expect(macroFill(200, 150)).toBe(1);
-    expect(macroFill(10, 0)).toBe(1); // no target: legacy divides by 1
-    render(<MacroBar macro="protein" label="Protein" current={75} target={150} />);
-    expect($<HTMLElement>(".bar-fill").style.transform).toBe("scaleX(0.5)");
-    expect($(".macro-figure").textContent).toBe("75/150g");
-    expect($('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("75");
-  });
-
-  test("over target is a warning, except fiber, where it is a bonus", () => {
-    render(<MacroBar macro="fats" label="Fats" current={90} target={70} />);
-    expect($(".macro-row").className).toBe("macro-row over-target");
-    render(<MacroBar macro="fiber" label="Fiber" current={40} target={30} />);
-    expect($(".macro-row").className).toBe("macro-row bonus-target");
   });
 });
 

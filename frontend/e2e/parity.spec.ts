@@ -19,14 +19,9 @@ const PROPS = [
 ];
 
 // Differences that are deliberate, by node path and property.
-const EXPECTED: Record<string, string[]> = {
-  // The legacy ring also draws a "pace by now" tick, positioned by ui.js
-  // from the user's waking hours. It joins the React ring with the
-  // dashboard itself (Phase 3.8), where that logic moves.
-  "ring > svg.ring.ring-cal": ["visible children"],
-};
+const EXPECTED: Record<string, string[]> = {};
 
-const PAIRS = ["button-primary", "button-ghost", "ring", "macro-bar", "sheet"];
+const PAIRS = ["button-primary", "button-ghost", "sheet"];
 const THEMES = ["light", "dark", "amoled"] as const;
 
 async function diff(page: Page, name: string) {

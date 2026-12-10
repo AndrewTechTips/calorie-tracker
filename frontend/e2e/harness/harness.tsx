@@ -8,7 +8,7 @@
 // markup, so a change to index.html or style.css is compared as shipped.
 import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, MacroBar, Ring } from "../../src/components/primitives";
+import { Button } from "../../src/components/primitives";
 import { Sheet, SheetClose } from "../../src/components/Sheet";
 
 interface Pair {
@@ -26,8 +26,9 @@ const PAIRS: Pair[] = [
   {
     name: "button-ghost",
     // The target-review banner's "Not now" was the pair until it moved to
-    // this primitive in Phase 3.4c, then the scan sheet's until 3.7d3.
-    legacy: "#end-day-sheet .btn-ghost-sm",
+    // this primitive in Phase 3.4c, then the scan sheet's until 3.7d3
+    // and End day's until 3.8c.
+    legacy: "#save-favorite-choice-sheet .btn-ghost-sm",
     react: (l) => <Button variant="ghost">{l.textContent}</Button>,
   },
   // No chip pair since Phase 3.3a: the only legacy chips were Discover's
@@ -36,22 +37,7 @@ const PAIRS: Pair[] = [
   // No segmented pair since Phase 3.7d2: the last legacy .pill-tabs (the
   // scan review's favorite type) is React now, so there is nothing legacy
   // left to compare the SegmentedControl with.
-  {
-    name: "ring",
-    legacy: "#ring-wrap",
-    react: (l) => (
-      <Ring value={0} target={2000} label="ring">
-        <span className="ring-value mono">{text(l, ".ring-value")}</span>
-        <span className="ring-label">{text(l, ".ring-label")}</span>
-        <span className="ring-sub mono">{text(l, ".ring-sub")}</span>
-      </Ring>
-    ),
-  },
-  {
-    name: "macro-bar",
-    legacy: '.macro-row[data-macro="protein"]',
-    react: (l) => <MacroBar macro="protein" label={text(l, ".macro-name")} current={0} target={0} />,
-  },
+  // No ring or macro pair since Phase 3.8c: the dashboard's are React now.
 ];
 
 function chainFor(node: Element): Element[] {
@@ -103,8 +89,8 @@ async function main() {
   }
 
   // The sheet: a legacy static sheet, opened, against a React sheet. The
-  // end-of-day sheet since Phase 3.8b (the water sheet is React now).
-  const legacySheet = document.importNode(source.querySelector("#end-day-sheet") as Element, true) as HTMLElement;
+  // save-as sheet since Phase 3.8c (the end-of-day sheet is React now).
+  const legacySheet = document.importNode(source.querySelector("#save-favorite-choice-sheet") as Element, true) as HTMLElement;
   legacySheet.hidden = false;
   // Only the sheet's own chrome is compared: its handle, its title and a
   // close button like the one the React sheet renders. The rest is that
@@ -120,15 +106,20 @@ async function main() {
   legacyPanel.append(closeButton);
   legacySheet.dataset.parity = "sheet:legacy";
   document.body.append(legacySheet);
+  // openSheet() locks the app behind it.
+  const app = document.createElement("div");
+  app.id = "app";
+  document.body.append(app);
   const sheetMount = document.createElement("div");
   document.body.append(sheetMount);
   createRoot(sheetMount).render(
-    <Sheet id="parity-react-sheet" open title={text(source, "#end-day-sheet h2")} onClose={() => {}}>
+    <Sheet id="parity-react-sheet" open title={text(source, "#save-favorite-choice-sheet h2")} onClose={() => {}}>
       <SheetClose>Close</SheetClose>
     </Sheet>,
   );
 
   // Wait for React to commit, then tag and announce.
+  for (let i = 0; i < 100 && !document.getElementById("parity-react-sheet"); i++) await new Promise((resolve) => setTimeout(resolve, 20));
   await new Promise((resolve) => setTimeout(resolve, 50));
   for (const [name, mount] of mounts) {
     const first = mount.firstElementChild as HTMLElement | null;

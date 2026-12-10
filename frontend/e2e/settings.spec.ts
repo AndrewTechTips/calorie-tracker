@@ -323,14 +323,14 @@ test.describe("app section", () => {
     const toggle = page.locator("#ring-pace-toggle");
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
-    await expect(tick).toHaveAttribute("hidden", "");
+    await expect(tick).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("ironlog_ring_pace_enabled"))).toBe("0");
     await page.reload();
     await page.locator("#settings-btn").click();
     await page.locator("#accordion-app-btn").click();
     await expect(toggle).not.toBeChecked();
     await toggle.check();
-    await expect(tick).not.toHaveAttribute("hidden", "");
+    await expect(tick).toHaveCount(1);
     expect(consoleErrors).toEqual([]);
   });
 

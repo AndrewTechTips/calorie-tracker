@@ -402,6 +402,14 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /ai-usage": () => api.aiUsage,
     "GET /foods/custom": () => api.customFoods,
     "PUT /day/timezone": () => api.day,
+    "POST /day/end": () => {
+      api.day = { ...api.day, ended: true };
+      return api.day;
+    },
+    "POST /day/reopen": () => {
+      api.day = { ...api.day, ended: false };
+      return api.day;
+    },
     "POST /logs": (_route, body) => {
       const payload = body as Partial<Schemas["DailyLogResponse"]>;
       const row = {
