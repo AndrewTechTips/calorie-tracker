@@ -20,6 +20,11 @@ interface RecentScan {
 // the Journal reads, filled only here.
 let objectUrls: string[] = [];
 let thumbnailsByLogId = new Map<string, string>();
+let onChanged: (() => void) | undefined;
+/** The photos have new addresses: whoever shows one draws again. */
+export function onThumbnailsChanged(fn: () => void): void {
+  onChanged = fn;
+}
 
 /** Re-reads the store (at boot, and after every confirmed scan). Cheap: a
  *  capped-at-30 IndexedDB read. */
@@ -36,10 +41,10 @@ export async function refreshThumbnailCache(): Promise<void> {
     next.set(scan.logId, url);
   }
   thumbnailsByLogId = next;
+  onChanged?.();
 }
 
-/** A Journal card's photo, synchronously (ui.js reads it while building the
- *  card's HTML); undefined for none. */
+/** A Journal card's photo, synchronously; undefined for none. */
 export function getScanThumbnailUrl(logId: string): string | undefined {
   return thumbnailsByLogId.get(logId);
 }

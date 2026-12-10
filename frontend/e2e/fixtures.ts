@@ -558,6 +558,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         return NO_CONTENT;
       },
     ],
+    [/^GET \/logs\/([^/]+)$/, ([, id]) => ({ ...api.logs.find((l) => l.id === id), ingredients: null })],
     [
       /^DELETE \/logs\/([^/]+)$/,
       ([, id]) => {

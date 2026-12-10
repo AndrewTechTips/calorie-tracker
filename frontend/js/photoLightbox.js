@@ -1,5 +1,5 @@
 // Full-screen viewer for a Today's Journal meal photo — tap a journal card's
-// thumbnail (see ui.js's renderJournal / app.js's #log-list click handler)
+// thumbnail (src/dashboard/JournalList.tsx)
 // to open it here instead of the edit sheet. Opens instantly against the
 // already-loaded thumbnail (zero network/storage wait), then swaps in the
 // higher-quality "hero" photo from photoStore.js once it resolves — a photo

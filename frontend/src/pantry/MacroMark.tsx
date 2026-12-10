@@ -1,6 +1,6 @@
 // The Pantry's tile: three concentric arcs, one per macro, each sweeping its
 // share of the calories (UPGRADE_PLAN.md Phase 3.5a). The geometry is
-// js/macroMark.js's, shared with the journal's string version.
+// js/macroMark.js's. The journal's cards use it too.
 import { MACRO_MARK_GEOMETRY, macroMarkArcs } from "../../js/macroMark.js";
 
 const { viewBox, centre, stroke } = MACRO_MARK_GEOMETRY as { viewBox: number; centre: number; stroke: number };

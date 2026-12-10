@@ -1726,7 +1726,16 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         day stayed in the page after signing out. The unused Ring and MacroBar primitives
         are gone. First load 198.7 → 195.6 kB gz. Verified: 681 unit, 612 browser tests (21
         new); 36 deliberate breakages, all caught (2 first survived and got a test).
-  - [ ] **3.8d** The journal: list, swipe, undo
+  - [x] **3.8d** Today's Journal → React: cards, swipe tray, photos, undo, empty state
+        (`src/dashboard/JournalList.tsx`, `journalSwipe.ts`, on the React-free `journal.ts`;
+        ~800 lines gone from app.js/ui.js/index.html). Parity first (`e2e/journal.spec.ts`),
+        which found seven old bugs, all fixed: a touch the system took away (a call, a
+        notification) deleted the meal, and so did a shaky tap (9px, fast); a day-part
+        label outlived its last card; deleting a meal broke the other cards' photos in the
+        full-screen viewer; a mouse could not open the tray; no card could be reached from
+        a keyboard; the last account's meals stayed in the page after signing out. First
+        load 195.6 → 191.8 kB gz. Verified: 688 unit, 642 browser tests (30 new); 41
+        deliberate breakages, all caught (6 first survived and got a better test).
   - [ ] **3.8e** Optimistic logs, pending deletes and the offline queue, out of app.js
         (known: deleting a meal still waiting for the network leaves a marker that is
         retried on every boot)

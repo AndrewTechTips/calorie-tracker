@@ -4709,6 +4709,7 @@ input[type="time"] {
 #hero-root:empty { min-height: 470px; margin-bottom: 16px; }
 #status-root:empty { min-height: 66px; margin-bottom: 22px; }
 #water-root:empty { min-height: 150px; margin-bottom: 22px; }
+#journal-root:empty { min-height: 220px; }
 #end-day-root { display: contents; }
 .water-card {
   border-radius: var(--radius-lg);
@@ -7688,7 +7689,7 @@ input[type="time"] {
   -ms-overflow-style: none;
 }
 .journal-scroll::-webkit-scrollbar { display: none; }
-/* Bottom fade cue — added/removed by updateJournalScrollFade (ui.js) rather
+/* Bottom fade cue — added/removed by updateFade (JournalList.tsx) rather
    than sitting here unconditionally: mask-image fades relative to this
    element's own rendered box, not the 320px max-height, so an unconditional
    mask would dim the last real card's bottom edge even on a short list that
@@ -7723,7 +7724,7 @@ input[type="time"] {
 }
 /* ---------------------------------------------------------------------------
    Day-part dividers — plain "Morning / Afternoon / Evening" labels between
-   runs of cards INSIDE the list (ui.js's withDayPartDividers). These replaced
+   runs of cards INSIDE the list (journal.ts's journalRows). These replaced
    a scrollable row of five filter chips plus a sort toggle that used to sit
    above the list; see index.html's comment where that row was for why.
    Same vocabulary as .pantry-band one tab over — a label, then a hairline
@@ -7845,7 +7846,7 @@ input[type="time"] {
    off. The second is structural — `translateY(16px)` paints the card 16px
    below its own layout box, and a scroll container's scrollHeight is computed
    over PAINTED extent, so for the 0.4s this runs the list reports ~16px of
-   scrollable overflow that does not exist. updateJournalScrollFade (ui.js) is
+   scrollable overflow that does not exist. updateFade (JournalList.tsx) is
    immune to that by construction now, but a user who has asked for less
    motion should not be able to drag the list into 16px of blank space either.
    Deliberately only the ENTRANCE: .journal-card.exiting's collapse stays,
@@ -8012,9 +8013,9 @@ input[type="time"] {
   border: 1px solid var(--card-border);
   border-radius: inherit;
   /* pan-y (not pan-x/none): lets the browser keep handling vertical list
-     scrolling natively at all times, while app.js's own pointermove handler
-     — which only ever calls preventDefault() once it's confident the
-     gesture is horizontal — takes over the swipe itself. Getting this wrong
+     scrolling natively at all times, while journalSwipe.ts's pointermove handler
+     — which only moves the card once it's confident the gesture is
+     horizontal — takes over the swipe itself. Getting this wrong
      either direction is exactly what makes a hand-rolled swipe feel
      "unnative": pan-x here would fight page scroll on every vertical scroll
      attempt that starts on a card; touch-action: none would fight this
@@ -8022,6 +8023,8 @@ input[type="time"] {
      before axis is even decided. */
   touch-action: pan-y;
 }
+/* Inside the card: its own edges are clipped. */
+.journal-card-content:focus-visible { outline: 2px solid var(--c-calories); outline-offset: -3px; }
 .journal-card-revealed .journal-card-content { border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .journal-card-media {
   position: relative;
@@ -8049,7 +8052,7 @@ input[type="time"] {
 }
 .journal-card-photo { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
 /* The no-photo case — js/macroMark.js's three-arc mark, the Pantry's own
-   component (see journalMediaHtml in ui.js for why it lives in the same
+   component (see src/dashboard/JournalList.tsx for why it lives in the same
    rounded square a photo fills rather than the bare circle the Pantry uses).
    `currentColor` is what the mark draws its empty tracks in, at 13% opacity,
    so this one declaration is the whole theming story: the arcs themselves

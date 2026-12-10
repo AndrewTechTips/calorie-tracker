@@ -9,7 +9,7 @@ import {
   setDayLockContext as setScanDayLockContext,
   wasScanSheetOpenBeforeReload,
 } from "../src/log/scan";
-import { getScanThumbnailUrl, refreshThumbnailCache, replaceScanThumbnail } from "../src/log/scanThumbs";
+import { refreshThumbnailCache, replaceScanThumbnail } from "../src/log/scanThumbs";
 import {
   clearManualDraft,
   getManual,
@@ -60,6 +60,7 @@ import { PetHud, resetPet } from "../src/coach/petModel";
 import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
 import { putBack } from "../src/data/undo";
 import { initDay, showDay } from "../src/dashboard/day";
+import { cardKey, initJournal, leaveCard, showJournal } from "../src/dashboard/journal";
 import { addWater, initWater, showWater, WATER_GLASS_ML, waterRefused, waterSynced } from "../src/dashboard/water";
 import { readAccountItem, setAccount, writeAccountItem } from "../src/data/accountStorage";
 import { initFastingHeader } from "../src/coach/fastingModel";
@@ -85,7 +86,6 @@ import {
   computeDailyTotals,
   deleteWithUndo,
   dropPendingDeletes,
-  escapeHtml,
   fadeOutSkeleton,
   initNumericInputGuards,
   initPullToRefresh,
@@ -95,7 +95,6 @@ import {
   renderDayDetailList,
   renderDayDetailTotals,
   renderDaySavedPickerList,
-  renderJournal,
   setGreeting,
   setTabSwipeActive,
   showToast,
@@ -512,6 +511,11 @@ function effectiveTargets() {
 // Hands today to the top of the dashboard (src/dashboard/Hero.tsx).
 function paintDay() {
   showDay({ targets: effectiveTargets(), logs: todaysLogs(state.logs), ended: !!state.dayState?.ended });
+}
+
+// Hands today's food to the journal (src/dashboard/JournalList.tsx).
+function paintJournal(highlightId) {
+  showJournal(todaysLogs(state.logs), highlightId);
 }
 
 // Feeds the AI Coach's dashboard context (setAiCoachContext below) —
@@ -1074,21 +1078,7 @@ export function render(highlightId, changed) {
   // capsule's wave geometry.
   if (dirty("logs", "targets")) paintDay();
   if (dirty("water", "targets")) showWater(state.water);
-  // Any card left revealed by an in-progress swipe (see initJournalSwipe)
-  // can't survive reconcileList rebuilding every card's innerHTML below —
-  // its class would just be silently dropped, leaving the tracked reference
-  // stale. Closing it explicitly here, on every render regardless of what
-  // triggered it, is simpler than trying to preserve a mid-gesture visual
-  // state across an unrelated data refresh.
-  //
-  // Scoped with the journal it describes: if the journal is not being rebuilt,
-  // there is no innerHTML write to invalidate the reference, and clearing it
-  // anyway would silently cancel a swipe the user is still mid-gesture on.
-  if (dirty("logs")) {
-    journalRevealedCard = null;
-    const journalEntries = journalEntriesFor(logs);
-    renderJournal(journalEntries, highlightId, getScanThumbnailUrl);
-  }
+  if (dirty("logs")) paintJournal(highlightId);
   // The Pantry renders saved meals and custom foods; the datalist behind the
   // manual-entry name field is built from the same two lists.
   if (dirty("savedMeals")) {
@@ -1182,9 +1172,6 @@ export function render(highlightId, changed) {
   // setXContext call above.
   setScanDayLockContext(state.dayState);
   mealSuggesterDayLockBridge.push(state.dayState?.ended);
-  // Nothing can be logged to an ended day, so its empty journal offers no way
-  // to try (blockIfDayLocked would only answer with an error toast).
-  el("journal-empty-actions").hidden = !!state.dayState?.ended;
 }
 
 // "Thursday, Jul 23" in the header, next to the greeting. No day-number
@@ -1305,8 +1292,8 @@ function syncPet() {
 // this is the actual fix for Today's Journal collapsing/glitching when a
 // meal is added. Every optimistic log starts life as `{ id: tempId, ... }`,
 // then reconcileLog replaces it with the server's real object (a different
-// `id`) once the API call resolves. renderJournal's reconcileList (ui.js)
-// matches existing <li> elements against the array purely by id — without a
+// `id`) once the API call resolves. The journal
+// matches existing cards against the array purely by id — without a
 // stable key surviving that swap, the id change makes it treat the
 // reconciled log as a brand-new item: it throws away the just-inserted,
 // already-settled <li> and creates a fresh one, replaying its entrance
@@ -2198,16 +2185,6 @@ el("opt-scan").addEventListener("click", () => {
   openSheet("scan-sheet");
 });
 
-// The empty journal's own way in (Phase 0.7): the same path as the + sheet's
-// "Scan" option, opened straight in photo or describe mode.
-el("journal-empty-actions").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-scan-mode]");
-  if (!btn) return;
-  if (blockIfDayLocked()) return;
-  if (!openScanSheetFresh(btn.dataset.scanMode)) return;
-  openSheet("scan-sheet");
-});
-
 el("opt-suggest").addEventListener("click", async () => {
   closeSheet("add-sheet");
   if (blockIfDayLocked()) return;
@@ -2786,16 +2763,24 @@ async function submitManualSheet() {
 }
 
 // ---------------------------------------------------------------------------
-// Today's Journal — tap a card to open the centralized edit modal (the same
-// manual-sheet every other food-entry flow already uses, Smart Tools row and
-// all — see openManualSheet), the favorite/delete icon buttons for their own
-// actions, and swipe-left-to-delete (initJournalSwipe below) as the native-
-// feeling alternative to the delete button. All delegated on #log-list
-// itself rather than attached per-card, since reconcileList (ui.js) replaces
-// each .journal-card's innerHTML on every re-render — a listener attached
-// directly to a card's own children would be silently destroyed the next
-// time anything else on the dashboard changed.
+// Today's Journal (src/dashboard/JournalList.tsx): what its cards do.
 // ---------------------------------------------------------------------------
+initJournal({
+  edit: (log) => openManualSheet(log),
+  remove: (log) => deleteJournalEntry(log.id, cardKey(log)),
+  saveAsMeal: (log) => {
+    pendingFavoriteLog = log;
+    openSheet("save-favorite-choice-sheet");
+  },
+  openPhoto: openPhotoLightbox,
+  // The empty journal's own way in: the + sheet's "Scan", straight in a mode.
+  scan: (mode) => {
+    if (blockIfDayLocked()) return;
+    if (!openScanSheetFresh(mode)) return;
+    openSheet("scan-sheet");
+  },
+});
+
 // Confirmed live (not assumed): tapping delete on the same card again while
 // it's still mid-flight — a fast double-tap on the button, or a stray click
 // landing during the swipe-to-delete auto-commit's own setTimeout below —
@@ -2824,7 +2809,7 @@ const journalDeletesInFlight = new Set();
 // inspection, not just UI observation, and not actually specific to the
 // last item (any item deleted within 5s of a reload is equally affected);
 // it's just that deleting the LAST item leaves a blank list with no
-// feedback (see renderJournal's empty-state handling below), which is what
+// feedback, which is what
 // prompts a user to refresh immediately in the first place. Persisting the
 // pending id here — cleared the moment the real delete actually succeeds or
 // the user explicitly undoes it — means a reload can never lose track of an
@@ -2879,7 +2864,7 @@ async function flushPendingLogDeletes() {
 }
 
 // Today's Journal cards are keyed in the DOM by _domKey, not id (see
-// renderJournal's getId in ui.js) — a card that was ever an optimistic
+// cardKey in src/dashboard/journal.ts) — a card that was ever an optimistic
 // insert keeps its original tempId as data-id forever, even after
 // reconcileLog() has swapped the underlying log object over to its real
 // server-assigned id, specifically so reconcileList doesn't treat the swap
@@ -2912,12 +2897,7 @@ async function deleteJournalEntry(id, domKey = id) {
   // same way.
   addPendingLogDelete(id);
 
-  const card = await animateItemRemoval("log-list", domKey, {
-    className: "exiting",
-    timeoutMs: 300,
-    transitionProperty: "max-height",
-    snapHeight: true,
-  });
+  await leaveCard(domKey);
   vibrate(10);
   // Captured here, right before deleteWithUndo (whose removeNow() runs
   // synchronously as its very first statement) rather than before the
@@ -2933,36 +2913,15 @@ async function deleteJournalEntry(id, domKey = id) {
   // removeNow can tell Ollie WHAT went away, not just that something did.
   const removedLog = previousLogs.find((l) => l.id === id);
   deleteWithUndo({
-    // Deliberately NOT the full render() here. By this point `card` has
-    // already fully played its .exiting collapse (animateItemRemoval only
-    // resolves once that transition finishes), so the browser has already
-    // closed the gap and slid every card below it up — a plain node.remove()
-    // is a no-op as far as layout is concerned, it just drops an already-
-    // invisible, already-zero-height element. Routing this through render()
-    // instead would re-run the whole dashboard AND renderJournal AND
-    // renderPantry AND every context-sync call render() also makes on
-    // every single delete — far more DOM work than one removed line item
-    // needs, for zero visual benefit since the list itself is already
-    // correct. renderNutritionSummary alone covers everything that can
-    // actually change from a food-log delete: the calorie ring, macro bars,
-    // and status banner all read off `logs`, nothing else in render() does.
-    //
-    // This hand-rolled narrowing is what RND-1 generalised into render()'s
-    // own `changed` argument (perf audit Sprint 4). It stays hand-rolled
-    // rather than becoming render(undefined, ["logs"]) because it skips more
-    // than a domain filter can express — renderJournal is deliberately NOT
-    // run here even though logs changed, since the card was already removed
-    // from the DOM by its own exit animation.
+    // Not the full render(): only what a food's removal changes. Its card has
+    // already closed up (leaveCard).
     removeNow: () => {
       state.logs = state.logs.filter((l) => l.id !== id);
-      card?.remove();
       // The full render() this fast path skips (see the comment above) is
       // also what keeps the Progress tab's Momentum hero / week row / daily-
       // history rollup in sync — so an *add* updated Momentum (it goes
       // through render()) but a *delete* left it showing the deleted
-      // calories until the next full render or Progress re-visit. Same
-      // targeted, do-only-what-changed spirit as the renderNutritionSummary
-      // call below: syncLiveTotals is a cheap no-op until the tab's been opened.
+      // calories until the next full render or Progress re-visit. syncLiveTotals is a cheap no-op until the tab's been opened.
       progressModuleRef?.syncLiveTotals(state.logs);
       // Ollie is part of "everything that can actually change from a
       // food-log delete" too — the hunger meter is literally this entry's
@@ -2971,27 +2930,14 @@ async function deleteJournalEntry(id, domKey = id) {
       // recalling, a meal the user had already deleted.
       syncPet();
       PetHud.pulseUndo({ kind: "feed", food: removedLog?.food_name });
-      const logs = todaysLogs(state.logs);
-      if (state.targets) {
-        paintDay();
-      }
-      // renderJournal's own reconcileList has nothing left to do here — the
-      // one card that changed was already pulled out of the DOM above, and
-      // every other card is untouched — EXCEPT when this delete was the
-      // last entry left: renderJournal is also what unhides #log-empty, and
-      // skipping it entirely (as this handler used to) left the journal
-      // permanently blank after deleting down to zero, fixable only by a
-      // full page reload. Only calling it in that one case keeps every other
-      // delete exactly as cheap as the comment above describes.
-      if (!journalEntriesFor(logs).length) {
-        renderJournal([], undefined, getScanThumbnailUrl);
-      }
+      if (state.targets) paintDay();
+      paintJournal();
       // This fast path deliberately skips the full render() above (see that
       // comment), but a food-log delete is exactly the kind of change the
       // Suggestions card's remaining-budget stat and ranking need to reflect
       // instantly too — savedMeals is unchanged here, only remaining.
       if (state.targets) {
-        const todayTotals = computeDailyTotals(logs);
+        const todayTotals = computeDailyTotals(todaysLogs(state.logs));
         setSuggestionsContext({
           remaining: {
             calories: (effectiveCalorieTarget() || 0) - todayTotals.calories,
@@ -3062,162 +3008,10 @@ async function deleteJournalEntry(id, domKey = id) {
   });
 }
 
-el("log-list").addEventListener("click", (e) => {
-  const card = e.target.closest(".journal-card");
-  if (!card) return;
-  const domKey = card.dataset.id;
-  const log = findLogByDomKey(domKey);
-  const btn = e.target.closest("button[data-action]");
-
-  if (btn) {
-    if (btn.dataset.action === "save-favorite") {
-      pendingFavoriteLog = log;
-      openSheet("save-favorite-choice-sheet");
-    } else if (btn.dataset.action === "delete" || btn.dataset.action === "swipe-delete") {
-      if (log) deleteJournalEntry(log.id, domKey);
-    }
-    return;
-  }
-
-  // A card left revealed by a previous swipe (see initJournalSwipe) treats a
-  // tap anywhere else on it as "close the reveal" first, same as any native
-  // swipe-list — never opens edit (or the lightbox below) straight out of a
-  // half-open state.
-  if (card === journalRevealedCard) {
-    closeRevealedJournalCard();
-    return;
-  }
-
-  // Tapping the photo itself opens the full-screen lightbox (photoLightbox.js)
-  // instead of falling through to the edit sheet below — the rest of the
-  // card (name/macros/time) keeps its existing tap-to-edit behavior.
-  const photoImg = e.target.closest(".journal-card-photo");
-  if (photoImg && log) {
-    openPhotoLightbox(log, photoImg);
-    return;
-  }
-
-  if (log) openManualSheet(log);
-});
-
-// ---------------------------------------------------------------------------
-// Swipe-left-to-delete — native-feeling drag on a Journal card, live 1:1
-// finger tracking while dragging (same Pointer Events approach as ui.js's
-// initSheetDragToDismiss), just horizontal and delegated on the list instead
-// of a single fixed handle — see the click handler's own comment on why
-// delegation is required here. Only ever animates `transform` on the card's
-// inner .journal-card-content (never a paint property), so this stays smooth
-// scrolling through a long list even on a low-end phone.
-// ---------------------------------------------------------------------------
-// Two 72px buttons — matches .journal-card-swipe-actions' own width in
-// style.css. It was one 84px delete button until the card was rebuilt against
-// the reference design: that design's card carries no resting action icons at
-// all, and reclaiming the ~70px they occupied is exactly what pays for the
-// bigger photo and the promoted calorie figure. Delete keeps its swipe, and
-// save-to-favourites moved in beside it rather than being dropped — the
-// standard two-action iOS list tray, and the same "one clean row, actions one
-// gesture away" call the Pantry redesign already made for saved items.
-const JOURNAL_SWIPE_REVEAL_PX = 144;
-// Comfortably clear of REVEAL_PX above (and of the REVEAL_PX/2 snap-open
-// threshold) so settling into the two-button tray is never mistaken for an
-// intent to delete — the gap was 84→160 before and has to stay proportional,
-// or a normal reveal drag overshoots straight into a deletion.
-const JOURNAL_SWIPE_COMMIT_PX = 235; // dragged this far left auto-deletes, no extra tap needed
-const JOURNAL_SWIPE_COMMIT_VELOCITY = 0.6; // px/ms leftward — a fast flick commits even under the distance threshold
-let journalRevealedCard = null; // the one .journal-card currently showing its delete button, if any
-
-function closeRevealedJournalCard() {
-  if (!journalRevealedCard) return;
-  const content = journalRevealedCard.querySelector(".journal-card-content");
-  if (content) {
-    content.style.transition = "transform 0.22s var(--ease)";
-    content.style.transform = "";
-  }
-  journalRevealedCard.classList.remove("journal-card-revealed");
-  journalRevealedCard = null;
-}
-
-function initJournalSwipe() {
-  const list = el("log-list");
-  let card = null;
-  let content = null;
-  let startX = 0;
-  let startY = 0;
-  let baseX = 0;
-  let startTime = 0;
-  let axis = null; // null while undecided (a few px in), then locked to "x" or "y"
-
-  list.addEventListener("pointerdown", (e) => {
-    const target = e.target.closest(".journal-card");
-    if (!target || e.target.closest("button")) return; // action buttons behave as plain taps, not a drag start
-    card = target;
-    content = card.querySelector(".journal-card-content");
-    baseX = card === journalRevealedCard ? -JOURNAL_SWIPE_REVEAL_PX : 0;
-    startX = e.clientX;
-    startY = e.clientY;
-    startTime = performance.now();
-    axis = null;
-    window.addEventListener("pointermove", onJournalPointerMove);
-    window.addEventListener("pointerup", onJournalPointerUp);
-    window.addEventListener("pointercancel", onJournalPointerUp);
-  });
-
-  function onJournalPointerMove(e) {
-    if (!content) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    if (!axis) {
-      // Too small a movement yet to tell a horizontal swipe from a vertical
-      // list scroll apart — wait for a real signal rather than guessing.
-      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-      axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (axis === "x") content.style.transition = "none"; // live 1:1 tracking, no easing lag while dragging
-    }
-    if (axis !== "x") return; // a vertical scroll — let the page handle it natively, don't fight it
-    e.preventDefault();
-    const next = Math.min(0, Math.max(baseX + dx, -card.offsetWidth));
-    content.style.transform = `translateX(${next}px)`;
-  }
-
-  function onJournalPointerUp(e) {
-    window.removeEventListener("pointermove", onJournalPointerMove);
-    window.removeEventListener("pointerup", onJournalPointerUp);
-    window.removeEventListener("pointercancel", onJournalPointerUp);
-    if (axis !== "x" || !content) {
-      card = null;
-      content = null;
-      return;
-    }
-    const dx = e.clientX - startX;
-    const finalX = Math.min(0, Math.max(baseX + dx, -card.offsetWidth));
-    const leftwardVelocity = (startX - e.clientX) / Math.max(performance.now() - startTime, 1);
-    content.style.transition = "transform 0.22s var(--ease)";
-
-    if (-finalX > JOURNAL_SWIPE_COMMIT_PX || leftwardVelocity > JOURNAL_SWIPE_COMMIT_VELOCITY) {
-      content.style.transform = "translateX(-100%)";
-      const domKey = card.dataset.id;
-      const log = findLogByDomKey(domKey);
-      if (journalRevealedCard === card) journalRevealedCard = null;
-      if (log) setTimeout(() => deleteJournalEntry(log.id, domKey), 180);
-    } else if (-finalX > JOURNAL_SWIPE_REVEAL_PX / 2) {
-      content.style.transform = `translateX(${-JOURNAL_SWIPE_REVEAL_PX}px)`;
-      card.classList.add("journal-card-revealed");
-      if (journalRevealedCard && journalRevealedCard !== card) closeRevealedJournalCard();
-      journalRevealedCard = card;
-    } else {
-      content.style.transform = "";
-      card.classList.remove("journal-card-revealed");
-      if (journalRevealedCard === card) journalRevealedCard = null;
-    }
-    card = null;
-    content = null;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Swipe-to-navigate — a real two-pane carousel drag between the 4 main tabs
 // (Dashboard/Progress/Discover/Saved, left to right), live 1:1 finger
-// tracking exactly like initJournalSwipe above (same Pointer Events +
+// tracking exactly like journalSwipe.ts (same Pointer Events +
 // axis-lock approach), just horizontal-across-the-whole-screen instead of
 // one list card. Both the outgoing AND incoming view are shown and dragged
 // together (see .view-dragging in style.css) rather than only sliding the
@@ -3274,7 +3068,7 @@ const TAB_SWIPE_SETTLE_MS_MIN = 140; // floor so an already-mostly-there flick s
 // Deliberately excluded from starting a tab-swipe: horizontal-scroll strips
 // that already own left/right drags on their own axis (a tab-swipe stealing
 // the gesture would make those unusable), and journal cards, which already
-// have their own horizontal swipe-to-delete (initJournalSwipe above) —
+// have their own horizontal swipe-to-delete (journalSwipe.ts) —
 // letting both listeners race for the same drag would be ambiguous at best.
 // .discover-filter-chips covers all three Discover filter strips (recipes'
 // goal row, recipes' tag row, plans' goal row) since the goal rows carry
@@ -3569,7 +3363,7 @@ function initTabSwipe() {
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
     if (!axis) {
-      // A stricter ratio than a plain |dx| > |dy| (see initJournalSwipe's
+      // A stricter ratio than a plain |dx| > |dy| (see journalSwipe.ts's
       // own 6px version above) — this gesture spans the whole screen and
       // preempts native scrolling the instant it locks, so it deliberately
       // demands a clearly-more-horizontal-than-vertical drag before
@@ -3798,18 +3592,6 @@ function initTabSwipe() {
   function onTabSwipeCancel() {
     settleTabSwipe(false);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Today's Journal ordering. Newest-first, always — there is no filter or sort
-// control any more (see index.html's own comment where that row used to sit).
-// A pure display-order choice over state.logs, never a separate fetch; the
-// day-part dividers ui.js draws between the cards label whatever order they
-// are handed rather than imposing one, so this stays the single place the
-// journal's order is decided.
-// ---------------------------------------------------------------------------
-function journalEntriesFor(logs) {
-  return [...logs].sort((a, b) => new Date(b.logged_at) - new Date(a.logged_at));
 }
 
 // ---------------------------------------------------------------------------
@@ -4610,7 +4392,6 @@ initSheetDragToDismiss();
 // System back closes the top sheet, then returns to the dashboard, then
 // leaves — see backButton.js. After the sheets are wired, before sign-in.
 initBackButton({ closeSheet });
-initJournalSwipe();
 initTabSwipe();
 // Same "zero backend dependency, wire up directly" reasoning as
 // initFastingHeader() above — capability detection + DOM wiring only, no
@@ -5104,6 +4885,7 @@ initAuth({
       pet: { hearts: 4, mood: "happy", max_hearts: 4 },
     };
     paintDay();
+    paintJournal();
     showWater(state.water); // render() above skips a signed-out screen
     resetManual();
     dayDetailDate = null;

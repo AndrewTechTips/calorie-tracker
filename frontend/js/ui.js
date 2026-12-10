@@ -1,5 +1,4 @@
 import { getLocale, t } from "./i18n.js";
-import { macroMarkSvg } from "./macroMark.js";
 
 const el = (id) => document.getElementById(id);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -569,23 +568,9 @@ const FOOD_ICON =
 // something unrelated (e.g. logging water re-rendering the food log too) —
 // which is what made lists look like they were reloading constantly.
 // Reused nodes only animate in once, when they're genuinely new.
-// `flip` (opt-in, off by default — see renderJournal for the one caller that
-// turns it on) applies the FLIP technique (First/Last/Invert/Play) to every
-// row that survives this reconciliation: its on-screen position is recorded
-// before the DOM is touched, and if reordering/removal above leaves it
-// somewhere else afterward, it's snapped there invisibly via an inverted
-// `transform` and then eased back to identity — reading as the row gliding
-// to its new spot instead of the whole list snapping the instant a deleted
-// row's gap closes. Skipped for brand-new rows (no prior position exists to
-// glide from) — those already get their own entrance animation. `transform`
-// is the only property touched, so this stays on the compositor thread
-// (hardware-accelerated) instead of forcing layout on every frame the way
-// animating `top`/`left` would.
-export function reconcileList(listEl, items, { getId, buildHtml, extraClass, itemClass = "log-item", flip = false }) {
+export function reconcileList(listEl, items, { getId, buildHtml, extraClass, itemClass = "log-item" }) {
   const existing = new Map();
   listEl.querySelectorAll(`:scope > .${itemClass}`).forEach((li) => existing.set(li.dataset.id, li));
-
-  const firstRects = flip ? new Map([...existing].map(([id, li]) => [id, li.getBoundingClientRect()])) : null;
 
   // How many of this pass's genuinely-new rows may play an entrance
   // animation. `.is-inserted` already stops the entrance replaying on every
@@ -696,29 +681,6 @@ export function reconcileList(listEl, items, { getId, buildHtml, extraClass, ite
   });
 
   existing.forEach((li) => li.remove());
-
-  if (firstRects) {
-    listEl.querySelectorAll(`:scope > .${itemClass}`).forEach((li) => {
-      const first = firstRects.get(li.dataset.id);
-      if (!first) return; // brand-new row — reconcileList's caller already animates its entrance
-      const last = li.getBoundingClientRect();
-      const dx = first.left - last.left;
-      const dy = first.top - last.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return; // didn't actually move — nothing to animate
-      li.style.transition = "none";
-      li.style.transform = `translate(${dx}px, ${dy}px)`;
-      li.offsetHeight; // force the Invert step above to commit before Play re-enables the transition below
-      requestAnimationFrame(() => {
-        li.style.transition = "transform 0.32s var(--ease)";
-        li.style.transform = "";
-        li.addEventListener("transitionend", function cleanup(e) {
-          if (e.target !== li) return;
-          li.style.transition = "";
-          li.removeEventListener("transitionend", cleanup);
-        });
-      });
-    });
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -731,7 +693,7 @@ export function reconcileList(listEl, items, { getId, buildHtml, extraClass, ite
 // pixel constant, since different lists use different row heights.
 //
 // Called at the end of whichever render function owns each list (see
-// renderJournal below, and progress.js's own render functions) — cheap
+// e.g. progress.js's own render functions) — cheap
 // (just DOM measurement, no re-render of its own) and idempotent, so calling
 // it after every data refresh is the simplest way to keep the toggle's
 // visibility/label in sync with the current item count without a separate
@@ -976,217 +938,9 @@ export function wireCollapsibleListToggle(listId, toggleId) {
   return () => toggle.removeEventListener("click", onClick);
 }
 
-// A small corner badge on the placeholder — only ever shown when there's no
-// photo to speak for itself — naming *how* this entry was logged. Reuses
-// icons already established elsewhere in the app for the same concepts
-// (sparkle = AI, from aiCoach's own insight icon; bookmark = saved meal,
-// from the favorite action itself) rather than inventing new glyphs. Plain
-// "manual" entries get no badge at all — the placeholder alone already says
-// enough, and a third badge would be visual noise for the single most common
-// case. There's no separate "barcode" badge because the backend's own log
-// model has only three source values (ai/manual/saved_meal) — a barcode
-// result is stored as source: "ai" like any other AI-assisted entry (see
-// src/log/scan.ts's submitReview), so it already gets the sparkle here too.
-const JOURNAL_BADGE_ICONS = {
-  ai: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.4 5.9 6.1.9-4.5 4.2 1.2 6-5.2-3-5.2 3 1.2-6-4.5-4.2 6.1-.9L12 2.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-  saved_meal: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-};
-const JOURNAL_DELETE_ICON =
-  '<svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-const JOURNAL_FAVORITE_ICON =
-  '<svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-
-// ---------------------------------------------------------------------------
-// Journal nutrient glyphs — one per figure the card prints, so a logged entry
-// reads as food rather than as a row of letter codes ("P11 C105 F12", which
-// is a legend you have to learn before the card means anything).
-//
-// Each glyph names the FOOD, not the nutrient: a drumstick for protein, a
-// wheat stalk for carbs, an avocado half for fats — the same vocabulary
-// people already use to think about what they ate. That's the one idea worth
-// taking wholesale from the reference design this card was rebuilt against.
-// What is deliberately NOT taken from it is the colour: those glyphs are
-// red/tan/blue there, and here each one is tinted with this app's own
-// existing macro token (--c-protein / --c-carbs / --c-fats, the same accents
-// the dashboard's macro dots, bars and detail rows already carry in both
-// themes), so the card reads as native rather than pasted in. Same reason the
-// flame is --c-calories: ember is already what "calories" looks like
-// everywhere else in this app.
-//
-// Filled, not stroked, and drawn on the 24x24 grid every other icon here
-// uses — at the 15px they render at, a 1.6px-stroke outline of a shape this
-// organic turns to mush, while a solid silhouette still reads. The flame is
-// the one exception (stroked, matching the reference's own outlined flame and
-// STATUS_ICONS.flame, which is the identical glyph already used by the
-// dashboard's coach banner — one flame in the app, not two).
-// ---------------------------------------------------------------------------
-const JOURNAL_FLAME_ICON =
-  '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3s-5 5.5-5 9.5a5 5 0 0010 0c0-1.5-.7-2.8-1.5-3.8.2 1-.2 2-1 2.3C15 9 14 6.5 12 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
-
-const JOURNAL_MACRO_ICONS = {
-  // Drumstick: meat at the top right, bone running down-left into the two
-  // knobs that make the shape unmistakable at small sizes. The knobs sit
-  // perpendicular to the bone's own axis, which is what stops it reading as
-  // a lollipop.
-  protein:
-    '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="15.9" cy="8.1" rx="6.1" ry="5.3" transform="rotate(-40 15.9 8.1)"/><path stroke="currentColor" stroke-width="2.9" stroke-linecap="round" fill="none" d="M12.4 11.6l-3.9 3.9"/><circle cx="9.4" cy="17.6" r="2.4"/><circle cx="6.4" cy="14.6" r="2.4"/></svg>',
-  // Wheat stalk: a stem, a terminal grain, and three symmetric pairs of
-  // grains angled off it.
-  carbs:
-    '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="11.25" y="4.2" width="1.5" height="16.6" rx="0.75"/><path d="M12 1.5c1.35 1.25 1.35 3.2 0 4.45-1.35-1.25-1.35-3.2 0-4.45z"/><ellipse cx="9.2" cy="7.6" rx="1.35" ry="2.45" transform="rotate(-34 9.2 7.6)"/><ellipse cx="14.8" cy="7.6" rx="1.35" ry="2.45" transform="rotate(34 14.8 7.6)"/><ellipse cx="9.2" cy="11.9" rx="1.35" ry="2.45" transform="rotate(-34 9.2 11.9)"/><ellipse cx="14.8" cy="11.9" rx="1.35" ry="2.45" transform="rotate(34 14.8 11.9)"/><ellipse cx="9.2" cy="16.2" rx="1.35" ry="2.45" transform="rotate(-34 9.2 16.2)"/><ellipse cx="14.8" cy="16.2" rx="1.35" ry="2.45" transform="rotate(34 14.8 16.2)"/></svg>',
-  // Avocado half — one path, with the pit punched out by fill-rule so the
-  // card's own surface shows through it. A separately-filled pit would need
-  // to know the background colour, which changes per theme and again inside
-  // the swipe-revealed state.
-  fats:
-    '<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 2.2c2.2 0 3.6 3 3.9 6.4.3 2.8 3.3 4 3.3 7.5 0 3.4-3.2 5.9-7.2 5.9s-7.2-2.5-7.2-5.9c0-3.5 3-4.7 3.3-7.5C8.4 5.2 9.8 2.2 12 2.2zm0 10.6a2.9 2.9 0 100 5.8 2.9 2.9 0 000-5.8z"/></svg>',
-};
-
-// The three macro figures a Journal card prints, in the order they appear on
-// the dashboard's own macro rows above it (protein, carbs, fats — fiber is a
-// dashboard-level target, not a per-item headline). Shared by the card
-// builder and the empty state's suggestion card so the two can never drift.
-function journalMacroChipsHtml(item) {
-  return ["protein", "carbs", "fats"]
-    .map(
-      (macro) => `
-        <span class="journal-macro journal-macro-${macro}">
-          <span class="journal-macro-icon" aria-hidden="true">${JOURNAL_MACRO_ICONS[macro]}</span>
-          <span class="journal-macro-value">${Math.round(item[macro] || 0)}g</span>
-        </span>`
-    )
-    .join("");
-}
-
-// The media square every Journal card leads with — a real photo when the
-// entry has one, and otherwise the MACRO MARK (js/macroMark.js), not the
-// generic plate glyph that used to sit here.
-//
-// The mark is the Pantry's own component, unchanged: three concentric arcs
-// sweeping in proportion to the share of this item's CALORIES that protein,
-// carbs and fats each contribute. That makes this column carry information
-// for the majority of entries that will never have a photo — anything typed
-// in by hand, described rather than scanned, or logged from a saved meal. A
-// grilled chicken breast is one long teal stroke and almost nothing else;
-// a bowl of rice is one fat amber ring. The old placeholder was the same
-// grey bullseye on every such row, which is exactly the "icon column is pure
-// decoration" problem the mark was built for on the Saved tab.
-//
-// Deliberately kept inside the same rounded square a photo fills, rather than
-// borrowing the Pantry's bare circle: this list mixes photo and no-photo
-// entries freely, and one silhouette down the column is what keeps it reading
-// as a list. (The Pantry crops its photos to a circle for the same reason,
-// from the opposite direction — see pantryTileHtml.)
-//
-// 60px inside the 70px box. The mark's own geometry already reserves ~7% of
-// its viewBox as margin, so this draws an outer ring of ~51px with ~9px clear
-// on every side — sized by eye against the real list rather than calculated:
-// at 54px the mark read as a small graphic sitting inside a tile, and at 60px
-// it reads as the tile's content, which is what a photo does in the same slot.
-const JOURNAL_MARK_SIZE = 60;
-
-function journalMediaHtml(item, photoUrl) {
-  if (photoUrl) return `<img class="journal-card-photo" src="${photoUrl}" alt="" loading="lazy" />`;
-  return `<span class="journal-card-mark">${macroMarkSvg(item, JOURNAL_MARK_SIZE)}</span>`;
-}
-
-// "572 calories", not "572 kcal" — the word is spelled out because this is
-// the card's headline figure and the one thing on it that should be readable
-// without decoding anything. The unit is its own <span> so it can sit at a
-// smaller size and a quieter colour than the numeral beside it.
-function journalCalorieRowHtml(calories) {
-  return `
-    <div class="journal-cal-row">
-      <span class="journal-cal-flame" aria-hidden="true">${JOURNAL_FLAME_ICON}</span>
-      <span class="journal-cal-value mono">${Math.round(calories || 0).toLocaleString()}</span>
-      <span class="journal-cal-unit">${t("dashboard.caloriesWord")}</span>
-    </div>`;
-}
-
-// Which third of the day an entry was logged in — the grouping behind the
-// Journal's day-part dividers.
-//
-// This replaced a four-way breakfast/lunch/dinner/snacks split that existed
-// to feed a row of filter chips above the list. Those are gone: filtering
-// three-to-five entries by a meal period the user never actually chose is a
-// control panel for a problem that does not exist at this scale, and it cost
-// a full row of height directly above the content it claimed to organise.
-// What is left is the useful half — a sense of shape down the day — rendered
-// as plain labels inside the list instead of buttons above it.
-//
-// Three buckets rather than four because a divider has to be obviously true
-// at a glance, and "is 3pm lunch or dinner?" is a question nobody should have
-// to ask of a label. There is still no meal-type column on the log model (see
-// backend/models.py's DailyLogCreate), so this stays a pure time-of-day read
-// — the honest thing to offer without a schema change.
-//
-// The 12/18 boundaries are setGreeting's own, deliberately: the header
-// already tells this user it is the morning, the afternoon or the evening,
-// and the list directly below it disagreeing about which would be its own
-// small bug. One definition of "what part of the day is it" per app.
-export function journalDayPart(log) {
-  const hour = new Date(log.logged_at).getHours();
-  if (hour < 12) return "morning";
-  if (hour < 18) return "afternoon";
-  return "evening";
-}
-
-// Walks an already-sorted run of logs and drops a divider in front of each
-// new day part. Sort-direction agnostic on purpose — it labels whatever
-// order it is handed rather than imposing one, so the list stays newest-first
-// (a just-added entry is at the top, where it is wanted) and the dividers
-// simply read downwards from the latest part of the day to the earliest.
-// Entries are tagged `kind` so reconcileList's one buildHtml can tell them
-// apart, the same shape the Pantry's own band headers already use.
-function withDayPartDividers(logs) {
-  const out = [];
-  let current = null;
-  logs.forEach((log) => {
-    const part = journalDayPart(log);
-    if (part !== current) {
-      current = part;
-      out.push({ kind: "divider", part, id: `divider-${part}` });
-    }
-    out.push({ kind: "log", log, id: log._domKey || log.id });
-  });
-  return out;
-}
-
-// A quiet rule with a name on it — the exact vocabulary .pantry-band already
-// uses for the same job one tab over (label, then a hairline running to the
-// edge), so "a divider inside a list" looks like one thing across this app.
-// No count beside the label: the Pantry's bands summarise a library of
-// dozens, where "Mornings 12" is worth knowing, whereas a day holds three to
-// five entries and the number is already obvious from the cards under it.
-// aria-hidden, and not because it is decorative — each card underneath
-// already announces its own timestamp, so a screen reader gets the same
-// information in a more precise form and a spoken "Morning" between rows
-// would only interrupt it.
-function dayPartDividerHtml(part) {
-  return `
-    <span class="journal-divider" aria-hidden="true">
-      <span class="journal-divider-label">${escapeHtml(t(`dashboard.dayPart${part.charAt(0).toUpperCase()}${part.slice(1)}`))}</span>
-      <span class="journal-divider-rule"></span>
-    </span>
-  `;
-}
-
-// Today's Journal — dashboard.todaysLog's own #log-list, upgraded from the
-// old compact single-row .log-item into a bigger, photo-forward card per
-// entry. `getThumbnailUrl` is src/log/scanThumbs.ts's getScanThumbnailUrl, passed in
-// rather than imported directly so this module keeps pointing its
-// dependencies only at api/i18n/coach — the same "orchestrator (app.js)
-// passes data down" pattern highlightId already follows here.
-//
-// Swipe-to-delete/tap-to-edit both live in app.js (initJournalInteractions),
-// not here, wired via event delegation on #log-list itself: reconcileList
-// below replaces each card's innerHTML on every re-render (see its own
-// comment on why), which would silently detach any listener attached
-// directly to a card's own children — delegation on the stable parent is the
-// only pattern that survives that.
 // Small pill marking a Pre-/Post-Workout tagged entry (see backend/models.py's
-// DailyLogCreate.workout_tag) — shared by Today's Journal cards and the Daily
-// History day-detail list below. "regular" (the default/untagged case) never
+// DailyLogCreate.workout_tag) — the Daily History day-detail
+// list's; the Journal has its own (src/dashboard/JournalList.tsx). "regular" (the default/untagged case) never
 // gets a badge at all, so an ordinary meal's row looks completely unchanged.
 function workoutTagBadge(tag) {
   if (tag !== "pre_workout" && tag !== "post_workout") return "";
@@ -1194,220 +948,7 @@ function workoutTagBadge(tag) {
   return `<span class="workout-tag-badge workout-tag-badge-${tag}">${escapeHtml(label)}</span>`;
 }
 
-export function renderJournal(logs, highlightId, getThumbnailUrl) {
-  const list = el("log-list");
-  const empty = el("log-empty");
-
-  if (!logs.length) {
-    renderJournalEmpty();
-    empty.hidden = false;
-    list.querySelectorAll(".journal-card").forEach((n) => n.remove());
-    updateJournalScrollFade(list);
-    return;
-  }
-  empty.hidden = true;
-
-  // Dividers ride in the same list as the cards, sharing their reconcile
-  // class so they take part in one ordering/diffing pass (reconcileList
-  // tracks a single class) — .is-divider strips the card chrome back off
-  // them in CSS. Same arrangement the Pantry's band headers already use.
-  reconcileList(list, withDayPartDividers(logs), {
-    itemClass: "journal-card",
-    flip: true,
-    // Both kinds carry a precomputed `id` (see withDayPartDividers): a
-    // divider's is its own day part, and a log's is its _domKey
-    // (app.js's insertOptimisticLog/reconcileLog) falling back to the plain
-    // id. _domKey is a stable identity that survives the temp-id → real-id
-    // swap on the network round trip — see app.js's own comment for why that
-    // specifically fixes the "adding a meal collapses/glitches the journal"
-    // bug: without it, every reconciled log looked like a brand-new item to
-    // reconcileList.
-    getId: (item) => item.id,
-    extraClass: (item) =>
-      item.kind === "divider"
-        ? "is-divider"
-        : [item.log.id === highlightId ? "journal-card-new" : "", item.log._pending ? "journal-card-pending" : ""]
-            .filter(Boolean)
-            .join(" "),
-    buildHtml: (item) => {
-      if (item.kind === "divider") return dayPartDividerHtml(item.part);
-      const log = item.log;
-      const thumbUrl = getThumbnailUrl?.(log.id);
-      const media = journalMediaHtml(log, thumbUrl);
-      const badgeIcon = !thumbUrl && JOURNAL_BADGE_ICONS[log.source];
-      const badge = badgeIcon ? `<span class="journal-card-badge" aria-hidden="true">${badgeIcon}</span>` : "";
-      const time = new Date(log.logged_at).toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
-      const pendingDot = log._pending
-        ? `<span class="pending-sync-dot" role="img" aria-label="${t("sync.pendingLabel")}" title="${t("sync.pendingLabel")}"></span>`
-        : "";
-      return `
-        <div class="journal-card-swipe-actions" aria-hidden="${log._pending ? "true" : "false"}">
-          <button type="button" class="journal-swipe-btn journal-swipe-save" data-action="save-favorite" aria-label="${t("saved.saveAction")}">
-            ${JOURNAL_FAVORITE_ICON}
-            <span>${escapeHtml(t("dashboard.swipeSave"))}</span>
-          </button>
-          <button type="button" class="journal-swipe-btn journal-swipe-delete" data-action="swipe-delete" aria-label="${t("common.delete")}">
-            ${JOURNAL_DELETE_ICON}
-            <span>${escapeHtml(t("common.delete"))}</span>
-          </button>
-        </div>
-        <div class="journal-card-content">
-          <div class="journal-card-media">${media}${badge}</div>
-          <div class="journal-card-body">
-            <div class="journal-card-top">
-              <span class="journal-card-name">${escapeHtml(log.food_name)}${pendingDot}</span>
-              <span class="journal-card-time">${escapeHtml(time)}</span>
-            </div>
-            ${journalCalorieRowHtml(log.calories)}
-            <div class="journal-card-macros">
-              ${workoutTagBadge(log.workout_tag)}
-              ${journalMacroChipsHtml(log)}
-            </div>
-          </div>
-        </div>
-      `;
-    },
-  });
-
-  // Today's Journal is a fixed-height, internally-scrolling list (see
-  // .journal-scroll in style.css), so an edited log can easily sit outside
-  // the currently-scrolled-to position and still needs to be visible to the
-  // user who just changed it. A brand-new log almost always lands at index 0
-  // (the list is newest-first) and is already in view, but an EDIT can touch
-  // any row, including one well down a long day. `.journal-card-new` (set via
-  // extraClass above whenever the log's id matches highlightId) is used
-  // instead of re-deriving the row from `highlightId` directly, since a
-  // freshly-reconciled card's own `data-id` is its `_domKey` (see getId
-  // above), not necessarily `highlightId` itself.
-  if (highlightId != null) {
-    list.querySelector(".journal-card-new")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-
-  updateJournalScrollFade(list);
-}
-
-// ---------------------------------------------------------------------------
-// The Journal's empty state — the single most-viewed state in the app, since
-// every user lands on it every morning before anything is logged.
-//
-// One warm sentence, and deliberately nothing else.
-//
-// It has been two other things. First "No food logged yet today — tap the +
-// button to start": an instruction pointing at a control on the far side of
-// the screen, which is the one thing an empty screen should never be. Then a
-// tappable "your usual" suggestion card, built from the same ranking behind
-// the Saved tab's Ready Now shelf — which failed for a reason worth writing
-// down: it borrowed the logged-food card's own anatomy so that it would read
-// as a preview of the row it would become, and instead it read as a row that
-// already existed. Nothing on it said "this is a proposal, not something you
-// ate", and once a card in a list of eaten food is ambiguous about whether
-// it IS eaten food, no amount of eyebrow copy rescues it.
-//
-// That mechanism was not wrong, only misplaced: it still lives on the Saved
-// tab, where a shelf headed "Ready now" sits above a library of saved meals
-// and nothing around it could be mistaken for history. Rebuilding a
-// half-explained second copy of it here was the mistake.
-//
-// So this state does nothing. It is one line that reads well, shifts with the
-// time of day, and gets out of the way — which is all an empty journal owes
-// anyone at eight in the morning.
-// ---------------------------------------------------------------------------
-// 64px. Big enough to be the composition's anchor rather than a bullet point
-// beside the text, small enough that it never competes with the calorie ring
-// further up the same screen.
-const JOURNAL_EMPTY_MARK_SIZE = 64;
-
-function renderJournalEmpty() {
-  // Injected once, not on every render: the glyph never changes (it is the
-  // no-macros case by definition) and #log-empty is a static node that
-  // survives every reconcile, so rewriting it each time would be pure churn.
-  const mark = el("journal-empty-mark");
-  if (!mark.firstChild) mark.innerHTML = macroMarkSvg({}, JOURNAL_EMPTY_MARK_SIZE);
-
-  // Same 12/18 boundaries as journalDayPart and setGreeting — one definition
-  // of "what part of the day is it" per app, so the header, the dividers and
-  // this line can never disagree.
-  const hour = new Date().getHours();
-  el("journal-empty-line").textContent = t(
-    hour < 12 ? "dashboard.emptyLineMorning" : hour < 18 ? "dashboard.emptyLineDay" : "dashboard.emptyLineEvening"
-  );
-  // The second level of the hierarchy, and deliberately constant: the
-  // headline above carries the warmth and the time of day, this one just
-  // explains what the space is for. It stays descriptive; the instruction
-  // lives in the two buttons under it (#journal-empty-actions), which are a
-  // way forward rather than a nag — see index.html's comment on them.
-  el("journal-empty-sub").textContent = t("dashboard.emptySub");
-}
-
-// Toggles the bottom fade cue (see .journal-scroll.has-more-below in
-// style.css) on or off based on real, live scroll geometry — present only
-// while there's actual overflow content below the current scroll position,
-// gone once scrolled to the very bottom (nothing left to hint at) or if the
-// whole list is short enough to never scroll at all. Called after every
-// render (content height can change) and, once per list via the listener
-// wired below, on every scroll (position changes without content changing).
-function journalContentHeight(list) {
-  // The list's true resting content height, measured the only way that is
-  // immune to BOTH hazards this has now been bitten by.
-  //
-  // Hazard one: transforms. Every .journal-card plays a `journal-card-in`
-  // entrance (translateY(16px) scale(0.97)) and this runs synchronously right
-  // after reconcileList, at frame 0. `scrollHeight` is computed over the
-  // PAINTED extent, so a card translated 16px down reports ~16px of scrollable
-  // overflow that does not exist — measured directly: a single-card list read
-  // scrollHeight 142 against clientHeight 127.
-  //
-  // Hazard two: summing. The previous version added up every row's
-  // offsetHeight plus one row-gap each, which is a re-derivation of something
-  // the browser already knows, and it drifted the moment the list's
-  // composition changed. It counted the hidden #log-empty <li> as a row
-  // (contributing a phantom 10px gap, because the filter excluding it matched
-  // a class name that had since been renamed), and it never counted the
-  // day-part dividers' own margins at all. Net result on a one-card day:
-  // 135 measured against a real 127, so `has-more-below` latched on and the
-  // only card sat permanently dissolved into a fade with nothing under it —
-  // which is exactly the "empty block beneath it / looks clipped" report.
-  //
-  // offsetTop is layout-only (transform-immune) and already accounts for
-  // gaps, margins and anything else that separates rows, so the distance from
-  // the first row's top to the last row's bottom IS the content height, with
-  // no summation to get wrong. Both rows share an offsetParent, so the
-  // difference is correct without caring which ancestor that is.
-  const rows = journalRows(list);
-  if (!rows.length) return 0;
-  const first = rows[0];
-  const last = rows[rows.length - 1];
-  return last.offsetTop + last.offsetHeight - first.offsetTop;
-}
-
-// Real, laid-out rows only. `hidden` is what excludes #log-empty when the day
-// has entries (and every card when it does not) — an attribute check rather
-// than a class-name check on purpose: the class-name version broke silently
-// when that element was renamed, and a display:none row contributes nothing
-// to layout by definition, so this can never drift the same way again.
-function journalRows(list) {
-  return Array.from(list.children).filter((n) => n.tagName === "LI" && !n.hidden && n.offsetParent !== null);
-}
-
-function updateJournalScrollFade(list) {
-  const contentHeight = journalContentHeight(list);
-  const hasOverflow = contentHeight - list.clientHeight > 1;
-  // Against contentHeight, not scrollHeight — same transform hazard as above,
-  // and this is the comparison that decides whether the bottom fade is still
-  // earning its place once the user has scrolled.
-  const atBottom = list.scrollTop + list.clientHeight >= contentHeight - 1;
-  list.classList.toggle("has-more-below", hasOverflow && !atBottom);
-  // The symmetric half: once scrolled away from the top, the first visible
-  // card is cut by the container's edge exactly as the last one was. Fading
-  // both ends is what makes an internal scroller read as a window onto a
-  // longer list rather than as content that has been chopped.
-  list.classList.toggle("has-more-above", hasOverflow && list.scrollTop > 1);
-
-  if (!list.dataset.scrollFadeWired) {
-    list.dataset.scrollFadeWired = "1";
-    list.addEventListener("scroll", () => updateJournalScrollFade(list), { passive: true });
-  }
-}
+// Today's Journal is React: src/dashboard/JournalList.tsx (Phase 3.8d).
 
 // The Pantry list is React: src/pantry/PantryScreen.tsx (Phase 3.5a).
 
@@ -1422,11 +963,10 @@ export function formatFileSize(bytes) {
 
 // The Daily History "edit a past day" sheet's entry list — the plain
 // .log-item row anatomy (icon / name+macros / calorie figure), not Today's
-// Journal's bigger photo card (renderJournal above) — edit/delete only, no
+// Journal's bigger photo card (src/dashboard/JournalList.tsx) — edit/delete only, no
 // favorite-bookmark action (out of scope for backdating a forgotten entry —
 // see app.js's day-detail-sheet handler).
-// `highlightId` (optional): same purpose as renderJournal's own param below
-// — the id of whichever log a caller wants to call out as "just added".
+// `highlightId` (optional): the id of whichever log a caller wants to call out as "just added".
 export function renderDayDetailList(logs, highlightId) {
   const list = el("day-detail-list");
   const empty = el("day-detail-empty");
@@ -1445,7 +985,7 @@ export function renderDayDetailList(logs, highlightId) {
   reconcileList(list, logs, {
     // _domKey (app.js's insertOptimisticLog/reconcileLog) is a stable id
     // that survives the temp-id → real-id swap on the network round trip —
-    // same fix renderJournal above already needed for the exact same
+    // same fix the Journal already needed for the exact same
     // symptom ("adding a meal collapses/glitches the list"). Without it,
     // backdating a meal from this sheet (Daily History → day-detail → +Add
     // / +From Saved) looked fine on the optimistic insert, then a moment
@@ -1458,7 +998,7 @@ export function renderDayDetailList(logs, highlightId) {
     // day's list as first loaded from the server).
     getId: (log) => log._domKey || log.id,
     // `.log-item-new` (style.css) is the plain-.log-item counterpart of
-    // renderJournal's `.journal-card-new` above — same one-shot "just
+    // the Journal's `.journal-card-new` — same one-shot "just
     // added" highlight pulse, sized for this sheet's compact row instead of
     // the bigger journal card.
     extraClass: (log) => (log.id === highlightId ? "log-item-new" : ""),
@@ -1553,7 +1093,7 @@ export function renderDaySavedPickerList(meals) {
 // safety net only (prefers-reduced-motion, or any other reason a transition
 // might not fire), never the normal path. Resolves with the animated node
 // itself (or null if it was already gone) so a caller doing its own surgical
-// `node.remove()` afterward — see deleteJournalEntry in app.js — doesn't need
+// `node.remove()` afterward — see leaveCard in src/dashboard/journal.ts — doesn't need
 // a second DOM query to re-find it.
 export function animateItemRemoval(listId, itemId, { className = "removing", timeoutMs = 260, transitionProperty = null, snapHeight = false } = {}) {
   const list = el(listId);

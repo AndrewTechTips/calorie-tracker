@@ -52,15 +52,9 @@ function macroCalorieShares({ protein = 0, carbs = 0, fats = 0 } = {}) {
   return kcal.map((k) => k / total);
 }
 
-// Returns an <svg> string. `size` is the rendered px box; the viewBox does the
-// rest. Built as a string rather than DOM nodes because every caller feeds it
-// straight into reconcileList's buildHtml, which diffs on the markup string
-// and skips the innerHTML write entirely when a row hasn't changed — so this
-// runs once per row per data change, not once per render.
 // The three rings as numbers: radius, the macro's colour variable, and the
 // arc's length (null for a trace share, which draws only the track). One
-// source for this string version and the Pantry's React mark
-// (src/pantry/MacroMark.tsx), so the two can never drift.
+// source for src/pantry/MacroMark.tsx, which draws them.
 export function macroMarkArcs(macros) {
   return macroCalorieShares(macros).map((share, i) => {
     const r = RADII[i];
@@ -73,19 +67,3 @@ export function macroMarkArcs(macros) {
 }
 
 export const MACRO_MARK_GEOMETRY = { viewBox: VIEWBOX, centre: CENTRE, stroke: STROKE };
-
-export function macroMarkSvg(macros, size = 40) {
-  const arcs = macroMarkArcs(macros)
-    .map(({ r, circumference, length, colorVar }) => {
-      const track = `<circle cx="${CENTRE}" cy="${CENTRE}" r="${r}" fill="none" stroke="currentColor" stroke-opacity="0.13" stroke-width="${STROKE}"/>`;
-      if (length === null) return track;
-      const arc =
-        `<circle cx="${CENTRE}" cy="${CENTRE}" r="${r}" fill="none" stroke="var(${colorVar})"` +
-        ` stroke-width="${STROKE}" stroke-linecap="round"` +
-        ` stroke-dasharray="${length.toFixed(2)} ${(circumference - length).toFixed(2)}"` +
-        ` transform="rotate(-90 ${CENTRE} ${CENTRE})"/>`;
-      return track + arc;
-    })
-    .join("");
-  return `<svg viewBox="0 0 ${VIEWBOX} ${VIEWBOX}" width="${size}" height="${size}" aria-hidden="true" focusable="false">${arcs}</svg>`;
-}
