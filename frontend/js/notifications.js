@@ -2,7 +2,7 @@ import { api } from "./api.js";
 import { VAPID_PUBLIC_KEY } from "./config.js";
 import { showToast } from "./ui.js";
 import { getLanguage, onLanguageChange, t } from "./i18n.js";
-import { isSignedIn } from "./auth.js";
+import { isSignedIn } from "../src/auth/session";
 
 // Real Web Push (VAPID) — replaces the old local-only, tab-must-be-open
 // reminder system (frontend/js/reminders.js, removed). The firing decision

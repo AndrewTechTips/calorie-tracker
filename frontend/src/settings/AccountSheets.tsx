@@ -11,7 +11,7 @@
 // safety net.
 import { useEffect, useLayoutEffect, useState } from "react";
 import { api } from "../../js/api.js";
-import { logOut } from "../../js/auth.js";
+import { logOut } from "../auth/session";
 import { getLocale } from "../../js/i18n.js";
 import { getLastUpdated, getLegalDoc, renderLegalSectionsHtml } from "../../js/legalContent.js";
 import { clearAllSavedMealPhotos } from "../../js/savedMealPhotos.js";

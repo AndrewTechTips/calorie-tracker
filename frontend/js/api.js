@@ -20,7 +20,7 @@ async function handleResponse(res) {
   if (res.status === 401) {
     // The backend is the source of truth on session validity, not the client's
     // cached Supabase session. If it rejects the token (expired/revoked), force
-    // a real sign-out so auth.js drops the user back to the login screen instead
+    // a real sign-out so src/auth/session.ts drops the user back to the login screen instead
     // of leaving them stranded on an app shell that can no longer load data.
     await supabaseClient.auth.signOut();
     throw new Error(t("api.sessionExpired"));

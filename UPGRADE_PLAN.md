@@ -1777,6 +1777,17 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
       `checkJs` and full `strict` on.
       Done when: `index.html` is under 10 kB and the first-load transfer is below today's
       273 kB gz.
+  - [x] **3.9a** The sign-in screen → React (`src/auth/`; `js/auth.js` and `js/authStage.js`
+        deleted), downloaded only by someone signed out. Tests first (`e2e/auth.spec.ts`,
+        37): 11 failed on the old code. Fixed: the name and photo given at sign-up were never
+        saved (the request was refused every time, silently); a password stayed in the page
+        after logging in; a reset link loaded the dashboard behind the new-password form,
+        and, depending on the order supabase-js announced it, could skip the form; that form
+        came with the login form and Google button around it; an expired link said nothing;
+        coming back from Google left its button dead; signing out in the half second after
+        signing in left a blank screen; the photo picked at sign-up was covered by its
+        placeholder; errors were not announced; a name too long for the profile could be
+        typed. First load 176.0 kB gz (184.9), `index.html` 17.7 kB (23.9).
 
 ### Phase 4 — Backend and data (M, parallel)
 

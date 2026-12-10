@@ -1595,7 +1595,7 @@ export async function downloadExportPdf(logs, water, weight, measurements, worko
 // libraries combined are real weight (100+ KB) that was previously fetched
 // and parsed on every single page load for every user, whether they ever
 // exported or not. Mirrors the dynamic-script-injection pattern
-// frontend/js/auth.js already uses for the (also-optional) Turnstile
+// frontend/src/auth/turnstile.ts already uses for the (also-optional) Turnstile
 // widget, including keeping the same SRI hashes index.html used to pin
 // inline — integrity is preserved, just deferred until actually needed.
 // jspdf-autotable extends window.jspdf.jsPDF.API, so it must load strictly

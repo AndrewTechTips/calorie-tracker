@@ -1,85 +1,14 @@
 // Parity harness (UPGRADE_PLAN.md Phase 2.2), loaded by e2e/parity.spec.ts.
 //
-// For each React primitive it takes the REAL legacy element out of the built
-// index.html, rebuilds that element's ancestor chain (tag, id, classes) so
-// the same descendant selectors in style.css apply, and mounts the React
-// primitive inside an identical chain beside it. The spec then compares the
-// two subtrees' computed styles. Nothing here is a hand copy of the legacy
-// markup, so a change to index.html or style.css is compared as shipped.
-import { type ReactNode, StrictMode } from "react";
+// Takes the static sheet out of the built index.html and puts the React one
+// beside it; the spec compares their computed styles. Every other primitive
+// had a pair here until the last static element like it became React.
 import { createRoot } from "react-dom/client";
-import { Button } from "../../src/components/primitives";
 import { Sheet, SheetClose } from "../../src/components/Sheet";
-
-interface Pair {
-  name: string;
-  legacy: string; // selector in the built index.html
-  react: (legacy: Element) => ReactNode;
-  /** Prepare the legacy clone (e.g. un-hide it). */
-  prepare?: (legacy: HTMLElement) => void;
-}
-
-
-const PAIRS: Pair[] = [
-  { name: "button-primary", legacy: "#login-submit", react: (l) => <Button block>{l.textContent}</Button> },
-  // No ghost button pair since Phase 3.8g: every one of them is React now.
-  // No chip pair since Phase 3.3a: the only legacy chips were Discover's
-  // plan filters, which are now rendered BY the Chip primitive, so there is
-  // nothing legacy left to compare it with.
-  // No segmented pair since Phase 3.7d2: the last legacy .pill-tabs (the
-  // scan review's favorite type) is React now, so there is nothing legacy
-  // left to compare the SegmentedControl with.
-  // No ring or macro pair since Phase 3.8c: the dashboard's are React now.
-];
-
-function chainFor(node: Element): Element[] {
-  const chain: Element[] = [];
-  for (let p = node.parentElement; p && p.tagName !== "BODY"; p = p.parentElement) chain.unshift(p);
-  return chain;
-}
-
-/** Empty copies of the ancestors (tag, id, class), innermost returned.
- *  Ids are copied as-is, duplicates included: style.css has rules that
- *  hang off an ancestor's id, and both sides must get them. */
-function buildChain(chain: Element[], host: HTMLElement): HTMLElement {
-  let parent = host;
-  for (const ancestor of chain) {
-    const copy = document.createElement(ancestor.tagName.toLowerCase());
-    if (ancestor.id) copy.id = ancestor.id;
-    copy.className = ancestor.className;
-    parent.append(copy);
-    parent = copy;
-  }
-  return parent;
-}
 
 async function main() {
   const html = await (await fetch("../../index.html")).text();
   const source = new DOMParser().parseFromString(html, "text/html");
-  const host = document.getElementById("harness") as HTMLElement;
-  const missing: string[] = [];
-  const mounts: [string, HTMLElement][] = [];
-
-  for (const pair of PAIRS) {
-    const original = source.querySelector(pair.legacy);
-    if (!original) {
-      missing.push(pair.name);
-      continue;
-    }
-    const chain = chainFor(original);
-    const legacySlot = buildChain(chain, host);
-    const legacy = document.importNode(original, true) as HTMLElement;
-    legacy.dataset.parity = `${pair.name}:legacy`;
-    pair.prepare?.(legacy);
-    legacySlot.append(legacy);
-
-    // The innermost copied ancestor is the React root itself, so the
-    // primitive's parent is the same kind of box as the legacy element's.
-    const reactSlot = buildChain(chain, host);
-    createRoot(reactSlot).render(<StrictMode>{pair.react(original)}</StrictMode>);
-    mounts.push([pair.name, reactSlot]);
-  }
-
   // The sheet: a legacy static sheet, opened, against a React sheet. The
   // scan sheet since Phase 3.8g; only the frame of one is static now.
   const legacySheet = document.importNode(source.querySelector("#scan-sheet") as Element, true) as HTMLElement;
@@ -113,13 +42,9 @@ async function main() {
   // Wait for React to commit, then tag and announce.
   for (let i = 0; i < 100 && !document.getElementById("parity-react-sheet"); i++) await new Promise((resolve) => setTimeout(resolve, 20));
   await new Promise((resolve) => setTimeout(resolve, 50));
-  for (const [name, mount] of mounts) {
-    const first = mount.firstElementChild as HTMLElement | null;
-    if (first) first.dataset.parity = `${name}:react`;
-  }
   const reactSheet = document.getElementById("parity-react-sheet");
   if (reactSheet) reactSheet.dataset.parity = "sheet:react";
-  document.body.dataset.ready = missing.length ? `missing:${missing.join(",")}` : "ok";
+  document.body.dataset.ready = "ok";
 }
 
 main();

@@ -1,7 +1,6 @@
 import { api, warmBackend } from "./api.js";
-import { initAuth } from "./auth.js";
+import { initAuth } from "../src/auth/session";
 import { isBackdropTap } from "./backdrop.js";
-import { supabaseClient } from "./supabaseClient.js";
 import { localDateStr } from "./dates.js";
 import {
   clearDraft as clearScanDraft,
@@ -113,7 +112,7 @@ import {
 } from "./db.js";
 import { queryClient } from "../src/data/queryClient.ts";
 import { initInstallPrompt } from "../src/settings/installPrompt.ts";
-import { initTheme, resolvedTheme, setTheme } from "../src/settings/theme.ts";
+import { initTheme } from "../src/settings/theme.ts";
 import { registerTipsReset } from "../src/settings/tipsReset.ts";
 import { registerStreakSource } from "../src/settings/streakSource.ts";
 import { targetsPayload } from "../src/settings/targetsPayload.ts";
@@ -2241,99 +2240,9 @@ async function openSettingsFromModule(mod) {
   mod.openSettings();
 }
 
-// ---------------------------------------------------------------------------
-// About & Legal — Privacy Policy / Terms of Service / Disclaimers, in one
-// React sheet (src/settings/AccountSheets.tsx) rendered from js/legalContent.js,
-// the same content as the public privacy.html/terms.html/disclaimers.html.
-// Loaded on the first open, so the texts are not part of the first load.
-// Also opened from the sign-up consent checkbox's two links.
-// ---------------------------------------------------------------------------
-function loadAccountSheets() {
-  return import("../src/settings/mount.tsx").then((mod) => {
-    mod.ensureAccountSheets();
-    return mod;
-  });
-}
-
-function openLegalSheet(docId) {
-  loadAccountSheets()
-    .then((mod) => mod.openLegal(docId))
-    .catch(() => showToast(t("common.openFailed"), "error"));
-}
-
-document.querySelectorAll("[data-legal-doc]").forEach((btn) => {
-  btn.addEventListener("click", () => openLegalSheet(btn.dataset.legalDoc));
-});
-
-// stopPropagation: both links sit inside the checkbox's own <label>, which
-// would otherwise toggle the checkbox when a link is tapped.
-const consentTermsLink = document.getElementById("signup-consent-terms-link");
-const consentPrivacyLink = document.getElementById("signup-consent-privacy-link");
-if (consentTermsLink) {
-  consentTermsLink.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openLegalSheet("terms");
-  });
-}
-if (consentPrivacyLink) {
-  consentPrivacyLink.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openLegalSheet("privacy");
-  });
-}
-
-
-
 // Theme: src/settings/theme.ts (shared with Settings → Preferences, which is
 // React). Applied here, before the app's first paint.
 initTheme();
-
-// ---------------------------------------------------------------------------
-// Auth screen — pull-string lamp theme toggle. Deliberately reuses
-// src/settings/theme.ts rather than a second parallel theme system, so a choice made here
-// before signing in is already reflected the moment Settings' own switcher
-// is opened, and vice versa. Only ever writes an explicit "light"/"dark" —
-// toggling relative to whatever's currently *resolved* (not the raw stored
-// choice) means a "system" or "amoled" user who pulls the cord lands on the
-// sensible opposite of what they're actually seeing, instead of being
-// force-reset to a fixed default.
-// ---------------------------------------------------------------------------
-const lampToggle = el("lamp-toggle");
-if (lampToggle) {
-  const syncLampState = () => {
-    const isLight = resolvedTheme() === "light";
-    lampToggle.dataset.lampState = isLight ? "on" : "off";
-    lampToggle.setAttribute("aria-pressed", String(isLight));
-  };
-  // "Try me ✨" hint (style.css's .lamp-hint) — a one-time nudge, not a
-  // recurring nag: dismissed for good, via localStorage, the first time the
-  // cord is actually pulled. Never shown again after that, even across
-  // reloads/reinstalls of this same browser profile.
-  const LAMP_HINT_SEEN_KEY = "ironlog_lamp_hint_seen";
-  const lampHint = el("lamp-hint");
-  const dismissLampHint = () => {
-    if (!lampHint || lampHint.hidden) return;
-    localStorage.setItem(LAMP_HINT_SEEN_KEY, "1");
-    lampHint.classList.add("hint-dismissed");
-    setTimeout(() => {
-      lampHint.hidden = true;
-    }, 450); // matches .hint-dismissed's own opacity/transform transition duration
-  };
-  if (lampHint && localStorage.getItem(LAMP_HINT_SEEN_KEY)) lampHint.hidden = true;
-  lampToggle.addEventListener("click", () => {
-    setTheme(resolvedTheme() === "light" ? "dark" : "light");
-    syncLampState();
-    dismissLampHint();
-    vibrate(15);
-    // Same classList remove/reflow/add idiom as the FAB/settings-gear tap
-    // flourishes elsewhere in this file — replays the CSS pull animation on
-    // every tap instead of only the first.
-    lampToggle.classList.remove("pulling");
-    void lampToggle.offsetWidth;
-    lampToggle.classList.add("pulling");
-  });
-  syncLampState();
-}
 
 // Static labels (data-i18n) are handled by setLanguage() itself; anything
 // computed from live app state needs its own resync here so a language
@@ -2815,15 +2724,9 @@ function endFirstRun() {
 initAuth({
   onSignedIn: (session) => {
     // Restore this account's cached dashboard before loadAll() needs it.
-    // The recovery-link path signs in without handing over a session, so
-    // fall back to asking the client for it.
     resetBridge();
     const signInRun = ++firstRunGeneration;
-    const userIdReady = (
-      session?.user?.id
-        ? Promise.resolve(session.user.id)
-        : supabaseClient.auth.getSession().then(({ data }) => data.session?.user?.id)
-    ).catch(() => null);
+    const userIdReady = Promise.resolve(session.user.id);
     cacheReady = userIdReady
       .then((userId) => {
         // Offline writes are replayed only for the account that made them
@@ -2858,7 +2761,8 @@ initAuth({
     switchView(destination?.kind === "view" ? destination.view : "dashboard");
     // A brand-new account is shown the first-run onboarding once its data
     // has loaded (startFirstRun decides who that is).
-    Promise.all([loadAll(), userIdReady])
+    const loaded = loadAll();
+    Promise.all([loaded, userIdReady])
       .then(([boot, userId]) => {
         if (signInRun === firstRunGeneration) firstRunUserId = userId ?? null;
         return startFirstRun(userId, boot, signInRun);
@@ -2901,6 +2805,7 @@ initAuth({
         syncFoodNameOptions();
       })
       .catch(() => {});
+    return loaded;
   },
   onSignedOut: () => {
     endFirstRun();

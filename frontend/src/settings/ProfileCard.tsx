@@ -8,7 +8,7 @@
 // state and renders (the header avatar and the greeting follow from there).
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { api } from "../../js/api.js";
-import { logOut } from "../../js/auth.js";
+import { logOut } from "../auth/session";
 import { fileToAvatarDataUrl, isImageFile, resolveAvatarUrl } from "../../js/avatar.js";
 import { getLocale } from "../../js/i18n.js";
 import {

@@ -15,7 +15,7 @@
 // (gzipped) plus assets/ollie_model.glb were paid on every cold boot,
 // whether or not the user ever opened AI Coach. index.html no longer ships
 // that tag at all — this injects the exact same SRI-pinned script on
-// demand instead, the same dynamic-script-injection pattern js/auth.js
+// demand instead, the same dynamic-script-injection pattern src/auth/turnstile.ts
 // already uses for Turnstile.
 const MODEL_VIEWER_SRC = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.3.1/dist/model-viewer.min.js";
 const MODEL_VIEWER_INTEGRITY = "sha384-cprcVQt7wbUl0xngF3PGP6yBB7n4/t+4AoAMG9biiMCGFiWOdzUH10Ie2COTqFNW";

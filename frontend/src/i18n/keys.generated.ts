@@ -143,6 +143,7 @@ export interface CoreKeys {
   "auth.lampHint": never;
   "auth.lampToggleAriaLabel": never;
   "auth.langSwitcherAriaLabel": never;
+  "auth.linkExpired": never;
   "auth.newPasswordLabel": never;
   "auth.ollieError": never;
   "auth.ollieLogin": never;

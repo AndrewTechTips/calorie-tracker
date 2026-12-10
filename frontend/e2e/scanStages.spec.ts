@@ -421,7 +421,11 @@ test.describe("in Romanian", () => {
     await expect(tab(page, "describe")).not.toHaveText("Describe");
     const ro = await page.locator("#scan-analyze-btn").textContent();
     await page.locator('#scan-sheet [data-close="scan-sheet"]:visible').click();
-    await page.locator("#auth-lang-switcher").evaluate((b: HTMLElement) => b.click());
+    await page.locator("#settings-btn").click();
+    await page.locator("#accordion-preferences-btn").click();
+    await page.locator("#lang-switcher-buttons button").first().click(); // English
+    await page.goBack();
+    await expect(page.locator("#settings-sheet")).toBeHidden();
     await openScan(page);
     await expect(page.locator("#dropzone-label")).toHaveText("Tap to choose a photo");
     await expect(page.locator("#scan-analyze-btn")).toHaveText("Analyze photo");
