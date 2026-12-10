@@ -1,4 +1,4 @@
-import { api, isConnectivityError, warmBackend } from "./api.js";
+import { api, warmBackend } from "./api.js";
 import { initAuth } from "./auth.js";
 import { supabaseClient } from "./supabaseClient.js";
 import { localDateStr } from "./dates.js";
@@ -39,8 +39,6 @@ import { destinationFromParam, takeBootDestination } from "../src/router/routes"
 // below) stays static for the same class of reason: src/log/scan.ts, the core
 // photo-scan flow, needs it unconditionally.
 import {
-  applySyncedWorkoutSession,
-  dropUnsyncableWorkoutSession,
   initTrain,
   loadWorkoutSessions,
   onTrainTabOpened,
@@ -60,8 +58,10 @@ import { PetHud, resetPet } from "../src/coach/petModel";
 import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
 import { putBack } from "../src/data/undo";
 import { initDay, showDay } from "../src/dashboard/day";
+import { correctLog, deleteLog, findLog, finishDeletes, initFoodLogs, logFood, showChanged, unlog, withUnsent } from "../src/log/foodLogs";
+import { initWriteQueue, sendQueue, showQueue } from "../src/data/writeQueue";
 import { cardKey, initJournal, leaveCard, showJournal } from "../src/dashboard/journal";
-import { addWater, initWater, showWater, WATER_GLASS_ML, waterRefused, waterSynced } from "../src/dashboard/water";
+import { addWater, initWater, showWater, WATER_GLASS_ML } from "../src/dashboard/water";
 import { readAccountItem, setAccount, writeAccountItem } from "../src/data/accountStorage";
 import { initFastingHeader } from "../src/coach/fastingModel";
 import {
@@ -69,7 +69,6 @@ import {
   forgetSavedMealStat,
   loadSavedMealStats,
   recordSavedMealUse,
-  unrecordSavedMealUse,
 } from "./savedMealStats.js";
 import {
   attachPhotoFromLog,
@@ -105,16 +104,10 @@ import { roundTo1 } from "./nutritionMath.js";
 import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
 import {
   cacheFoodNames,
-  countQueuedWrites,
-  deleteRecentScanByLogId,
-  enqueueWrite,
   getCachedFoodNames,
   clearDashboardSnapshot,
   clearWorkoutSessionsCache,
   setQueueOwner,
-  listQueuedWrites,
-  removeQueuedWrite,
-  updateQueuedWrite,
 } from "./db.js";
 import { queryClient } from "../src/data/queryClient.ts";
 import { initInstallPrompt } from "../src/settings/installPrompt.ts";
@@ -150,7 +143,7 @@ import {
 } from "../src/data/legacyBridge.ts";
 import { fireConfetti } from "./confetti.js";
 import { resolveAvatarUrl } from "./avatar.js";
-import { initPhotoStore, purgeStalePhotos, removeHeroPhoto } from "./photoStore.js";
+import { initPhotoStore, purgeStalePhotos } from "./photoStore.js";
 import { initPhotoLightbox, openPhotoLightbox } from "./photoLightbox.js";
 import { initPdfArchiveStore } from "./pdfArchiveStore.js";
 
@@ -461,7 +454,6 @@ function dismissManualSheet() {
   pendingSmartToolPhoto = null;
 }
 
-const makeTempId = () => `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const formatShortDate = (dateStr) =>
   new Date(`${dateStr}T00:00:00`).toLocaleDateString(getLocale(), { month: "short", day: "numeric" });
@@ -655,12 +647,8 @@ async function loadAll() {
   // reflects the right timezone instead of one stale load behind.
   await syncTimezoneIfNeeded();
 
-  // See PENDING_LOG_DELETES_KEY's own comment (above deleteJournalEntry) —
-  // finishes off any delete a previous session's undo-window timer never got
-  // to fire before the page went away. Awaited before the batch below so the
-  // GET /logs it triggers already reflects the finished delete(s), instead
-  // of this load's own render() briefly resurrecting them for one frame.
-  await flushPendingLogDeletes();
+  // Before the batch below, so its GET /logs already reflects them.
+  await finishDeletes();
 
   // Promise.allSettled (not .all): one flaky endpoint must not discard the
   // others that succeeded. Previously any single rejection (e.g. a slow
@@ -692,6 +680,7 @@ async function loadAll() {
       if (body[key] == null) throw new Error(`bootstrap: ${key} unavailable`);
       return body[key];
     });
+  const asked = Date.now();
   const [targetsR, logsR, waterR, savedMealsR, dayStateR, petStateR] = await Promise.allSettled([
     // Through the shared query cache (src/data/legacyBridge.ts): a second
     // caller for the same slice while this batch is in flight joins it
@@ -713,7 +702,7 @@ async function loadAll() {
   ]);
 
   if (targetsR.status === "fulfilled") state.targets = targetsR.value;
-  if (logsR.status === "fulfilled") state.logs = logsR.value;
+  if (logsR.status === "fulfilled") state.logs = await withUnsent(logsR.value, asked);
   if (waterR.status === "fulfilled") state.water = waterR.value;
   if (savedMealsR.status === "fulfilled") state.savedMeals = savedMealsR.value;
   // A failed day-state fetch shouldn't break the whole dashboard — falling
@@ -752,6 +741,7 @@ async function loadAll() {
         adoptCachedSlice(slice);
         newest = Math.max(newest, cached.updatedAt);
       }
+      state.logs = await withUnsent(state.logs, asked);
       PetHud.setHearts(state.pet);
       snapshotAge = formatRelativeSnapshotAge(newest);
     }
@@ -1228,7 +1218,7 @@ initWater({
     render(undefined, ["water"]); // nothing else on the screen reads it
   },
   dayEnded: () => !!state.dayState?.ended,
-  queueChanged: updateQueueIndicator,
+  queueChanged: showQueue,
 });
 initDay({
   openCoach: () => loadCoachChatModule().then((m) => m.openCoachSheet()),
@@ -1250,7 +1240,7 @@ import("../src/dashboard/mount").then((m) => m.mountDashboard()).catch((err) => 
 // the 3D model and the Progress tab's 2D Ollie read.
 //
 // Pulled out of render() and given a name because render() is NOT the only
-// thing that changes what it computes. deleteJournalEntry's removeNow()
+// thing that changes what it computes. A delete
 // deliberately skips the full render() (see its own long comment on why —
 // the card has already collapsed, so re-rendering four lists is pure waste),
 // and that fast path is exactly where a deletion used to vanish from Ollie's
@@ -1283,56 +1273,19 @@ function syncPet() {
 }
 
 // ---------------------------------------------------------------------------
-// Optimistic log helpers — every food-logging path (manual, AI scan, saved
-// meal quick-log, edits) shares this so the dashboard updates the instant the
-// user acts, with the network call reconciling quietly in the background
-// instead of gating the UI. On failure it rolls back and says so.
+// Food logs (src/log/foodLogs.ts): every way of logging, deleting or editing
+// one shows at once and is sent after.
 // ---------------------------------------------------------------------------
-// _domKey: a stable identity that survives reconcileLog's id swap below —
-// this is the actual fix for Today's Journal collapsing/glitching when a
-// meal is added. Every optimistic log starts life as `{ id: tempId, ... }`,
-// then reconcileLog replaces it with the server's real object (a different
-// `id`) once the API call resolves. The journal
-// matches existing cards against the array purely by id — without a
-// stable key surviving that swap, the id change makes it treat the
-// reconciled log as a brand-new item: it throws away the just-inserted,
-// already-settled <li> and creates a fresh one, replaying its entrance
-// animation and doing a full DOM node replacement for every single log,
-// often within milliseconds of the original insert. `_domKey` is set once,
-// at optimistic-insert time, and carried forward unchanged through
-// reconciliation, so ui.js can key off it instead of the id — the SAME <li>
-// persists across the whole optimistic → real lifecycle, so there's nothing
-// left to restart or mismeasure.
-function insertOptimisticLog(optimisticLog) {
-  state.logs = [{ ...optimisticLog, _domKey: optimisticLog.id }, ...state.logs];
-  render(optimisticLog.id);
-  // Ollie's hunger meter is today's calories (see render()), so a meal
-  // backdated into a past day must not play "fed" for a meter that did not
-  // move. rollbackNewLog's quiet pulseUndo is a no-op for an unremembered meal.
-  if (optimisticLog.log_date === (state.dayState?.date || localDateStr())) PetHud.pulseFeed(optimisticLog);
-}
-
-function reconcileLog(tempId, realLog) {
-  state.logs = state.logs.map((l) => (l.id === tempId ? { ...realLog, _domKey: tempId } : l));
-  render(realLog.id);
-}
-
-function rollbackNewLog(tempId, message) {
-  const rolledBack = state.logs.find((l) => l.id === tempId);
-  state.logs = state.logs.filter((l) => l.id !== tempId);
-  render(); // re-runs syncPet, so the meters/mood give the calories back too
-  // `quiet`: Ollie forgets the log he just celebrated (so a later poke can't
-  // recall a meal that never saved) without speaking over the error toast
-  // the user is about to read. A failed write is not a moment for a chirpy
-  // owl line.
-  PetHud.pulseUndo({ kind: "feed", food: rolledBack?.food_name }, { quiet: true });
-  showToast(message, "error");
-}
-
-function replaceLog(id, updatedLog, highlightId) {
-  state.logs = state.logs.map((l) => (l.id === id ? updatedLog : l));
-  render(highlightId ?? id);
-}
+const todayDate = () => state.dayState?.date || localDateStr();
+initFoodLogs({
+  get: () => state.logs,
+  set: (logs) => {
+    state.logs = logs;
+  },
+  paint: (highlightId) => render(highlightId),
+  today: todayDate,
+  queueChanged: showQueue,
+});
 
 // Reward-aware log toast: instead of a flat "Logged!" every time, call out
 // the moment a log actually pushes today's protein or fiber from under its
@@ -1386,7 +1339,7 @@ function announceLoggedFood(payload) {
 
 // "Damage Control" trigger check — shared by every fresh-log path below
 // (manual/scan/describe/barcode via submitNewLog, saved-meal quick-log via
-// logSavedMealOptimistic, and a logged Meal Suggester idea, which itself
+// logSavedMeal, and a logged Meal Suggester idea, which itself
 // goes through submitNewLog). The trigger decision fires off `state.logs` as
 // it stands the instant AFTER the optimistic insert (same "trust the
 // optimistic update" philosophy every other post-log side effect follows).
@@ -1430,37 +1383,17 @@ function blockIfDayLocked(logDate) {
   return true;
 }
 
+function logNow(entry, send) {
+  const logged = logFood(entry, send);
+  // Now that it is on its way: the card can show at once, but the plan it
+  // fetches waits until the server has this meal.
+  checkDamageControl(logged.log, logged.sent);
+  return logged;
+}
+
 async function submitNewLog(payload, { favoriteName, favoriteType, onFavoriteSaved } = {}) {
   if (blockIfDayLocked(payload.log_date)) return undefined;
-  const tempId = makeTempId();
-  // The backend defaults log_date to today when omitted, but the optimistic
-  // local copy needs it set explicitly right now — todaysLogs()/the
-  // day-detail sheet both filter on log_date, not logged_at, so without this
-  // a freshly-added entry wouldn't show up until the real response reconciles.
-  const fullPayload = { ...payload, log_date: payload.log_date || state.dayState?.date || localDateStr() };
-  insertOptimisticLog({ id: tempId, ...fullPayload, image_url: null, logged_at: new Date().toISOString() });
-  vibrate(12);
-
-  const createPromise = api
-    .createLog(fullPayload)
-    .then((saved) => {
-      reconcileLog(tempId, saved);
-      return saved;
-    })
-    .catch((err) => {
-      if (isConnectivityError(err)) {
-        enqueueWrite({ type: "createLog", payload: fullPayload, tempId });
-        setLogPending(tempId, true);
-        showToast(t("toast.queuedOffline"), "default");
-        updateQueueIndicator();
-        return;
-      }
-      rollbackNewLog(tempId, err.status === 409 ? t("day.loggingLockedToast") : err.message || t("toast.couldNotSaveEntryRemoved"));
-    });
-
-  // After createPromise exists: the card can show now, but the plan fetch
-  // waits on the real write so the backend sees this meal (see checkDamageControl).
-  checkDamageControl(fullPayload, createPromise);
+  const { sent } = logNow(payload);
 
   const favoritePromise = favoriteName
     ? api
@@ -1494,55 +1427,29 @@ async function submitNewLog(payload, { favoriteName, favoriteType, onFavoriteSav
         })
     : Promise.resolve();
 
-  // `createPromise` resolves to the real saved log (or `undefined` on
-  // failure/offline-queue — its own .catch above never re-throws, it handles
-  // rollback/queueing itself) — returned here purely so callers that care
-  // (src/log/scanThumbs.ts's recent-scans thumbnail linking) can get at the real backend
-  // id once it's known; every existing caller that ignores this return value
-  // is completely unaffected.
-  const [createdLog] = await Promise.all([createPromise, favoritePromise]);
+  // The saved row, or undefined if it was refused or waits for the network.
+  const [createdLog] = await Promise.all([sent, favoritePromise]);
   return createdLog;
 }
 
-async function logSavedMealOptimistic(meal) {
-  if (blockIfDayLocked()) return undefined;
-  const tempId = makeTempId();
-  const optimisticLog = {
-    id: tempId,
-    food_name: meal.name,
-    weight_g: meal.weight_g,
-    calories: meal.calories,
-    protein: meal.protein,
-    carbs: meal.carbs,
-    fats: meal.fats,
-    fiber: meal.fiber,
-    source: "saved_meal",
-    // Mirrors what POST /meals/{id}/log writes server-side, so an entry
-    // deleted before that response lands is still attributable — reconcileLog
-    // replaces this object with the real row moments later either way.
-    saved_meal_id: meal.id,
-    log_date: state.dayState?.date || localDateStr(),
-    image_url: null,
-    logged_at: new Date().toISOString(),
-  };
-  insertOptimisticLog(optimisticLog);
-  vibrate(12);
-  const savePromise = api
-    .logSavedMeal(meal.id)
-    .then((saved) => {
-      reconcileLog(tempId, saved);
-      return saved;
-    })
-    .catch((err) => {
-      rollbackNewLog(tempId, err.status === 409 ? t("day.loggingLockedToast") : err.message || t("toast.couldNotLogMealRemoved"));
-    });
-  checkDamageControl(optimisticLog, savePromise);
-  // Resolves to the real saved log — or to undefined when the write failed and
-  // rolled itself back. Returned for the same reason submitNewLog returns its
-  // own created log: logSavedItemWithUndo needs the real backend id to be able
-  // to delete the row again if the user taps Undo. Callers that ignore it are
-  // unaffected.
-  return await savePromise;
+// One portion as it was saved. The server writes it from its own copy; the
+// entry itself is only sent if it had to wait for the network.
+function logSavedMeal(meal) {
+  return logNow(
+    {
+      food_name: meal.name,
+      weight_g: meal.weight_g,
+      calories: meal.calories,
+      protein: meal.protein,
+      carbs: meal.carbs,
+      fats: meal.fats,
+      fiber: meal.fiber,
+      ingredients: meal.ingredients || undefined,
+      source: "saved_meal",
+      saved_meal_id: meal.id,
+    },
+    () => api.logSavedMeal(meal.id),
+  );
 }
 
 // Smart Meal Suggester's "Log this Meal" action (src/coach/MealSuggesterSheet.tsx's
@@ -1573,125 +1480,6 @@ function logMealSuggestion(suggestion) {
   };
   showToast(loggedFoodToastMessage(payload), "success");
   submitNewLog(payload);
-}
-
-// ---------------------------------------------------------------------------
-// Offline write queue — a genuine connectivity failure (err.status ===
-// undefined: see api.js's request(), where a network-level throw or a
-// client-side timeout never sets .status, only a real HTTP error response
-// from the backend does) queues the mutation in IndexedDB instead of rolling
-// the optimistic update back, so a log/water entry made offline still shows
-// up immediately and is retried automatically once connectivity returns.
-// Deliberately scoped to just createLog/addWater — the two mutations someone
-// actually reaches for while genuinely offline (mid-workout, gym basement,
-// etc.). Editing/deleting/scanning still require a live connection outright
-// (a scan needs the Gemini call itself; queuing edits/deletes would need
-// their own conflict-resolution against whatever changed server-side in the
-// meantime, which isn't worth the complexity for how rarely that's hit
-// offline).
-// ---------------------------------------------------------------------------
-function setLogPending(tempId, pending) {
-  state.logs = state.logs.map((l) => (l.id === tempId ? { ...l, _pending: pending } : l));
-  render();
-}
-
-async function updateQueueIndicator() {
-  const count = await countQueuedWrites();
-  const banner = el("offline-banner");
-  const countEl = el("offline-queue-count");
-  if (!banner || !countEl) return;
-  if (count > 0) {
-    countEl.textContent = t("offline.queuedCount", { count });
-    countEl.hidden = false;
-    // A non-empty queue stays worth surfacing even if navigator.onLine
-    // briefly flips back true before a drain has actually succeeded (e.g. a
-    // captive-portal reconnect that isn't really online yet) — keep the
-    // banner up until the queue is actually empty, not just until the
-    // browser thinks it's online.
-    banner.hidden = false;
-  } else {
-    countEl.hidden = true;
-    banner.hidden = navigator.onLine;
-  }
-}
-
-let drainInProgress = false;
-
-async function drainWriteQueue() {
-  if (drainInProgress) return;
-  drainInProgress = true;
-  try {
-    const items = await listQueuedWrites();
-    let syncedCount = 0;
-    for (const item of items) {
-      try {
-        if (item.type === "createLog") {
-          const saved = await api.createLog(item.payload);
-          await removeQueuedWrite(item.id);
-          reconcileLog(item.tempId, saved);
-          syncedCount += 1;
-        } else if (item.type === "addWater") {
-          const saved = await api.addWater(item.payload.amount);
-          await removeQueuedWrite(item.id);
-          waterSynced(item.tempId, saved);
-          syncedCount += 1;
-        } else if (item.type === "createWorkoutSession") {
-          const saved = await api.createWorkoutSession(item.payload);
-          await removeQueuedWrite(item.id);
-          // Every set queued behind this session is still pointing at the
-          // client-side temp id. Rewrite them IN THE QUEUE, not in a local
-          // Map: the connection can drop again between two entries and the tab
-          // can be closed mid-drain, and a durable rewrite is what lets the
-          // next drain pick up correctly instead of replaying sets against an
-          // id the backend has never heard of. See db.js's updateQueuedWrite.
-          for (const later of items) {
-            if (later.type === "addWorkoutSet" && later.sessionTempId === item.tempId) {
-              later.sessionId = saved.id;
-              later.sessionTempId = null;
-              await updateQueuedWrite(later.id, { sessionId: saved.id, sessionTempId: null });
-            }
-          }
-          applySyncedWorkoutSession(saved, item.tempId);
-          syncedCount += 1;
-        } else if (item.type === "addWorkoutSet") {
-          // addWorkoutSet returns the whole recomputed session (that is the
-          // point of the endpoint — see backend/routers/workouts.py), so one
-          // call reconciles the set, the numbering and the calorie figure.
-          const saved = await api.addWorkoutSet(item.sessionId, item.payload);
-          await removeQueuedWrite(item.id);
-          applySyncedWorkoutSession(saved);
-          syncedCount += 1;
-        } else {
-          await removeQueuedWrite(item.id); // unrecognized shape — drop rather than loop on it forever
-        }
-      } catch (err) {
-        if (isConnectivityError(err)) break; // still offline — stop here, the rest retry next time
-        // A genuine business-logic rejection on replay (e.g. the day ended in
-        // the meantime) — this entry can never succeed as-is, so drop it and
-        // roll back the optimistic row instead of retrying it forever.
-        await removeQueuedWrite(item.id);
-        if (item.type === "createLog") {
-          rollbackNewLog(item.tempId, t("toast.couldNotSyncQueuedRemoved"));
-        } else if (item.type === "addWater") {
-          waterRefused(item.tempId);
-          showToast(t("toast.couldNotSyncQueuedRemoved"), "error");
-        } else if (item.type === "createWorkoutSession") {
-          dropUnsyncableWorkoutSession(item.tempId);
-          showToast(t("toast.couldNotSyncQueuedRemoved"), "error");
-        } else if (item.type === "addWorkoutSet") {
-          // The set's own session is still fine — only this set is
-          // unreplayable, and the next successful write against that session
-          // returns the server's authoritative set list anyway, so there is
-          // nothing local to unpick beyond telling the user.
-          showToast(t("toast.couldNotSyncQueuedRemoved"), "error");
-        }
-      }
-    }
-    if (syncedCount > 0) showToast(t("toast.syncedOfflineChanges", { count: syncedCount }), "success");
-  } finally {
-    drainInProgress = false;
-    updateQueueIndicator();
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2228,7 +2016,7 @@ el("opt-manual").addEventListener("click", () => {
 // caller already handles a log with no breakdown by treating it as one
 // implicit ingredient — the exact behaviour a manual entry has always had.
 async function hydrateLogIngredients(log) {
-  if (!log?.id || log.ingredients !== undefined) return log;
+  if (!log?.id || log.id.startsWith("temp-") || log.ingredients !== undefined) return log;
   try {
     const full = await api.getLog(log.id);
     const ingredients = full?.ingredients?.length ? full.ingredients : null;
@@ -2403,7 +2191,7 @@ function returnToEditWithMergedIngredients(editContext, mergedIngredients, photo
   pendingSmartToolPhoto = editContext.kind === "log" ? photoFile || null : null;
   runWithViewTransition(() => {
     if (editContext.kind === "log") {
-      openManualSheet(state.logs.find((l) => l.id === editContext.id));
+      openManualSheet(findLog(editContext.id));
     } else {
       openManualSheet(null, null, state.savedMeals.find((m) => m.id === editContext.id));
     }
@@ -2685,15 +2473,15 @@ async function submitManualSheet() {
       // the button just sit there for the second or two that call can take.
       setManualBusy("updating");
       try {
-        const saved = await api.correctLog(editId, {
+        const saved = await correctLog(editId, {
           food_name: payload.food_name,
           weight_g: payload.weight_g,
           workout_tag: payload.workout_tag,
         });
         showToast(t("toast.updated"), "success");
         closeSheet("manual-sheet");
-        replaceLog(editId, saved);
-        consumePendingSmartToolPhoto(editId, saved.food_name, saved.calories);
+        showChanged(editId, saved);
+        consumePendingSmartToolPhoto(saved.id, saved.food_name, saved.calories);
       } catch (err) {
         showToast(err.message || t("toast.couldNotUpdateEntry"), "error");
       } finally {
@@ -2710,15 +2498,15 @@ async function submitManualSheet() {
     // known client-side, so apply it immediately and reconcile in the
     // background.
     const previous = editingLogSnapshot;
-    replaceLog(editId, { ...previous, ...payload });
+    showChanged(editId, payload);
     closeSheet("manual-sheet");
     showToast(t("toast.updated"), "success");
     vibrate(12);
 
     try {
-      const saved = await api.correctLog(editId, payload);
-      replaceLog(editId, saved);
-      consumePendingSmartToolPhoto(editId, saved.food_name, saved.calories);
+      const saved = await correctLog(editId, payload);
+      showChanged(editId, saved);
+      consumePendingSmartToolPhoto(saved.id, saved.food_name, saved.calories);
       // The backend just turned this correction into a reusable per-100g fact
       // for this user (public.custom_foods) — tell them, because otherwise the
       // single most valuable thing the app does with their input is invisible.
@@ -2737,7 +2525,7 @@ async function submitManualSheet() {
       // toasts for one action is worse than one that says more.
       if (saved.custom_food_saved) showToast(t("toast.customFoodSaved"), "learned");
     } catch (err) {
-      replaceLog(editId, previous);
+      showChanged(editId, previous);
       showToast(err.message || t("toast.couldNotUpdateEntryReverted"), "error");
     }
     return;
@@ -2767,7 +2555,7 @@ async function submitManualSheet() {
 // ---------------------------------------------------------------------------
 initJournal({
   edit: (log) => openManualSheet(log),
-  remove: (log) => deleteJournalEntry(log.id, cardKey(log)),
+  remove: (log) => deleteLog(log, () => leaveCard(cardKey(log))),
   saveAsMeal: (log) => {
     pendingFavoriteLog = log;
     openSheet("save-favorite-choice-sheet");
@@ -2780,233 +2568,6 @@ initJournal({
     openSheet("scan-sheet");
   },
 });
-
-// Confirmed live (not assumed): tapping delete on the same card again while
-// it's still mid-flight — a fast double-tap on the button, or a stray click
-// landing during the swipe-to-delete auto-commit's own setTimeout below —
-// used to start a SECOND, fully independent deleteJournalEntry/deleteWithUndo
-// flow for the same id, each with its own 5s undo timer. Once both fired,
-// the second api.deleteLog(id) 404'd against an already-deleted row, which
-// deleteWithUndo's catch handler treated as a real failure: it called
-// restore(), silently resurrecting the just-deleted entry back into the
-// journal a few seconds after the user deleted it, alongside a console error
-// from the failed request — exactly the reported "rapid taps throw errors
-// and the list stops functioning" bug. Guarding on id here — the one thing
-// every entry point (tap, swipe-commit) already funnels through — makes a
-// second delete on an in-flight id a no-op instead of a second independent
-// flow.
-const journalDeletesInFlight = new Set();
-
-// Confirmed live (not assumed): deleteWithUndo (ui.js) delays the real
-// api.deleteLog() call behind an in-memory 5s setTimeout so tapping "Undo"
-// can still cancel it — but an in-memory timer doesn't survive a reload,
-// tab close, or navigation. Deleting an item and refreshing the page within
-// that 5s window killed the pending timer before it ever fired, so the
-// DELETE request was silently never sent — the item was gone from `state`
-// and the DOM, but still present server-side, and reappeared the moment
-// loadAll() re-fetched fresh data on the next load. That's the reported
-// "delete the last item, refresh, it's back" bug — confirmed by direct DB
-// inspection, not just UI observation, and not actually specific to the
-// last item (any item deleted within 5s of a reload is equally affected);
-// it's just that deleting the LAST item leaves a blank list with no
-// feedback, which is what
-// prompts a user to refresh immediately in the first place. Persisting the
-// pending id here — cleared the moment the real delete actually succeeds or
-// the user explicitly undoes it — means a reload can never lose track of an
-// in-flight delete: flushPendingLogDeletes() (called from loadAll on every
-// boot) finishes off anything still listed here from a session that ended
-// before its undo window ran out.
-// Per account: a DELETE for another account's row answers 204 without deleting
-// anything, so a second account signing in used to clear the first one's marker.
-const PENDING_LOG_DELETES_KEY = "ironlog_pending_log_deletes";
-
-function getPendingLogDeletes() {
-  try {
-    const raw = JSON.parse(readAccountItem(PENDING_LOG_DELETES_KEY) || "[]");
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
-}
-
-function addPendingLogDelete(id) {
-  const ids = new Set(getPendingLogDeletes());
-  ids.add(id);
-  writeAccountItem(PENDING_LOG_DELETES_KEY, JSON.stringify([...ids]));
-}
-
-function clearPendingLogDelete(id) {
-  const ids = getPendingLogDeletes().filter((existingId) => existingId !== id);
-  writeAccountItem(PENDING_LOG_DELETES_KEY, JSON.stringify(ids));
-}
-
-// Called once per boot, before loadAll() fires its own GET /logs, so that
-// fetch already reflects any delete a previous session never got to finish
-// (see PENDING_LOG_DELETES_KEY's own comment above). DELETE /logs/{id} is
-// idempotent server-side (backend/routers/logs.py deletes by id+user_id and
-// never 404s on a missing row), so retrying an id that was actually already
-// removed by an earlier flush attempt that died before clearing its own
-// marker is harmless — it's still safe to clear here on success. Any other
-// failure (offline, 5xx, ...) leaves the marker queued for the next boot.
-async function flushPendingLogDeletes() {
-  const ids = getPendingLogDeletes();
-  if (!ids.length) return;
-  await Promise.allSettled(
-    ids.map(async (id) => {
-      try {
-        await api.deleteLog(id);
-      } catch {
-        return; // still not confirmed deleted — leave queued for the next boot
-      }
-      clearPendingLogDelete(id);
-    }),
-  );
-}
-
-// Today's Journal cards are keyed in the DOM by _domKey, not id (see
-// cardKey in src/dashboard/journal.ts) — a card that was ever an optimistic
-// insert keeps its original tempId as data-id forever, even after
-// reconcileLog() has swapped the underlying log object over to its real
-// server-assigned id, specifically so reconcileList doesn't treat the swap
-// as "remove one card, insert a brand-new one" (see reconcileLog's own
-// comment). Every handler below must resolve back through the actual log
-// object to get the real id before calling the API or filtering state.logs
-// — using card.dataset.id directly against api.deleteLog()/state.logs.find()
-// sends the tempId instead, which either no-ops (nothing in state.logs has
-// that id anymore) or hits the backend with a non-UUID id and 500s. This is
-// what caused "delete a just-logged item and it errors on the first try":
-// any item logged this session (scan, manual entry, a Discover product
-// search result logged via the shared scan-result-review form, ...) goes
-// through that optimistic tempId path, so its card's data-id is stale from
-// the moment it's created — the very first delete tap on it hits this,
-// not some rare edge case that only shows up on a retry. It "fixes itself"
-// on a later attempt only because a full reload (loadAll) replaces
-// state.logs with fresh, _domKey-less objects from the server.
-function findLogByDomKey(domKey) {
-  return state.logs.find((l) => l.id === domKey || l._domKey === domKey);
-}
-
-async function deleteJournalEntry(id, domKey = id) {
-  if (journalDeletesInFlight.has(id)) return;
-  journalDeletesInFlight.add(id);
-  // See PENDING_LOG_DELETES_KEY's own comment above — recorded synchronously
-  // here, before the animation await below, not after it resolves. The
-  // animation itself can take up to its own 300ms timeoutMs, and a reload
-  // landing inside THAT window (not just the later 5s undo window) needs to
-  // already know this delete needs finishing too, or it's lost the exact
-  // same way.
-  addPendingLogDelete(id);
-
-  await leaveCard(domKey);
-  vibrate(10);
-  // Captured here, right before deleteWithUndo (whose removeNow() runs
-  // synchronously as its very first statement) rather than before the
-  // animation await above — snapshotting earlier left a window where a
-  // second rapid delete (a different item) could run its own removeNow()
-  // during this item's animation delay, so this item's restore() would
-  // capture a stale, pre-that-removal state.logs. Undoing THIS delete would
-  // then silently resurrect the OTHER, already-removed item too — the
-  // "rapid taps corrupt the list" bug. Taking the snapshot immediately
-  // before the synchronous removal closes that window.
-  const previousLogs = state.logs;
-  // Captured alongside previousLogs (and from the same pre-removal array) so
-  // removeNow can tell Ollie WHAT went away, not just that something did.
-  const removedLog = previousLogs.find((l) => l.id === id);
-  deleteWithUndo({
-    // Not the full render(): only what a food's removal changes. Its card has
-    // already closed up (leaveCard).
-    removeNow: () => {
-      state.logs = state.logs.filter((l) => l.id !== id);
-      // The full render() this fast path skips (see the comment above) is
-      // also what keeps the Progress tab's Momentum hero / week row / daily-
-      // history rollup in sync — so an *add* updated Momentum (it goes
-      // through render()) but a *delete* left it showing the deleted
-      // calories until the next full render or Progress re-visit. syncLiveTotals is a cheap no-op until the tab's been opened.
-      progressModuleRef?.syncLiveTotals(state.logs);
-      // Ollie is part of "everything that can actually change from a
-      // food-log delete" too — the hunger meter is literally this entry's
-      // calories, and his mood is derived from it. Skipping this (which this
-      // fast path used to) is what left him celebrating, and then fondly
-      // recalling, a meal the user had already deleted.
-      syncPet();
-      PetHud.pulseUndo({ kind: "feed", food: removedLog?.food_name });
-      if (state.targets) paintDay();
-      paintJournal();
-      // This fast path deliberately skips the full render() above (see that
-      // comment), but a food-log delete is exactly the kind of change the
-      // Suggestions card's remaining-budget stat and ranking need to reflect
-      // instantly too — savedMeals is unchanged here, only remaining.
-      if (state.targets) {
-        const todayTotals = computeDailyTotals(todaysLogs(state.logs));
-        setSuggestionsContext({
-          remaining: {
-            calories: (effectiveCalorieTarget() || 0) - todayTotals.calories,
-            protein: (state.targets.daily_protein || 0) - todayTotals.protein,
-            carbs: (state.targets.daily_carbs || 0) - todayTotals.carbs,
-            fats: (state.targets.daily_fats || 0) - todayTotals.fats,
-          },
-        });
-      }
-      // The Pantry's use tally comes back down HERE, with the rest of the
-      // optimistic removal, and is put back in restore() below.
-      //
-      // It used to be decremented in callDelete() instead, on the reasoning
-      // that a count must not drop for a deletion the user then undoes. That
-      // reasoning is sound and this keeps it — restore() re-records — but
-      // deferring the *display* was the wrong half to solve it with: callDelete
-      // only runs once the 6s undo window has closed, so deleting a meal and
-      // stepping back into the Pantry showed the old count for six full
-      // seconds, on a screen where the log itself had already vanished
-      // everywhere else. Measured exactly that. Every other mutation in this
-      // app paints first and reconciles after (see the optimistic-update note
-      // in CLAUDE.md); this one number was the exception.
-      if (removedLog?.saved_meal_id) {
-        unrecordSavedMealUse(removedLog.saved_meal_id, new Date(removedLog.logged_at));
-        renderPantry();
-      }
-    },
-    restore: () => {
-      state.logs = putBack(state.logs, previousLogs, id);
-      journalDeletesInFlight.delete(id);
-      clearPendingLogDelete(id);
-      // Puts back exactly what removeNow took out, against the SAME timestamp,
-      // so the day-part bucket the tally keeps is restored rather than moved to
-      // whenever the undo happened to be tapped.
-      if (removedLog?.saved_meal_id) {
-        recordSavedMealUse(removedLog.saved_meal_id, new Date(removedLog.logged_at));
-      }
-      render();
-    },
-    callDelete: async () => {
-      await api.deleteLog(id);
-      journalDeletesInFlight.delete(id);
-      clearPendingLogDelete(id);
-      // The tally is NOT touched here any more — removeNow() already took it
-      // down optimistically and restore() puts it back, so by the time this
-      // runs the number on screen is already right. Doing it again here would
-      // decrement a second time for one deletion.
-      //
-      // For the record, since it governs both halves: `logged_at` rather than
-      // now(), because the tally buckets by time of day and an entry logged at
-      // breakfast and deleted in the evening has to come back out of the
-      // morning bucket it went into. And saved_meal_id is null both for
-      // anything not logged from a saved meal and for everything logged before
-      // that column existed — those are simply not attributable, and
-      // unrecordSavedMealUse no-ops on a falsy id. Guessing by food_name was
-      // considered and rejected: two saved meals can share a name, and
-      // decrementing the wrong one is worse than leaving a count one too high.
-      // Best-effort, never awaited by the caller — the log delete already
-      // succeeded either way; a failed thumbnail/hero cleanup just leaves an
-      // orphaned photo unseen locally (the thumbnail store self-prunes by
-      // age via purgeStalePhotos; a stray hero photo would too, next boot),
-      // never something worth surfacing as an error.
-      deleteRecentScanByLogId(id).then(refreshThumbnailCache);
-      removeHeroPhoto(id);
-    },
-    removedToastKey: "toast.removed",
-    revertToastKey: "toast.couldNotDeleteEntryRestored",
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Swipe-to-navigate — a real two-pane carousel drag between the 4 main tabs
@@ -3737,55 +3298,14 @@ el("day-detail-saved-list").addEventListener("click", (e) => {
   submitNewLog(payload);
 });
 
-el("day-detail-list").addEventListener("click", async (e) => {
+el("day-detail-list").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
-  // domKey (the <li>'s data-id) can be a stable _domKey rather than the
-  // log's current real id — see renderDayDetailList's own getId comment in
-  // ui.js. Must resolve back through the actual log object (same
-  // findLogByDomKey helper the Today's Journal list above uses, for the
-  // exact same reason) before touching state.logs or the API: filtering/
-  // calling by domKey directly silently no-ops on a backdated item that's
-  // already been reconciled to its real server id (edit opens nothing,
-  // delete's optimistic removeNow() fails to filter it out of state.logs
-  // and the API call 500s on a non-UUID id).
-  const domKey = btn.closest(".log-item").dataset.id;
-  const log = findLogByDomKey(domKey);
+  const key = btn.closest(".log-item").dataset.id;
+  const log = findLog(key);
   if (!log) return;
-
-  if (btn.dataset.action === "edit") {
-    openManualSheet(log);
-  } else if (btn.dataset.action === "delete") {
-    await animateItemRemoval("day-detail-list", domKey);
-    vibrate(10);
-    // Snapshot taken here, after the animation await — not before it — so a
-    // second rapid delete of a different item that completes its own
-    // removeNow() during this item's animation delay isn't erased if this
-    // item's own delete gets undone later (see deleteJournalEntry's own
-    // comment on this same race in the Today's Journal list above).
-    const previousLogs = state.logs;
-    // Finished on the next boot if the page goes away inside the undo window,
-    // like a delete from today's journal.
-    addPendingLogDelete(log.id);
-    deleteWithUndo({
-      removeNow: () => {
-        state.logs = state.logs.filter((l) => l.id !== log.id);
-        render(); // syncPet inside gives the meters/mood the calories back
-        PetHud.pulseUndo({ kind: "feed", food: log.food_name });
-      },
-      restore: () => {
-        state.logs = putBack(state.logs, previousLogs, log.id);
-        clearPendingLogDelete(log.id);
-        render();
-      },
-      callDelete: async () => {
-        await api.deleteLog(log.id);
-        clearPendingLogDelete(log.id);
-      },
-      removedToastKey: "toast.removed",
-      revertToastKey: "toast.couldNotDeleteEntryRestored",
-    });
-  }
+  if (btn.dataset.action === "edit") openManualSheet(log);
+  else if (btn.dataset.action === "delete") deleteLog(log, () => animateItemRemoval("day-detail-list", key));
 });
 
 // ---------------------------------------------------------------------------
@@ -3925,66 +3445,20 @@ function logSavedItemWithUndo(meal) {
       }
     : null;
 
-  // The ONE place a saved item's use is recorded (see savedMealStats.js).
-  // BEFORE the log call, not after: recordSavedMealUse mutates its in-memory
-  // mirror synchronously, and the log call synchronously reaches
-  // insertOptimisticLog -> render() -> renderPantry(). Recording afterwards
-  // would paint that render with the old count and leave nothing to repaint it.
-  // Fire-and-forget on the IndexedDB write itself: the tally is a presentation
-  // detail and must never delay the log the user actually asked for.
-  // Known, accepted: a write that hard-fails and rolls back (not the offline
-  // queue, which still lands) leaves the tally one ahead until the next
-  // reload. Distinguishing the two would mean threading a result through
-  // submitNewLog for a cosmetic counter, which is not worth it.
-  const loggedAt = new Date();
-  recordSavedMealUse(meal.id, loggedAt);
+  // The one place a saved item's use is counted. First: logging it repaints.
+  recordSavedMealUse(meal.id, new Date());
 
-  const logPromise = oneServing ? submitNewLog(oneServing) : logSavedMealOptimistic(meal);
+  const { log } = oneServing ? logNow(oneServing) : logSavedMeal(meal);
 
   showToast(loggedFoodToastMessage(oneServing || meal), "success", {
     // common.undoAction, not common.undo: the latter reads "Anulează ștergerea"
     // ("cancel the deletion") in Romanian, which is right for deleteWithUndo
     // and nonsense on a toast that just said something was logged.
     label: t("common.undoAction"),
-    onClick: () => undoLoggedItem(logPromise, meal.id, loggedAt),
+    onClick: () => unlog(log),
   });
 
   return Math.round((oneServing || meal).calories);
-}
-
-async function undoLoggedItem(logPromise, mealId, loggedAt) {
-  // Rolled back before the network work below, and unconditionally: an
-  // accidental tap must not leave a permanent +1 behind, and the tally is
-  // local so there is nothing to fail. Uses the SAME timestamp the increment
-  // used, so the right day-part bucket is decremented even if the user sat on
-  // the toast across a boundary (a 16:59 tap undone at 17:01).
-  unrecordSavedMealUse(mealId, loggedAt);
-
-  // The toast can be tapped before the write has come back, so wait for the
-  // real row rather than racing it. Both paths resolve to the saved log, or to
-  // undefined when the write failed, rolled back, or was queued offline — in
-  // every one of those cases there is nothing on the server to undo and the
-  // optimistic row has already been dealt with by the write path itself.
-  const saved = await logPromise;
-  if (!saved?.id) {
-    // The write never landed (failed, rolled back, or queued offline) so there
-    // is no server row to delete — but the tally was already decremented
-    // above, so the list still needs repainting to show the count back down.
-    renderPantry();
-    return;
-  }
-
-  const previousLogs = state.logs;
-  state.logs = state.logs.filter((l) => l.id !== saved.id);
-  render();
-  vibrate(10);
-  try {
-    await api.deleteLog(saved.id);
-  } catch (err) {
-    state.logs = putBack(state.logs, previousLogs, saved.id);
-    render();
-    showToast(err.message || t("toast.couldNotUndoLog"), "error");
-  }
 }
 
 async function deleteSavedMeal(id) {
@@ -4211,6 +3685,7 @@ if (lampToggle) {
 // switch never leaves stale English/Romanian text sitting next to freshly
 // translated labels.
 onLanguageChange(() => {
+  showQueue();
   setGreeting(state.targets?.display_name);
   renderDayHeader();
   render();
@@ -4430,34 +3905,8 @@ el("view-dashboard").addEventListener("animationend", (e) => {
 });
 initPullToRefresh("view-dashboard", loadAll);
 
-// ---------------------------------------------------------------------------
-// Offline banner — a persistent connectivity indicator (see the HTML comment
-// above #offline-banner). navigator.onLine can false-positive as "online" on
-// some captive-portal setups, but it's still the right primary signal here:
-// it's instant and free, and going online is exactly when a drain attempt is
-// worth making. updateQueueIndicator() (called from drainWriteQueue's
-// `finally`, and once here at boot) is what actually owns the banner's
-// visibility once a queue exists — see its own comment for why a non-empty
-// queue keeps the banner up even past a premature "online" flip.
-// ---------------------------------------------------------------------------
-function updateOfflineBanner() {
-  el("offline-banner").hidden = navigator.onLine;
-  if (navigator.onLine) drainWriteQueue();
-}
-window.addEventListener("online", updateOfflineBanner);
-window.addEventListener("offline", updateOfflineBanner);
-updateOfflineBanner();
-updateQueueIndicator();
-
-// Safety net for the rare case a real 'online' event never fires even though
-// connectivity is back (some mobile OS/browser combinations are unreliable
-// about it) — a queue is otherwise silently stuck until the user's next
-// online action happens to succeed. Cheap enough to poll: countQueuedWrites()
-// is a single IndexedDB read, and drainWriteQueue() itself no-ops instantly
-// whenever the queue is already empty.
-setInterval(() => {
-  if (navigator.onLine) drainWriteQueue();
-}, 30000);
+// The offline banner, and sending what waited (src/data/writeQueue.ts).
+initWriteQueue();
 
 // ---------------------------------------------------------------------------
 // First run (UPGRADE_PLAN.md Phase 2.6, src/onboarding/). A new account sees
@@ -4809,8 +4258,8 @@ initAuth({
     // 30s safety-net poll (see below) to notice it.
     // After cacheReady: that is where this account becomes the queue's owner.
     cacheReady.then(() => {
-      if (navigator.onLine) drainWriteQueue();
-      else updateQueueIndicator();
+      if (navigator.onLine) sendQueue();
+      else showQueue();
     });
     // The "WhatsApp bug" fix: an installed PWA getting memory-discarded and
     // reloaded while the AI scan sheet was open (see src/log/scan.ts's DRAFT_KEY
@@ -4869,7 +4318,7 @@ initAuth({
     dropPendingDeletes();
     setQueueOwner(null);
     setAccount(null);
-    updateQueueIndicator();
+    showQueue();
     cacheReady = endCacheSession(queryClient, { forget: true }).catch(() => {});
     state = {
       targets: null,

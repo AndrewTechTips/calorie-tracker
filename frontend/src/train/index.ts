@@ -101,7 +101,7 @@ export function getCachedSets() {
 }
 
 // ---------------------------------------------------------------------------
-// Offline replay (Phase 0.4), called by app.js's drainWriteQueue() as each
+// Offline replay (Phase 0.4), called by src/data/writeQueue.ts as each
 // queued workout write reaches the server. app.js decides WHEN; this decides
 // what it means to the sessions.
 // ---------------------------------------------------------------------------

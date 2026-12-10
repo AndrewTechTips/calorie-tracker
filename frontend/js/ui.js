@@ -719,7 +719,7 @@ function collapsibleListItems(list) {
 // entrance animation (`transform: translateY(16px) scale(0.97)` settling to
 // normal) on insert. Logging a meal inserts an optimistic temp-id card, then
 // — usually within the same render burst, once the real API response lands —
-// reconcileLog() in app.js swaps that temp id for the server's real id,
+// src/log/foodLogs.ts swaps that temp id for the server's real id,
 // which reconcileList (above) can't match against the existing <li>, so it
 // throws the old node away and creates a genuinely NEW one, restarting the
 // entrance animation from scratch. If updateCollapsibleList's synchronous
@@ -983,7 +983,7 @@ export function renderDayDetailList(logs, highlightId) {
   const fAbbr = t("dashboard.macroAbbrFats");
 
   reconcileList(list, logs, {
-    // _domKey (app.js's insertOptimisticLog/reconcileLog) is a stable id
+    // _domKey (src/log/foodLogs.ts) is a stable id
     // that survives the temp-id → real-id swap on the network round trip —
     // same fix the Journal already needed for the exact same
     // symptom ("adding a meal collapses/glitches the list"). Without it,

@@ -6,7 +6,7 @@
 // it over on every paint (showWater), and changes made here go back to it
 // through the host it registers.
 import { api, isConnectivityError } from "../../js/api.js";
-import { enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../../js/db.js";
+import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../../js/db.js";
 import { animateItemRemoval, deleteWithUndo, showToast, vibrate } from "../../js/ui.js";
 import type { components } from "../api/schema";
 import { PetHud } from "../coach/petModel";
@@ -143,6 +143,7 @@ export function waterRefused(tempId: string): void {
 
 export async function addWater(amount: number): Promise<void> {
   const water = host.get();
+  const ownerId = currentQueueOwner();
   vibrate(12);
   if (water.total_ml + amount > MAX_DAILY_WATER_ML) {
     play("water-visual", "overflow", "pour");
@@ -159,15 +160,19 @@ export async function addWater(amount: number): Promise<void> {
   PetHud.pulseHydrate(amount);
   showToast(t("toast.waterLogged", { amount: amount.toLocaleString() }), "success");
   try {
-    waterSynced(id, (await api.addWater(amount)) as WaterEntry);
+    const saved = (await api.addWater(amount)) as WaterEntry;
+    if (ownerId === currentQueueOwner()) waterSynced(id, saved);
   } catch (err) {
     if (isConnectivityError(err)) {
+      const kept = enqueueWrite({ type: "addWater", payload: { amount }, tempId: id, ownerId });
+      if (ownerId !== currentQueueOwner()) return; // signed out meanwhile
       edit(id, (e) => ({ ...e, _pending: true }));
       showToast(t("toast.queuedOffline"), "default");
-      await enqueueWrite({ type: "addWater", payload: { amount }, tempId: id });
+      await kept;
       host.queueChanged();
       return;
     }
+    if (ownerId !== currentQueueOwner()) return;
     waterRefused(id);
     // Quiet: Ollie must not go on remembering a glass that never landed, but
     // the user is reading an error.

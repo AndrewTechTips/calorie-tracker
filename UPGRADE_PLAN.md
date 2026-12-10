@@ -1736,9 +1736,18 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         a keyboard; the last account's meals stayed in the page after signing out. First
         load 195.6 → 191.8 kB gz. Verified: 688 unit, 642 browser tests (30 new); 41
         deliberate breakages, all caught (6 first survived and got a better test).
-  - [ ] **3.8e** Optimistic logs, pending deletes and the offline queue, out of app.js
-        (known: deleting a meal still waiting for the network leaves a marker that is
-        retried on every boot)
+  - [x] **3.8e** Food logs on their way to the server, pending deletes and the offline queue,
+        out of app.js (`src/log/foodLogs.ts`, `src/log/pendingDeletes.ts`,
+        `src/data/writeQueue.ts`; app.js −500 lines). Tests first (`e2e/foodLogs.spec.ts`):
+        13 of 18 failed on the old code, each a real bug, all fixed. The ones that lost or
+        leaked data: a meal logged as the session ended could be saved to the NEXT account;
+        any server hiccup (500/503/429) while sending offline meals deleted them; an
+        offline meal vanished from the screen after a restart until the next load; a
+        meal deleted while waiting came back and was sent anyway. Also: an entry deleted,
+        edited or undone before the server had answered failed; a saved meal tapped
+        offline was dropped; a double tap sent two deletes; a deleted meal stayed in the
+        offline copy; sync news covered an Undo. Verified: 709 unit, 660 browser tests;
+        44 deliberate breakages, all caught (7 first survived and got a test).
   - [ ] **3.8f** Day detail, saved picker, custom food and the small sheets
   - [ ] **3.8g** The shell: nav, tab swipe, pull to refresh, header
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn

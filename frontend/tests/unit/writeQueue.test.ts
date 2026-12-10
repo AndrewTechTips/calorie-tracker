@@ -45,9 +45,28 @@ test("nothing is listed while signed out", async () => {
   expect(await queue.listQueuedWrites()).toEqual([]);
 });
 
-test("items queued before ownership existed go to the next account to sign in", async () => {
-  queue.setQueueOwner(null); // enqueued with ownerId null, as old items have none
-  await queue.enqueueWrite({ type: "createLog", payload: {} });
+test("signed out, a write is kept only for the account that made it", async () => {
+  queue.setQueueOwner(null);
+  expect(await queue.enqueueWrite({ type: "createLog", payload: {} })).toBeNull();
+  expect(await queue.enqueueWrite({ type: "createLog", payload: {}, ownerId: "alice" })).not.toBeNull();
   queue.setQueueOwner("bob");
+  expect(await queue.countQueuedWrites()).toBe(0);
+  queue.setQueueOwner("alice");
   expect(await queue.countQueuedWrites()).toBe(1);
+});
+
+test("from before ownership existed: anyone's; from a signed-out moment: nobody's", async () => {
+  const open = await new Promise<IDBDatabase>((resolve) => {
+    const req = indexedDB.open("ironlog-db");
+    req.onsuccess = () => resolve(req.result);
+  });
+  const store = open.transaction("writeQueue", "readwrite").objectStore("writeQueue");
+  store.add({ type: "old" });
+  store.add({ type: "stray", ownerId: null });
+  await new Promise((resolve) => {
+    store.transaction.oncomplete = resolve;
+  });
+  open.close();
+  queue.setQueueOwner("bob");
+  expect((await queue.listQueuedWrites()).map((w) => w.type)).toEqual(["old"]);
 });

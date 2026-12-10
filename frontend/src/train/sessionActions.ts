@@ -8,7 +8,7 @@
 // on the user's own numbers before the request is sent; the answer then
 // reconciles or rolls back. Do not "simplify" it back to await-then-render.
 import { api, isConnectivityError } from "../../js/api.js";
-import { enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../../js/db.js";
+import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../../js/db.js";
 import { t } from "../../js/i18n.js";
 import { bestOneRepMax, estimateOneRepMax } from "../../js/oneRepMax.js";
 import { deleteWithUndo, showToast, vibrate } from "../../js/ui.js";
@@ -55,14 +55,16 @@ function dropSet(sessionId: string, setId: string) {
   put({ ...current, sets: (current.sets || []).filter((s) => s.id !== setId) });
 }
 
-function queueSet(target: CachedSession, payload: object, localSetId: string) {
+function queueSet(target: CachedSession, payload: object, localSetId: string, ownerId: string | null) {
   enqueueWrite({
     type: "addWorkoutSet",
     payload,
     sessionId: isTempId(target.id) ? null : target.id,
     sessionTempId: isTempId(target.id) ? target.id : null,
     tempId: localSetId,
+    ownerId,
   });
+  if (ownerId !== currentQueueOwner()) return; // signed out meanwhile
   showToast(t("toast.queuedOffline"), "default");
 }
 
@@ -79,6 +81,7 @@ export async function submitSet({ weightKg, reps, rpe }: SetEntry): Promise<void
   const target = session(sessionId);
   if (!target || !exercise || !reps) return;
 
+  const ownerId = currentQueueOwner();
   // "Was there already a record to beat": history only, before this set.
   const priorBest = bestOneRepMax(allSetsFlat().filter((s) => s.exercise_name.toLowerCase() === exercise.name.toLowerCase()));
   const payload = { exercise_name: exercise.name, category: exercise.category, reps, weight_kg: weightKg, rpe };
@@ -106,15 +109,15 @@ export async function submitSet({ weightKg, reps, rpe }: SetEntry): Promise<void
 
   // A session the server has not seen yet has no id to POST against.
   if (isTempId(target.id)) {
-    queueSet(target, payload, local.id);
+    queueSet(target, payload, local.id, ownerId);
     return;
   }
   try {
     const saved = (await api.addWorkoutSet(target.id, payload)) as CachedSession;
-    reconcile(saved, local.id);
+    if (ownerId === currentQueueOwner()) reconcile(saved, local.id);
   } catch (err) {
     if (isConnectivityError(err)) {
-      queueSet(target, payload, local.id);
+      queueSet(target, payload, local.id, ownerId);
       return;
     }
     dropSet(target.id, local.id);

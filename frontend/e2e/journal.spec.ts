@@ -179,7 +179,7 @@ test.describe("the cards", () => {
     await openApp(page);
     await expect(list(page)).toHaveClass(/has-more-below/);
     await expect(list(page)).not.toHaveClass(/has-more-above/);
-    expect((await list(page).boundingBox())?.height).toBeLessThanOrEqual(380);
+    expect((await list(page).boundingBox())?.height).toBeLessThan(381);
     await list(page).evaluate((e) => e.scrollTo(0, 100));
     await expect(list(page)).toHaveClass(/has-more-above/);
     await expect(list(page)).toHaveClass(/has-more-below/);

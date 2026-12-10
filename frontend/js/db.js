@@ -203,14 +203,24 @@ export function setQueueOwner(userId) {
   queueOwner = userId || null;
 }
 
-const ownedByCurrentUser = (item) => queueOwner !== null && (item.ownerId ?? queueOwner) === queueOwner;
+/** Whose a write made now is. One that only turns out to need the queue after
+ *  its request failed must say so from before: by then someone else may have
+ *  signed in. */
+export function currentQueueOwner() {
+  return queueOwner;
+}
 
+const ownedByCurrentUser = (item) => queueOwner !== null && (item.ownerId === undefined || item.ownerId === queueOwner);
+
+/** Null if it could not be kept (no account to keep it for, no storage). */
 export async function enqueueWrite(item) {
+  const ownerId = item.ownerId ?? queueOwner;
+  if (!ownerId) return null;
   try {
     const db = await getDb();
     const id = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_QUEUE, "readwrite");
-      const req = tx.objectStore(STORE_QUEUE).add({ ...item, ownerId: queueOwner, createdAt: Date.now() });
+      const req = tx.objectStore(STORE_QUEUE).add({ ...item, ownerId, createdAt: Date.now() });
       req.onsuccess = () => resolve(req.result); // auto-generated id
       req.onerror = () => reject(req.error);
     });
@@ -249,8 +259,7 @@ export async function removeQueuedWrite(id) {
   }
 }
 
-/** Patches an already-queued entry in place. The one caller is app.js's
- *  drain: when a queued `createWorkoutSession` finally reaches the server, the
+/** Patches an already-queued entry in place. The caller is the drain (src/data/writeQueue.ts): when a queued `createWorkoutSession` finally reaches the server, the
  *  sets queued behind it are still pointing at the client-side temp id, and
  *  the drain may not get to finish (the connection can drop again between two
  *  entries, or the tab can be closed). Writing the real session id back into

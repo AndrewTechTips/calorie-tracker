@@ -9,7 +9,7 @@
 // first-load bundle. The view itself (SessionLogger.tsx) is in the lazy Train
 // chunk and mounts the first time a session is opened.
 import { api, isConnectivityError } from "../../js/api.js";
-import { enqueueWrite } from "../../js/db.js";
+import { currentQueueOwner, enqueueWrite } from "../../js/db.js";
 import { t } from "../../js/i18n.js";
 import { lockAppScroll, showToast, unlockAppScroll, vibrate } from "../../js/ui.js";
 import { isDiaryOpen, selectedDate } from "./diaryStore";
@@ -167,8 +167,10 @@ export async function startOrOpenSession(options: OpenOptions = {}): Promise<voi
     return;
   }
   const payload = { session_date: date };
+  const ownerId = currentQueueOwner();
   try {
     const session = (await api.createWorkoutSession(payload)) as StoredSession;
+    if (ownerId !== currentQueueOwner()) return; // signed out meanwhile
     replaceSession(session);
     showToast(t("workoutDiary.toastSessionCreated"), "success");
     openSession(session.id, options);
@@ -177,6 +179,7 @@ export async function startOrOpenSession(options: OpenOptions = {}): Promise<voi
       showToast((err instanceof Error && err.message) || t("workoutDiary.toastError"), "error");
       return;
     }
+    if (ownerId !== currentQueueOwner()) return;
     const now = new Date().toISOString();
     const local: StoredSession = {
       id: tempId("session"),
