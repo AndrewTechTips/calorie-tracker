@@ -56,7 +56,7 @@ describe("Ready now", () => {
 });
 
 describe("the recipe builder", () => {
-  const a = meal("a", 500.4, 10.26, { name: "Rice" });
+  const a = meal("a", 500.4, 10.26, { name: "Rice", sugar: 7, sodium: 1200 });
   const b = meal("b", 400, 45.12, { name: "Chicken", fiber: undefined as unknown as number });
   test("sums the batch", () => {
     const totals = recipeTotals([a, b]);
@@ -85,9 +85,11 @@ describe("the recipe builder", () => {
       carbs: 60,
       fats: 20,
       fiber: 2,
+      sugar: 7,
+      sodium: 1200,
       ingredients: [
-        { food_name: "Rice", weight_g: 200, calories: 500.4, protein: 10.26, carbs: 30, fats: 10, fiber: 2 },
-        { food_name: "Chicken", weight_g: 200, calories: 400, protein: 45.12, carbs: 30, fats: 10, fiber: 0 },
+        { food_name: "Rice", weight_g: 200, calories: 500.4, protein: 10.26, carbs: 30, fats: 10, fiber: 2, sugar: 7, sodium: 1200 },
+        { food_name: "Chicken", weight_g: 200, calories: 400, protein: 45.12, carbs: 30, fats: 10, fiber: 0, sugar: 0, sodium: 0 },
       ],
       type: "meal",
       servings: 2,

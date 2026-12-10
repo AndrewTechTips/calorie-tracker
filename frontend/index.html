@@ -1051,46 +1051,6 @@
   </div>
 </div>
 
-<!-- =================== CUSTOM FOOD EDIT SHEET =================== -->
-<!-- Corrects one saved food from Saved > My Foods. The body is the SAME
-     flat ingredients editor every other food form in this app uses
-     (src/log/IngredientsView.tsx) rather than a bespoke set of inputs — mounted
-     with the row's weight pinned to 100g, so "one ingredient weighing 100g"
-     and "the per-100g reference" are literally the same object. That also
-     means the editor's existing weight-rescale works in the user's favour:
-     if their label states values per 30g, they can type 30 into weight,
-     enter the label numbers verbatim, and app.js divides back to per-100g
-     on save. -->
-<div id="custom-food-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <div class="custom-food-sheet-head">
-      <h2 data-i18n="customFoods.editTitle">Edit saved food</h2>
-      <span class="provenance-chip provenance-custom">
-        <span class="provenance-chip-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="provenance-chip-text" data-i18n="scan.trustYourLabel">Your label</span>
-      </span>
-    </div>
-    <p class="custom-food-sheet-hint" data-i18n="customFoods.editHint">These values are used for this food every time you log it — above USDA and above any AI estimate.</p>
-
-    <form id="custom-food-form">
-      <label class="field">
-        <span data-i18n="customFoods.nameLabel">Food name</span>
-        <input type="text" id="custom-food-name" maxlength="200" required />
-      </label>
-
-      <div class="custom-food-basis" id="custom-food-basis" aria-live="polite"></div>
-      <ul id="custom-food-ingredients-list" class="ingredients-list"></ul>
-
-      <div class="sheet-actions">
-        <button type="submit" class="btn btn-primary" id="custom-food-save" data-i18n="common.save">Save</button>
-        <button type="button" class="btn btn-ghost-sm sheet-close" data-close="custom-food-sheet" data-i18n="common.cancel">Cancel</button>
-      </div>
-      <button type="button" class="btn btn-danger-outline btn-block" id="custom-food-delete" data-i18n="customFoods.forgetBtn">Forget this food</button>
-    </form>
-  </div>
-</div>
-
 <!-- ======================= MANUAL ENTRY SHEET ======================= -->
 <div id="manual-sheet" class="sheet-overlay" hidden>
   <div class="sheet glass">
@@ -1281,93 +1241,9 @@
      entry and scan-result forms above), so this is a one-shot choice
      instead. See pendingFavoriteLog in app.js. -->
 
-<div id="save-favorite-choice-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 data-i18n="saved.chooseTypeTitle">Save as…</h2>
-    <div class="add-options">
-      <button class="add-option" id="save-favorite-as-meal-btn">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <div><strong data-i18n="saved.typeMeal">Meal</strong><span data-i18n="saved.typeMealDesc">A full dish, e.g. a cooked meal</span></div>
-      </button>
-      <button class="add-option" id="save-favorite-as-product-btn">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <div><strong data-i18n="saved.typeProduct">Product</strong><span data-i18n="saved.typeProductDesc">A single item, e.g. yogurt or a banana</span></div>
-      </button>
-    </div>
-    <button class="btn btn-ghost-sm sheet-close" data-close="save-favorite-choice-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
-
-<!-- ======================= DAY DETAIL SHEET ======================= -->
-<!-- Opened by tapping a row in Progress → Daily history — shows that day's
-     individual entries and lets the user add something they forgot, or
-     edit/delete an existing one. Reuses the manual-entry sheet (targetDate
-     param) for add/edit — see openManualSheet() in app.js. -->
-<div id="day-detail-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <div class="section-heading">
-      <h2 id="day-detail-title" data-i18n="dayDetail.title">Day</h2>
-      <div class="section-heading-actions">
-        <button id="day-detail-saved-btn" class="section-action-btn" data-i18n="dayDetail.fromSavedBtn">+ From Saved</button>
-        <button id="day-detail-add-btn" class="section-action-btn" data-i18n="dayDetail.addBtn">+ Add</button>
-      </div>
-    </div>
-    <!-- This day's own running totals — recalculated instantly (no refetch)
-         from state.logs on every add/edit/delete, see app.js's render() and
-         ui.js's renderDayDetailTotals. -->
-    <div class="end-day-stat-grid">
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="field.calories">Calories</span>
-        <span class="end-day-stat-value mono" id="day-detail-cal">0</span>
-      </div>
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="dashboard.protein">Protein</span>
-        <span class="end-day-stat-value mono" id="day-detail-protein">0g</span>
-      </div>
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="dashboard.carbs">Carbs</span>
-        <span class="end-day-stat-value mono" id="day-detail-carbs">0g</span>
-      </div>
-      <div class="end-day-stat">
-        <span class="end-day-stat-label" data-i18n="dashboard.fats">Fats</span>
-        <span class="end-day-stat-value mono" id="day-detail-fats">0g</span>
-      </div>
-    </div>
-    <ul id="day-detail-list" class="log-list">
-      <li class="empty-state" id="day-detail-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg></span>
-        <span data-i18n="dayDetail.empty">Nothing logged this day.</span>
-      </li>
-    </ul>
-    <button class="btn btn-ghost-sm sheet-close" data-close="day-detail-sheet" data-i18n="water.close">Close</button>
-  </div>
-</div>
-
-<!-- ==================== DAY DETAIL — FROM SAVED SHEET ==================== -->
-<!-- Opened from the day-detail sheet's "+ From Saved" button — lets a
-     backdated day pull from Saved Meals too, not just manual/Smart Tools
-     entry. The date pill below is the "premium visual confirmation" that
-     this list logs into the historical day being viewed, not today — see
-     app.js's openDaySavedPickerSheet/day-detail-saved-list handler. -->
-<div id="day-detail-saved-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
-    <div class="sheet-handle"></div>
-    <h2 id="day-detail-saved-title">Saved meals</h2>
-    <div class="date-context-pill" id="day-detail-saved-date-pill">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <span id="day-detail-saved-date-pill-text"></span>
-    </div>
-    <ul id="day-detail-saved-list" class="log-list">
-      <li class="empty-state" id="day-detail-saved-empty">
-        <span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-        <span data-i18n="dayDetail.savedPickerEmpty">No saved meals yet — save one from the Saved tab first.</span>
-      </li>
-    </ul>
-    <button class="btn btn-ghost-sm sheet-close" data-close="day-detail-saved-sheet" data-i18n="common.cancel">Cancel</button>
-  </div>
-</div>
+<!-- A past day's sheet, "From Saved", "Save as…" and a saved food's editor:
+     React, src/log/SmallSheets.tsx (Phase 3.8f). -->
+<div id="small-sheets-root" hidden></div>
 
 <!-- The Settings sheet is React (src/settings/SettingsSheet.tsx), mounted on first open. -->
 
@@ -1398,80 +1274,6 @@
 
 <!-- The "About this card" sheet (#card-info-sheet-overlay) is React:
      src/progress/CardInfoSheet.tsx, Phase 3.4b. -->
-
-<!-- Trust Tiers info sheet — explains the confidence badges shown throughout
-     the scan-result screen (the per-ingredient shield/sparkle/pencil glyphs
-     AND the meal-level badge above the hero ring, .scan-trust-info-btn).
-     Deliberately its OWN sheet rather than a new entry in the Progress tab's
-     shared #card-info-sheet-overlay above: that sheet's click-handling only
-     initializes once the Progress tab's module loads (loadProgressModule(), app.js),
-     which a user opening Scan may never have triggered this session. Static
-     content throughout (data-i18n, no JS-rendered body) since — unlike that
-     shared sheet, whose body changes per metric — this explanation never
-     changes: same .card-info-sheet-header/-close chrome for a consistent
-     look, but a structured list body (icon + title + one-line description
-     per tier) instead of a single paragraph, since there are several
-     distinctly-named tiers to actually tell apart here, not one metric to
-     narrate in prose. Icons are byte-identical to src/log/IngredientsView.tsx's own
-     TRUST_GLYPH_VERIFIED/ESTIMATE/MANUAL so a tier reads as the same visual
-     concept here as it does on the actual ingredient rows. -->
-<div id="trust-info-sheet-overlay" class="sheet-overlay" hidden>
-  <div class="sheet glass card-info-sheet">
-    <div class="sheet-handle"></div>
-    <div class="card-info-sheet-header">
-      <span class="card-info-sheet-icon card-icon-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.6-3 8.5-7 9.7-4-1.2-7-5.1-7-9.7V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>
-      <h2 data-i18n="scan.trustInfoTitle">Trust Tiers</h2>
-      <button type="button" class="card-info-sheet-close" data-close="trust-info-sheet-overlay" aria-label="Close" data-i18n-aria-label="common.close">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-    <p class="card-info-sheet-body" data-i18n="scan.trustInfoIntro">Every ingredient is tagged with where its numbers actually came from.</p>
-    <div class="trust-info-list">
-      <!-- Listed FIRST because it outranks Database Verified: a saved label
-           describes this exact product, where USDA is an averaged reference
-           for a whole category. See src/log/IngredientsView.tsx::trustOf. -->
-      <div class="trust-info-row">
-        <span class="trust-info-icon custom" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="trust-info-text">
-          <strong data-i18n="scan.trustInfoCustomTitle">Your Label</strong>
-          <span data-i18n="scan.trustInfoCustomBody">Numbers you corrected yourself once, now saved and reused for this food every time. The most accurate source there is — nobody knows your product's label better than you.</span>
-        </span>
-      </div>
-      <div class="trust-info-row">
-        <span class="trust-info-icon verified" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.6-3 8.5-7 9.7-4-1.2-7-5.1-7-9.7V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="trust-info-text">
-          <strong data-i18n="scan.trustInfoDbTitle">Database Verified</strong>
-          <span data-i18n="scan.trustInfoDbBody">Matched against a real nutrition database (USDA, Open Food Facts) or scanned from a barcode — the most reliable numbers we can show.</span>
-        </span>
-      </div>
-      <div class="trust-info-row">
-        <span class="trust-info-icon estimate" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="trust-info-text">
-          <strong data-i18n="scan.trustInfoAiTitle">AI Estimated</strong>
-          <span data-i18n="scan.trustInfoAiBody">No verified match was found, so the AI recalled these numbers from its own training. Usually close, but worth a quick check if it matters.</span>
-        </span>
-      </div>
-      <div class="trust-info-row">
-        <span class="trust-info-icon manual" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M4 20l1-4L15 6l3 3L8 19l-4 1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="trust-info-text">
-          <strong data-i18n="scan.trustInfoManualTitle">Manually Entered</strong>
-          <span data-i18n="scan.trustInfoManualBody">You typed or edited this value yourself — treated as exact, not a guess.</span>
-        </span>
-      </div>
-    </div>
-    <p class="trust-info-footnote" data-i18n="scan.trustInfoFootnote">A meal's overall badge reflects its least certain ingredient: Mixed Sources means some are verified and some aren't; Low Confidence means the AI itself flagged doubt about the photo.</p>
-  </div>
-</div>
 
 <!-- The Pantry info sheet (#pantry-info-sheet-overlay) is React:
      src/pantry/PantryScreen.tsx's InfoSheet (Phase 3.5a). -->

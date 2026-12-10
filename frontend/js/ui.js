@@ -553,136 +553,6 @@ export function computeDailyTotals(logs) {
   );
 }
 
-// Replaces the old "first letter of the food name in a circle" avatar (S/M/R/
-// whatever the name happened to start with) — a random letter carries no
-// meaning and reads as an unfinished placeholder, not a real icon. A single
-// consistent fork-and-knife glyph reads as "this is a food entry" at a glance
-// regardless of what the item is named, matching the water drop's icon used
-// for water entries in the same list.
-const FOOD_ICON =
-  '<svg viewBox="0 0 24 24" fill="none"><path d="M3 2v7a2 2 0 002 2h4a2 2 0 002-2V2M7 2v20M21 15V2a5 5 0 00-5 5v6a2 2 0 002 2h3zm0 0v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-// Updates a <ul> in place to match a new item list, instead of wiping and
-// rebuilding every <li> on every render. That used to replay each row's
-// one-shot entrance animation on every render — even ones triggered by
-// something unrelated (e.g. logging water re-rendering the food log too) —
-// which is what made lists look like they were reloading constantly.
-// Reused nodes only animate in once, when they're genuinely new.
-export function reconcileList(listEl, items, { getId, buildHtml, extraClass, itemClass = "log-item" }) {
-  const existing = new Map();
-  listEl.querySelectorAll(`:scope > .${itemClass}`).forEach((li) => existing.set(li.dataset.id, li));
-
-  // How many of this pass's genuinely-new rows may play an entrance
-  // animation. `.is-inserted` already stops the entrance replaying on every
-  // reveal (see its own comment in style.css) — but it still stamps EVERY row
-  // on the one pass that matters most: the first time a list is filled, when
-  // every row is new by definition. Measured on the Progress → Weight detail
-  // sheet with a 60-entry history: 60 concurrent `item-in` animations
-  // (opacity + transform, 0.4s) starting on the exact frame `sheet-in` starts,
-  // into a list updateCollapsibleList had just clipped to 230px — so 57 of
-  // them played entirely behind that clip, inside a backdrop-filtered panel
-  // that is itself translating. That is per-frame compositing work for the
-  // whole entrance, which is why the Weight tile was the one that stuttered on
-  // open and why trimming the JS around it changed nothing.
-  //
-  // The cap is the collapsed window this very list uses, not a new constant:
-  // a row below that line is behind `overflow: hidden` and cannot be seen
-  // animating, so animating it is work with no visible product. Normal use is
-  // unaffected — every real insertion in this app is one row at a time (a
-  // meal, a glass of water, a weigh-in), which is always under the cap. It
-  // engages only on a bulk populate, which is exactly the case that has no
-  // "these just arrived" story to tell in the first place.
-  //
-  // Deliberately not skipped while the list is `.expanded`: a bulk populate
-  // into an already-expanded list does not happen (the list is filled before
-  // the user can expand it), so that branch would be untested code guarding
-  // nothing, and even expanded a phone shows well under a screenful of rows.
-  let entranceBudget = collapsedCountFor(listEl.id);
-
-  let prevNode = null;
-  items.forEach((item) => {
-    const id = String(getId(item));
-    let li = existing.get(id);
-    let inserted;
-    if (li) {
-      existing.delete(id);
-      inserted = false;
-    } else {
-      li = document.createElement("li");
-      li.dataset.id = id;
-      inserted = true;
-    }
-    // `.is-inserted` is how an entrance animation tells a genuinely new row
-    // apart from one that merely became visible again. Every entrance in this
-    // app is opt-in now (see style.css's `.view-entrance` block): declared
-    // unconditionally on `.log-item`/`.journal-card` they replayed for the
-    // whole list every time its container went display:none -> displayed,
-    // which is what every sheet open and every tab switch is. Insertion is the
-    // real signal, and this is the one place in the app that knows it.
-    //
-    // Self-clearing on animationend, so a row that is later reordered,
-    // re-rendered or simply revealed again does not animate a second time.
-    // Not `{ once: true }`: animation events bubble, so a descendant (or a
-    // pseudo-element) finishing its own animation would consume the listener
-    // before this row's entrance ever ended — the same filter-then-detach
-    // shape settleTabSwipe's transitionend handling uses, for the same reason.
-    // A row inserted while its list is still display:none never starts the
-    // animation and so keeps the class until it is genuinely first shown,
-    // which is exactly the intended behaviour.
-    //
-    // `animates` narrows "is this row new?" to "is this row new AND somewhere
-    // it can be watched arriving?" — see entranceBudget above. A row that
-    // loses the budget is still genuinely inserted; it just appears instead of
-    // animating, and never gets the class or the listener that would keep it
-    // animating on a later reveal.
-    const animates = inserted && entranceBudget > 0;
-    if (animates) {
-      entranceBudget--;
-      const onEntranceEnd = (e) => {
-        if (e.target !== li) return;
-        li.removeEventListener("animationend", onEntranceEnd);
-        li.classList.remove("is-inserted");
-      };
-      li.addEventListener("animationend", onEntranceEnd);
-    }
-    // `is-inserted` goes through this one className assignment rather than a
-    // separate classList.add, since this line rewrites the row's whole class
-    // list on every render and would otherwise drop it again immediately.
-    // Carried forward while it is still set, not just on the render that
-    // inserted the row: reconcileList runs for the WHOLE list on every render,
-    // so an unrelated change landing within the entrance's 0.4s (logging water
-    // while a new journal card is still animating in, say) would otherwise
-    // strip the class mid-run and cut the animation off. animationend is the
-    // only thing that clears it.
-    const keepInserted = animates || li.classList.contains("is-inserted");
-    li.className = [itemClass, extraClass?.(item), keepInserted ? "is-inserted" : null].filter(Boolean).join(" ");
-    // Skip the innerHTML write entirely when this row's markup hasn't
-    // actually changed since it was last built — comparing against the
-    // browser's own re-serialized li.innerHTML is unreliable (attribute
-    // order/quoting can differ from what was written even when nothing
-    // meaningful changed), so the exact string this function last wrote is
-    // cached on the node itself instead. Without this, deleting or
-    // reordering ONE row rebuilt every other row's entire DOM subtree from
-    // scratch on the very next render (reconcileList runs unconditionally
-    // for the whole list, not just the changed row) — needless work, and the
-    // very thing that read as "the whole list re-renders" on every deletion.
-    const html = buildHtml(item);
-    if (li._reconcileHtml !== html) {
-      li.innerHTML = html;
-      li._reconcileHtml = html;
-    }
-
-    // Keep DOM order in sync with `items`' order — insertBefore on a node
-    // that's already exactly where it belongs is skipped, so an unchanged
-    // list touches the DOM zero times here.
-    const wantedNext = prevNode ? prevNode.nextSibling : listEl.firstChild;
-    if (wantedNext !== li) listEl.insertBefore(li, wantedNext);
-    prevNode = li;
-  });
-
-  existing.forEach((li) => li.remove());
-}
-
 // ---------------------------------------------------------------------------
 // Collapsible lists — today's log and the Progress tab's weight/measurement/
 // workout history all default to showing only the first few entries, with a
@@ -938,16 +808,6 @@ export function wireCollapsibleListToggle(listId, toggleId) {
   return () => toggle.removeEventListener("click", onClick);
 }
 
-// Small pill marking a Pre-/Post-Workout tagged entry (see backend/models.py's
-// DailyLogCreate.workout_tag) — the Daily History day-detail
-// list's; the Journal has its own (src/dashboard/JournalList.tsx). "regular" (the default/untagged case) never
-// gets a badge at all, so an ordinary meal's row looks completely unchanged.
-function workoutTagBadge(tag) {
-  if (tag !== "pre_workout" && tag !== "post_workout") return "";
-  const label = t(tag === "pre_workout" ? "workoutTag.preShort" : "workoutTag.postShort");
-  return `<span class="workout-tag-badge workout-tag-badge-${tag}">${escapeHtml(label)}</span>`;
-}
-
 // Today's Journal is React: src/dashboard/JournalList.tsx (Phase 3.8d).
 
 // The Pantry list is React: src/pantry/PantryScreen.tsx (Phase 3.5a).
@@ -959,124 +819,6 @@ export function formatFileSize(bytes) {
   if (!bytes) return "0 KB";
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-// The Daily History "edit a past day" sheet's entry list — the plain
-// .log-item row anatomy (icon / name+macros / calorie figure), not Today's
-// Journal's bigger photo card (src/dashboard/JournalList.tsx) — edit/delete only, no
-// favorite-bookmark action (out of scope for backdating a forgotten entry —
-// see app.js's day-detail-sheet handler).
-// `highlightId` (optional): the id of whichever log a caller wants to call out as "just added".
-export function renderDayDetailList(logs, highlightId) {
-  const list = el("day-detail-list");
-  const empty = el("day-detail-empty");
-
-  if (!logs.length) {
-    empty.hidden = false;
-    list.querySelectorAll(".log-item").forEach((n) => n.remove());
-    return;
-  }
-  empty.hidden = true;
-
-  const pAbbr = t("dashboard.macroAbbrProtein");
-  const cAbbr = t("dashboard.macroAbbrCarbs");
-  const fAbbr = t("dashboard.macroAbbrFats");
-
-  reconcileList(list, logs, {
-    // _domKey (src/log/foodLogs.ts) is a stable id
-    // that survives the temp-id → real-id swap on the network round trip —
-    // same fix the Journal already needed for the exact same
-    // symptom ("adding a meal collapses/glitches the list"). Without it,
-    // backdating a meal from this sheet (Daily History → day-detail → +Add
-    // / +From Saved) looked fine on the optimistic insert, then a moment
-    // later — once the real server id arrived — reconcileList couldn't
-    // match the reconciled log back to the node it just animated in, so it
-    // deleted that node and created a brand-new one in its place, replaying
-    // the entrance animation a second time right after the first (the
-    // "double animation" this was built to fix). Falls back to the plain id
-    // for logs that never went through that optimistic path (e.g. this
-    // day's list as first loaded from the server).
-    getId: (log) => log._domKey || log.id,
-    // `.log-item-new` (style.css) is the plain-.log-item counterpart of
-    // the Journal's `.journal-card-new` — same one-shot "just
-    // added" highlight pulse, sized for this sheet's compact row instead of
-    // the bigger journal card.
-    extraClass: (log) => (log.id === highlightId ? "log-item-new" : ""),
-    buildHtml: (log) => `
-      <div class="log-item-icon">${FOOD_ICON}</div>
-      <div class="log-item-body">
-        <div class="log-item-name">${escapeHtml(log.food_name)}</div>
-        <div class="log-item-meta">${workoutTagBadge(log.workout_tag)}${Math.round(log.weight_g)}g · ${pAbbr}${Math.round(log.protein)} ${cAbbr}${Math.round(log.carbs)} ${fAbbr}${Math.round(log.fats)}</div>
-      </div>
-      <div class="log-item-cal">${Math.round(log.calories)}</div>
-      <div class="log-item-actions">
-        <button data-action="edit" aria-label="${t("common.edit")}"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
-        <button data-action="delete" aria-label="${t("common.delete")}"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-      </div>
-    `,
-  });
-}
-
-// The Daily History day-detail sheet's own totals bar (#day-detail-cal and
-// its three siblings) — a backdated add/edit/delete used to leave this sheet
-// showing only a bare item list with no running total anywhere, so there was
-// no way to tell "did my numbers actually move" without closing the sheet
-// and finding this day's row back in Daily History. Reuses computeDailyTotals
-// (same helper Hero.tsx uses for today) and the same animateNumber
-// ticker every other stat in the app settles with, instead of a flat instant
-// overwrite.
-export function renderDayDetailTotals(logs) {
-  const totals = computeDailyTotals(logs);
-  animateNumber("day-detail-cal", totals.calories);
-  animateNumber("day-detail-protein", totals.protein, (n) => `${Math.round(n)}g`);
-  animateNumber("day-detail-carbs", totals.carbs, (n) => `${Math.round(n)}g`);
-  animateNumber("day-detail-fats", totals.fats, (n) => `${Math.round(n)}g`);
-}
-
-// The Daily History "From Saved" picker (#day-detail-saved-sheet) — same
-// .log-item anatomy as renderDayDetailList above, but no
-// per-row action buttons: the whole row is the tap target (see
-// .day-detail-saved-item:active in style.css), since there's exactly one
-// thing a row here can do — log itself into the date named by the sheet's
-// own date-context-pill (app.js owns that click handling; this only builds
-// the list markup, same division as every other render* function here).
-export function renderDaySavedPickerList(meals) {
-  const list = el("day-detail-saved-list");
-  const empty = el("day-detail-saved-empty");
-
-  if (!meals.length) {
-    empty.hidden = false;
-    list.querySelectorAll(".log-item").forEach((n) => n.remove());
-    return;
-  }
-  empty.hidden = true;
-
-  const pAbbr = t("dashboard.macroAbbrProtein");
-  const cAbbr = t("dashboard.macroAbbrCarbs");
-  const fAbbr = t("dashboard.macroAbbrFats");
-
-  reconcileList(list, meals, {
-    getId: (meal) => meal.id,
-    extraClass: () => "day-detail-saved-item",
-    buildHtml: (meal) => {
-      const servings = meal.servings > 0 ? meal.servings : 1;
-      const servingsCaption =
-        servings > 1
-          ? `<div class="log-item-meta log-item-servings">${escapeHtml(
-              t("saved.servingsCaption", { servings, perServing: Math.round(meal.calories / servings) }),
-            )}</div>`
-          : "";
-      return `
-      <div class="log-item-icon">${FOOD_ICON}</div>
-      <div class="log-item-body">
-        <div class="log-item-name">${escapeHtml(meal.name)}</div>
-        <div class="log-item-meta">${Math.round(meal.weight_g)}g · ${pAbbr}${Math.round(meal.protein)} ${cAbbr}${Math.round(meal.carbs)} ${fAbbr}${Math.round(meal.fats)}</div>
-        ${servingsCaption}
-      </div>
-      <div class="log-item-cal">${Math.round(meal.calories)}</div>
-    `;
-    },
-  });
 }
 
 // Plays the "removing" exit transition on a list item before it's actually
@@ -1175,9 +917,6 @@ const SHEET_IDS = [
   "scan-sheet",
   "manual-sheet",
   "ai-coach-sheet",
-  "day-detail-sheet",
-  "save-favorite-choice-sheet",
-  "trust-info-sheet-overlay",
   "routine-picker-sheet",
   "routine-editor-sheet",
   // Phase 1.4 — the Weekly Plan Builder's fullscreen view became these two
@@ -1188,15 +927,6 @@ const SHEET_IDS = [
   "plan-day-sheet",
   "routines-sheet",
   "cardio-sheet",
-  // Found missing 2026-11-15 by diffing this list against every
-  // .sheet-overlay id in index.html — exactly the failure the comment above
-  // describes. The first three carry a .sheet-handle and had no
-  // drag-to-dismiss; all four were invisible to closeSheet()'s "is anything
-  // still open?" check and to closeAllSheets(), so one left open at sign-out
-  // stayed on screen over the auth form. (cook-mode-sheet, the fourth, is
-  // React since Phase 3.3e and registers itself.)
-  "custom-food-sheet",
-  "day-detail-saved-sheet",
 ];
 
 // Scroll lock on #app (the app's own scroll container — see its CSS comment)

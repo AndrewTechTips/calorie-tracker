@@ -60,6 +60,10 @@ import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } 
 import { putBack } from "../src/data/undo";
 import { initDay, showDay } from "../src/dashboard/day";
 import { correctLog, deleteLog, findLog, finishDeletes, initFoodLogs, logFood, showChanged, unlog, withUnsent } from "../src/log/foodLogs";
+import { initDayDetail, isDayOpen, logsPainted, openDay, resetDayDetail, shortDate } from "../src/log/dayDetail";
+import { askHowToSave, closeSaveChoice, initSaveMeal, saveMeal } from "../src/log/saveMeal";
+import { oneServing, servingsIn } from "../src/log/servings";
+import { initCustomFood, openCustomFood, resetCustomFood } from "../src/pantry/customFood";
 import { initWriteQueue, sendQueue, showQueue } from "../src/data/writeQueue";
 import { cardKey, initJournal, leaveCard, showJournal } from "../src/dashboard/journal";
 import { addWater, initWater, showWater, WATER_GLASS_ML } from "../src/dashboard/water";
@@ -72,7 +76,6 @@ import {
   recordSavedMealUse,
 } from "./savedMealStats.js";
 import {
-  attachPhotoFromLog,
   clearAllSavedMealPhotos,
   detachPhoto,
   reconcile as reconcileSavedMealPhotos,
@@ -92,22 +95,19 @@ import {
   initSheetDragToDismiss,
   isTabSwipeActive,
   openSheet,
-  renderDayDetailList,
-  renderDayDetailTotals,
-  renderDaySavedPickerList,
   setGreeting,
   setTabSwipeActive,
   showToast,
   vibrate,
 } from "./ui.js";
 import { applyStaticTranslations, getLocale, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
-import { roundTo1 } from "./nutritionMath.js";
-import { asImplicitIngredient, createIngredientsEditor } from "../src/log/ingredientsEditor";
+import { asImplicitIngredient } from "../src/log/ingredientsModel";
 import {
   cacheFoodNames,
   getCachedFoodNames,
   clearDashboardSnapshot,
   clearWorkoutSessionsCache,
+  currentQueueOwner,
   setQueueOwner,
 } from "./db.js";
 import { queryClient } from "../src/data/queryClient.ts";
@@ -239,7 +239,7 @@ function loadProgressModule() {
       progressModuleRef = progressMod;
       analyticsContextBridge.bind(analyticsMod.setContext);
       progressMod.initProgress({
-        onDayClick: openDayDetailSheet,
+        onDayClick: openDay,
       });
       return { progressMod, analyticsMod };
     });
@@ -406,11 +406,6 @@ export let state = {
   pet: { hearts: 4, mood: "happy", max_hearts: 4 }, // Ollie's health (backend/routers/pet.py) — hunger/hydration are computed live in render(), not stored here
 };
 
-// Set only while the save-favorite choice sheet (tapping the bookmark icon
-// on a today's-log row) is open — that row has no form context to attach a
-// meal/product toggle to, unlike the manual-entry and scan-result forms.
-let pendingFavoriteLog = null;
-
 // Snapshot of the log being edited, captured when the sheet opens — lets a
 // weight-only edit compute the same rescale the backend would (see
 // backend/routers/logs.py) and apply it instantly, instead of waiting on a
@@ -420,12 +415,6 @@ let editingLogSnapshot = null;
 // The day a NEW manual entry goes into lives in src/log/manualStore.ts
 // (getManualTargetDate(): null = today, a date = a past day), with the rest
 // of the manual sheet's form state.
-
-// Set while the day-detail sheet (Daily History → tap a day) is open, to the
-// date it's showing — render() keeps that list in sync with state.logs for
-// free, the same way it already keeps the dashboard and saved-meals list in
-// sync after any mutation.
-let dayDetailDate = null;
 
 // Set when the manual sheet is being used to edit an existing SAVED meal
 // (Saved tab → edit icon) rather than a daily log — mutually exclusive with
@@ -454,10 +443,6 @@ function dismissManualSheet() {
   clearManualDraft();
   pendingSmartToolPhoto = null;
 }
-
-
-const formatShortDate = (dateStr) =>
-  new Date(`${dateStr}T00:00:00`).toLocaleDateString(getLocale(), { month: "short", day: "numeric" });
 
 
 // ---------------------------------------------------------------------------
@@ -928,19 +913,6 @@ onExternalUpdate((slice, data) => {
 // What the Pantry list shows and in what order is src/pantry/pantryModel.ts's
 // (Phase 3.5a).
 
-// The saved meals by how often they appear in the log window —
-// Products tab filter — the day-detail "From Saved" picker (see
-// openDaySavedPickerSheet below) isn't tied to whichever pill the main Saved
-// tab happens to be on, so it offers every saved meal/product in one list.
-function allSavedMealsSorted() {
-  const frequency = new Map();
-  state.logs.forEach((log) => {
-    if (log.source !== "saved_meal") return;
-    frequency.set(log.food_name, (frequency.get(log.food_name) || 0) + 1);
-  });
-  return [...state.savedMeals].sort((a, b) => (frequency.get(b.name) || 0) - (frequency.get(a.name) || 0));
-}
-
 // Smart food-name suggestions for the manual-entry and scan-result-review
 // name fields (see their shared #food-name-options datalist in index.html) —
 // still a plain free-text field, this only offers what's already known to be
@@ -1076,14 +1048,7 @@ export function render(highlightId, changed) {
     renderPantry();
     syncFoodNameOptions();
   }
-  // Keeps the day-detail sheet (Daily History → tap a past day) in sync with
-  // state.logs after any mutation, the same way the dashboard/saved-meals
-  // list above already are — no separate refresh path needed for it.
-  if (dirty("logs") && dayDetailDate && !el("day-detail-sheet").hidden) {
-    const dayLogs = state.logs.filter((l) => l.log_date === dayDetailDate);
-    renderDayDetailList(dayLogs, highlightId);
-    renderDayDetailTotals(dayLogs);
-  }
+  if (dirty("logs")) logsPainted(highlightId); // the past day on screen
   // Keeps Progress's own Daily History rollup (and everything derived from
   // it there — the calorie chart, macro consistency, streak, milestones) in
   // sync with every mutation here too, not just today's dashboard/day-detail
@@ -1330,11 +1295,11 @@ function announceLoggedFood(payload) {
     showToast(loggedFoodToastMessage(payload), "success");
     return;
   }
-  const dayAlreadyOpen = dayDetailDate === date && !el("day-detail-sheet").hidden;
+  const dayAlreadyOpen = isDayOpen(date);
   showToast(
-    t("dayDetail.loggedToDate", { date: formatShortDate(date) }),
+    t("dayDetail.loggedToDate", { date: shortDate(date) }),
     "success",
-    dayAlreadyOpen ? null : { label: t("logDay.viewDay"), onClick: () => openDayDetailSheet({ date }) }
+    dayAlreadyOpen ? null : { label: t("logDay.viewDay"), onClick: () => openDay({ date }) }
   );
 }
 
@@ -1406,6 +1371,8 @@ async function submitNewLog(payload, { favoriteName, favoriteType, onFavoriteSav
           carbs: payload.carbs,
           fats: payload.fats,
           fiber: payload.fiber,
+          sugar: payload.sugar,
+          sodium: payload.sodium,
           ingredients: payload.ingredients || undefined,
           type: favoriteType || "meal",
         })
@@ -1414,7 +1381,7 @@ async function submitNewLog(payload, { favoriteName, favoriteType, onFavoriteSav
           // wants to decorate the new favourite (src/log/scan.ts, attaching the photo
           // it just captured) can do so and have the reload paint the result.
           await onFavoriteSaved?.(saved?.id ? saved : null);
-          return reloadSavedMeals();
+          return reloadSavedMeals(saved);
         })
         .catch((err) => {
           // Load-bearing: src/log/scan.ts waits on this callback to know whether a
@@ -1436,21 +1403,7 @@ async function submitNewLog(payload, { favoriteName, favoriteType, onFavoriteSav
 // One portion as it was saved. The server writes it from its own copy; the
 // entry itself is only sent if it had to wait for the network.
 function logSavedMeal(meal) {
-  return logNow(
-    {
-      food_name: meal.name,
-      weight_g: meal.weight_g,
-      calories: meal.calories,
-      protein: meal.protein,
-      carbs: meal.carbs,
-      fats: meal.fats,
-      fiber: meal.fiber,
-      ingredients: meal.ingredients || undefined,
-      source: "saved_meal",
-      saved_meal_id: meal.id,
-    },
-    () => api.logSavedMeal(meal.id),
-  );
+  return logNow({ ...oneServing(meal), saved_meal_id: meal.id }, () => api.logSavedMeal(meal.id));
 }
 
 // Smart Meal Suggester's "Log this Meal" action (src/coach/MealSuggesterSheet.tsx's
@@ -2217,52 +2170,15 @@ function consumePendingSmartToolPhoto(logId, foodName, calories) {
 
 
 // ---------------------------------------------------------------------------
-// Saved > My Foods — edit / forget one saved food.
-//
-// The body is the SAME flat ingredients editor every other food form uses,
-// mounted with the row pinned to 100g so "one ingredient weighing 100g" and
-// "the per-100g reference" are literally the same object. That also turns the
-// editor's existing weight-rescale into a feature here: a label that states
-// values per 30g can be entered verbatim by typing 30 into weight, and the
-// save handler divides back to per-100g.
+// Saved > My Foods: src/pantry/customFood.ts.
 // ---------------------------------------------------------------------------
-let editingCustomFoodId = null;
-
-const customFoodEditor = createIngredientsEditor({
-  listEl: el("custom-food-ingredients-list"),
-  // Reflects whatever basis the user is currently typing against, so
-  // "per 100 g" never silently becomes a lie after they change the weight.
-  onTotalsChange: (agg) => {
-    const basis = el("custom-food-basis");
-    basis.textContent =
-      agg.weight_g === 100
-        ? t("customFoods.basisPer100")
-        : t("customFoods.basisRescaled", { weight: agg.weight_g });
-    basis.classList.toggle("is-rescaled", agg.weight_g !== 100);
+initCustomFood({
+  changed: (food) => {
+    state.customFoods = state.customFoods.map((f) => (f.id === food.id ? food : f));
+    renderPantry();
   },
+  forget: (food) => deleteCustomFood(food),
 });
-
-function openCustomFoodSheet(food) {
-  editingCustomFoodId = food.id;
-  el("custom-food-name").value = food.display_name;
-  customFoodEditor.setIngredients([
-    {
-      food_name: food.display_name,
-      weight_g: 100,
-      calories: food.calories_per_100g,
-      protein: food.protein_per_100g,
-      carbs: food.carbs_per_100g,
-      fats: food.fats_per_100g,
-      fiber: food.fiber_per_100g,
-      sugar: food.sugar_per_100g,
-      sodium: food.sodium_per_100g,
-      // Drives the "Your label" chip on the row inside the editor, so the
-      // sheet, the list row and the ingredient rows in a log all agree.
-      macro_source: "user_custom",
-    },
-  ]);
-  openSheet("custom-food-sheet");
-}
 
 async function deleteCustomFood(food) {
   await animateItemRemoval("saved-meals-list", food.id);
@@ -2289,63 +2205,6 @@ async function deleteCustomFood(food) {
   });
 }
 
-el("custom-food-delete").addEventListener("click", async () => {
-  const food = state.customFoods.find((f) => f.id === editingCustomFoodId);
-  if (!food) return;
-  closeSheet("custom-food-sheet");
-  await deleteCustomFood(food);
-});
-
-el("custom-food-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!editingCustomFoodId) return;
-
-  const row = customFoodEditor.getIngredients()[0];
-  const name = el("custom-food-name").value.trim();
-  if (!name || !row) return;
-
-  // Whatever basis the user typed against, the stored value is per-100g —
-  // the same division save_from_portion does when a correction first creates
-  // the row, so both write paths agree on what the number means.
-  const weight = Number(row.weight_g) || 0;
-  if (weight <= 0) {
-    showToast(t("customFoods.weightRequired"), "error");
-    return;
-  }
-  const per100 = (value) => Math.round(((Number(value) || 0) * 100) / weight * 100) / 100;
-  const payload = {
-    display_name: name,
-    calories_per_100g: per100(row.calories),
-    protein_per_100g: per100(row.protein),
-    carbs_per_100g: per100(row.carbs),
-    fats_per_100g: per100(row.fats),
-    fiber_per_100g: per100(row.fiber),
-    sugar_per_100g: per100(row.sugar),
-    sodium_per_100g: per100(row.sodium),
-  };
-
-  const saveBtn = el("custom-food-save");
-  saveBtn.disabled = true;
-  try {
-    // Not optimistic, unlike delete: the backend enforces per-100g ceilings
-    // this form can't fully reproduce (and rejects a rename that collides
-    // with another saved food), so the authoritative row is worth waiting
-    // for rather than showing a value that might be refused.
-    const saved = await api.updateCustomFood(editingCustomFoodId, payload);
-    state.customFoods = state.customFoods.map((f) => (f.id === saved.id ? saved : f));
-    closeSheet("custom-food-sheet");
-    renderPantry();
-    showToast(t("customFoods.updated"), "learned");
-  } catch (err) {
-    // A 422 carries a real, specific reason from the backend (a value out of
-    // range, a duplicate name) — worth showing verbatim instead of a generic
-    // failure, since it tells the user exactly what to change.
-    showToast(err.message || t("customFoods.updateFailed"), "error");
-  } finally {
-    saveBtn.disabled = false;
-  }
-});
-
 // The manual sheet's rows, read and re-seeded here (src/log/manualStore.ts
 // owns them; ManualForm.tsx renders them with "Scale from label" and the
 // provenance badges, both of which earn their place on this sheet: it is the
@@ -2371,6 +2230,8 @@ setManualHooks({
 
 async function submitManualSheet() {
   const form = getManual();
+  // Still this form, not closed and opened on something else while a save ran.
+  const here = () => getManual().session === form.session;
   const foodName = form.name.trim();
   const ingredients = manualIngredientsEditor.getIngredients();
   // A solo-ingredient entry (the flat/default case — see src/log/IngredientsView.tsx's
@@ -2384,7 +2245,7 @@ async function submitManualSheet() {
     ...manualIngredientsEditor.getAggregate(),
     ingredients,
     // Harmless on the saved-meal branches below (editingSavedMealId's
-    // savedMealPayload and saveFavoriteAs() both build their own explicit
+    // savedMealPayload and saveMeal() both build their own explicit
     // field list and never read this key off `payload`) — only the new-log
     // and edit-existing-log branches actually forward it.
     workout_tag: hasWorkoutTag(form.mode) ? form.workoutTag : undefined,
@@ -2420,6 +2281,8 @@ async function submitManualSheet() {
         carbs: payload.carbs,
         fats: payload.fats,
         fiber: payload.fiber,
+        sugar: payload.sugar,
+        sodium: payload.sodium,
         ingredients: payload.ingredients,
         type: editingLogSnapshot?.type || "meal",
         servings: editingLogSnapshot?.servings || 1,
@@ -2434,31 +2297,27 @@ async function submitManualSheet() {
       // setSuggestionsContext keeps whatever render() last set for it.
       setSuggestionsContext({ savedMeals: state.savedMeals });
       showToast(t("toast.updated"), "success");
-      closeSheet("manual-sheet");
+      if (here()) closeSheet("manual-sheet");
     } catch (err) {
       showToast(err.message || t("toast.couldNotUpdateEntry"), "error");
     } finally {
-      setManualBusy(null);
+      if (here()) setManualBusy(null);
     }
     return;
   }
 
   // Creating a brand-new saved meal from the Saved tab's "+ New" button —
   // this must NEVER create a daily_logs row / touch today's calories, only
-  // ever a saved_meals row. Reuses saveFavoriteAs() (the same "save an
-  // existing log as a favorite" flow) by feeding it this form's payload
-  // directly — the two shapes already match exactly.
+  // ever a saved_meals row. Refused, it must stay one for the next try.
   if (creatingSavedMealType) {
     const type = creatingSavedMealType;
     setManualBusy("saving");
-    pendingFavoriteLog = payload;
-    const succeeded = await saveFavoriteAs(type);
-    creatingSavedMealType = null;
-    setManualBusy(null);
+    const succeeded = await saveMeal(payload, type);
+    if (here()) setManualBusy(null);
     // Only close on success — same as every other form here, a failed save
     // must leave the sheet open with what the user already typed still in
     // it, not silently discard it behind an error toast.
-    if (succeeded) closeSheet("manual-sheet");
+    if (succeeded && here()) closeSheet("manual-sheet");
     return;
   }
 
@@ -2480,13 +2339,13 @@ async function submitManualSheet() {
           workout_tag: payload.workout_tag,
         });
         showToast(t("toast.updated"), "success");
-        closeSheet("manual-sheet");
+        if (here()) closeSheet("manual-sheet");
         showChanged(editId, saved);
         consumePendingSmartToolPhoto(saved.id, saved.food_name, saved.calories);
       } catch (err) {
         showToast(err.message || t("toast.couldNotUpdateEntry"), "error");
       } finally {
-        setManualBusy(null);
+        if (here()) setManualBusy(null);
       }
       return;
     }
@@ -2558,8 +2417,7 @@ initJournal({
   edit: (log) => openManualSheet(log),
   remove: (log) => deleteLog(log, () => leaveCard(cardKey(log))),
   saveAsMeal: (log) => {
-    pendingFavoriteLog = log;
-    openSheet("save-favorite-choice-sheet");
+    askHowToSave(log);
   },
   openPhoto: openPhotoLightbox,
   // The empty journal's own way in: the + sheet's "Scan", straight in a mode.
@@ -3156,168 +3014,39 @@ function initTabSwipe() {
   }
 }
 
+// Keeping an entry as a saved meal (src/log/saveMeal.ts), and a past day's
+// sheet (src/log/dayDetail.ts).
 // ---------------------------------------------------------------------------
-// Save-favorite choice sheet — the meal/product pick for the log-list
-// bookmark action above (pendingFavoriteLog set there), also reused directly
-// by the manual-entry sheet's creatingSavedMealType flow. Returns whether it
-// actually succeeded so a caller that owns its own sheet/form (like that one)
-// can decide whether to close it — never close-on-failure, same as every
-// other form in this app: a failed save must leave the form open with the
-// user's input intact, not silently discard it behind a toast.
-// ---------------------------------------------------------------------------
-async function saveFavoriteAs(type) {
-  const log = pendingFavoriteLog;
-  if (!log) return false;
-  closeSheet("save-favorite-choice-sheet");
-  // Perf audit Sprint 3 (NET-1) — this turns a logged entry into a reusable
-  // saved meal, and the breakdown is the most valuable part of what carries
-  // over: a saved meal that kept only its totals can never be rescaled per
-  // ingredient again. GET /logs no longer sends it, and unlike the edit sheet
-  // there is no earlier open to have prefetched it, so this genuinely has to
-  // wait. It is one small GET behind a deliberate, already-confirmed action,
-  // and a failure leaves `ingredients` undefined — exactly the totals-only
-  // meal that would have been created before this line existed.
-  await hydrateLogIngredients(log);
-  try {
-    const created = await api.saveMeal({
-      name: log.food_name,
-      weight_g: log.weight_g,
-      calories: log.calories,
-      protein: log.protein,
-      carbs: log.carbs,
-      fats: log.fats,
-      fiber: log.fiber,
-      ingredients: log.ingredients || undefined,
-      type,
-    });
-    // Phase 4: carry this log's scan photo onto the meal it just became, so
-    // the Pantry card shows the real food rather than its macro mark. A no-op
-    // for a log that never had one (manual entry, describe, barcode) — see
-    // savedMealPhotos.js. Awaited before the re-render below so the new card
-    // paints with its photo on the first frame rather than popping in after.
-    if (created?.id) await attachPhotoFromLog(created.id, log.id);
-    await reloadSavedMeals();
-    showToast(t("toast.savedAsFavorite"), "success");
-    return true;
-  } catch (err) {
-    showToast(err.message || t("toast.couldNotSaveFavorite"), "error");
-    return false;
-  } finally {
-    pendingFavoriteLog = null;
-  }
-}
-
-el("save-favorite-as-meal-btn").addEventListener("click", () => saveFavoriteAs("meal"));
-el("save-favorite-as-product-btn").addEventListener("click", () => saveFavoriteAs("product"));
-
-// ---------------------------------------------------------------------------
-// Day detail sheet (Daily History → tap a day) — shows that day's individual
-// entries; edit/delete work exactly like today's log list above (edits and
-// deletes are never date-locked), and "+ Add" opens the manual sheet
-// pre-targeted at this date to backdate something the user forgot.
-// ---------------------------------------------------------------------------
-function openDayDetailSheet(day) {
-  dayDetailDate = day.date;
-  el("day-detail-title").textContent = formatShortDate(day.date);
-  const dayLogs = state.logs.filter((l) => l.log_date === day.date);
-  renderDayDetailList(dayLogs);
-  renderDayDetailTotals(dayLogs);
-  openSheet("day-detail-sheet");
-}
-
-el("day-detail-add-btn").addEventListener("click", () => {
-  if (!dayDetailDate) return;
-  // Only actually locked if dayDetailDate resolves to today (Daily History
-  // can be opened for today too) — a genuinely backdated past day is never
-  // affected by the lock, exactly like the backend's own rule.
-  if (blockIfDayLocked(dayDetailDate)) return;
-  openManualSheet(null, dayDetailDate);
+initSaveMeal({
+  withIngredients: (log) => hydrateLogIngredients(log),
+  added: (meal) => reloadSavedMeals(meal),
 });
-
-// "+ From Saved" — the same instant-log convenience the main Saved tab
-// already offers for today, extended to whichever historical day the
-// day-detail sheet is currently showing. Reuses submitNewLog (POST /logs
-// with an explicit log_date) rather than the fast POST /meals/{id}/log path
-// logSavedMealOptimistic calls elsewhere: that endpoint always writes to
-// *today* server-side (backend/routers/meals.py::log_saved_meal has no
-// log_date param at all) and would need its own backdating support to be
-// reusable here, whereas POST /logs already validates + backdates correctly
-// for every other entry point (manual, Smart Tools) — no backend change
-// needed, just building the same payload shape those already do.
-el("day-detail-saved-btn").addEventListener("click", () => {
-  if (!dayDetailDate) return;
-  if (blockIfDayLocked(dayDetailDate)) return;
-  el("day-detail-saved-title").textContent = t("dayDetail.savedPickerTitle", { date: formatShortDate(dayDetailDate) });
-  el("day-detail-saved-date-pill-text").textContent = t("dayDetail.addingToDate", { date: formatShortDate(dayDetailDate) });
-  renderDaySavedPickerList(allSavedMealsSorted());
-  openSheet("day-detail-saved-sheet");
-});
-
-el("day-detail-saved-list").addEventListener("click", (e) => {
-  const item = e.target.closest(".log-item");
-  if (!item || !dayDetailDate) return;
-  const meal = state.savedMeals.find((m) => m.id === item.dataset.id);
-  if (!meal) return;
-  const targetDate = dayDetailDate;
-  const servings = meal.servings > 0 ? meal.servings : 1;
-  // Same one-serving scaling as the plain Saved tab's "log-saved" handler
-  // below (a multi-serving recipe logs one portion, not the whole batch) —
-  // duplicated rather than shared since that handler's payload also carries
-  // today-specific side effects (loggedFoodToastMessage's reward-toast
-  // check) this backdated path deliberately skips in favor of the date
-  // confirmation toast below.
-  const payload =
-    servings > 1
-      ? {
-          food_name: meal.name,
-          weight_g: roundTo1(meal.weight_g / servings),
-          calories: Math.round(meal.calories / servings),
-          protein: roundTo1(meal.protein / servings),
-          carbs: roundTo1(meal.carbs / servings),
-          fats: roundTo1(meal.fats / servings),
-          fiber: roundTo1((meal.fiber || 0) / servings),
-          source: "saved_meal",
-          log_date: targetDate,
-        }
-      : {
-          food_name: meal.name,
-          weight_g: meal.weight_g,
-          calories: meal.calories,
-          protein: meal.protein,
-          carbs: meal.carbs,
-          fats: meal.fats,
-          fiber: meal.fiber,
-          sugar: meal.sugar,
-          sodium: meal.sodium,
-          ingredients: meal.ingredients,
-          source: "saved_meal",
-          log_date: targetDate,
-        };
-  closeSheet("day-detail-saved-sheet");
-  vibrate(12);
-  showToast(t("dayDetail.loggedToDate", { date: formatShortDate(targetDate) }), "success");
-  submitNewLog(payload);
-});
-
-el("day-detail-list").addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  const key = btn.closest(".log-item").dataset.id;
-  const log = findLog(key);
-  if (!log) return;
-  if (btn.dataset.action === "edit") openManualSheet(log);
-  else if (btn.dataset.action === "delete") deleteLog(log, () => animateItemRemoval("day-detail-list", key));
+initDayDetail({
+  logs: () => state.logs,
+  savedMeals: () => state.savedMeals,
+  locked: (date) => blockIfDayLocked(date),
+  add: (date) => openManualSheet(null, date),
+  edit: (log) => openManualSheet(log),
+  log: (entry) => logNow(entry),
 });
 
 // ---------------------------------------------------------------------------
 // Saved meals list — instant log / delete
 // ---------------------------------------------------------------------------
-async function reloadSavedMeals() {
-  state.savedMeals = await api.listSavedMeals();
+// `created`: one just saved. It shows even if the list cannot be read again;
+// that is no reason to say it was not saved.
+async function reloadSavedMeals(created) {
+  const owner = currentQueueOwner();
+  let meals = [created, ...state.savedMeals.filter((m) => m.id !== created.id)];
+  try {
+    meals = await api.listSavedMeals();
+  } catch {
+    /* as above */
+  }
+  if (owner !== currentQueueOwner()) return; // signed out meanwhile
+  state.savedMeals = meals;
   renderPantry();
-  // Called after favoriting a new meal from submitNewLog — a brand-new
-  // candidate the Suggestions card's food ranking should be able to pick up
-  // immediately, not just after the next Progress-tab visit.
+  // A new candidate for Ready now.
   setSuggestionsContext({ savedMeals: state.savedMeals });
 }
 
@@ -3334,12 +3063,12 @@ function loadPantryModule() {
         logMeal: (meal) => logSavedItemWithUndo(meal),
         editMeal: (meal) => openManualSheet(null, null, meal),
         deleteMeal: (id) => deleteSavedMeal(id),
-        editCustomFood: (food) => openCustomFoodSheet(food),
+        editCustomFood: (food) => openCustomFood(food),
         deleteCustomFood: (food) => deleteCustomFood(food),
         // "+ New" creates a saved meal directly; it never logs anything to
         // today (see openManualSheet's creatingSavedMealType).
         newSaved: (type) => openManualSheet(null, null, null, type),
-        reloadSavedMeals: () => reloadSavedMeals(),
+        addSavedMeal: (meal) => reloadSavedMeals(meal),
         // The Pantry has no nav button: back is the dashboard, where the Add
         // Food sheet that opened it lives.
         back: () => switchView("dashboard"),
@@ -3388,10 +3117,14 @@ async function sweepOrphanedSavedMealPhotos() {
 
 async function loadCustomFoods() {
   if (state.customFoodsLoaded) return;
+  const owner = currentQueueOwner();
   try {
-    state.customFoods = await api.listCustomFoods();
+    const foods = await api.listCustomFoods();
+    if (owner !== currentQueueOwner()) return; // signed out meanwhile
+    state.customFoods = foods;
     state.customFoodsLoaded = true;
   } catch (err) {
+    if (owner !== currentQueueOwner()) return;
     // A management list failing to load is not worth blocking the Saved view
     // over — saved meals still render. Surface it and leave it empty rather
     // than half-rendered.
@@ -3428,30 +3161,15 @@ function logSavedItemWithUndo(meal) {
   // snapshot in saved_meals is the batch, and POST /meals/{id}/log always
   // writes it verbatim, so the scaling has to happen client-side here and go
   // through the ordinary create path instead.
-  const servings = meal.servings > 1 ? meal.servings : 0;
-  const oneServing = servings
-    ? {
-        food_name: meal.name,
-        weight_g: roundTo1(meal.weight_g / servings),
-        calories: Math.round(meal.calories / servings),
-        protein: roundTo1(meal.protein / servings),
-        carbs: roundTo1(meal.carbs / servings),
-        fats: roundTo1(meal.fats / servings),
-        fiber: roundTo1((meal.fiber || 0) / servings),
-        source: "saved_meal",
-        // This branch scales the recipe client-side and posts an ordinary log
-        // rather than using POST /meals/{id}/log, so the link the other branch
-        // gets for free has to be sent explicitly here.
-        saved_meal_id: meal.id,
-      }
-    : null;
+  const entry = { ...oneServing(meal), saved_meal_id: meal.id };
+  const recipe = servingsIn(meal) > 1;
 
   // The one place a saved item's use is counted. First: logging it repaints.
   recordSavedMealUse(meal.id, new Date());
 
-  const { log } = oneServing ? logNow(oneServing) : logSavedMeal(meal);
+  const { log } = recipe ? logNow(entry) : logSavedMeal(meal);
 
-  showToast(loggedFoodToastMessage(oneServing || meal), "success", {
+  showToast(loggedFoodToastMessage(entry), "success", {
     // common.undoAction, not common.undo: the latter reads "Anulează ștergerea"
     // ("cancel the deletion") in Romanian, which is right for deleteWithUndo
     // and nonsense on a toast that just said something was logged.
@@ -3459,7 +3177,7 @@ function logSavedItemWithUndo(meal) {
     onClick: () => unlog(log),
   });
 
-  return Math.round((oneServing || meal).calories);
+  return Math.round(entry.calories);
 }
 
 async function deleteSavedMeal(id) {
@@ -3690,16 +3408,6 @@ onLanguageChange(() => {
   setGreeting(state.targets?.display_name);
   renderDayHeader();
   render();
-  // Same resync as manual-sheet-title above — the "From Saved" picker's
-  // title/date-pill are set dynamically (openDaySavedPickerSheet's own click
-  // handler), never via data-i18n, so a language switch mid-sheet needs this
-  // explicit resync too. Only meaningful while dayDetailDate is actually set
-  // (Daily History currently open) — harmless no-op otherwise since these
-  // elements are hidden either way.
-  if (dayDetailDate) {
-    el("day-detail-saved-title").textContent = t("dayDetail.savedPickerTitle", { date: formatShortDate(dayDetailDate) });
-    el("day-detail-saved-date-pill-text").textContent = t("dayDetail.addingToDate", { date: formatShortDate(dayDetailDate) });
-  }
   // The bottom nav's own sliding indicator used to need a resync here too
   // ("Progress"/"Progres" etc. aren't the same width in both languages, so
   // a label swap changed the active button's geometry) — moot now that the
@@ -4338,7 +4046,9 @@ initAuth({
     paintJournal();
     showWater(state.water); // render() above skips a signed-out screen
     resetManual();
-    dayDetailDate = null;
+    resetDayDetail();
+    closeSaveChoice();
+    resetCustomFood();
     editingSavedMealId = null;
     closeAllSheets(); // nothing should render on top of the login screen
     clearScanDraft(); // don't let a stale "reopen the scan sheet" flag survive into the next sign-in

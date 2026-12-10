@@ -28,7 +28,7 @@ const PAIRS: Pair[] = [
     // The target-review banner's "Not now" was the pair until it moved to
     // this primitive in Phase 3.4c, then the scan sheet's until 3.7d3
     // and End day's until 3.8c.
-    legacy: "#save-favorite-choice-sheet .btn-ghost-sm",
+    legacy: "#add-sheet .btn-ghost-sm",
     react: (l) => <Button variant="ghost">{l.textContent}</Button>,
   },
   // No chip pair since Phase 3.3a: the only legacy chips were Discover's
@@ -89,8 +89,8 @@ async function main() {
   }
 
   // The sheet: a legacy static sheet, opened, against a React sheet. The
-  // save-as sheet since Phase 3.8c (the end-of-day sheet is React now).
-  const legacySheet = document.importNode(source.querySelector("#save-favorite-choice-sheet") as Element, true) as HTMLElement;
+  // add-food sheet since Phase 3.8f.
+  const legacySheet = document.importNode(source.querySelector("#add-sheet") as Element, true) as HTMLElement;
   legacySheet.hidden = false;
   // Only the sheet's own chrome is compared: its handle, its title and a
   // close button like the one the React sheet renders. The rest is that
@@ -113,7 +113,7 @@ async function main() {
   const sheetMount = document.createElement("div");
   document.body.append(sheetMount);
   createRoot(sheetMount).render(
-    <Sheet id="parity-react-sheet" open title={text(source, "#save-favorite-choice-sheet h2")} onClose={() => {}}>
+    <Sheet id="parity-react-sheet" open title={text(source, "#add-sheet h2")} onClose={() => {}}>
       <SheetClose>Close</SheetClose>
     </Sheet>,
   );

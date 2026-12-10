@@ -342,7 +342,19 @@ test.describe("the review", () => {
     await open(page);
     await describe(page, "eggs");
     await page.locator("#scan-trust-info-btn").click();
-    await expect(page.locator("#trust-info-sheet-overlay")).toBeVisible();
+    const trust = page.getByRole("dialog", { name: "Trust Tiers" });
+    await expect(trust).toBeVisible();
+    await expect(trust.locator(".trust-info-row")).toHaveCount(4);
+    // Closing it, however, goes back to the answer, still the AI's own.
+    const badge = await page.locator("#scan-confidence-label").textContent();
+    await trust.getByRole("button", { name: "Close" }).click();
+    await expect(trust).toBeHidden();
+    await page.locator("#scan-trust-info-btn").click();
+    await expect(trust).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(trust).toBeHidden();
+    await expect(page.locator("#scan-result-form")).toBeVisible();
+    await expect(page.locator("#scan-confidence-label")).toHaveText(badge ?? "");
   });
 });
 

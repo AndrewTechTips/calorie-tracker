@@ -3,9 +3,9 @@
 // the meal timing, the hero tile with its trust badge, the macro tiles, the
 // rows, the trust note, the nutrition facts, the favorite toggle and the
 // confirm button. Same ids, classes and ARIA as before.
-import { type FormEvent, useCallback, useRef, useSyncExternalStore } from "react";
+import { type FormEvent, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
-import { closeSheet, openSheet } from "../../js/ui.js";
+import { closeSheet } from "../../js/ui.js";
 import { useLanguage, useT } from "../i18n";
 import { addRowAndFocus, IngredientRows } from "./IngredientsView";
 import { fromDateStr } from "./logDay";
@@ -23,6 +23,7 @@ import {
   subscribeReview,
   type WorkoutTag,
 } from "./scanReviewStore";
+import { TrustInfoSheet } from "./TrustInfoSheet";
 
 // A general guideline, not the user's own fiber target (this sheet has no
 // access to it): framing, not a claim of personalisation.
@@ -47,6 +48,7 @@ export function ScanReview() {
   const review = useSyncExternalStore(subscribeReview, getReview, getReview);
   useSyncExternalStore(reviewIngredients.subscribe, reviewIngredients.getSnapshot, reviewIngredients.getSnapshot);
   const listRef = useRef<HTMLDivElement>(null);
+  const [trustInfo, setTrustInfo] = useState(false);
   const getList = useCallback(() => listRef.current, []);
 
   const agg = reviewIngredients.liveAggregate();
@@ -87,7 +89,8 @@ export function ScanReview() {
   };
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: observes the rows' own buttons (add, remove, duplicate) as they bubble; the form itself is not clickable
+    <>
+    {/* biome-ignore lint/a11y/useKeyWithClickEvents: observes the rows' own buttons (add, remove, duplicate) as they bubble; the form itself is not clickable */}
     <form
       id="scan-result-form"
       className="add-form"
@@ -165,7 +168,7 @@ export function ScanReview() {
               className="card-info-btn scan-trust-info-btn"
               id="scan-trust-info-btn"
               aria-label={t("scan.trustInfoAria")}
-              onClick={() => openSheet("trust-info-sheet-overlay")}
+              onClick={() => setTrustInfo(true)}
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
@@ -332,5 +335,7 @@ export function ScanReview() {
         {t("common.cancel")}
       </button>
     </form>
+    <TrustInfoSheet open={trustInfo} onClose={() => setTrustInfo(false)} />
+    </>
   );
 }

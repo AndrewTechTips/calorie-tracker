@@ -7363,7 +7363,9 @@ input[type="time"] {
 /* Same whole-row tap target pattern as .day-history-item above (no per-row
    action buttons here — tapping anywhere on the row logs that saved meal
    straight into the date named by the pill). */
-.day-detail-saved-item { cursor: pointer; }
+.day-detail-saved-item { position: relative; cursor: pointer; }
+/* The row's button, over all of it. */
+.log-item-hit { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
 .day-detail-saved-item:active { transform: scale(var(--press-scale)); }
 /* Reopen day — the secondary/ghost counterpart to .section-action-btn's
    default (End day) look, shown in the exact same flex slot once the day is

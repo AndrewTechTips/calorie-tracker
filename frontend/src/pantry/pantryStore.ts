@@ -161,7 +161,7 @@ export interface PantryHooks {
   deleteCustomFood: (food: CustomFood) => void;
   newSaved: (type: "meal" | "product") => void;
   /** Refetches the library after a recipe is saved. */
-  reloadSavedMeals: () => Promise<unknown>;
+  addSavedMeal: (meal: SavedMeal) => Promise<unknown>;
   back: () => void;
 }
 
@@ -173,7 +173,7 @@ let hooks: PantryHooks = {
   editCustomFood: noop,
   deleteCustomFood: noop,
   newSaved: noop,
-  reloadSavedMeals: () => Promise.resolve(),
+  addSavedMeal: () => Promise.resolve(),
   back: noop,
 };
 export function setPantryHooks(next: Partial<PantryHooks>): void {

@@ -9,6 +9,7 @@ import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { canSaveRecipe, recipePayload, recipeTotals, servingsOf } from "./recipe";
 import { EMPTY_TEXT, suggestFoods } from "./readyNow";
+import type { SavedMeal } from "./pantryModel";
 import { closeRecipe, pantryHooks, usePantry } from "./pantryStore";
 
 /** How long a card takes to leave before the log lands (.ready-card's own
@@ -130,8 +131,8 @@ function RecipeForm() {
     if (!canSaveRecipe(selected, name) || saving) return;
     setSaving(true);
     try {
-      await api.saveMeal(recipePayload(selected, name, servings));
-      await pantryHooks().reloadSavedMeals();
+      const created = (await api.saveMeal(recipePayload(selected, name, servings))) as SavedMeal;
+      await pantryHooks().addSavedMeal(created);
       closeRecipe();
       showToast(t("recipe.savedToast"), "success");
     } catch (err) {

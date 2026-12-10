@@ -14,6 +14,8 @@ export interface RecipeTotals {
   carbs: number;
   fats: number;
   fiber: number;
+  sugar: number;
+  sodium: number;
 }
 
 export function recipeTotals(selected: readonly SavedMeal[]): RecipeTotals {
@@ -25,8 +27,10 @@ export function recipeTotals(selected: readonly SavedMeal[]): RecipeTotals {
       carbs: acc.carbs + m.carbs,
       fats: acc.fats + m.fats,
       fiber: acc.fiber + (m.fiber || 0),
+      sugar: acc.sugar + (m.sugar || 0),
+      sodium: acc.sodium + (m.sodium || 0),
     }),
-    { weight_g: 0, calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0 },
+    { weight_g: 0, calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0, sugar: 0, sodium: 0 },
   );
 }
 
@@ -49,6 +53,8 @@ export function recipePayload(selected: readonly SavedMeal[], name: string, serv
     carbs: round1(totals.carbs),
     fats: round1(totals.fats),
     fiber: round1(totals.fiber),
+    sugar: round1(totals.sugar),
+    sodium: round1(totals.sodium),
     ingredients: selected.map((m) => ({
       food_name: m.name,
       weight_g: m.weight_g,
@@ -57,6 +63,8 @@ export function recipePayload(selected: readonly SavedMeal[], name: string, serv
       carbs: m.carbs,
       fats: m.fats,
       fiber: m.fiber || 0,
+      sugar: m.sugar || 0,
+      sodium: m.sodium || 0,
     })),
     type: "meal" as const,
     servings: servingsOf(servingsRaw),

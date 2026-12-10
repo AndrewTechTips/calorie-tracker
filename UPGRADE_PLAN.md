@@ -1748,7 +1748,19 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         offline was dropped; a double tap sent two deletes; a deleted meal stayed in the
         offline copy; sync news covered an Undo. Verified: 709 unit, 660 browser tests;
         44 deliberate breakages, all caught (7 first survived and got a test).
-  - [ ] **3.8f** Day detail, saved picker, custom food and the small sheets
+  - [x] **3.8f** A past day, "From Saved", "Save as…", a saved food's editor and the trust
+        badges' explainer → React (`src/log/SmallSheets.tsx` and its stores). Tests first
+        (`e2e/smallSheets.spec.ts`): about half failed on the old code. Worst: a saved meal
+        from the Pantry's "+ New" that was refused once was logged as today's food on the
+        second try. Also fixed: a meal saved but reported as not saved; a second "Save as…"
+        during a slow first one did nothing; a save on its way closed whatever form was
+        open by then; saving or editing a meal, building a recipe, or logging one serving
+        lost its sugar and sodium; a past day opened on another day's numbers; the saved
+        list could not be reached from a keyboard, and none of these sheets was a named
+        dialog or closed on Escape; a past day and a saved food stayed in the page after
+        signing out; the saved food's editor was shifted 40 px to the right. First load 189.2 kB gz. Verified: 713 unit,
+        687 browser tests (26 new); 33 deliberate breakages, all caught (1 first survived
+        and got a better test).
   - [ ] **3.8g** The shell: nav, tab swipe, pull to refresh, header
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
       `checkJs` and full `strict` on.

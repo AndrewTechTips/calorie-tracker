@@ -227,9 +227,11 @@ test.describe("the recipe builder", () => {
       carbs: 60,
       fats: 20,
       fiber: 4,
+      sugar: 0,
+      sodium: 0,
       ingredients: [
-        { food_name: "Rice", weight_g: 200, calories: 500.4, protein: 10.26, carbs: 30, fats: 10, fiber: 2 },
-        { food_name: "Chicken", weight_g: 200, calories: 400, protein: 45.12, carbs: 30, fats: 10, fiber: 2 },
+        { food_name: "Rice", weight_g: 200, calories: 500.4, protein: 10.26, carbs: 30, fats: 10, fiber: 2, sugar: 0, sodium: 0 },
+        { food_name: "Chicken", weight_g: 200, calories: 400, protein: 45.12, carbs: 30, fats: 10, fiber: 2, sugar: 0, sodium: 0 },
       ],
       type: "meal",
       servings: 2,

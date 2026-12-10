@@ -20,7 +20,7 @@
 // other field replaces the text. That is what the legacy editor got by
 // never writing to the input being typed in.
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { flushSync } from "react-dom";
 import { roundTo1 } from "../../js/nutritionMath.js";
 import { useT } from "../i18n";
 import { type IngredientsModel, type Ingredient, type MacroField, type Row, scaleRatio } from "./ingredientsModel";
@@ -64,13 +64,13 @@ const MACROS: FieldDef[] = [
   { key: "fiber", labelKey: "field.fiber", step: "0.1", min: "0", max: "500", inputMode: "decimal", unit: "g" },
 ];
 
-const GLYPH_VERIFIED = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.6-3 8.5-7 9.7-4-1.2-7-5.1-7-9.7V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const GLYPH_ESTIMATE = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-const GLYPH_MANUAL = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 20l1-4L15 6l3 3L8 19l-4 1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+export const GLYPH_VERIFIED = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.6-3 8.5-7 9.7-4-1.2-7-5.1-7-9.7V6l7-3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const GLYPH_ESTIMATE = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+export const GLYPH_MANUAL = `<svg viewBox="0 0 24 24" fill="none"><path d="M4 20l1-4L15 6l3 3L8 19l-4 1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 // "Your label": a bookmark, deliberately not another shield. It outranks
 // Verified (the user read this exact package; USDA is a category average),
 // so it needs its own shape rather than reading as a variant of it.
-const GLYPH_CUSTOM = `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const GLYPH_CUSTOM = `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const VERIFIED_SOURCES = new Set(["usda", "openfoodfacts", "user_stated"]);
 
@@ -525,28 +525,4 @@ export function addRowAndFocus(model: IngredientsModel, container: Element | nul
   flushSync(() => model.add());
   const last = model.getSnapshot().rows.length - 1;
   container?.querySelector<HTMLInputElement>(`.ingredient-row[data-idx="${last}"] .ingredient-name`)?.focus();
-}
-
-/** The legacy mount (js/app.js): the rows into `listEl`, the
- *  totals portalled into `totalsEl`, the add button wired. */
-export function LegacyEditor({
-  model,
-  listEl,
-  totalsEl,
-  addBtnEl,
-  ...options
-}: EditorOptions & { model: IngredientsModel; listEl: Element; totalsEl: Element | null; addBtnEl: Element | null }) {
-  const container = useRef(() => listEl).current;
-  useEffect(() => {
-    if (!addBtnEl) return;
-    const onAdd = () => addRowAndFocus(model, listEl);
-    addBtnEl.addEventListener("click", onAdd);
-    return () => addBtnEl.removeEventListener("click", onAdd);
-  }, [model, listEl, addBtnEl]);
-  return (
-    <>
-      <IngredientRows model={model} container={container} {...options} />
-      {totalsEl ? createPortal(<IngredientTotals model={model} />, totalsEl) : null}
-    </>
-  );
 }

@@ -510,6 +510,14 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       },
     ],
     [
+      /^PATCH \/foods\/custom\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PATCH /foods/custom/:id", body });
+        api.customFoods = api.customFoods.map((f) => (f.id === id ? { ...f, ...(body as object) } : f));
+        return api.customFoods.find((f) => f.id === id) ?? NOT_FOUND;
+      },
+    ],
+    [
       /^DELETE \/foods\/custom\/([^/]+)$/,
       ([, id]) => {
         api.writes.push({ key: "DELETE /foods/custom/:id", body: { food: id } });

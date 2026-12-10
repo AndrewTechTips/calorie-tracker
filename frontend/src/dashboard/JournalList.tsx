@@ -228,7 +228,7 @@ function Card({ id, log, isNew, open, leaving, inserted, onEntered, wasDragged }
   );
 }
 
-function WorkoutTag({ tag }: { tag?: string | null }) {
+export function WorkoutTag({ tag }: { tag?: string | null }) {
   const t = useT();
   if (tag !== "pre_workout" && tag !== "post_workout") return null;
   return <span className={`workout-tag-badge workout-tag-badge-${tag}`}>{t(tag === "pre_workout" ? "workoutTag.preShort" : "workoutTag.postShort")}</span>;
