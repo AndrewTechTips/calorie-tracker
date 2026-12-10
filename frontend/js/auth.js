@@ -1,7 +1,7 @@
 import { supabaseClient } from "./supabaseClient.js";
 import { getLanguage, onLanguageChange, setLanguage, t } from "./i18n.js";
 import { TURNSTILE_SITE_KEY } from "./config.js";
-import { showToast } from "./ui.js";
+import { commitPendingDeletes, showToast } from "./ui.js";
 import { api } from "./api.js";
 import { fileToAvatarDataUrl, isImageFile } from "./avatar.js";
 import * as stage from "./authStage.js";
@@ -829,5 +829,6 @@ export function isSignedIn() {
 }
 
 export async function logOut() {
+  await commitPendingDeletes();
   await supabaseClient.auth.signOut();
 }

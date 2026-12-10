@@ -12,9 +12,10 @@ import { api } from "../../js/api.js";
 import { setContext as setAiCoachContext } from "../coach/coachInsight";
 import { t } from "../../js/i18n.js";
 import { computeWeightForecast } from "../../js/nutritionMath.js";
-import { computeStreakWithFreeze } from "../../js/streakFreeze.js";
 import { fadeOutSkeleton, runOrDeferDuringSwipe, showSkeleton, showToast, vibrate } from "../../js/ui.js";
+import { readAccountItem } from "../data/accountStorage";
 import { cacheSessionUser } from "../data/persist";
+import { OLLIE_TAP_COUNT_KEY } from "../coach/ollieTaps";
 import { getCachedSessions, loadWorkoutSessions } from "../train/index";
 import { renderAnalyticsInsights, resetAnalytics } from "./analytics";
 import { type BentoTile, setBentoHooks } from "./bentoHooks";
@@ -24,6 +25,7 @@ import { consistencyScore, milestoneStats } from "./milestonesMath";
 import { resetMilestones, setMilestoneStats } from "./milestonesStore";
 import { resetPulse, setPulseMood } from "./pulse";
 import { TARGET_TOLERANCE, type TrendDay, type TrendLog, type TrendTargets } from "./trendsMath";
+import { computeStreakWithFreeze } from "./streakFreeze";
 import { remeasureTrendCharts, resetTrends, setTrends, setTrendsHooks } from "./trendsStore";
 import { maybeSnapshotWeek, setWeekHistoryOwner } from "./weekHistory";
 
@@ -47,17 +49,9 @@ let lastSavedMeals: SavedMeal[] | null = null;
  *  would show an empty tab for a moment. */
 let islandsReady = false;
 
-// Lifetime taps on Ollie, written by src/coach/ollie3d.ts into this same key (see its
-// OLLIE_TAP_COUNT_KEY for why a shared key and not an import): the
-// ollieFirstHello and ollieDevotedFriend milestones.
-const OLLIE_TAP_COUNT_KEY = "ollieTapCount";
-function getOllieTapCount(): number {
-  try {
-    return Number(localStorage.getItem(OLLIE_TAP_COUNT_KEY) || "0");
-  } catch {
-    return 0;
-  }
-}
+// Lifetime taps on Ollie: the ollieFirstHello and ollieDevotedFriend
+// milestones.
+const getOllieTapCount = () => Number(readAccountItem(OLLIE_TAP_COUNT_KEY)) || 0;
 
 // ---------------------------------------------------------------------------
 // The shared detail sheet (DetailSheet.tsx). A bento tile opens it on its

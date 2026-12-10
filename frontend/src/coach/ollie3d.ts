@@ -9,6 +9,7 @@
 //
 // What Ollie SAYS when poked is petModel.ts's (setPokeResponder): this file
 // knows the mechanics, not the meaning.
+import { recordOllieTap } from "./ollieTaps";
 import { bubbleLifetimeFor, dismissBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble } from "./speechBubble";
 
 /** The model-viewer API this file uses (the element is a CDN web component,
@@ -79,8 +80,6 @@ export const REACTION_HOLD_MARGIN_MS = 140;
 export const REACTION_HOLD_MIN_MS = 700;
 export const REACTION_HOLD_MAX_MS = 7000;
 export const REACTION_HOLD_FALLBACK_MS = 2200;
-/** Read by the Progress tab's Ollie milestones (device-wide, like before). */
-export const OLLIE_TAP_COUNT_KEY = "ollieTapCount";
 /** Where the restricted orbit snaps back to once the user lets go: a pet
  *  faces you, it is not a spinning product viewer. */
 const DEFAULT_CAMERA_ORBIT = "0deg 80deg 170%";
@@ -89,15 +88,6 @@ const CAMERA_SNAP_BACK_DELAY_MS = 650;
 const PARALLAX_MAX_PX = 14;
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function recordOllieTap() {
-  try {
-    const count = Number(localStorage.getItem(OLLIE_TAP_COUNT_KEY) || "0") + 1;
-    localStorage.setItem(OLLIE_TAP_COUNT_KEY, String(count));
-  } catch {
-    // Storage full or blocked: the milestone just does not count this one.
-  }
-}
 
 function replayClass(node: HTMLElement, className: string) {
   node.classList.remove(className);

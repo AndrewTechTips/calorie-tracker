@@ -335,8 +335,16 @@ function hideToast() {
   showToast._hide = setTimeout(() => {
     toast.hidden = true;
     toast.classList.remove("hiding");
+    const next = toastWaiting;
+    toastWaiting = null;
+    if (next) showToast(...next);
   }, 300);
 }
+
+// The one toast kept back while another still offered something (see
+// `options.waitTurn` below). Only the latest: a queue of old news is worse
+// than losing some.
+let toastWaiting = null;
 
 // `action` (optional): { label, onClick } — renders a tappable action inside
 // the toast itself (Undo on delete/log toasts) and keeps the toast on screen
@@ -348,6 +356,9 @@ function hideToast() {
 // suit confirmations and undo; a failure that offers a way out (a retry)
 // needs longer, or the only button that fixes the screen disappears before
 // the user has read the message.
+// `options.waitTurn` is for news the user did not ask for (a milestone): it
+// lets a toast with an action finish first. Without it "First Log" replaced
+// the very Undo of the log that earned it.
 export function showToast(message, variant = "default", action = null, options = {}) {
   const toast = el("toast");
   const messageNode = el("toast-message");
@@ -358,6 +369,10 @@ export function showToast(message, variant = "default", action = null, options =
   // is usually mid-error-handling already.
   if (!toast || !messageNode) return;
   const actionBtn = el("toast-action");
+  if (options.waitTurn && toast.classList.contains("show") && actionBtn && !actionBtn.hidden) {
+    toastWaiting = [message, variant, action, options];
+    return;
+  }
   const iconNode = el("toast-icon");
   messageNode.textContent = message;
   if (iconNode) iconNode.innerHTML = TOAST_ICONS[variant] || TOAST_ICONS.default;
@@ -426,6 +441,31 @@ export function showToast(message, variant = "default", action = null, options =
 // reversed anymore. `removeNow`/`restore` are the caller's own state+render
 // mutation (each screen owns its own state shape); `callDelete` is the real
 // API call, only ever invoked once the window has passed uncancelled.
+const openUndos = new Set();
+// Goes up at each sign-out: a delete still in flight then has no list left to
+// put its row back into.
+let undoSession = 0;
+
+// Signing out: what was deleted is deleted, now, while there is still a
+// session to do it with. Otherwise the DELETE went out signed out (or as the
+// next account), and Undo put one account's row in another's list. Waits two
+// seconds at most: a dead connection must not hold up a sign-out.
+export async function commitPendingDeletes() {
+  if (!openUndos.size) return;
+  const done = Promise.allSettled([...openUndos].map((commit) => commit()));
+  hideToast();
+  await Promise.race([done, new Promise((resolve) => setTimeout(resolve, 2000))]);
+}
+
+// A sign-out nobody asked for (an expired session): there is no session left
+// to delete with, so nothing is sent and nothing can be undone any more.
+export function dropPendingDeletes() {
+  undoSession++;
+  if (!openUndos.size) return;
+  for (const commit of [...openUndos]) commit(false);
+  hideToast();
+}
+
 export function deleteWithUndo({ removeNow, restore, callDelete, removedToastKey, revertToastKey }) {
   removeNow();
   let undone = false;
@@ -436,16 +476,23 @@ export function deleteWithUndo({ removeNow, restore, callDelete, removedToastKey
   // successful undo right up until the next refetch quietly removes it
   // again. Past the deadline the button is a no-op instead of a lie.
   let committed = false;
-  const timer = setTimeout(async () => {
-    if (undone) return;
+  const mine = undoSession;
+  const commit = async (send = true) => {
+    if (undone || committed) return;
     committed = true;
+    clearTimeout(timer);
+    openUndos.delete(commit);
+    if (!send) return;
     try {
       await callDelete();
     } catch (err) {
+      if (mine !== undoSession) return;
       restore();
       showToast(err.message || t(revertToastKey), "error");
     }
-  }, UNDO_WINDOW_MS);
+  };
+  const timer = setTimeout(commit, UNDO_WINDOW_MS);
+  openUndos.add(commit);
 
   showToast(t(removedToastKey), "success", {
     label: t("common.undo"),
@@ -453,6 +500,7 @@ export function deleteWithUndo({ removeNow, restore, callDelete, removedToastKey
       if (committed) return;
       undone = true;
       clearTimeout(timer);
+      openUndos.delete(commit);
       restore();
     },
   });

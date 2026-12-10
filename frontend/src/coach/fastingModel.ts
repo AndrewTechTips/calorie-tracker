@@ -1,6 +1,6 @@
 // Intermittent fasting's state (UPGRADE_PLAN.md Phase 3.6a; was the top of
 // js/fastingTimer.js). Client-side only: the phase, when it started and the
-// goal live in localStorage, with no backend route, so it works offline and
+// goal live in localStorage (per account), with no backend route, so it works offline and
 // never waits on the dashboard's data.
 //
 // No React here on purpose: js/app.js imports this at boot to light the
@@ -13,6 +13,7 @@
 // used to start a fresh eating session instead, which is why Stop looked
 // like it restarted the timer.
 import { vibrate } from "../../js/ui.js";
+import { onAccountChange, readAccountItem, writeAccountItem } from "../data/accountStorage";
 
 export const STORAGE_KEY = "ironlog_fasting_state";
 export const MS_PER_HOUR = 3_600_000;
@@ -86,11 +87,7 @@ export const isTicking = (state: FastingState) => state.phase === "fasting" && !
 // ---------------------------------------------------------------------------
 
 function read(): FastingState {
-  try {
-    return parseFastingState(localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return parseFastingState(null);
-  }
+  return parseFastingState(readAccountItem(STORAGE_KEY));
 }
 
 let state: FastingState = read();
@@ -98,14 +95,15 @@ const listeners = new Set<() => void>();
 
 function set(next: FastingState) {
   state = next;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Locked-down storage: it still works for this session, it just will not
-    // survive a reload.
-  }
+  writeAccountItem(STORAGE_KEY, JSON.stringify(state));
   for (const fn of listeners) fn();
 }
+
+// Signing in brings that account's fast; signing out leaves none running.
+onAccountChange(() => {
+  state = read();
+  for (const fn of listeners) fn();
+});
 
 export function subscribeFasting(fn: () => void): () => void {
   listeners.add(fn);

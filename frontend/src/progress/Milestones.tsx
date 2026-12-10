@@ -104,7 +104,7 @@ function Shelf() {
     const keys = getMilestones().justEarned;
     if (!keys.length) return;
     vibrate([20, 60, 20]);
-    showToast(t("milestones.unlockedToast", { name: milestoneText(keys[0] as string) }), "success");
+    showToast(t("milestones.unlockedToast", { name: milestoneText(keys[0] as string) }), "success", null, { waitTurn: true });
     for (const key of keys) {
       const badge = listRef.current?.querySelector(`.milestone-badge[data-key="${key}"]`);
       if (badge) fireConfetti(badge);

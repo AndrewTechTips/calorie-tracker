@@ -1,13 +1,13 @@
 // Intermittent fasting and Damage Control (UPGRADE_PLAN.md Phase 3.6a).
 import type { Page } from "@playwright/test";
-import { expect, openApp, test } from "./fixtures";
+import { expect, openApp, test, USER_ID } from "./fixtures";
 
 const sheet = (page: Page) => page.locator("#fasting-sheet");
 const toggle = (page: Page) => page.locator("#fasting-toggle-btn");
 const header = (page: Page) => page.locator("#fasting-header-btn");
 const card = (page: Page) => page.locator("#damage-control-card");
 const toast = (page: Page) => page.locator("#toast");
-const KEY = "ironlog_fasting_state";
+const KEY = `ironlog_fasting_state:${USER_ID}`;
 
 async function openFasting(page: Page) {
   await header(page).click();
@@ -127,6 +127,26 @@ test.describe("fasting", () => {
     await expect(sheet(page)).toBeHidden();
     await openFasting(page);
     await expect(sheet(page)).toBeVisible();
+  });
+
+  test("belongs to the account: another one's fast is not shown, and signing out ends the dot", async ({ page, api: _api }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("ironlog_fasting_state:someone-else", JSON.stringify({ phase: "fasting", startedAt: 1, goalHours: 20 }));
+      } catch {
+        // about:blank
+      }
+    });
+    await openApp(page);
+    await expect(header(page)).not.toHaveClass(/fast-active/);
+    await openFasting(page);
+    await toggle(page).click();
+    await expect(header(page)).toHaveClass(/fast-active/);
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#logout-btn").click();
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    await expect(header(page)).not.toHaveClass(/fast-active/);
   });
 
   test("in Romanian", async ({ page, api: _api }) => {

@@ -20,6 +20,7 @@ import { computeWeightVerdict } from "../../js/nutritionMath.js";
 import { deleteWithUndo, showToast, updateCollapsibleList, wireCollapsibleListToggle } from "../../js/ui.js";
 import { drawTrendLine, setSvgHidden } from "../../js/charts.js";
 import { Sheet, SheetClose } from "../components/Sheet";
+import { putBack } from "../data/undo";
 import { t } from "../i18n";
 import {
   dateInputValue,
@@ -177,8 +178,8 @@ function deleteWeight(id: string) {
   const previous = getBody().weights;
   if (!previous) return;
   deleteWithUndo({
-    removeNow: () => setWeights(previous.filter((w) => w.id !== id)),
-    restore: () => setWeights(previous),
+    removeNow: () => setWeights((getBody().weights ?? []).filter((w) => w.id !== id)),
+    restore: () => setWeights(putBack(getBody().weights ?? [], previous, id)),
     callDelete: () => api.deleteWeight(id),
     removedToastKey: "toast.removed",
     revertToastKey: "toast.couldNotDeleteEntryRestored",
@@ -278,8 +279,8 @@ function deleteMeasurement(id: string) {
   const previous = getBody().measurements;
   if (!previous) return;
   deleteWithUndo({
-    removeNow: () => setMeasurements(previous.filter((m) => m.id !== id)),
-    restore: () => setMeasurements(previous),
+    removeNow: () => setMeasurements((getBody().measurements ?? []).filter((m) => m.id !== id)),
+    restore: () => setMeasurements(putBack(getBody().measurements ?? [], previous, id)),
     callDelete: () => api.deleteMeasurement(id),
     removedToastKey: "toast.removed",
     revertToastKey: "toast.couldNotDeleteEntryRestored",

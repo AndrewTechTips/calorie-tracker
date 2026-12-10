@@ -293,6 +293,35 @@ test.describe("the Pantry", () => {
     await expect(rotation).toHaveCount(0);
   });
 
+  test("an Undo the server refuses puts the logged meal back", async ({ page, api }) => {
+    library(api);
+    await openPantry(page);
+    await card(page, "m1").locator(".pantry-card-hit").click();
+    await expect.poll(() => api.logs.length).toBe(2);
+    api.failWith.set(`DELETE /logs/${api.logs[1]?.id}`, { status: 500, detail: "no" });
+    await page.locator("#toast-action").click();
+    await expect(toast(page)).toHaveClass(/error/);
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await expect(page.locator("#log-list")).toContainText("Oat bowl");
+  });
+
+  test("the achievement a first log earns waits for that log's Undo", async ({ page, api }) => {
+    library(api);
+    api.logs = [];
+    await openPantry(page);
+    // The shelf must have been seen once with nothing earned (the Progress
+    // tab's boot warm-up), or a first log is not news.
+    await expect.poll(() => api.calls.includes("GET /trends")).toBe(true);
+    await page.waitForTimeout(500);
+    await card(page, "m1").locator(".pantry-card-hit").click();
+    await expect(toast(page).getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect.poll(() => api.logs.length).toBe(1);
+    await page.waitForTimeout(1200);
+    await expect(toast(page).getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect(toast(page)).toContainText("First Log", { timeout: 9000 });
+    await expect(toast(page).getByRole("button", { name: "Undo" })).toBeHidden();
+  });
+
   test("the … sheet edits or deletes a meal; Undo brings it back", async ({ page, api }) => {
     library(api);
     await openPantry(page);
@@ -379,6 +408,11 @@ test.describe("the Pantry", () => {
     await page.locator("#pantry-item-delete").click();
     await expect(card(page, "c1")).toHaveCount(0);
     await expect(toast(page)).toContainText("Forgotten");
+    await page.locator("#toast-action").click();
+    await expect(card(page, "c1")).toHaveCount(1);
+    await card(page, "c1").locator(".pantry-more").click();
+    await page.locator("#pantry-item-delete").click();
+    await expect(card(page, "c1")).toHaveCount(0);
     await expect.poll(() => api.writes.filter((w) => w.key === "DELETE /foods/custom/:id").length, { timeout: 9000 }).toBe(1);
   });
 

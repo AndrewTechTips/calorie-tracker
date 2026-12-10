@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../js/api.js";
 import { getLocale } from "../../js/i18n.js";
+import { putBack } from "../data/undo";
 import { animateItemRemoval, deleteWithUndo, formatFileSize, showToast, vibrate } from "../../js/ui.js";
 import { deleteArchivedReport } from "../../js/pdfArchiveStore.js";
 import type { components } from "../api/schema";
@@ -119,7 +120,7 @@ function ArchiveRow({ entry, canShare }: { entry: ArchiveEntry; canShare: boolea
     const before = getArchiveState().entries;
     deleteWithUndo({
       removeNow: () => setArchiveEntries(getArchiveState().entries.filter((e) => e.id !== entry.id)),
-      restore: () => setArchiveEntries(before),
+      restore: () => setArchiveEntries(putBack(getArchiveState().entries, before, entry.id)),
       callDelete: () => deleteArchivedReport(entry.id),
       removedToastKey: "pdfArchive.deletedToast",
       revertToastKey: "pdfArchive.deleteFailedToast",

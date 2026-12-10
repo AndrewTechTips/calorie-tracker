@@ -124,7 +124,7 @@ function load(): State {
     localStorage.removeItem(LEGACY_STORAGE_KEY);
     return adopted;
   } catch {
-    // Blocked storage: no history, same as streakFreeze.js.
+    // Blocked storage: no history, same as streakFreeze.ts.
     return empty();
   }
 }

@@ -58,6 +58,8 @@ import {
 } from "./notifications.js";
 import { PetHud, resetPet } from "../src/coach/petModel";
 import { maybeTriggerDamageControl, resetDamageControl, setDamageControlHooks } from "../src/coach/damageModel";
+import { putBack, waterWith, waterWithout } from "../src/data/undo";
+import { readAccountItem, setAccount, writeAccountItem } from "../src/data/accountStorage";
 import { initFastingHeader } from "../src/coach/fastingModel";
 import {
   clearAllSavedMealStats,
@@ -81,6 +83,7 @@ import {
   computeDailyTotals,
   computeMacroContributions,
   deleteWithUndo,
+  dropPendingDeletes,
   escapeHtml,
   fadeOutSkeleton,
   initNumericInputGuards,
@@ -539,7 +542,7 @@ function computeWeekAdherence() {
 
 // A lightweight, always-available streak for the AI coach (src/coach/coachInsight.ts) —
 // deliberately NOT the freeze-aware one progress.js computes
-// (streakFreeze.js::computeStreakWithFreeze), because that one only exists
+// (src/progress/streakFreeze.ts::computeStreakWithFreeze), because that one only exists
 // once Progress has been opened at least once this session (it's derived
 // from GET /trends, fetched lazily — see progress.js's renderProgress). The
 // coach's avatar lives on the dashboard and must answer "what's my streak"
@@ -598,10 +601,10 @@ async function syncTimezoneIfNeeded() {
   } catch {
     return; // no Intl support — extremely rare, just keep whatever's already stored
   }
-  if (!detected || localStorage.getItem(LAST_SYNCED_TZ_KEY) === detected) return;
+  if (!detected || readAccountItem(LAST_SYNCED_TZ_KEY, { adopt: false }) === detected) return;
   try {
     await api.updateTimezone(detected);
-    localStorage.setItem(LAST_SYNCED_TZ_KEY, detected);
+    writeAccountItem(LAST_SYNCED_TZ_KEY, detected);
   } catch {
     /* try again next load */
   }
@@ -2519,11 +2522,11 @@ async function deleteCustomFood(food) {
   const previous = state.customFoods;
   deleteWithUndo({
     removeNow: () => {
-      state.customFoods = previous.filter((f) => f.id !== food.id);
+      state.customFoods = state.customFoods.filter((f) => f.id !== food.id);
       renderPantry();
     },
     restore: () => {
-      state.customFoods = previous;
+      state.customFoods = putBack(state.customFoods, previous, food.id);
       renderPantry();
     },
     callDelete: () => api.deleteCustomFood(food.id),
@@ -2840,11 +2843,13 @@ const journalDeletesInFlight = new Set();
 // in-flight delete: flushPendingLogDeletes() (called from loadAll on every
 // boot) finishes off anything still listed here from a session that ended
 // before its undo window ran out.
+// Per account: a DELETE for another account's row answers 204 without deleting
+// anything, so a second account signing in used to clear the first one's marker.
 const PENDING_LOG_DELETES_KEY = "ironlog_pending_log_deletes";
 
 function getPendingLogDeletes() {
   try {
-    const raw = JSON.parse(localStorage.getItem(PENDING_LOG_DELETES_KEY));
+    const raw = JSON.parse(readAccountItem(PENDING_LOG_DELETES_KEY) || "[]");
     return Array.isArray(raw) ? raw : [];
   } catch {
     return [];
@@ -2854,12 +2859,12 @@ function getPendingLogDeletes() {
 function addPendingLogDelete(id) {
   const ids = new Set(getPendingLogDeletes());
   ids.add(id);
-  localStorage.setItem(PENDING_LOG_DELETES_KEY, JSON.stringify([...ids]));
+  writeAccountItem(PENDING_LOG_DELETES_KEY, JSON.stringify([...ids]));
 }
 
 function clearPendingLogDelete(id) {
   const ids = getPendingLogDeletes().filter((existingId) => existingId !== id);
-  localStorage.setItem(PENDING_LOG_DELETES_KEY, JSON.stringify(ids));
+  writeAccountItem(PENDING_LOG_DELETES_KEY, JSON.stringify(ids));
 }
 
 // Called once per boot, before loadAll() fires its own GET /logs, so that
@@ -3027,7 +3032,7 @@ async function deleteJournalEntry(id, domKey = id) {
       }
     },
     restore: () => {
-      state.logs = previousLogs;
+      state.logs = putBack(state.logs, previousLogs, id);
       journalDeletesInFlight.delete(id);
       clearPendingLogDelete(id);
       // Puts back exactly what removeNow took out, against the SAME timestamp,
@@ -3989,6 +3994,9 @@ el("day-detail-list").addEventListener("click", async (e) => {
     // item's own delete gets undone later (see deleteJournalEntry's own
     // comment on this same race in the Today's Journal list above).
     const previousLogs = state.logs;
+    // Finished on the next boot if the page goes away inside the undo window,
+    // like a delete from today's journal.
+    addPendingLogDelete(log.id);
     deleteWithUndo({
       removeNow: () => {
         state.logs = state.logs.filter((l) => l.id !== log.id);
@@ -3996,10 +4004,14 @@ el("day-detail-list").addEventListener("click", async (e) => {
         PetHud.pulseUndo({ kind: "feed", food: log.food_name });
       },
       restore: () => {
-        state.logs = previousLogs;
+        state.logs = putBack(state.logs, previousLogs, log.id);
+        clearPendingLogDelete(log.id);
         render();
       },
-      callDelete: () => api.deleteLog(log.id),
+      callDelete: async () => {
+        await api.deleteLog(log.id);
+        clearPendingLogDelete(log.id);
+      },
       removedToastKey: "toast.removed",
       revertToastKey: "toast.couldNotDeleteEntryRestored",
     });
@@ -4278,7 +4290,7 @@ async function undoLoggedItem(logPromise, mealId, loggedAt) {
   try {
     await api.deleteLog(saved.id);
   } catch (err) {
-    state.logs = previousLogs;
+    state.logs = putBack(state.logs, previousLogs, saved.id);
     render();
     showToast(err.message || t("toast.couldNotUndoLog"), "error");
   }
@@ -4300,7 +4312,7 @@ async function deleteSavedMeal(id) {
       setSuggestionsContext({ savedMeals: state.savedMeals });
     },
     restore: () => {
-      state.savedMeals = previousSavedMeals;
+      state.savedMeals = putBack(state.savedMeals, previousSavedMeals, id);
       renderPantry();
       setSuggestionsContext({ savedMeals: state.savedMeals });
     },
@@ -4339,7 +4351,6 @@ function addWaterOptimistic(amount) {
   }
 
   const tempId = makeTempId();
-  const previousWater = state.water;
 
   state.water = {
     ...state.water,
@@ -4370,7 +4381,7 @@ function addWaterOptimistic(amount) {
         updateQueueIndicator();
         return;
       }
-      state.water = previousWater;
+      state.water = waterWithout(state.water, tempId);
       render(undefined, ["water"]); // rollback restores state.water and nothing else
       // Quiet, for the same reason rollbackNewLog's is: the user is getting
       // an error toast, and Ollie must not still be "remembering" water that
@@ -4616,21 +4627,17 @@ el("water-entries-list").addEventListener("click", async (e) => {
   const entry = state.water.entries.find((w) => w.id === id);
   if (!entry) return;
 
-  const previousWater = state.water;
+  const previousEntries = state.water.entries;
   await animateItemRemoval("water-entries-list", id);
   vibrate(10);
   deleteWithUndo({
     removeNow: () => {
-      state.water = {
-        ...state.water,
-        total_ml: Math.max(state.water.total_ml - entry.amount_ml, 0),
-        entries: state.water.entries.filter((w) => w.id !== id),
-      };
+      state.water = waterWithout(state.water, id);
       render(); // syncPet inside re-derives the hydration meter and the mood
       PetHud.pulseUndo({ kind: "hydrate", amountMl: entry.amount_ml });
     },
     restore: () => {
-      state.water = previousWater;
+      state.water = waterWith(state.water, entry, previousEntries);
       render();
     },
     callDelete: () => api.deleteWaterEntry(id),
@@ -5376,6 +5383,7 @@ initAuth({
         // Offline writes are replayed only for the account that made them
         // (see db.js's setQueueOwner).
         setQueueOwner(userId);
+        setAccount(userId);
         return userId ? startCacheSession(queryClient, userId) : endCacheSession(queryClient);
       })
       .catch(() => {});
@@ -5478,7 +5486,9 @@ initAuth({
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();
+    dropPendingDeletes();
     setQueueOwner(null);
+    setAccount(null);
     updateQueueIndicator();
     cacheReady = endCacheSession(queryClient, { forget: true }).catch(() => {});
     state = {

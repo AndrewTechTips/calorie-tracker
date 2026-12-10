@@ -20,28 +20,29 @@
 // render (a page reload or reopening Progress must not "forget" a freeze
 // that already saved a specific day), while the cooldown (frozenAt) is what
 // actually gates spending a *new* token on a *different* gap.
+//
+// Per account (src/data/accountStorage.ts): it used to be one slot for the
+// device, so a second account shared the first one's freeze and cooldown.
+import { readAccountItem, writeAccountItem } from "../data/accountStorage";
 
-const STORAGE_KEY = "ironlog_streak_freeze";
+export const STREAK_FREEZE_KEY = "ironlog_streak_freeze";
 const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 
-function loadState() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (raw && typeof raw.frozenDate === "string" && typeof raw.frozenAt === "number") return raw;
-  } catch {
-    /* corrupt/blocked storage — treat as "never used", see saveState's comment */
-  }
-  return { frozenDate: null, frozenAt: null };
+interface FreezeState {
+  frozenDate: string | null;
+  frozenAt: number | null;
 }
 
-function saveState(state) {
+// Corrupt or blocked storage is "never used". Losing it is only a freeze
+// offered again too soon, never a wrong number for real logged data.
+function loadState(): FreezeState {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const raw = JSON.parse(readAccountItem(STREAK_FREEZE_KEY) || "null");
+    if (raw && typeof raw.frozenDate === "string" && typeof raw.frozenAt === "number") return raw;
   } catch {
-    /* losing this is only a minor UX regression (a freeze might get re-offered
-       sooner than intended), never a correctness issue for real logged data —
-       the underlying server streak this is layered on is unaffected either way */
+    /* see above */
   }
+  return { frozenDate: null, frozenAt: null };
 }
 
 // days: lastTrends.days from GET /trends (chronological, oldest first, last
@@ -51,7 +52,11 @@ function saveState(state) {
 // gap day can be bridged (not counted, but also not breaking the chain) if
 // a fresh token is available, or for free if that exact date was already
 // the one frozen by an earlier render/session.
-export function computeStreakWithFreeze(days) {
+export function computeStreakWithFreeze(days: readonly { date: string; calories: number; adherent: boolean }[] | null | undefined): {
+  streak: number;
+  freezeAppliedDate: string | null;
+  freezeReady: boolean;
+} {
   if (!days?.length) return { streak: 0, freezeAppliedDate: null, freezeReady: false };
 
   const state = loadState();
@@ -59,11 +64,12 @@ export function computeStreakWithFreeze(days) {
 
   let streak = 0;
   let spentNewToken = false;
-  let appliedDate = null;
+  let appliedDate: string | null = null;
   const lastIndex = days.length - 1;
 
   for (let i = lastIndex; i >= 0; i--) {
     const day = days[i];
+    if (!day) continue;
     const isToday = i === lastIndex;
     if (isToday && day.calories === 0) continue; // today isn't over yet — same as the server's own rule
     if (day.adherent) {
@@ -88,7 +94,7 @@ export function computeStreakWithFreeze(days) {
     break; // a second gap in the same window always breaks it — only one freeze per window, ever
   }
 
-  if (spentNewToken) saveState({ frozenDate: appliedDate, frozenAt: Date.now() });
+  if (spentNewToken) writeAccountItem(STREAK_FREEZE_KEY, JSON.stringify({ frozenDate: appliedDate, frozenAt: Date.now() }));
 
   return {
     streak,

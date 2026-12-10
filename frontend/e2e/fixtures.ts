@@ -19,7 +19,7 @@ type Schemas = components["schemas"];
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const NOW = new Date().toISOString();
-const USER_ID = "00000000-0000-4000-8000-000000000001";
+export const USER_ID = "00000000-0000-4000-8000-000000000001";
 
 export const fixtures = {
   targets: {
@@ -238,6 +238,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     },
   };
   let waterTotal = 0;
+  let waterEntries: Schemas["WaterLogResponse"][] = [];
 
   const handlers: Record<string, Handler> = {
     "GET /": () => ({ status: "ok" }),
@@ -245,7 +246,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       ({
         targets: api.targets,
         logs: api.logs,
-        water: { ...fixtures.water, total_ml: waterTotal },
+        water: { ...fixtures.water, total_ml: waterTotal, entries: waterEntries },
         saved_meals: api.savedMeals,
         day: api.day,
         pet: api.pet,
@@ -288,7 +289,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       return row;
     },
     "GET /logs": () => api.logs,
-    "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal }),
+    "GET /water/today": () => ({ ...fixtures.water, total_ml: waterTotal, entries: waterEntries }),
     "GET /meals": () => api.savedMeals,
     "GET /day": () => api.day,
     "GET /pet/state": () => api.pet,
@@ -456,7 +457,9 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "POST /water": (_route, body) => {
       const amount = (body as { amount_ml: number }).amount_ml;
       waterTotal += amount;
-      return { id: `w-${waterTotal}`, amount_ml: amount, log_date: TODAY, logged_at: NOW } as Schemas["WaterLogResponse"];
+      const row = { id: `w-${waterTotal}`, amount_ml: amount, log_date: TODAY, logged_at: NOW } as Schemas["WaterLogResponse"];
+      waterEntries = [row, ...waterEntries];
+      return row;
     },
   };
 
@@ -532,6 +535,15 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         const meal = { ...(api.savedMeals.find((m) => m.id === id) ?? {}), ...(body as object), id } as Schemas["SavedMealResponse"];
         api.savedMeals = api.savedMeals.map((m) => (m.id === id ? meal : m));
         return meal;
+      },
+    ],
+    [
+      /^DELETE \/water\/([^/]+)$/,
+      ([, id]) => {
+        api.writes.push({ key: "DELETE /water/:id", body: { entry: id } });
+        waterTotal -= waterEntries.find((w) => w.id === id)?.amount_ml ?? 0;
+        waterEntries = waterEntries.filter((w) => w.id !== id);
+        return NO_CONTENT;
       },
     ],
     [
@@ -810,19 +822,19 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     user: fakeUser,
   };
   await page.addInitScript(
-    ({ key, value, lang }) => {
+    ({ key, value, lang, userId }) => {
       // A history step back to about:blank runs this too, in a document with
       // no storage at all; there is no app there to sign in.
       try {
         localStorage.setItem(key, value);
         localStorage.setItem("ironlog_lang", lang);
         localStorage.setItem("ironlog_auth_intro_seen", "1");
-        localStorage.setItem("ironlog_synced_timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+        localStorage.setItem(`ironlog_synced_timezone:${userId}`, Intl.DateTimeFormat().resolvedOptions().timeZone);
       } catch {
         /* about:blank */
       }
     },
-    { key: `sb-${projectRef}-auth-token`, value: JSON.stringify(session), lang },
+    { key: `sb-${projectRef}-auth-token`, value: JSON.stringify(session), lang, userId: USER_ID },
   );
 
   return api;

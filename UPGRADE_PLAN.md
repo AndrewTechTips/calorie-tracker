@@ -1691,6 +1691,28 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         opens, which app.js already asks first.
 - [ ] **3.8** Dashboard and app shell: ring, journal, water, optimistic updates, undo-delete,
       offline queue (now paused mutations), pull to refresh, swipe between tabs
+  - [x] **3.8a** Data safety first, no UI moved. (1) Values that described a person but
+        were kept per device are per account (`src/data/accountStorage.ts`, the old value
+        adopted once): the fast, the streak freeze, the Ollie taps, the timezone already
+        sent (a second account's "today" stayed UTC) and the unfinished journal deletes
+        (a second account's sign-in used to clear the first one's, whose food then came
+        back). (2) Undo, and a refused or failed write, put back only their own change
+        (`src/data/undo.ts`): they used to restore the whole earlier list, so a meal
+        logged meanwhile vanished. Fixed in the journal, past days, water, the Pantry,
+        weight, measurements, routines, the plan, cardio and the PDF archive. (3) Signing
+        out with an Undo on screen finishes the delete first; a past day's delete now
+        survives a reload too. (4) An achievement's toast waits for a log's Undo instead
+        of replacing it. `js/streakFreeze.js` → `src/progress/streakFreeze.ts`. Verified:
+        677 unit (14 new), 575 browser tests (10 new); 30 deliberate breakages, 29 caught
+        (the other: a second guard against sending a delete twice).
+  - [ ] **3.8b** The water card and sheet
+  - [ ] **3.8c** The hero: ring, macros, status banner, End Day
+  - [ ] **3.8d** The journal: list, swipe, undo
+  - [ ] **3.8e** Optimistic logs, pending deletes and the offline queue, out of app.js
+        (known: deleting a meal still waiting for the network leaves a marker that is
+        retried on every boot)
+  - [ ] **3.8f** Day detail, saved picker, custom food and the small sheets
+  - [ ] **3.8g** The shell: nav, tab swipe, pull to refresh, header
 - [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
       `checkJs` and full `strict` on.
       Done when: `index.html` is under 10 kB and the first-load transfer is below today's

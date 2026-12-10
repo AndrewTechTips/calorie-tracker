@@ -12,6 +12,7 @@ import { useT } from "../i18n";
 import { machineLabelKey, paramsSummary, type StoredCardio } from "./cardioModel";
 import { withTrain } from "./lazy";
 import { activeSessionId } from "./logger";
+import { putBack } from "../data/undo";
 import { applySession } from "./reconcile";
 import { findSession } from "./sessionsStore";
 import { useSessions } from "./useSessions";
@@ -26,11 +27,14 @@ function remove(entry: StoredCardio) {
   if (!session) return;
   deleteWithUndo({
     removeNow: () => {
-      const current = findSession(activeSessionId()) as SessionWithCardio | null;
+      const current = findSession(session.id) as SessionWithCardio | null;
       if (!current) return;
       applySession({ ...current, cardio: (current.cardio || []).filter((c) => c.id !== entry.id) });
     },
-    restore: () => applySession(session),
+    restore: () => {
+      const current = findSession(session.id) as SessionWithCardio | null;
+      if (current) applySession({ ...current, cardio: putBack(current.cardio || [], session.cardio || [], entry.id) });
+    },
     // The DELETE answers with the whole recomputed session, so the burn
     // reconciles from the server's figure, not from the local subtraction.
     callDelete: async () => {

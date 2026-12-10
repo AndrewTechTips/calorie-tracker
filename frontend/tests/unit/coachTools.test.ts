@@ -46,12 +46,23 @@ describe("fasting", () => {
     vi.resetModules();
     const store = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: () => {} });
+    const { setAccount } = await import("../../src/data/accountStorage");
+    setAccount("alice");
     const m = await import("../../src/coach/fastingModel");
     m.startFast(123);
     m.setGoal(18);
-    expect(JSON.parse(store.get(m.STORAGE_KEY) as string)).toEqual({ phase: "fasting", startedAt: 123, goalHours: 18 });
+    expect(JSON.parse(store.get(`${m.STORAGE_KEY}:alice`) as string)).toEqual({ phase: "fasting", startedAt: 123, goalHours: 18 });
     m.stopFast();
     expect(m.getFasting()).toEqual({ phase: "eating", startedAt: null, goalHours: 18 });
+    // Another account starts clean; coming back finds its own.
+    m.startFast(456);
+    setAccount("bob");
+    expect(m.getFasting()).toEqual({ phase: "eating", startedAt: null, goalHours: 16 });
+    setAccount(null);
+    m.startFast(1);
+    expect([...store.keys()]).toEqual([`${m.STORAGE_KEY}:alice`]);
+    setAccount("alice");
+    expect(m.getFasting()).toEqual({ phase: "fasting", startedAt: 456, goalHours: 18 });
     vi.unstubAllGlobals();
   });
 });

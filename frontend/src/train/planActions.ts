@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { api } from "../../js/api.js";
 import { deleteWithUndo, showToast } from "../../js/ui.js";
+import { putBack } from "../data/undo";
 import { t } from "../i18n";
 import { closePicker, getRoutineSheets } from "./routineSheetsStore";
 import { getPlanState, type PlanDay, type Routine, setPlan, setRoutines, subscribePlan } from "./weeklyPlan";
@@ -35,7 +36,7 @@ export function clearDay(weekday: number): void {
   const previous = getPlanState().plan;
   deleteWithUndo({
     removeNow: () => setPlan(getPlanState().plan.filter((d) => d.weekday !== weekday)),
-    restore: () => setPlan(previous),
+    restore: () => setPlan(putBack(getPlanState().plan, previous, weekday, (d) => d.weekday)),
     callDelete: () => api.clearWeeklyPlanDay(weekday),
     removedToastKey: "routines.toastDayCleared",
     revertToastKey: "routines.toastError",
@@ -52,8 +53,11 @@ export function deleteRoutine(routine: Routine): void {
       setPlan(getPlanState().plan.filter((d) => d.routine_id !== routine.id));
     },
     restore: () => {
-      setRoutines(previousRoutines);
-      setPlan(previousPlan);
+      const now = getPlanState();
+      setRoutines(putBack(now.routines, previousRoutines, routine.id));
+      // Its days come back, except one given to another routine meanwhile.
+      const lost = previousPlan.filter((d) => d.routine_id === routine.id);
+      setPlan(lost.reduce((plan, d) => putBack(plan, previousPlan, d.weekday, (x) => x.weekday), now.plan));
     },
     callDelete: () => api.deleteRoutine(routine.id),
     removedToastKey: "routines.toastRoutineDeleted",

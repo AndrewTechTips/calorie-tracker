@@ -15,14 +15,15 @@ function memoryStorage() {
 const good = (date: string) => ({ date, calories: 2000, adherent: true });
 const bad = (date: string) => ({ date, calories: 2900, adherent: false });
 
-let computeStreakWithFreeze: typeof import("../../js/streakFreeze.js").computeStreakWithFreeze;
+let computeStreakWithFreeze: typeof import("../../src/progress/streakFreeze").computeStreakWithFreeze;
 
 beforeEach(async () => {
   vi.stubGlobal("localStorage", memoryStorage());
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
   vi.resetModules();
-  ({ computeStreakWithFreeze } = await import("../../js/streakFreeze.js"));
+  (await import("../../src/data/accountStorage")).setAccount("alice");
+  ({ computeStreakWithFreeze } = await import("../../src/progress/streakFreeze"));
 });
 
 afterEach(() => {

@@ -3,7 +3,7 @@
 // here (3.6d); its speech bubble is read as text.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
-import { expect, openApp, test } from "./fixtures";
+import { expect, openApp, test, USER_ID } from "./fixtures";
 
 type Schemas = components["schemas"];
 
@@ -299,7 +299,7 @@ test.describe("Ollie's pet HUD", () => {
     await page.locator("#ollie-3d-model").dispatchEvent("pointerdown");
     await expect(bubble).toBeVisible();
     await expect(ollieSays(page)).toContainText("ml earlier? Still doing their thing.");
-    await expect.poll(() => page.evaluate(() => localStorage.getItem("ollieTapCount"))).toBe("1");
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `ollieTapCount:${USER_ID}`)).toBe("1");
   });
 
   test("his mood dims the 3D stage", async ({ page, api }) => {

@@ -66,6 +66,7 @@ afterEach(() => {
 });
 
 async function setup() {
+  (await import("../../src/data/accountStorage")).setAccount("alice");
   const mod = await import("../../src/coach/ollie3d");
   const bubble = await import("../../src/coach/speechBubble");
   const model = new FakeModel();
@@ -206,7 +207,7 @@ describe("the 3D controller", () => {
     model.dispatchEvent(new Event("pointerdown"));
     await flush();
     expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(1);
-    expect(storage.get("ollieTapCount")).toBe("2");
+    expect(storage.get("ollieTapCount:alice")).toBe("2");
     // 'finished' never arrives: the hold returns him to idle.
     vi.advanceTimersByTime(reactionHoldMs(6));
     expect(PetController.isAnimating()).toBe(false);
@@ -297,7 +298,7 @@ describe("the 3D controller", () => {
     const { model, detach } = await setup();
     detach();
     model.dispatchEvent(new Event("pointerdown"));
-    expect(storage.get("ollieTapCount")).toBeUndefined();
+    expect(storage.get("ollieTapCount:alice")).toBeUndefined();
   });
 
   it("the hold is the clip's own length, clamped", async () => {
