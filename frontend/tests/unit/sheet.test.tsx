@@ -115,7 +115,10 @@ test("a backdrop tap closes; a tap inside the sheet does not", () => {
   openViaButton();
   act(() => (overlay().querySelector("#first-field") as HTMLElement).click());
   expect(onClosed).not.toHaveBeenCalled();
-  act(() => overlay().dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  act(() => {
+    overlay().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    overlay().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
   expect(onClosed).toHaveBeenCalledTimes(1);
 });
 

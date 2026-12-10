@@ -51,6 +51,17 @@ test("dragging the handle down dismisses it", async ({ page }) => {
   await expect(closes(page)).toHaveText("1");
 });
 
+test("a press that only ends on the backdrop does not close it", async ({ page }) => {
+  await page.locator("#open-sheet").click();
+  const done = page.getByRole("button", { name: "Done" });
+  await done.hover();
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await expect(sheet(page)).toBeVisible();
+  await expect(closes(page)).toHaveText("0");
+});
+
 test("Escape and a backdrop tap close it", async ({ page }) => {
   await page.locator("#open-sheet").click();
   await expect(sheet(page)).toBeVisible();

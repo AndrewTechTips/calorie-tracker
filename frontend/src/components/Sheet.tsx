@@ -20,6 +20,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { watchLayer } from "../../js/backButton.js";
+import { isBackdropTap } from "../../js/backdrop.js";
 import { closeSheet, openSheet, registerSheet, unregisterSheet } from "../../js/ui.js";
 
 const FOCUSABLE =
@@ -150,7 +151,7 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
       // re-applies a constant prop, so it cannot fight them.
       hidden
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (isBackdropTap(event)) onClose();
       }}
     >
       <div

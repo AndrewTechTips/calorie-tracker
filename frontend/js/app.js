@@ -1,5 +1,6 @@
 import { api, warmBackend } from "./api.js";
 import { initAuth } from "./auth.js";
+import { isBackdropTap } from "./backdrop.js";
 import { supabaseClient } from "./supabaseClient.js";
 import { localDateStr } from "./dates.js";
 import {
@@ -838,7 +839,7 @@ async function loadAll() {
     // here, into its still-hidden view, so the first visit shows a filled
     // Today card instead of an empty tab while the chunk loads.
     prewarmTrain();
-    import("./modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer());
+    import("./modelViewerLoader.js").then((mod) => mod.lazyLoadModelViewer()).catch(() => {}); // the sheet tries again when opened
     // The model's BYTES only, into the HTTP cache. It is no longer attached
     // to the element until the coach sheet first opens (see src/coach/ollie3d.ts's
     // init()): decoding it here blocked the main thread for 1.6 s right
@@ -1868,7 +1869,7 @@ document.querySelectorAll(".sheet-overlay").forEach((overlay) => {
     // also clears #app's no-scroll lock. Dismissing via backdrop click used
     // to skip that, leaving page scroll stuck locked until some other sheet
     // was opened and closed "properly" through a button.
-    if (e.target === overlay) closeSheet(overlay.id);
+    if (isBackdropTap(e)) closeSheet(overlay.id);
   });
   // Backdrop touch interception: #app's no-scroll lock (ui.js's
   // lockAppScroll(), engaged by openSheet()) already stops the page itself
@@ -2358,7 +2359,7 @@ const manualIngredientsEditor = {
 
 // The backdrop is the static overlay's; Cancel is ManualForm's own.
 el("manual-sheet").addEventListener("click", (e) => {
-  if (e.target === e.currentTarget) dismissManualSheet();
+  if (isBackdropTap(e)) dismissManualSheet();
 });
 setManualHooks({
   submit: () => submitManualSheet(),

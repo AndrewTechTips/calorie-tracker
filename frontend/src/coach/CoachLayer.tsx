@@ -8,6 +8,7 @@
 // bubble are OllieStage.tsx, portalled the same way.
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { isBackdropTap } from "../../js/backdrop.js";
 import { t as legacyT } from "../../js/i18n.js";
 import { PetController } from "./ollie3d";
 import { isVoiceInputSupported, toggleVoiceInput } from "../log/voiceInput";
@@ -328,7 +329,7 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
       hidden={!present}
       onClick={(e) => {
         // The scrim, not a tap inside the panel.
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropTap(e)) onClose();
       }}
     >
       <div className="ollie-help-modal" role="dialog" aria-modal="true" aria-labelledby="ollie-help-title">

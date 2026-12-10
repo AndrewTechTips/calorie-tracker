@@ -47,10 +47,15 @@ jobs:
       - run: npm run check
 
   smoke:
-    # The mobile smoke suite (frontend/e2e): the production build in a real
-    # Chromium at phone size, against a mocked API.
+    # The mobile browser suite (frontend/e2e): the production build in a real
+    # Chromium at phone size, against a mocked API. Split over several machines:
+    # in one it takes longer than the timeout.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend
@@ -63,11 +68,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             frontend/playwright-report
             frontend/test-results
