@@ -555,7 +555,10 @@ test.describe("the room", () => {
     await page.evaluate(() => document.getElementById("logout-btn")?.click());
     await expect(screen).toBeVisible();
     await expect(screen).not.toHaveClass(/is-fast|intro-done/);
+    // The press itself moves nothing, or the button would leave the finger.
     await screen.dispatchEvent("pointerdown");
+    expect(await screen.getAttribute("class")).not.toContain("intro-done");
+    await screen.dispatchEvent("click");
     expect(await screen.getAttribute("class")).toContain("intro-done");
   });
 

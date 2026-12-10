@@ -174,7 +174,9 @@ const POKE_LINES = ["auth.olliePoke", "auth.olliePoke2", "auth.olliePoke3"] as c
 export function attachStage(section: HTMLElement): void {
   root = section;
   const on = { capture: true, passive: true };
-  section.addEventListener("pointerdown", finishIntro, on);
+  // On the click, not the press: ending the opening moves what is still
+  // sliding in, and the button would leave from under the finger mid-press.
+  section.addEventListener("click", finishIntro, on);
   section.addEventListener("keydown", finishIntro, on);
 
   // Poking him: never the same line twice running, and after a while he
