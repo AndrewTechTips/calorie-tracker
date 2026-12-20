@@ -60,5 +60,5 @@ openai==3.3.1
 # may be (see gemini_service._PROVIDER_REQUEST_TIMEOUT). Same version
 # locally, in CI and in the Docker image.
 httpx2==2.13.1
-sentry-sdk==2.68.0
+sentry-sdk==3.0.1
 pywebpush==2.4.0
