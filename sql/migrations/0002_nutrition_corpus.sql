@@ -376,3 +376,5 @@ create policy "nutrition_corpus is readable by authenticated users"
 --   from public.match_nutrition_corpus(
 --     array_fill(0::real, array[384])::vector(384), 'cooked white rice', 10, null)
 --   order by text_rank desc;
+
+insert into public.schema_migrations (version, name) values (2, 'nutrition_corpus') on conflict do nothing;

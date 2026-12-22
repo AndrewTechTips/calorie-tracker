@@ -455,7 +455,7 @@ class Settings(BaseSettings):
     # query) instead of fanning out to the USDA and Open Food Facts HTTP APIs.
     #
     # Defaults to FALSE so this is opt-in and reversible: the table has to be
-    # created (sql/phase1_nutrition_corpus.sql) and populated
+    # created (sql/migrations/0002_nutrition_corpus.sql) and populated
     # (scripts/ingest_nutrition_corpus.py) before it can answer anything, and
     # a deploy that flipped itself over to an empty table would ground nothing
     # and silently route every lookup to the AI. Flip it on only once

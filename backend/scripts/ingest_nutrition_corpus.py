@@ -2,7 +2,7 @@
 """Build public.nutrition_corpus — the local mirror of USDA FoodData Central
 and the Romanian slice of Open Food Facts.
 
-Run this ONCE after applying sql/phase1_nutrition_corpus.sql, then again
+Run this ONCE after applying sql/migrations/0002_nutrition_corpus.sql, then again
 whenever you want to refresh (quarterly is plenty — reference nutrition data
 does not move fast). It is idempotent: rows are upserted on
 (source, source_id), so a re-run updates in place rather than duplicating.
@@ -302,7 +302,7 @@ def _upsert(rows: list[dict], batch_size: int = 250) -> None:
             if "nutrition_corpus" in detail and ("does not exist" in detail or "PGRST205" in detail):
                 raise SystemExit(
                     "\nERROR: public.nutrition_corpus does not exist.\n"
-                    "Run sql/phase1_nutrition_corpus.sql in the Supabase SQL editor first, "
+                    "Run sql/migrations/0002_nutrition_corpus.sql in the Supabase SQL editor first, "
                     "then re-run this script.\n"
                 ) from exc
             raise

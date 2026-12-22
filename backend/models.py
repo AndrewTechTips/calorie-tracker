@@ -130,10 +130,9 @@ class TargetsResponse(TargetsUpdate):
     # created_at is, off a cheap indexed COUNT (user_id is part of that
     # table's primary key).
     days_logged: int = 0
-    # When this account finished the first-run onboarding (sql/
-    # onboarding_migration.sql). None both for "not yet" and for a project
-    # that has not run that migration; the frontend tells the two apart with
-    # days_logged and its own per-device record.
+    # When this account finished the first-run onboarding. None both for "not
+    # yet" and for a project that has not run that migration; the frontend tells
+    # the two apart with days_logged and its own per-device record.
     onboarding_completed_at: Optional[datetime] = None
 
 

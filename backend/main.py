@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -15,7 +16,7 @@ from config import get_settings
 from database import get_supabase
 from rate_limit import limiter
 from routers import account, ai_usage, analytics, barcode, bootstrap, coach, day, discover, foods, logs, meals, measurements, notifications, pet, routines, scan, targets, trends, water, weight, workouts
-from services import ai_cost_service, corpus_embedding
+from services import ai_cost_service, corpus_embedding, schema_version
 from services.cleanup_service import start_scheduler
 from services.notification_scheduler import register_job as register_notification_job
 from services.pet_scheduler import register_job as register_pet_job
@@ -82,9 +83,12 @@ async def lifespan(app: FastAPI):
     if get_settings().nutrition_db_local_corpus:
         await run_in_threadpool(corpus_embedding.warm_up)
 
-    await warm_signing_keys()
+    # Both ask Supabase, and starting must not wait for it to answer.
+    at_leisure = asyncio.gather(warm_signing_keys(), schema_version.warn_if_behind())
 
     yield
+
+    at_leisure.cancel()
     if scheduler is not None:
         scheduler.shutdown()
         # Whatever accumulated since the last periodic flush — a deploy

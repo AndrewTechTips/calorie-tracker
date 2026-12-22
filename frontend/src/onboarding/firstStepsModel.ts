@@ -120,7 +120,7 @@ export function markTipSeen(userId: string, view: TipView): void {
 }
 
 // ------------------------------------------------------------ what's new
-// Accounts that predate the onboarding never see it (sql/onboarding_migration.sql
+// Accounts that predate the onboarding never see it (the migration that added it
 // stamped them done). They get one card instead, offering what it added
 // without assuming anything: recalculate the targets (nothing changes unless
 // they pick the new numbers) or turn on the tab tips. Shown once per device.

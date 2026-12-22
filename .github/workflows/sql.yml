@@ -1,0 +1,22 @@
+name: Database CI
+
+# The files in sql/ are applied by hand, so nothing else would notice that they
+# no longer build the database, or that a new function is open to everybody.
+on:
+  push:
+    branches: [main]
+    paths: ["sql/**", ".github/workflows/sql.yml"]
+  pull_request:
+    paths: ["sql/**", ".github/workflows/sql.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 sql/rehearse.py

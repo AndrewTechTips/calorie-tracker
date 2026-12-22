@@ -499,10 +499,10 @@ load: what every visitor downloads before the app starts is held under 170 kB gz
 ```
 calorie-tracker/
 ├── sql/
-│   ├── schema.sql                  run once in Supabase's SQL editor — source of truth
-│   ├── cardio_migration.sql        cardio_sessions + indexes + RLS + grants, as one
-│   │                               paste-able, re-runnable block
-│   └── phase1_nutrition_corpus.sql optional local nutrition corpus (pgvector + full-text)
+│   ├── schema.sql                  the starting point, run once in Supabase's SQL editor
+│   ├── migrations/                 every change since, numbered; see its README
+│   ├── rehearse.py                 builds it all in a throwaway Postgres and checks it
+│   └── expected_schema.json        what the real database is compared with
 ├── docker-compose.yml              production stack: FastAPI + Traefik (TLS termination)
 ├── deploy.sh                       run on the VPS: git pull + docker compose build/up
 │
@@ -571,10 +571,8 @@ calorie-tracker/
    **Redirect URLs** (required for password reset).
 5. **Project Settings → API** → copy the Project URL, the `anon` key, and the `service_role` key.
 
-<sub>Cardio needs one extra hand-applied block — `sql/cardio_migration.sql` — which creates
-`cardio_sessions` with its indexes, grants and RLS policy. It is safe to re-run. Until it is
-applied, logging cardio returns a clear 503 naming the feature and everything else keeps
-working.</sub>
+<sub>Run `sql/schema.sql`, then the files in `sql/migrations/` in order. All of them are safe to
+re-run; `backend/scripts/check_schema.py` tells you whether the database matches.</sub>
 
 ### 2 · Backend
 

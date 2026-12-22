@@ -35,11 +35,18 @@ def _run_lifespan(monkeypatch, enabled):
 
     monkeypatch.setattr(main.ai_cost_service, "flush", _flush)
 
+    # Supabase never answering must not keep the server from starting.
+    async def _never():
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(main, "warm_signing_keys", _never)
+    monkeypatch.setattr(main.schema_version, "warn_if_behind", _never)
+
     async def _cycle():
         async with main.lifespan(main.app):
             pass
 
-    asyncio.run(_cycle())
+    asyncio.run(asyncio.wait_for(_cycle(), 2))
     return started
 
 

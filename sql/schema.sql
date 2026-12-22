@@ -1,6 +1,9 @@
 -- ============================================================================
--- Calorie & Macro Tracker — Supabase Schema
--- Run this in Supabase Dashboard → SQL Editor
+-- Calorie & Macro Tracker — Supabase Schema, the starting point
+--
+-- FROZEN since 2026-12-22: do not edit it for a change. A change is a new
+-- numbered file in sql/migrations/ (see the README there). A new project runs
+-- this file, then those in order, in Supabase Dashboard → SQL Editor.
 -- ============================================================================
 
 create extension if not exists "uuid-ossp";
@@ -51,7 +54,7 @@ create table if not exists public.profiles (
   day_ended_date       date,
   -- When this account finished (or skipped) the first-run onboarding; null
   -- means the next sign-in, on any device, shows it. See
-  -- sql/onboarding_migration.sql, which also marks every account that existed
+  -- a one-off script (in git history), which also marks every account that existed
   -- before the onboarding shipped as done.
   onboarding_completed_at timestamptz,
   created_at           timestamptz  not null default now(),
@@ -300,39 +303,6 @@ alter table public.daily_logs
   add constraint daily_logs_discover_recipe_id_bounded
     check (discover_recipe_id is null or char_length(discover_recipe_id) <= 64);
 
--- Which saved meal this row was logged from, when it was logged from one
--- (the Saved tab's own cards or its Ready Now shelf, via POST /meals/{id}/log
--- or POST /logs). Null for every other path — manual entry, a photo/barcode
--- scan, a Discover cook — which is most rows.
---
--- `source` already said "saved_meal", but only in general: it could not say
--- WHICH one. That gap was a real bug, not a missing nicety. The Pantry's usage
--- tally (frontend/js/savedMealStats.js) increments when you log a saved meal
--- and decrements on the immediate Undo, but a journal entry deleted later —
--- minutes or days after — had nothing to trace back to, so counts only ever
--- climbed and never self-corrected. Matching on food_name instead was
--- rejected outright: two saved items can share a name, and decrementing the
--- wrong meal's history is worse than not decrementing at all.
---
--- A REAL foreign key (unlike discover_recipe_id above, which points at a
--- Python module rather than a table), and deliberately `on delete set null`,
--- NOT cascade: deleting a saved meal must never delete the food you actually
--- ate from it. Nulling the link is exactly right — the tally for that meal is
--- discarded wholesale at the same moment anyway (savedMealPhotos/-Stats'
--- teardown), so there is nothing left for the link to point at.
---
--- Nullable with no default, purely additive: existing rows read back as null
--- ("can't be attributed", which the frontend treats as a no-op rather than a
--- guess), nothing to backfill, and write_tolerant() drops the key and retries
--- on a project that hasn't run this migration yet — same rollout shape as
--- fiber/sugar/sodium/discover_recipe_id above.
---
--- No index: nothing queries BY this column. It is read back as a plain field
--- on rows already being fetched by (user_id, logged_at), so an index would be
--- write cost for no read.
-alter table public.daily_logs add column if not exists saved_meal_id uuid
-  references public.saved_meals(id) on delete set null;
-
 create index if not exists idx_daily_logs_user_time on public.daily_logs (user_id, logged_at desc);
 -- Serves the retention cleanup's `where logged_at < cutoff` (no user_id
 -- predicate) — the composite index above can't be used efficiently for a
@@ -557,6 +527,42 @@ alter table public.saved_meals
 -- use a user_id-only index can use the composite one too.)
 drop index if exists idx_saved_meals_user;
 create index if not exists idx_saved_meals_user_created on public.saved_meals (user_id, created_at desc);
+
+-- daily_logs.saved_meal_id, down here because the table it points at has to
+-- exist first.
+--
+-- Which saved meal this row was logged from, when it was logged from one
+-- (the Saved tab's own cards or its Ready Now shelf, via POST /meals/{id}/log
+-- or POST /logs). Null for every other path — manual entry, a photo/barcode
+-- scan, a Discover cook — which is most rows.
+--
+-- `source` already said "saved_meal", but only in general: it could not say
+-- WHICH one. That gap was a real bug, not a missing nicety. The Pantry's usage
+-- tally (frontend/js/savedMealStats.js) increments when you log a saved meal
+-- and decrements on the immediate Undo, but a journal entry deleted later —
+-- minutes or days after — had nothing to trace back to, so counts only ever
+-- climbed and never self-corrected. Matching on food_name instead was
+-- rejected outright: two saved items can share a name, and decrementing the
+-- wrong meal's history is worse than not decrementing at all.
+--
+-- A REAL foreign key (unlike discover_recipe_id above, which points at a
+-- Python module rather than a table), and deliberately `on delete set null`,
+-- NOT cascade: deleting a saved meal must never delete the food you actually
+-- ate from it. Nulling the link is exactly right — the tally for that meal is
+-- discarded wholesale at the same moment anyway (savedMealPhotos/-Stats'
+-- teardown), so there is nothing left for the link to point at.
+--
+-- Nullable with no default, purely additive: existing rows read back as null
+-- ("can't be attributed", which the frontend treats as a no-op rather than a
+-- guess), nothing to backfill, and write_tolerant() drops the key and retries
+-- on a project that hasn't run this migration yet — same rollout shape as
+-- fiber/sugar/sodium/discover_recipe_id above.
+--
+-- No index: nothing queries BY this column. It is read back as a plain field
+-- on rows already being fetched by (user_id, logged_at), so an index would be
+-- write cost for no read.
+alter table public.daily_logs add column if not exists saved_meal_id uuid
+  references public.saved_meals(id) on delete set null;
 
 -- ----------------------------------------------------------------------------
 -- water_logs — individual +ml entries. Also retained retention_days days
@@ -1664,6 +1670,7 @@ drop policy if exists "weekly_plan_days_owner" on public.weekly_plan_days;
 create policy "weekly_plan_days_owner" on public.weekly_plan_days
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+drop policy if exists "cardio_sessions_owner" on public.cardio_sessions;
 create policy "cardio_sessions_owner" on public.cardio_sessions
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
@@ -1816,9 +1823,7 @@ grant execute on function public.cleanup_old_logs() to service_role;
 
 -- ----------------------------------------------------------------------------
 -- ai_token_usage — daily Gemini token totals per feature/stage/model (no user
--- data), written in batches by services/ai_cost_service.py. Same SQL as
--- sql/ai_token_usage_migration.sql, which is the file to paste into an
--- existing project.
+-- data), written in batches by services/ai_cost_service.py.
 -- ----------------------------------------------------------------------------
 create table if not exists public.ai_token_usage (
   usage_date       date    not null,

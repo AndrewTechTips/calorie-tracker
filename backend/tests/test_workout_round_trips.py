@@ -925,7 +925,7 @@ def test_a_missing_cardio_table_says_CARDIO_not_workout_diary(client):
     assert resp.status_code == 503, resp.text
     detail = resp.json()["detail"]
     assert "Cardio" in detail, detail
-    assert "cardio_migration.sql" in detail, detail
+    assert "sql/schema.sql" in detail, detail
     # The half that makes it useful: it says the rest still works, because it does.
     assert "keeps working" in detail, detail
 

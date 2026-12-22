@@ -7878,7 +7878,7 @@
     },
     "/targets/onboarding-complete": {
       "post": {
-        "description": "Marks the first-run onboarding as done for this account, on every\ndevice (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the\nfirst timestamp, so finishing on two devices at once cannot move it.\n\nBefore sql/onboarding_migration.sql has been run the column does not\nexist; that is reported as stored=False rather than an error, and the\nfrontend falls back to remembering it on the device.",
+        "description": "Marks the first-run onboarding as done for this account, on every\ndevice (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the\nfirst timestamp, so finishing on two devices at once cannot move it.\n\nOn a database older than the onboarding the column does not\nexist; that is reported as stored=False rather than an error, and the\nfrontend falls back to remembering it on the device.",
         "operationId": "complete_onboarding_targets_onboarding_complete_post",
         "parameters": [
           {

@@ -16,7 +16,7 @@ under 0.5 GB, which is the one used here, plus multilingual-e5-LARGE at 1024
 dims and 2.24 GB.
 
 Both were measured against real USDA descriptions before choosing (2026-09-10;
-the numbers are reproduced in sql/phase1_nutrition_corpus.sql's header). The
+the numbers are reproduced in sql/migrations/0002_nutrition_corpus.sql's header). The
 summary that decided it:
 
   * e5-large has better RECALL — it surfaces "Bread, whole-wheat" for the
@@ -38,7 +38,7 @@ full-text half of the hybrid query, and the fact that Stage 1 already produces
 an English `search_name` and lookup_best() queries both languages.
 
 To switch anyway: change _MODEL_NAME here, change vector(384) to vector(1024)
-in sql/phase1_nutrition_corpus.sql (both the table and the function signature),
+in sql/migrations/0002_nutrition_corpus.sql (both the table and the function signature),
 drop and recreate the HNSW indexes, and re-run the ingest. Nothing else needs
 to know.
 

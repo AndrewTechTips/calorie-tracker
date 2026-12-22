@@ -228,7 +228,7 @@ async def flush() -> int:
                     _missing_rpc_warned = True
                     logger.warning(
                         "%s is not in the database yet — AI token usage is being kept in memory "
-                        "until sql/ai_token_usage_migration.sql is applied", RPC_NAME,
+                        "until sql/schema.sql is applied", RPC_NAME,
                     )
             elif is_transient_db_error(exc):
                 logger.warning("AI token usage flush skipped, will retry: %s", describe_db_error(exc))

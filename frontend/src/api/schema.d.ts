@@ -1221,7 +1221,7 @@ export interface paths {
          *     device (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the
          *     first timestamp, so finishing on two devices at once cannot move it.
          *
-         *     Before sql/onboarding_migration.sql has been run the column does not
+         *     On a database older than the onboarding the column does not
          *     exist; that is reported as stored=False rather than an error, and the
          *     frontend falls back to remembering it on the device.
          */

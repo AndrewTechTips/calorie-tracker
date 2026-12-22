@@ -5,7 +5,7 @@
     set -a && source .env && set +a
     python3 scripts/backfill_custom_food_embeddings.py
 
-Every custom food saved BEFORE sql/phase1_nutrition_corpus.sql was applied has
+Every custom food saved BEFORE sql/migrations/0002_nutrition_corpus.sql was applied has
 a null embedding, which means it is invisible to the fuzzy path
 (nutrition_db_service.lookup_custom_fuzzy) — it still resolves by exact name,
 as it always did, it just does not get the inexact second chance. New rows get
@@ -60,7 +60,7 @@ def main() -> int:
             if "embedding" in detail or "column" in detail.lower():
                 return _fail(
                     "custom_foods has no 'embedding' column yet.\n"
-                    "Run sql/phase1_nutrition_corpus.sql in the Supabase SQL editor first, "
+                    "Run sql/migrations/0002_nutrition_corpus.sql in the Supabase SQL editor first, "
                     "then re-run this script."
                 )
             return _fail(f"Could not read custom_foods: {detail}")

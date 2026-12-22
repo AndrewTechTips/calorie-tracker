@@ -25,6 +25,7 @@ ALL_USERS_BY_DESIGN = {
     "services/notification_scheduler.py": "push sweep: batched reads across every push-enabled user",
     "services/pet_scheduler.py": "hearts sweep: batched reads across every profile",
     "services/push_service.py": "updates/deletes one subscription row by its own id after a send",
+    "services/schema_version.py": "reads which migrations are applied; the table holds nobody's data",
 }
 
 READ_WRITE_FILTERS = {"eq", "in_"}
