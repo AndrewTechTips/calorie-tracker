@@ -11,6 +11,7 @@ import httpx
 import pytest
 from postgrest.exceptions import APIError
 
+from config import Settings
 from scripts.check_schema import differences
 from services import schema_version
 
@@ -71,3 +72,9 @@ def test_the_comparison_sees_every_kind_of_difference():
         "policies: a is missing", "policies: b", "policies: c is not in sql/ — w",
     ]
     assert differences(EXPECTED, EXPECTED) == []
+
+
+def test_the_database_and_the_server_agree_on_how_long_a_meal_is_kept():
+    days = Settings.model_fields["retention_days"].default
+    trigger = next(f for f in reversed(FILES) if "create or replace function public.sync_daily_calorie_summary()" in f.read_text())
+    assert f"now() - interval '{days} days' + interval '5 minutes'" in trigger.read_text()

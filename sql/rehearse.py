@@ -60,6 +60,20 @@ BEHAVIOUR = [
      f"{AS_ANA} select count(*) from match_nutrition_corpus(null, 'x', 5, '{DAN}')", None),
     ("the server's search still answers",
      "set role service_role; select count(*) from match_nutrition_corpus(null, 'x', 5, null)", "0"),
+    ("the nightly cleanup keeps the day's total, whole",
+     "set role service_role; insert into daily_logs (user_id, food_name, weight_g, calories, source, log_date, logged_at)"
+     f" select '{DAN}', 'x', 100, kcal, 'manual', current_date - 8, now() - age from (values (300, interval '8 days'),"
+     " (400, interval '7 days 1 minute'), (500, interval '6 days 23 hours')) v(kcal, age);"
+     " delete from daily_logs where logged_at < now() - interval '7 days';"
+     f" select (select count(*) from daily_logs where user_id = '{DAN}' and log_date < current_date) || ' ' || calories"
+     f" from daily_calorie_summary where user_id = '{DAN}' and date = current_date - 8", "1 1200"),
+    ("and the database's own cleanup does too",
+     "set role service_role; insert into daily_logs (user_id, food_name, weight_g, calories, source, log_date, logged_at)"
+     f" values ('{DAN}', 'x', 100, 700, 'manual', current_date - 9, now() - interval '9 days'); select cleanup_old_logs();"
+     f" select calories from daily_calorie_summary where user_id = '{DAN}' and date = current_date - 9", "700"),
+    ("while an entry deleted by hand still leaves its day",
+     f"set role service_role; delete from daily_logs where user_id = '{DAN}' and log_date = current_date;"
+     f" select count(*) from daily_calorie_summary where user_id = '{DAN}' and date = current_date", "0"),
     ("the server still cleans up", "set role service_role; select cleanup_old_logs() is null", "f|t"),
     ("the record is the server's alone", "set role anon; select count(*) from schema_migrations", None),
     ("deleting the account deletes its data",

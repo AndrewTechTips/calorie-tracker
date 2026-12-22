@@ -25,7 +25,11 @@ router = APIRouter(prefix="/account", tags=["account"])
 # already takes its cardio with it. Listing it here as well would be a
 # redundant round trip whose only effect is to look like the cascade is not
 # trusted. Verified against sql/schema.sql rather than assumed.
-RESET_TABLES = ("daily_logs", "water_logs", "weight_logs", "body_measurements", "workout_logs", "workout_sessions")
+# daily_calorie_summary comes after daily_logs: deleting a meal recounts its day.
+RESET_TABLES = (
+    "daily_logs", "daily_calorie_summary", "water_logs", "weight_logs", "body_measurements", "workout_logs",
+    "workout_sessions",
+)
 
 
 @router.post("/reset", status_code=204)

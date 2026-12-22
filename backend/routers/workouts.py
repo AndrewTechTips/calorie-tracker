@@ -26,7 +26,7 @@ router = APIRouter(prefix="/workouts", tags=["workouts"])
 
 _NOT_MIGRATED_DETAIL = (
     "The Workout Diary needs a one-time database update that hasn't been applied to this "
-    "project yet. Ask your administrator to run the latest sql/schema.sql against Supabase."
+    "project yet. Ask your administrator to run the files in sql/ against Supabase, in order."
 )
 # Cardio is a LATER migration than the diary itself (Phase 3 for the table,
 # Phase 5 for its `basis` column), so a project can have a perfectly working
@@ -37,7 +37,7 @@ _NOT_MIGRATED_DETAIL = (
 # between a useful error and a confusing one.
 _CARDIO_NOT_MIGRATED_DETAIL = (
     "Cardio logging needs a one-time database update that hasn't been applied to this "
-    "project yet. Ask your administrator to run the latest sql/schema.sql against Supabase. "
+    "project yet. Ask your administrator to run the files in sql/ against Supabase, in order. "
     "Everything else in the Workout Diary keeps working in the meantime."
 )
 

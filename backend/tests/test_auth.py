@@ -302,6 +302,42 @@ def test_a_reset_asks_supabase_first(world, client):
     assert answer.status_code == 401
 
 
+def test_a_reset_leaves_none_of_the_history(world, client, monkeypatch):
+    from routers import account
+
+    emptied = []
+
+    class Table:
+        def __init__(self, name):
+            self.name, self.deleting = name, False
+
+        def delete(self):
+            self.deleting = True
+            return self
+
+        def update(self, _values):
+            return self
+
+        def eq(self, column, value):
+            if self.deleting:
+                assert (column, value) == ("user_id", USER)
+                emptied.append(self.name)
+            return self
+
+        def execute(self):
+            return SimpleNamespace(data=[])
+
+    monkeypatch.setattr(account, "get_supabase", lambda: SimpleNamespace(table=Table))
+    world.verdict = supabase_says(USER)
+    answer = client.post("/account/reset", json={"confirm": True}, headers={"Authorization": f"Bearer {token()}"})
+    assert answer.status_code == 204
+    # The totals outlive the meals, so they have to go by themselves, and last:
+    # deleting a meal counts its day again.
+    assert emptied.index("daily_logs") < emptied.index("daily_calorie_summary")
+    assert {"water_logs", "weight_logs", "body_measurements", "workout_sessions", "pet_state"} <= set(emptied)
+    assert not {"saved_meals", "custom_foods", "profiles"} & set(emptied)
+
+
 def test_a_deleted_accounts_other_devices_are_refused_at_once(world, client):
     world.verdict = supabase_says(USER)
     assert who(token()).id == USER

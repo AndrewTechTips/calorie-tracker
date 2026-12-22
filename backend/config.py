@@ -294,8 +294,9 @@ class Settings(BaseSettings):
     # --- Data retention ----------------------------------------------------
     # Rolling window, not a calendar week: a row is purged once it's this many
     # days old, same mechanism as before (see services/cleanup_service.py),
-    # just a bigger number. Keep this in sync with the interval baked into
-    # sql/schema.sql's cleanup_old_logs() if you change it.
+    # just a bigger number. The same number is in the database twice: in
+    # cleanup_old_logs() and in the trigger that keeps the days' totals through
+    # a cleanup (sql/migrations/0005). Changing it needs a migration for both.
     retention_days: int = 7
 
     # daily_calorie_summary (sql/schema.sql) is a small longitudinal aggregate

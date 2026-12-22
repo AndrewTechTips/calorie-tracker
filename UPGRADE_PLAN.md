@@ -1898,6 +1898,11 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
       database and restores it with the README's commands, in CI too. Privacy and deletion pages
       say that copies outlive a deletion by up to 15 days. *Needs you:* the two `.env` lines in
       `backup/README.md`. *Owed after that:* restore one real copy locally.
+- [x] **4.3b** (found 2026-12-22) The nightly cleanup deleted the days' totals along with the
+      meals: each deleted meal made the trigger recount its day. `daily_calorie_summary`, meant to
+      keep 90 days, never held more than the last 7 since it was added (2026-09-02); that, not
+      only D1, is why the profile said "2 days logged" and the recap had no baseline. Migration
+      0005; "Reset progress" now empties the totals too. What was lost cannot be recovered.
 - [ ] **4.5** Retention change, if approved: raise the window, make the dashboard request only
       the days it shows, uncap the streak, update both cleanup paths and the Progress copy.
 - [ ] **4.6** Enable Turnstile on signup and lower AI caps for accounts under 24 hours old (S3).

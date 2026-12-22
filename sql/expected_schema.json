@@ -442,7 +442,7 @@
    "definer": false
   },
   "public.sync_daily_calorie_summary()": {
-   "body": "7ccfe99ba3f7ed2169a75b1df01f49e0",
+   "body": "301aba040660eb6e84fa0dedf5ea51c5",
    "callers": null,
    "config": [
     "search_path=public"
@@ -530,7 +530,8 @@
   "1": "schema_migrations",
   "2": "nutrition_corpus",
   "3": "function_permissions",
-  "4": "match_the_files"
+  "4": "match_the_files",
+  "5": "keep_daily_totals"
  },
  "policies": {
   "ai_feature_usage.ai_feature_usage_owner_read": "r | public | (auth.uid() = user_id)",
