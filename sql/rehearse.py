@@ -48,6 +48,10 @@ BEHAVIOUR = [
      f" values ('{ANA}', 'x', 100, 250, 'manual', current_date); select calories from daily_calorie_summary", "250"),
     ("deleting it takes it back out",
      f"{AS_ANA} delete from daily_logs; select coalesce(sum(calories), 0) from daily_calorie_summary", "0"),
+    ("the server's writes reach it too",
+     f"set role service_role; insert into daily_logs (user_id, food_name, weight_g, calories, source, log_date)"
+     f" values ('{DAN}', 'x', 100, 90, 'manual', current_date);"
+     f" select calories from daily_calorie_summary where user_id = '{DAN}'", "90"),
     ("nobody writes in another account",
      f"{AS_ANA} insert into water_logs (user_id, amount_ml) values ('{DAN}', 100)", None),
     ("nobody reads another account",

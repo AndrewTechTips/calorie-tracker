@@ -1880,16 +1880,18 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
       all 24 accounts). A session ended elsewhere stays good for up to an hour. 50 tests,
       forgeries included; 15 deliberate faults all caught. *Owed after publishing:* a look at
       the Supabase Auth logs.
-- [ ] **4.3** Numbered migrations (Supabase CLI or plain numbered files plus a
+- [x] **4.3** Numbered migrations (Supabase CLI or plain numbered files plus a
       `schema_migrations` table). Record what production actually has.
-      *Written 2026-12-22, not yet applied:* `sql/migrations/` + `schema_migrations`;
+      *Done 2026-12-22:* `sql/migrations/` + `schema_migrations`;
       `sql/rehearse.py` builds everything from nothing in a throwaway Postgres (in CI too) and
       `backend/scripts/check_schema.py` compares production with it. All 23 tables have the
-      columns the files say; rules, indexes and functions can be compared once 0001 is in.
+      columns the files say; rules, indexes, policies and functions are compared too.
       Found on the way: `schema.sql` could no longer build an empty project (a column pointed at
       a table created later) nor run twice; and in production `match_nutrition_corpus` answers
       anyone with the public key, and given an account's id would return its saved foods (0003
-      closes it). *Owed:* run 0001 and 0003 in Supabase, then `check_schema.py`.
+      closes it). 0001-0003 applied the same day; the function now answers 401. The comparison then
+      found production identical but for a default of 3 hearts instead of 4 (nobody affected: the
+      code always writes the value). *Owed:* run 0004, which settles that.
 - [ ] **4.4** Scheduled `pg_dump` to storage you control; do one test restore.
 - [ ] **4.5** Retention change, if approved: raise the window, make the dashboard request only
       the days it shows, uncap the streak, update both cleanup paths and the Progress copy.

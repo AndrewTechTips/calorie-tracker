@@ -385,10 +385,10 @@
   },
   "public.handle_new_user()": {
    "body": "5123e8351918fa96208f90cd7df99076",
-   "callers": [
-    "service_role"
+   "callers": null,
+   "config": [
+    "search_path=public"
    ],
-   "config": null,
    "definer": true
   },
   "public.increment_ai_feature_usage(uuid,text)": {
@@ -443,9 +443,7 @@
   },
   "public.sync_daily_calorie_summary()": {
    "body": "7ccfe99ba3f7ed2169a75b1df01f49e0",
-   "callers": [
-    "service_role"
-   ],
+   "callers": null,
    "config": [
     "search_path=public"
    ],
@@ -453,9 +451,7 @@
   },
   "public.sync_daily_calorie_summary_for(uuid,date)": {
    "body": "d04243646827330ed070c901ea23a303",
-   "callers": [
-    "service_role"
-   ],
+   "callers": null,
    "config": [
     "search_path=public"
    ],
@@ -533,7 +529,8 @@
  "migrations": {
   "1": "schema_migrations",
   "2": "nutrition_corpus",
-  "3": "function_permissions"
+  "3": "function_permissions",
+  "4": "match_the_files"
  },
  "policies": {
   "ai_feature_usage.ai_feature_usage_owner_read": "r | public | (auth.uid() = user_id)",
