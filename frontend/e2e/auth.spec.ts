@@ -538,6 +538,30 @@ test.describe("the room", () => {
     await expect(page.locator("#auth-ollie-bubble-text")).toHaveText(/^(Hi!|Hey\. Nice to meet you\.|That tickles, a bit\.)$/);
   });
 
+  test("the greeting does not talk over a password already in use", async ({ page, api: _api }) => {
+    await ready(page);
+    // The long opening, as on a first visit: the greeting is over a second away.
+    await page.evaluate(() => {
+      localStorage.removeItem("ironlog_auth_intro_seen");
+    });
+    await typeLogin(page);
+    await page.locator("#login-submit").click();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await expect(page.locator("#logout-btn")).toBeVisible();
+    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    const screen = page.locator("#auth-screen");
+    await expect(screen).toHaveClass(/has-intro/);
+    await expect(screen).not.toHaveClass(/intro-done/);
+    // Filled with no tap and no key, as a password manager does it: nothing
+    // ends the opening early, so the greeting is still on its way.
+    await typeLogin(page);
+    await password(page).focus();
+    await expect(page.locator("#auth-ollie")).toHaveClass(/is-hiding/);
+    await expect(screen).toHaveClass(/intro-done/);
+    await expect(page.locator("#auth-ollie-bubble-text")).toHaveText("Not looking, promise.");
+  });
+
   test("the opening plays, and the first touch ends it", async ({ page, api: _api }) => {
     await ready(page);
     const screen = page.locator("#auth-screen");

@@ -155,7 +155,10 @@ export function playIntro(): void {
   // He rises with his eyes shut, then opens them ("awake" matches none of the
   // moods in style.css, which is what leaves the open eyes showing).
   after(beat * 1.45, () => setMood("awake"));
-  after(beat * 2, () => say(hello));
+  after(beat * 2, () => {
+    // Not over his line about a password that is already being typed.
+    if (!ollie()?.classList.contains("is-hiding")) say(hello);
+  });
   after(beat * 2.6, finishIntro);
 }
 
