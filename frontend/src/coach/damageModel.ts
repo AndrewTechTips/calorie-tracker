@@ -7,13 +7,11 @@
 // new food log, at boot cost. The card itself (DamageControlCard.tsx) is
 // mounted the first time it is needed.
 import { api } from "../api/api";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import type { components } from "../api/schema";
 
 export type Plan = components["schemas"]["DamageControlResponse"];
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 /** Either fires it: this ONE meal is 60% of the day's target (can fire again
  *  later the same day), or today's running total, this meal included, is

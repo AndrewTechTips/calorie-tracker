@@ -4,7 +4,7 @@
 // rows, the trust note, the nutrition facts, the favorite toggle and the
 // confirm button. Same ids, classes and ARIA as before.
 import { type FormEvent, useCallback, useRef, useState, useSyncExternalStore } from "react";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { closeSheet } from "../components/sheets";
 import { useLanguage, useT } from "../i18n";
 import { addRowAndFocus, IngredientRows } from "./IngredientsView";

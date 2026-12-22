@@ -550,7 +550,6 @@ async function openYourData(page: Page) {
 
 test.describe("your data", () => {
   test("exports the chosen days in the chosen language, then keeps the report in the archive", async ({ page, api, consoleErrors }) => {
-    test.slow(); // the PDF libraries come from the CDN on first use
     await openYourData(page);
     await expect(page.locator("#pdf-archive-count-badge")).toHaveCount(0);
     await expect(page.locator(".export-lang-tabs .pill-tab.active")).toHaveText("English");
@@ -604,7 +603,6 @@ test.describe("your data", () => {
   });
 
   test("a failed export says so and can be tried again", async ({ page, api }) => {
-    test.slow();
     api.failing.add("GET /logs");
     await openYourData(page);
     await page.locator("#export-btn").click();
@@ -612,6 +610,35 @@ test.describe("your data", () => {
     await expect(page.locator("#export-btn")).toBeEnabled();
     await page.locator("#open-pdf-archive-btn").click();
     await expect(sheet(page, "PDF Archive").locator("#pdf-archive-empty")).toBeVisible();
+  });
+
+  // Once a library failed to load, export stayed broken until the app was
+  // reopened, and the message was the library's address.
+  test("an export that could not load its parts works once back online", async ({ page, api: _api }) => {
+    await openYourData(page);
+    const parts = /\/assets\/build-.*\.js|cdn\.jsdelivr\.net\/npm\/jspdf/;
+    await page.route(parts, (route) => route.abort());
+    await page.locator("#export-btn").click();
+    await expect(page.locator("#toast")).toContainText("Could not reach the server. Check your connection and try again.");
+    await page.unroute(parts);
+    const download = page.waitForEvent("download");
+    await page.locator("#export-btn").click();
+    await download;
+  });
+
+  test("a report is not saved for whoever signs in while it is made", async ({ page, api }) => {
+    await openYourData(page);
+    let go = () => {};
+    api.holding.set("GET /logs", new Promise<void>((resolve) => (go = resolve)));
+    let downloads = 0;
+    page.on("download", () => downloads++);
+    await page.locator("#export-btn").click();
+    await expect.poll(() => api.requests).toContain("GET /logs?days=7");
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    go();
+    await page.waitForTimeout(1000);
+    expect(downloads).toBe(0);
   });
 
   test("each visit starts the report language from the app's", async ({ page, api: _api }) => {
@@ -947,8 +974,11 @@ test.describe("profile card", () => {
     const tile = (name: string) => page.getByRole("radio", { name });
     await expect(tile("Ember")).toHaveAttribute("aria-checked", "true");
 
-    await tile("Aurora").click();
-    await tile("Iron").click();
+    // Both taps in one go: two separate clicks can land further apart than the
+    // pause that makes them a burst when the computer is busy.
+    await page.evaluate(() => {
+      for (const name of ["Aurora", "Iron"]) document.querySelector<HTMLElement>(`#profile-banner-picker [role="radio"][aria-label="${name}"]`)?.click();
+    });
     // Shown at once, saved once.
     await expect(page.locator("#profile-banner-img")).toHaveAttribute("src", "assets/banners/iron.webp");
     await expect(tile("Iron")).toHaveAttribute("aria-checked", "true");

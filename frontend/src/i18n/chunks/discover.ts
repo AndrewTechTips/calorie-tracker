@@ -1,19 +1,8 @@
-// Lazy-loaded i18n chunk for the Discover tab (js/discover.js) — perf audit
-// Phase 2. Registered into the live dictionary via i18n.js's
-// registerDictionary() the first time the Discover tab is opened (see
-// src/app/lazy.ts's loadDiscover()), not present in the always-loaded core
-// bundle. Generated from i18n.js's original single dictionary — content is
-// byte-identical to what "discover.*" used to contain there, verified via
-// a deep-equal check against the pre-split dictionary before this file was
-// written; if you're hand-editing after this point, that guarantee no
-// longer holds automatically, so keep en/ro in exact key-parity by hand
-// (same discipline the original single-file dictionary always required —
-// see i18n.js's own registerDictionary() for the automated check that now
-// catches a drift here at load time instead of only by manual review).
+// The Discover tab. src/discover/mount.tsx waits for it before mounting.
+import type { Translation } from "../dictionary";
 
 export const en = {
   "discover": {
-    "heading": "Discover",
     "moreThatFitLabel": "More that fit right now",
     "cookedCounterLabel": "Recipes cooked",
     "cookedCounter": "{{count}} of {{total}}",
@@ -31,10 +20,6 @@ export const en = {
     "tabWorkouts": "Workouts",
     "tabProducts": "Products",
     "searchRecipesPlaceholder": "Search recipes…",
-    "filterHighProtein": "High-protein",
-    "filterVegetarian": "Vegetarian",
-    "filterQuick": "Quick",
-    "filterRomanian": "Romanian",
     "recipesEmpty": "No recipes match that search/filter.",
     "plansLabel": "Workout plans",
     "exerciseLibraryLabel": "Exercise library",
@@ -144,9 +129,8 @@ export const en = {
   }
 };
 
-export const ro = {
+export const ro: Translation<typeof en> = {
   "discover": {
-    "heading": "Descoperă",
     "moreThatFitLabel": "Altele care se potrivesc acum",
     "cookedCounterLabel": "Rețete gătite",
     "cookedCounter": "{{count}} din {{total}}",
@@ -164,10 +148,6 @@ export const ro = {
     "tabWorkouts": "Antrenamente",
     "tabProducts": "Produse",
     "searchRecipesPlaceholder": "Caută rețete…",
-    "filterHighProtein": "Bogat în proteine",
-    "filterVegetarian": "Vegetarian",
-    "filterQuick": "Rapid",
-    "filterRomanian": "Românesc",
     "recipesEmpty": "Nicio rețetă nu se potrivește cu acea căutare/filtru.",
     "plansLabel": "Planuri de antrenament",
     "exerciseLibraryLabel": "Bibliotecă de exerciții",

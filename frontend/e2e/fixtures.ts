@@ -13,7 +13,7 @@
 // feature that needs a fixture or a bug, and both deserve a red build.
 import { test as base, expect, type Page, type Route } from "@playwright/test";
 import type { components } from "../src/api/schema";
-import { API_BASE_URL, SUPABASE_URL } from "../js/config.js";
+import { API_BASE_URL, SUPABASE_URL } from "../src/config";
 
 type Schemas = components["schemas"];
 
@@ -114,6 +114,8 @@ export interface MockApi {
   /** What GET /weight answers, newest first (POST /weight adds to the front,
    *  DELETE /weight/:id removes). */
   weights: Schemas["WeightLogResponse"][];
+  /** What GET /water/history answers (the PDF export). */
+  waterHistory: Schemas["WaterLogResponse"][];
   /** What GET /measurements answers, newest first; the measurement routes
    *  write into it. */
   measurements: Schemas["MeasurementResponse"][];
@@ -203,6 +205,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     aiUsage: { features: [] },
     sessions: [],
     weights: [],
+    waterHistory: [],
     measurements: [],
     trends: { ...fixtures.trends, days: [...fixtures.trends.days] },
     routines: [],
@@ -335,7 +338,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /discover/products/search": () => api.products,
     "GET /trends": () => api.trends,
     "GET /weight": () => api.weights,
-    "GET /water/history": () => [],
+    "GET /water/history": () => api.waterHistory,
     "GET /measurements": () => api.measurements,
     "GET /analytics/insights": () => api.insights,
     // Writes the suggestion into the profile, as the backend does.

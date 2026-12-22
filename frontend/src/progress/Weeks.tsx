@@ -3,14 +3,12 @@
 // renderPastWeeks and dismissSundayCheckin over static markup). Same ids and
 // classes. The weeks themselves are weekHistory.ts's.
 import { useEffect, useRef, type TransitionEvent } from "react";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { vibrate } from "../lib/haptics";
 import { useLocale, usePT } from "./i18n";
 import { useTrends } from "./trendsStore";
 import { formatWeekRange, snapshotDayState, snapshotWeekCounts, weekdayNarrow } from "./weekView";
 import { dismissPendingCheckin, getPendingCheckin, getWeeks, type SnapshotDay, useWeekHistoryVersion, type WeekSnapshot } from "./weekHistory";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

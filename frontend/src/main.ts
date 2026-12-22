@@ -4,6 +4,7 @@
 //
 // No lazily loaded module may import this file: the build would then put what
 // they share into the first download.
+import { couldNotOpen } from "./components/couldNotOpen";
 import { api } from "./api/api";
 import { followNotifications } from "./app/destination";
 import { maybeShowTabTip } from "./app/firstRun";
@@ -27,7 +28,7 @@ import { type DayState, setDayState, state, todayDate } from "./data/appState";
 import { onExternalUpdate } from "./data/cacheBridge";
 import { askToKeepStorage } from "./data/files";
 import { initWriteQueue, showQueue } from "./data/writeQueue";
-import { initI18n, onLanguageChange } from "../js/i18n.js";
+import { initI18n, onLanguageChange } from "./i18n/runtime";
 import { t } from "./i18n";
 import { initNumericInputGuards } from "./lib/numberInputs";
 import { initDayDetail, openDay } from "./log/dayDetail";
@@ -53,7 +54,6 @@ import { initViews, switchView, viewEl } from "./shell/views";
 import { showHeader } from "./shell/whoIsIn";
 import { initTrain, loadWorkoutSessions, onTrainTabOpened, setOpenTrainTab } from "./train/index";
 
-const couldNotOpen = () => showToast(t("common.openFailed"), "error");
 
 // Before anything is on the screen.
 initTheme();

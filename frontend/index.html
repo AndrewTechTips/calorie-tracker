@@ -9,8 +9,8 @@
      no blanket 'unsafe-eval' — a successfully injected <script> tag or
      on*= attribute (e.g. via some future unescaped-HTML bug) still wouldn't
      execute. connect-src allows any https: origin (not just the known
-     backend) because API_BASE_URL in js/config.js changes per environment
-     (localhost in dev, your Render URL in prod) and this is a static file
+     backend) because API_BASE_URL in src/config.ts changes per environment
+     (localhost in dev) and this is a static file
      with no build-time substitution — script-src is the directive doing the
      real work here.
 
@@ -42,7 +42,7 @@
 
      challenges.cloudflare.com (script-src + frame-src) is the one deliberate
      loosening here, for the optional Turnstile signup CAPTCHA (see
-     js/config.js's TURNSTILE_SITE_KEY and src/auth/turnstile.ts) — inert/unused traffic
+     src/config.ts's TURNSTILE_SITE_KEY and src/auth/turnstile.ts) — inert/unused traffic
      until a site key is actually configured. That script is intentionally
      NOT SRI-pinned like the Supabase one below: Cloudflare rotates it
      server-side to ship security fixes and explicitly documents that
@@ -69,7 +69,7 @@
        - commons.wikimedia.org — the Special:FilePath entry point, plus the
          Special:Redirect/file hop it bounces through.
        - thumb.wikimedia.org — where a Special:FilePath?width=N request
-         (js/discover.js's wikimediaThumb() adds that param to every card and
+         (src/discover/art.ts's wikimediaThumb() adds that param to every card and
          detail-sheet photo) now lands: Wikimedia serves generated thumbnails
          from this dedicated host, NOT upload.wikimedia.org. Missing this was
          a live img-src violation on any cold cache (a fresh mobile browser);
@@ -395,7 +395,7 @@
        Facts search — see backend/routers/discover.py). -->
   <main id="view-discover" class="view" hidden>
     <div class="section-heading">
-      <h2 data-i18n="discover.heading">Discover</h2>
+      <h2 data-i18n="nav.discover">Discover</h2>
     </div>
 
     <!-- Tonight's pick and the rail, the weekly challenge, the
@@ -777,46 +777,9 @@
      regenerated (openssl dgst -sha384 -binary <file> | openssl base64 -A)
      whenever this pinned version is bumped. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8" integrity="sha384-Tve8O+C6PBzsIMK/IRCwHbi8fyEzXIlIs6OfVBZHubplwYhaQF/4Mzxqgg+pp/oy" crossorigin="anonymous"></script>
-<!-- Google's <model-viewer> web component (for the AI Coach sheet's 3D Ollie
-     model) is deliberately NOT loaded here anymore — perf audit Phase 0.
-     model-viewer (~250-300KB gzipped) + assets/ollie_model.glb (738KB) were
-     previously fetched/parsed on every single cold boot regardless of
-     whether AI Coach was ever opened. src/coach/modelViewerLoader.ts::lazyLoadModelViewer()
-     now injects this exact script tag (same SRI hash, same jsdelivr host
-     already allow-listed in the CSP's script-src above, so no CSP change)
-     on demand, the first time src/coach/coachSheet.ts's openCoachSheet() runs — same
-     dynamic-script-injection pattern src/auth/turnstile.ts already uses for Turnstile
-     and js/pdfExport.js's ensurePdfLibsLoaded() already uses for jsPDF. The
-     <model-viewer> element in the AI Coach sheet below stays inert (an
-     unrecognized custom element does not fetch its `src`) until that
-     injected script registers it, so this alone removes ~1MB from every
-     boot that never opens AI Coach. -->
-<!-- Data export (Settings → Export your data) — jsPDF + its autotable plugin
-     are NOT loaded here anymore. They're only needed for the rare PDF-export
-     action, so js/pdfExport.js's ensurePdfLibsLoaded() injects them on demand
-     (same SRI hashes as before, same dynamic-script-injection pattern
-     src/auth/turnstile.ts already uses for Turnstile) instead of paying for ~100+ KB of
-     parse/fetch on every single page load. -->
-<!-- The Turnstile script itself is NOT included here — src/auth/turnstile.ts injects it
-     dynamically, and only when a TURNSTILE_SITE_KEY is actually configured
-     (js/config.js). That avoids a load-order race against the onload
-     callback explicit rendering needs (this script isn't SRI-pinnable like
-     the one above, so a static tag would have no ordering guarantee against
-     a module script defining that callback), and means zero Cloudflare
-     traffic at all until the feature is actually turned on. See the CSP
-     comment above for why challenges.cloudflare.com is allow-listed already. -->
-<!-- Vite perf audit Phase 1 — this used to carry a manual "?v=YYYYMMDD"
-     cache-buster (and so did every relative import inside js/*.js, and
-     css/style.css's own <link> above), bumped together by hand via
-     bump_version.py (now deleted) on every frontend change, since a no-build
-     static site has no other way to stop a browser serving a stale cached
-     copy of one module while a fresher one loads another. Vite's production
-     build replaces that entirely with real content hashing (see
-     vite.config.js) — every JS/CSS output file's name encodes a hash of its
-     own contents, so a changed file is a genuinely different URL and an
-     unchanged one keeps its old URL (and its cache) for free. This tag
-     itself, and every import inside js/*.js, now just references the plain
-     source path — Vite resolves and rewrites all of it at build time. -->
+<!-- Nothing else loads here: model-viewer (src/coach/modelViewerLoader.ts), the
+     PDF library (src/settings/exportReport.ts) and Turnstile
+     (src/auth/turnstile.ts) are each fetched the first time they are needed. -->
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>

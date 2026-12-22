@@ -1,0 +1,8 @@
+{
+  "name": "not-used",
+  "version": "1.0.0",
+  "description": "Stands in for the packages jsPDF only needs to draw HTML, SVG and canvas, which the export never does (see the overrides in ../../package.json). Without it 17 more packages would be installed, one with an install script.",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js"
+}

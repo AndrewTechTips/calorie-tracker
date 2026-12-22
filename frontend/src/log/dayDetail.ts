@@ -4,7 +4,7 @@
 //
 // src/data/appState.ts holds the logs and the saved meals; they are read through the
 // host it registers, and it says when the logs changed (logsPainted).
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { animateItemRemoval } from "../components/motion";
 import { closeSheet } from "../components/sheets";
 import { showToast } from "../components/toast";

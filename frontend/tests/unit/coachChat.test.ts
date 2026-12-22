@@ -14,8 +14,8 @@ const sendCoachChat = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/coach/ollie3d", () => ({ PetController: controller }));
 vi.mock("../../src/api/api", () => ({ api: { sendCoachChat } }));
-vi.mock("../../js/i18n.js", () => ({
-  t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
+vi.mock("../../src/i18n/runtime", () => ({
+  translate: (key: string, vars?: Record<string, unknown>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
 }));
 
 // The models touch a few elements by id; node has no DOM.

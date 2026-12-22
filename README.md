@@ -2,7 +2,7 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:8E75B2,50:FA520F,100:F55036&height=200&section=header&text=Iron%20Log&fontSize=70&fontColor=ffffff&fontAlignY=40&animation=fadeIn" width="100%" alt="Iron Log" />
 
-<img src="https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=FA520F&center=true&vCenter=true&width=680&lines=Snap+a+photo.+Get+instant+macros.;Glassmorphism+UI+that+runs+at+native+frame+rates.;Meet+Ollie+%E2%80%94+he+lives+on+how+well+you+actually+eat.;Zero+frontend+dependencies.+Zero+framework.+Ever." alt="Iron Log" />
+<img src="https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=FA520F&center=true&vCenter=true&width=680&lines=Snap+a+photo.+Get+instant+macros.;Glassmorphism+UI+that+runs+at+native+frame+rates.;Meet+Ollie+%E2%80%94+he+lives+on+how+well+you+actually+eat.;React+%2B+TypeScript%2C+under+170+kB+before+it+starts." alt="Iron Log" />
 
 **Precision hypertrophy and macro tracking that removes the busywork.**
 
@@ -13,6 +13,8 @@ no barcode required.
 [![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](#%EF%B8%8F-tech-stack)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#%EF%B8%8F-tech-stack)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](#%EF%B8%8F-tech-stack)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](#%EF%B8%8F-tech-stack)
+[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#%EF%B8%8F-tech-stack)
 [![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](#%EF%B8%8F-tech-stack)
 [![Google Gemini](https://img.shields.io/badge/Google_Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](#-the-ai-pipeline)
 [![Mistral AI](https://img.shields.io/badge/Mistral_AI-FA520F?style=for-the-badge&logo=mistralai&logoColor=white)](#-the-ai-pipeline)
@@ -23,7 +25,7 @@ no barcode required.
 [![CI](https://img.shields.io/badge/CI-pytest_%2B_SSH_deploy-46E3B7?style=flat-square&logo=githubactions&logoColor=white)](#-deployment)
 [![Backend](https://img.shields.io/badge/backend-Hetzner_VPS-003A70?style=flat-square&logo=linux&logoColor=white)](#backend--docker-compose-on-a-vps)
 [![Frontend](https://img.shields.io/badge/frontend-GitHub_Pages-222222?style=flat-square&logo=githubpages&logoColor=white)](#frontend--github-pages)
-[![Dependencies](https://img.shields.io/badge/runtime_JS_deps-0-success?style=flat-square)](#%EF%B8%8F-tech-stack)
+[![First load](https://img.shields.io/badge/first_load-under_170_kB-success?style=flat-square)](#%EF%B8%8F-tech-stack)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](#)
 
 <sub>Built solo, end to end — backend, frontend, database, infra, design, and AI pipeline.</sub>
@@ -49,7 +51,7 @@ with optimistic set logging and machine-accurate cardio, a fasting timer, an adh
 a grace token, background push notifications, an AI coach that talks like a person — and
 **Ollie**, a companion who genuinely depends on how well you eat, hydrate and train.
 
-It runs as an installable PWA with **zero runtime JavaScript dependencies**, backed by a FastAPI
+It runs as an installable PWA that is ready after **under 170 kB** of download, backed by a FastAPI
 service on an always-on VPS.
 
 ---
@@ -482,14 +484,13 @@ first-class:
 |---|---|
 | **Backend** | Python, FastAPI, Pydantic, Supabase (Postgres + RLS), slowapi, APScheduler, pywebpush |
 | **AI** | Google Gemini 3.8 Flash (paid pipeline) · Mistral (fallback, both modalities) · Groq → Mistral (free tier) · USDA FoodData Central + Open Food Facts grounding · optional local corpus with fastembed/ONNX + pgvector |
-| **Frontend** | Vanilla JavaScript, ES modules, **zero runtime dependencies, zero framework** · hand-rolled CSS design system · `<model-viewer>` 3D companion · inline SVG charts and character art · client-side PDF with on-device archival (OPFS/IndexedDB) |
-| **Build** | Vite — one devDependency, used purely as infrastructure: bundling, minification, content hashing, multi-page entries |
+| **Frontend** | TypeScript (strict), React 19 loaded per screen, TanStack Query · hand-rolled CSS design system · `<model-viewer>` 3D companion · inline SVG charts and character art · client-side PDF with on-device archival (OPFS/IndexedDB) |
+| **Build & checks** | Vite · types generated from the backend's OpenAPI schema · Biome · Vitest · Playwright · a bundle-size budget that fails the build |
 | **Infra** | Docker Compose + Traefik on a self-hosted VPS (automatic TLS) · GitHub Pages for the frontend · Supabase for database and auth |
 | **CI/CD** | GitHub Actions — pytest on every push/PR, SSH deploy to the host on `main`; a separate workflow builds and deploys the frontend |
 
-<sub>No build tooling on the backend at all. The frontend's source is still hand-authored,
-framework-free ES modules — Vite bundles and hashes that source for production, it doesn't change
-how the app is written.</sub>
+<sub>No build tooling on the backend at all. On the frontend, React is not part of the first
+load: what every visitor downloads before the app starts is held under 170 kB gzipped.</sub>
 
 ---
 
@@ -533,29 +534,27 @@ calorie-tracker/
 │
 └── frontend/                       built with Vite, deploys frontend/dist/ to Pages
     ├── index.html                    + privacy / terms / disclaimers / data-deletion
-    ├── vite.config.js                multi-page entries, base "./", explicit CSS targets
+    ├── vite.config.ts                multi-page entries, base "./", explicit CSS targets
     ├── public/                       copied byte-for-byte: sw.js, manifest.json, icons/,
     │                                 assets/ (Ollie's GLB + backdrop)
     ├── css/style.css + legal.css     the whole design system, tokenized and themed
-    └── js/
-        ├── app.js                      state, wiring, view switching — the entry point
-        ├── api.js / supabaseClient.js / config.js
-        ├── auth.js / authStage.js        credentials  |  the landing choreography + 2D Ollie
-        ├── ui.js / coach.js / suggestions.js
-        ├── scan.js / ingredientsList.js / portionPresets.js / macroMark.js
-        ├── ollie3d.js / petHud.js / modelViewerLoader.js
-        ├── aiCoach.js / coachChat.js / mealSuggester.js / damageControl.js / aiUsage.js
-        ├── progress.js / analytics.js / charts.js / momentumMath.js / weekHistory.js
-        ├── workouts/                   the Train tab, split into 20 modules: trainView,
-        │                                 sessionView, setEntry, cardio + cardioMath,
-        │                                 cardioList, muscleMap, celebrations, restTimer,
-        │                                 exerciseSearch, routines, offline, workoutState …
-        ├── oneRepMax.js / fastingTimer.js / streakFreeze.js
-        ├── discover.js / exerciseSearch.js / weeklyRecap.js
-        ├── savedMealStats.js / savedMealPhotos.js / photoLightbox.js / photoStore.js / db.js
-        ├── scrollProgress.js / confetti.js / avatar.js / tutorial.js / settings.js
-        ├── notifications.js / pdfArchiveStore.js / legalContent.js
-        └── i18n.js + i18n-chunks/      per-tab translation chunks, loaded with their tab
+    ├── src/                          TypeScript (strict) + React
+    │   ├── main.ts                     the entry point: connects the parts, nothing else
+    │   ├── app/                        loading, rendering, sign-in/out, deep links, first run
+    │   ├── data/                       the state, the offline cache and write queue (IndexedDB)
+    │   ├── api/                        every request, typed from the backend's OpenAPI schema
+    │   ├── auth/ onboarding/           sign-in with 2D Ollie  |  the first-run questions
+    │   ├── shell/ router/              header, bottom bar, tab swipe, system back, addresses
+    │   ├── dashboard/ log/             the day at a glance  |  photo, describe, barcode, manual
+    │   ├── pantry/ discover/           saved meals and recipes  |  the recipe catalog, cook mode
+    │   ├── train/                      sessions, cardio, routines, muscle map, diary
+    │   ├── progress/ recap/            momentum, trends, milestones, forecast  |  weekly recap
+    │   ├── coach/                      Ollie in 3D, chat, meal suggester, fasting
+    │   ├── settings/ report/           account, targets, push  |  the PDF report
+    │   ├── components/ react/ lib/     sheets, toast, primitives, shared helpers
+    │   └── i18n/                       English + Romanian; missing keys fail the type check
+    ├── tests/unit/                   Vitest
+    └── e2e/                          Playwright, at phone size, on the production build
 ```
 
 ---
@@ -599,15 +598,17 @@ pytest
 
 ```bash
 cd frontend
-npm install                   # one devDependency: vite
+npm install
 npm run dev                   # http://localhost:5173
 ```
 
-Point `API_BASE_URL` in `frontend/js/config.js` at your backend. `SUPABASE_URL` and
+Point `API_BASE_URL` in `frontend/src/config.ts` at your backend. `SUPABASE_URL` and
 `SUPABASE_ANON_KEY` in that file are **not** secret — Row Level Security protects the data and the
 anon key is designed to be public.
 
 ```bash
+npm run check      # types, lint, unit tests, build, size budget
+npm run test:e2e   # the browser suite
 npm run build      # → frontend/dist/
 npm run preview    # serve dist/ to verify exactly what ships
 ```

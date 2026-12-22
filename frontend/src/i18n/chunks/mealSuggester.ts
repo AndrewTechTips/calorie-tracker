@@ -1,19 +1,6 @@
-// Lazy-loaded i18n chunk for the Meal Suggester sheet (src/coach/MealSuggesterSheet.tsx)
-// — perf audit Phase 2. Covers both namespaces it owns: mealSuggester (the
-// sheet's own copy) and nutrients (the nutrient-facts labels its results
-// list renders). Registered into the live dictionary via i18n.js's
-// registerDictionary() the first time the sheet is opened (see src/app/lazy.ts's
-// loadMealSuggesterModule()) — reachable from the FAB's "Suggest a meal"
-// option AND from Damage Control's own suggestion callback, both funnel
-// through that one loader. Generated from i18n.js's original single
-// dictionary — content is byte-identical to what these namespaces used to
-// contain there, verified via a deep-equal check against the pre-split
-// dictionary before this file was written; if you're hand-editing after
-// this point, that guarantee no longer holds automatically, so keep en/ro
-// in exact key-parity by hand (same discipline the original single-file
-// dictionary always required — see i18n.js's own registerDictionary() for
-// the automated check that now catches a drift here at load time instead
-// of only by manual review).
+// The meal suggester. The nutrient names are in core: a copy here used to
+// replace them.
+import type { Translation } from "../dictionary";
 
 export const en = {
   "mealSuggester": {
@@ -41,7 +28,7 @@ export const en = {
   }
 };
 
-export const ro = {
+export const ro: Translation<typeof en> = {
   "mealSuggester": {
     "title": "Sugerează o masă",
     "remainingHeading": "Rămas astăzi",

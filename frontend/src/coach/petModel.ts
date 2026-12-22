@@ -11,10 +11,8 @@
 // never client-writable). Hunger and hydration are not stored anywhere: they
 // are today's calories and water as a share of target, computed by src/app/render.ts's
 // render() like every other dashboard number.
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { PetController } from "./ollie3d";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 export type Mood = "happy" | "content" | "hungry" | "worried" | "sick";
 export const MOOD_KEYS: Record<Mood, string> = {

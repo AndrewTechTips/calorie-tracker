@@ -9,7 +9,7 @@
 // reconciles or rolls back. Do not "simplify" it back to await-then-render.
 import { api, isConnectivityError } from "../api/api";
 import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../data/db";
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 import { bestOneRepMax, estimateOneRepMax } from "./oneRepMax";
 import { deleteWithUndo } from "../components/deleteWithUndo";
 import { showToast } from "../components/toast";

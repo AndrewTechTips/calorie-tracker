@@ -7,7 +7,7 @@
 // opens a sheet to edit or delete either.
 import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
-import { getLocale, t as legacyT } from "../../js/i18n.js";
+import { getLocale, translate } from "../i18n/runtime";
 import { savedMealPhotoUrl } from "./savedMealPhotos";
 import { bandFor, logCountFor, monthlyRotation, shouldGroupIntoBands, wearTier } from "./savedMealStats";
 import { closeSheet } from "../components/sheets";
@@ -40,8 +40,6 @@ import {
   toggleFilter,
   usePantry,
 } from "./pantryStore";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 const stats = { logCountFor, wearTier, bandFor, shouldGroupIntoBands, monthlyRotation } as unknown as PantryStats;
 

@@ -6,7 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { chunkT, loadChunk, setLanguage, t, useChunkT, useLanguage, useT } from "../../src/i18n";
-import { dictionaryFor } from "../../js/i18n.js";
+import { dictionaryFor } from "../../src/i18n/runtime";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

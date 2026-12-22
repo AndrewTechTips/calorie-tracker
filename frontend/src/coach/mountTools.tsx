@@ -45,8 +45,3 @@ export function mountTools(): { openFasting: () => void } {
   }
   return { openFasting: () => setFastingOpen(true) };
 }
-
-/** Sign-out: closeAllSheets() closes it; this keeps the flag in step. */
-export function closeFasting(): void {
-  setFastingOpen(false);
-}

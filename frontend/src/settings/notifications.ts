@@ -2,8 +2,8 @@
 // business (backend/services/notification_scheduler.py); this keeps the
 // browser's subscription registered there and saves the preferences. No
 // React: it runs at every sign-in. The panel is NotificationSettings.tsx.
-import { VAPID_PUBLIC_KEY } from "../../js/config.js";
-import { getLanguage, onLanguageChange } from "../../js/i18n.js";
+import { VAPID_PUBLIC_KEY } from "../config";
+import { getLanguage, onLanguageChange } from "../i18n/runtime";
 import { showToast, toast } from "../components/toast";
 import { api } from "../api/api";
 import type { components } from "../api/schema";

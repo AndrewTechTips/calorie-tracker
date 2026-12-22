@@ -1,14 +1,13 @@
 // The one QueryClient the whole app shares (UPGRADE_PLAN.md Phase 2.1).
 //
 // Built on @tanstack/query-core, not the React package, on purpose: the
-// app's own state (appState.ts) reads and writes this cache today, before any React
+// app's own state (appState.ts) reads and writes this cache before any React
 // is on screen, and query-core is ~12 kB gz where React is ~60. React islands
 // (src/react/island.tsx) are loaded lazily and wrap THIS instance in a
-// provider, so a screen that moves to React sees exactly the data the legacy
-// code already loaded, with no second fetch.
+// provider, so a screen sees exactly the data the boot already loaded, with
+// no second fetch.
 //
-// Defaults are chosen to keep the legacy behaviour identical while the two
-// halves coexist:
+// The defaults differ from the library's on purpose:
 //   * networkMode "always": query-core's default ("online") PAUSES a fetch
 //     while navigator.onLine is false and resolves it only when the network
 //     returns. src/app/load.ts's loadAll() awaits these fetches and falls back to
@@ -25,8 +24,8 @@ import { QueryClient } from "@tanstack/query-core";
 
 export const PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Query keys for the dashboard's boot data. One place, so a React island
- *  and the legacy code can never disagree about where a slice lives. */
+/** Query keys for the dashboard's boot data. One place, so an island and
+ *  the app's state can never disagree about where a slice lives. */
 export const bootKeys = {
   targets: ["targets"],
   logs: ["logs"],

@@ -1,9 +1,6 @@
-// Lazy-loaded i18n chunk for the first-run onboarding and the dashboard's
-// "First steps" card (src/onboarding/, UPGRADE_PLAN.md Phase 2.6). Loaded
-// through src/i18n's useChunkT("onboarding") by the islands themselves, so a
-// returning user never downloads it. Keep en/ro in exact key-parity
-// (tests/i18n.test.mjs fails the build otherwise), then run
-// `npm run i18n:types`.
+// The first-run setup and the dashboard's "First steps" card
+// (src/onboarding/): someone who has been through them never downloads this.
+import type { Translation } from "../dictionary";
 
 export const en = {
   "onboarding": {
@@ -126,7 +123,7 @@ export const en = {
   }
 };
 
-export const ro = {
+export const ro: Translation<typeof en> = {
   "onboarding": {
     "skip": "Sari peste",
     "back": "Înapoi",

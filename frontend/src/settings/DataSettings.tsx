@@ -2,8 +2,7 @@
 // the on-device archive of every report exported. Same markup, ids and
 // classes as index.html had, so style.css styles it unchanged.
 import { useEffect, useState } from "react";
-import { api } from "../api/api";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { putBack } from "../data/undo";
 import { animateItemRemoval } from "../components/motion";
 import { deleteWithUndo } from "../components/deleteWithUndo";
@@ -11,16 +10,13 @@ import { formatFileSize } from "./pdfArchive";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { deleteArchivedReport } from "./pdfArchive";
-import type { components } from "../api/schema";
 import { SegmentedControl } from "../components/primitives";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { type Lang, useLanguage, useT } from "../i18n";
-import { useBootData } from "../react/island";
 import { downloadReport, forgetPrefetch, prefetchForShare, shareReport } from "./archiveFiles";
 import { type ArchiveEntry, getArchiveState, loadArchive, refreshArchiveUsage, setArchiveEntries, useArchive } from "./archiveStore";
+import { exportReport } from "./exportReport";
 import { useSettingsOpens } from "./settingsSession";
-
-type Schemas = components["schemas"];
 
 export const EXPORT_RANGES = [
   { days: 2, key: "export.range2days" },
@@ -41,7 +37,6 @@ function ExportCard() {
   const t = useT();
   const appLang = useLanguage();
   const opens = useSettingsOpens();
-  const targets = useBootData<Schemas["TargetsResponse"]>("targets");
   const [lang, setLang] = useState<Lang>(appLang);
   const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
@@ -54,19 +49,7 @@ function ExportCard() {
   const exportPdf = async () => {
     setBusy(true);
     try {
-      const pdf = await import("../../js/pdfExport.js");
-      const [, logs, water, weight, measurements, workouts] = await Promise.all([
-        pdf.ensurePdfLibsLoaded(),
-        api.listLogs(days),
-        api.listWaterHistory(days),
-        api.listWeight(days),
-        api.listMeasurements(),
-        api.listWorkoutSessions(),
-      ]);
-      await pdf.downloadExportPdf(logs, water, weight, measurements, workouts, days, lang, targets, {
-        onArchived: () => void refreshArchiveUsage(),
-      });
-      showToast(t("export.exportSuccess"), "success");
+      if (await exportReport(days, lang)) showToast(t("export.exportSuccess"), "success");
     } catch (error) {
       showToast(error instanceof Error && error.message ? error.message : t("export.exportFailed"), "error");
     } finally {

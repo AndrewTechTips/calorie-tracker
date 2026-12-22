@@ -3,7 +3,7 @@
 // fresh sheet resets.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k) }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k), translate: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k) }));
 
 import {
   getReview,

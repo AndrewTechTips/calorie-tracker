@@ -1,61 +1,22 @@
-// Typed translations for TypeScript / React code (UPGRADE_PLAN.md Phase 2.4).
+// The words for components: hooks that draw again when the language changes,
+// and the screens' own words (chunks/), downloaded with the screen. What has
+// no React in it is runtime.ts.
 //
-// The dictionaries and the runtime stay in js/i18n.js and js/i18n-chunks/,
-// shared with the legacy app, so there is one current language and one
-// setLanguage(). This module adds types on top, generated from those same
-// dictionaries (keys.generated.ts, `npm run i18n:types`):
-//
-//   t("water.addedToast", { ml: 250 })   a misspelled key, a missing or an
-//                                        extra {{placeholder}} is a compile
-//                                        error, not a raw key on screen;
-//   t("progress.someKey")                is ALSO a compile error: that key
-//                                        lives in a lazy chunk, and before
-//                                        the chunk loads t() returns the raw
-//                                        key. Chunk keys go through
-//                                        useChunkT() / loadChunk(), which
-//                                        load it first. (The muscle map hit
-//                                        exactly this, see CLAUDE.md.)
-//
-// The runtime checks in tests/i18n.test.mjs (en/ro parity, matching
-// placeholders, every literal key in the JS and HTML exists) still cover the
-// legacy JavaScript, which the type checker does not see.
+// A chunk's keys go through useChunkT() / loadChunk(), which bring it first:
+// before it is here t() can only answer with the raw key, so asking core's
+// t() for one does not compile.
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import {
-  getLanguage as legacyGetLanguage,
-  onLanguageChange as legacyOnLanguageChange,
-  registerDictionary,
-  setLanguage as legacySetLanguage,
-  t as legacyT,
-} from "../../js/i18n.js";
+import type { Chunk } from "./dictionary";
 import type { ChunkKeys, CoreKeys } from "./keys.generated";
+import { getLanguage, type Lang, onLanguageChange, registerDictionary, type Translate, translate } from "./runtime";
 
-export type Lang = "en" | "ro";
-export type CoreKey = keyof CoreKeys & string;
+export { type CoreKey, getLanguage, type Lang, setLanguage, t, type TranslateArgs } from "./runtime";
 export type ChunkName = keyof ChunkKeys & string;
 export type ChunkKey<C extends ChunkName> = keyof ChunkKeys[C] & string;
 
-/** The values a key's {{placeholders}} need: none, or exactly these names. */
-export type TranslateArgs<P> = [P] extends [never] ? [] : [vars: Record<P & string, string | number>];
-
-type Translate<Keys> = <K extends keyof Keys & string>(key: K, ...vars: TranslateArgs<Keys[K]>) => string;
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
-
-export const t: Translate<CoreKeys> = (key, ...vars) => translate(key, vars[0]);
-
-export function getLanguage(): Lang {
-  return legacyGetLanguage() as Lang;
-}
-
-export function setLanguage(lang: Lang): void {
-  legacySetLanguage(lang);
-}
-
-const subscribe = legacyOnLanguageChange as (listener: () => void) => () => void;
-
 /** The current language; the component re-renders when it changes. */
 export function useLanguage(): Lang {
-  return useSyncExternalStore(subscribe, getLanguage, getLanguage);
+  return useSyncExternalStore(onLanguageChange, getLanguage, getLanguage);
 }
 
 /** t() for components: re-renders the component when the language changes. */
@@ -68,12 +29,12 @@ export function useT(): Translate<CoreKeys> {
 
 // Same dynamic import()s src/app/lazy.ts uses for these chunks, so Vite emits each
 // chunk once whichever side loads it first; registering twice is a no-op merge.
-const CHUNK_LOADERS: Record<ChunkName, () => Promise<{ en: object; ro: object }>> = {
-  analytics: () => import("../../js/i18n-chunks/analytics-strings.js"),
-  discover: () => import("../../js/i18n-chunks/discover-strings.js"),
-  mealSuggester: () => import("../../js/i18n-chunks/mealSuggester-strings.js"),
-  onboarding: () => import("../../js/i18n-chunks/onboarding-strings.js"),
-  progress: () => import("../../js/i18n-chunks/progress-strings.js"),
+const CHUNK_LOADERS: Record<ChunkName, () => Promise<Chunk>> = {
+  analytics: () => import("./chunks/analytics"),
+  discover: () => import("./chunks/discover"),
+  mealSuggester: () => import("./chunks/mealSuggester"),
+  onboarding: () => import("./chunks/onboarding"),
+  progress: () => import("./chunks/progress"),
 };
 
 const loaded = new Map<ChunkName, Promise<void>>();

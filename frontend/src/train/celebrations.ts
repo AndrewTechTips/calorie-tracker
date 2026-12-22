@@ -17,7 +17,7 @@
 // confetti and the toast, and Ollie speaks for that one. Three bursts for one
 // tap would read as a bug.
 import { fireConfetti } from "../lib/confetti";
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 import { PetHud } from "../coach/petModel";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";

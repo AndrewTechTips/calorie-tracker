@@ -2,15 +2,13 @@
 // the lazy `discover` chunk; mount.tsx loads it before anything renders, so
 // unlike useChunkT() this never has a "still loading" state to handle.
 import { useCallback } from "react";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { loadChunk, type TranslateArgs, useLanguage } from "../i18n";
 import type { ChunkKeys } from "../i18n/keys.generated";
 
 type Keys = ChunkKeys["discover"];
 export type DiscoverKey = keyof Keys & string;
 export type DiscoverT = <K extends DiscoverKey>(key: K, ...vars: TranslateArgs<Keys[K]>) => string;
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 /** Discover's t(), outside React. Only valid once ensureDiscoverStrings()
  *  has resolved. */

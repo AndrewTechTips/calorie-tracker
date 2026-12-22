@@ -2,9 +2,7 @@
 // js/aiCoach.js): today's opening insight and the quick questions, answered
 // from numbers already in memory. No AI call, no cost, works offline.
 // src/app/render.ts and the Progress tab push the context; nothing here fetches.
-import { t as legacyT } from "../../js/i18n.js";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
+import { translate } from "../i18n/runtime";
 
 export interface CoachContext {
   caloriesLeft: number;

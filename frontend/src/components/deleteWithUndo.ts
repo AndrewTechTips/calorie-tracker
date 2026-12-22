@@ -2,7 +2,7 @@
 // measurements, workouts): gone from the screen at once, sent only when the
 // undo window has passed. There is no undelete endpoint, so once the request
 // is out it cannot be taken back. (Was js/ui.js; UPGRADE_PLAN.md Phase 3.9c.)
-import { t } from "../../js/i18n.js";
+import { type PlainKey, t } from "../i18n/runtime";
 import { clearToasts, showToast, UNDO_WINDOW_MS } from "./toast";
 
 type Commit = (send?: boolean) => Promise<void>;
@@ -19,8 +19,8 @@ export interface DeleteWithUndo {
   restore: () => void;
   /** The real request, sent once the window has passed. */
   callDelete: () => Promise<unknown>;
-  removedToastKey: string;
-  revertToastKey: string;
+  removedToastKey: PlainKey;
+  revertToastKey: PlainKey;
 }
 
 /** Signing out: what was deleted is deleted now, while there is still a

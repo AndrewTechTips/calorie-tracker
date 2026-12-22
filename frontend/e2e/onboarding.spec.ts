@@ -443,6 +443,7 @@ test.describe("first-run onboarding in Romanian", () => {
 
 test.describe("first steps", () => {
   test("ticks off from the user's own data and goes away when done", async ({ page, api, consoleErrors }) => {
+    test.slow(); // Ollie in 3D is drawn by the processor here, and holds everything up
     newAccount(api);
     await page.goto("/");
     await page.getByRole("button", { name: "Skip" }).click();

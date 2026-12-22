@@ -1,15 +1,14 @@
 // Persists the shared query cache to IndexedDB, one entry PER ACCOUNT
 // (UPGRADE_PLAN.md Phase 2.1).
 //
-// This is what an offline cold start renders from. It replaces the legacy
-// db.js dashboard snapshot, which had one fixed key for the whole device: a
-// second account signing in on the same phone while offline was shown the
+// This is what an offline cold start renders from. It used to be one
+// fixed key for the whole device: a second account signing in on the same phone while offline was shown the
 // first account's dashboard. Keying by user id, and deleting the entry at
 // sign-out, makes that impossible.
 //
 // Only successful boot slices and the workout sessions are written
 // (PERSISTED_KEYS), and writes are
-// throttled: render() publishes the legacy state into the cache after every
+// throttled: render() publishes the state into the cache after every
 // mutation, and a burst of water taps must not become a burst of IndexedDB
 // transactions.
 import type { QueryClient } from "@tanstack/query-core";

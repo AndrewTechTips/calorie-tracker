@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Discover's small pure helpers (UPGRADE_PLAN.md Phase 3.3a).
 import { describe, expect, it } from "vitest";
-import { registerDictionary } from "../../js/i18n.js";
+import { registerDictionary } from "../../src/i18n/runtime";
 import { CARD_IMAGE_WIDTH, DEFAULT_RECIPE_ICON, ICONS, iconKeyFor, iconTint, wikimediaThumb } from "../../src/discover/art";
 import { firstNumberFrom, levelLabel, productMeta, tagLabel } from "../../src/discover/labels";
 

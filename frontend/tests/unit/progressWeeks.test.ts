@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { dayState, formatWeekRange, liveWeekCounts, snapshotDayState, snapshotWeekCounts, todayFraction } from "../../src/progress/weekView";
 
-vi.mock("../../js/i18n.js", () => ({ getLanguage: () => "en" }));
+vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => "en" }));
 
 function memoryStorage() {
   const map = new Map<string, string>();

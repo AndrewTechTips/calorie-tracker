@@ -12,7 +12,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { api } from "../api/api";
 import { logOut } from "../auth/session";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { getLastUpdated, getLegalDoc, renderLegalSectionsHtml } from "./legalContent";
 import { deleteAllArchivedReports } from "./pdfArchive";
 import { clearRecentScans } from "../data/db";

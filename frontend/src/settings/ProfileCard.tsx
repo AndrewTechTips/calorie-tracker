@@ -10,7 +10,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { api } from "../api/api";
 import { logOut } from "../auth/session";
 import { fileToAvatarDataUrl, isImageFile, resolveAvatarUrl } from "../lib/avatar";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import {
   BANNER_PRESETS,
   bannerSrc,

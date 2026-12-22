@@ -11,7 +11,7 @@
 //   - A dot marks every day with at least one session, kept in step with the
 //     cached sessions (src/train/sessionsStore.ts).
 import { useSyncExternalStore } from "react";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
 import { useLanguage, useT } from "../i18n";
 import { monthCells, weekdayLabels } from "./calendarModel";

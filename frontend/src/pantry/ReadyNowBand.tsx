@@ -3,7 +3,7 @@
 // and classes.
 import { useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
@@ -17,8 +17,6 @@ import { closeRecipe, pantryHooks, usePantry } from "./pantryStore";
  *  transition, 0.22s, plus a margin; a backgrounded tab never fires
  *  transitionend, so this is a timer). */
 const LEAVE_MS = 260;
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 const BookmarkIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

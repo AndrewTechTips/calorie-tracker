@@ -1,8 +1,8 @@
 // The pill-shaped segmented control (.pref-toggle-buttons) with its sliding
-// thumb, as the legacy moveToggleThumb() drew it: the thumb takes the active
+// thumb: it takes the active
 // button's measured width and offset, and its glow colour from the option's
 // `thumbVar`. A ResizeObserver re-measures whenever the buttons change size,
-// which covers what the legacy code chased by hand: the sheet becoming
+// which covers the sheet becoming
 // visible (0 → real width), a rotation, and a language switch that changes
 // the labels' widths.
 import { type ReactNode, useLayoutEffect, useRef } from "react";

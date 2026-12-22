@@ -6,7 +6,7 @@
 // whether the day was actually trained as its state. `trained` is read from
 // the cached sessions, never from the plan, so it is current the moment a
 // set is logged.
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { useLanguage, useT } from "../i18n";
 import { usePlan } from "./planActions";
 import { trainedWeekdays, weekdayName } from "./planModel";

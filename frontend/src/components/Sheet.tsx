@@ -1,18 +1,17 @@
-// Bottom sheet for React islands (UPGRADE_PLAN.md Phase 2.2).
+// Bottom sheet, in React.
 //
-// It joins the legacy sheet system rather than replacing it, because a React
-// sheet has to stack with, and behave exactly like, the 36 static ones
-// around it:
+// It sits on sheets.ts rather than replacing it: the few static sheets left
+// and the code outside React open, stack and close through that too.
 //   * opened and closed through sheets.ts's openSheet()/closeSheet(), which own
 //     the stacking order, the page scroll lock and the entrance animation;
 //   * registered with sheets.ts (drag-to-dismiss from the handle, closed by
-//     closeAllSheets() at sign-out) and with backButton.js (system back);
+//     closeAllSheets() at sign-out) and with backButton.ts (system back);
 //   * same markup and classes (.sheet-overlay > .sheet.glass > .sheet-handle).
 //
-// The legacy side can close it without React being involved — a drag, a
+// That side can close it without React being involved — a drag, a
 // back press, a sign-out. Those all end in `hidden` being set, so the sheet
 // watches its own `hidden` attribute and reports the close through onClose.
-// That is the same signal backButton.js already relies on.
+// That is the same signal backButton.ts already relies on.
 //
 // Added over the static sheets: role="dialog" with aria-modal and a label,
 // Escape to close (top sheet only), focus moved into the sheet on open and
@@ -29,7 +28,7 @@ const FOCUSABLE =
 const SheetContext = createContext<{ id: string; close: () => void } | null>(null);
 
 export interface SheetProps {
-  /** A stable DOM id, unique in the page (the legacy sheet machinery and
+  /** A stable DOM id, unique in the page (sheets.ts and
    *  the back button address sheets by id). */
   id: string;
   open: boolean;
@@ -64,7 +63,7 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
   const latest = useRef({ open, onClose });
   latest.current = { open, onClose };
 
-  // Register once with the legacy sheet system and the back button.
+  // Register once with sheets.ts and the back button.
   useLayoutEffect(() => {
     const overlay = overlayRef.current;
     if (!overlay) return;

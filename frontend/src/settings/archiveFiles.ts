@@ -1,5 +1,5 @@
 // Download and share for an archived report (Settings → Your data → PDF
-// Archive), moved from app.js unchanged in behaviour.
+// Archive), and of one just made.
 //
 // Download, never "open in a new tab": a blob: URL document inherits this
 // page's CSP, which blocks the browser PDF viewer's own inline styles and
@@ -36,19 +36,23 @@ export function forgetPrefetch(id?: string): void {
   else prefetched.clear();
 }
 
+export function saveFile(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Safari may still be reading it for a while after the click.
+  setTimeout(() => URL.revokeObjectURL(url), 40_000);
+}
+
 /** False when the report can no longer be read. */
 export async function downloadReport(entry: ArchiveEntry): Promise<boolean> {
   const file: Blob | null = await getArchivedReportFile(entry.id);
   if (!file) return false;
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = entry.filename || "report.pdf";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // The download reads the blob synchronously, so it can go at once.
-  URL.revokeObjectURL(url);
+  saveFile(file, entry.filename || "report.pdf");
   return true;
 }
 

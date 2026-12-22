@@ -10,7 +10,7 @@
 // directly: the Coach composer is uncontrolled for exactly that reason. Only
 // one session is ever live, whichever field started it, so starting a new
 // one stops the last instead of two fighting over the mic.
-import { getLanguage, t } from "../../js/i18n.js";
+import { getLanguage, t } from "../i18n/runtime";
 
 export interface VoiceTarget {
   fieldId: string;

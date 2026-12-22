@@ -196,8 +196,3 @@ export interface ToastOptions {
 export function toast(message: string, { variant = "default", action, durationMs }: ToastOptions = {}): void {
   showToast(message, variant, action ?? null, durationMs === undefined ? {} : { durationMs });
 }
-
-/** Hook form, for symmetry with the other primitives. */
-export function useToast(): typeof toast {
-  return toast;
-}

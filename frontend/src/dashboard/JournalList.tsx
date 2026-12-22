@@ -2,7 +2,7 @@
 // swipe tray, the part of the day between them, and the empty state. What it
 // shows is journal.ts; the gesture is journalSwipe.ts.
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { useT } from "../i18n";
 import { getScanThumbnailUrl } from "../log/scanThumbs";
 import { MacroMark } from "../pantry/MacroMark";

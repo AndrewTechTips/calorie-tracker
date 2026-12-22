@@ -16,7 +16,7 @@ vi.hoisted(() => {
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
 });
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => k, translate: (k: string) => k }));
 
 import { commitPendingDeletes, deleteWithUndo, dropPendingDeletes } from "../../src/components/deleteWithUndo";
 import { closeAllSheets, closeSheet, openSheet, registerSheet, unregisterSheet } from "../../src/components/sheets";
@@ -245,8 +245,8 @@ describe("deleting with undo", () => {
         calls.sent++;
         if (fail) throw new Error("Refused");
       },
-      removedToastKey: "removed",
-      revertToastKey: "revert",
+      removedToastKey: "removed" as never,
+      revertToastKey: "revert" as never,
     };
     return { calls, d, failNext: () => (fail = true) };
   };

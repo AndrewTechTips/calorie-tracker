@@ -1,8 +1,6 @@
 // Discover's display labels and small text helpers (UPGRADE_PLAN.md Phase
 // 3.3a). No React: unit-tested on their own.
-import { t as legacyT } from "../../js/i18n.js";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
+import { translate } from "../i18n/runtime";
 
 /** Tags and levels are fixed English filter keys (discover_data.py), so
  *  filtering never depends on the language; only the label is translated.

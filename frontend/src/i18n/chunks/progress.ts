@@ -1,19 +1,6 @@
-// Lazy-loaded i18n chunk for the Progress tab (src/progress/) — perf audit
-// Phase 2. Covers all four namespaces that tab owns: progress (the tab's
-// own copy), cardInfo (the "About this card" info-sheet copy — see
-// src/progress/cardInfo.ts + CardInfoSheet.tsx for
-// where these render), milestones, and measurements. Registered into the
-// live dictionary via i18n.js's registerDictionary() the first time the
-// Progress tab is opened (see src/app/lazy.ts's loadProgress()), not present
-// in the always-loaded core bundle. Generated from i18n.js's original
-// single dictionary — content is byte-identical to what these namespaces
-// used to contain there, verified via a deep-equal check against the
-// pre-split dictionary before this file was written; if you're hand-editing
-// after this point, that guarantee no longer holds automatically, so keep
-// en/ro in exact key-parity by hand (same discipline the original
-// single-file dictionary always required — see i18n.js's own
-// registerDictionary() for the automated check that now catches a drift
-// here at load time instead of only by manual review).
+// The Progress tab, its "About this card" texts, milestones, measurements.
+// Registered before the tab starts (src/app/lazy.ts).
+import type { Translation } from "../dictionary";
 
 export const en = {
   "progress": {
@@ -240,8 +227,6 @@ export const en = {
   },
   "measurements": {
     "sectionTitle": "Body measurements",
-    "sectionMicro": "Track waist, chest, and arms.",
-    "sectionInfoAria": "About body measurements",
     "newBtn": "+ Add",
     "filterLabel": "Show",
     "filterAll": "All measurements",
@@ -258,7 +243,7 @@ export const en = {
   }
 };
 
-export const ro = {
+export const ro: Translation<typeof en> = {
   "progress": {
     "weightSectionTitle": "Greutate corporală",
     "weightSectionMicro": "Înregistrează și vezi tendința.",
@@ -483,8 +468,6 @@ export const ro = {
   },
   "measurements": {
     "sectionTitle": "Măsurători corporale",
-    "sectionMicro": "Urmărește talia, pieptul, brațele.",
-    "sectionInfoAria": "Despre măsurătorile corporale",
     "newBtn": "+ Adaugă",
     "filterLabel": "Arată",
     "filterAll": "Toate măsurătorile",

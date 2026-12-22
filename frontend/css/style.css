@@ -944,7 +944,7 @@ button { cursor: pointer; }
      with an identical value as one logical property declared twice and
      keeps only whichever was written LAST — here that meant the STANDARD
      backdrop-filter silently disappeared from the shipped CSS on every
-     card in the app, not the prefix. vite.config.js now sets
+     card in the app, not the prefix. vite.config.ts now sets
      `build.cssTarget` (own comment there has the full story) so
      lightningcss auto-generates -webkit-backdrop-filter itself from this
      one declaration for any target that still needs it (Safari/iOS Safari
@@ -8440,7 +8440,7 @@ input[type="time"] {
      -webkit-backdrop-filter pair as one logical property declared twice and
      keeps only whichever was written LAST, silently dropping the other from
      the shipped CSS — here that meant the STANDARD backdrop-filter, not the
-     prefix, disappeared from production. vite.config.js now sets
+     prefix, disappeared from production. vite.config.ts now sets
      `build.cssTarget` (own comment there has the full story) so
      lightningcss auto-generates -webkit-backdrop-filter itself from this
      one declaration for any target still needing it (Safari/iOS Safari <
@@ -13586,7 +13586,7 @@ input[type="time"] {
      "half of assets/ is processed, half isn't" across two directories).
      A leading `/` here is what tells Vite's CSS pipeline "this is a public
      file, don't try to resolve/hash it through the module graph" — Vite
-     rewrites it against vite.config.js's own `base` at build time, so this
+     rewrites it against vite.config.ts's own `base` at build time, so this
      still resolves correctly under GitHub Pages regardless of whether the
      site is served from a root domain or a project-page subpath. */
   background-image: url("/assets/ollie_grove_bg.svg");

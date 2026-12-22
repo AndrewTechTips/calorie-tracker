@@ -5,7 +5,7 @@
 // alone: every className here is constant, and has-water/at-target are set by
 // hand, so a re-render can never cut an animation short.
 import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { animateNumber } from "../components/motion";
 import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";

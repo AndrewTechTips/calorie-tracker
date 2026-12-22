@@ -1,7 +1,7 @@
 // The day pill and its chips (see logDay.ts for what it is for). Same classes
 // and ARIA as the legacy js/logDayPicker.js, so style.css needs nothing new.
 import { useSyncExternalStore } from "react";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { useLanguage, useT } from "../i18n";
 import { capitalised, fromDateStr, LOG_WINDOW_DAYS, type LogDayModel, relativeDay, windowDays } from "./logDay";
 

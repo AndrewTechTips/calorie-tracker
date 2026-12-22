@@ -7,7 +7,7 @@
 // (Open Food Facts); see backend/routers/discover.py and
 // backend/data/discover_data.py for the server side.
 import { toast } from "../components/toast";
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 import { refreshActivity, resetActivity } from "./activity";
 import { setFitContext } from "./discoverStore";
 import type { FitContext } from "./fit";

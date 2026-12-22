@@ -18,9 +18,9 @@ const h = vi.hoisted(() => ({
 vi.mock("../../src/api/api", () => ({ api: h.api }));
 vi.mock("../../src/auth/session", () => ({ isSignedIn: () => h.signedIn }));
 vi.mock("../../src/i18n", () => ({ t: (key: string) => key }));
-vi.mock("../../js/i18n.js", () => ({ getLanguage: () => h.lang, onLanguageChange: (fn: () => void) => (h.onLang = fn) }));
+vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => h.lang, onLanguageChange: (fn: () => void) => (h.onLang = fn) }));
 vi.mock("../../src/components/toast", () => ({ showToast: (message: string) => h.toasts.push(message), toast: (message: string) => h.toasts.push(message) }));
-vi.mock("../../js/config.js", () => ({ VAPID_PUBLIC_KEY: "AQID" })); // 1, 2, 3
+vi.mock("../../src/config", () => ({ VAPID_PUBLIC_KEY: "AQID" })); // 1, 2, 3
 
 import * as n from "../../src/settings/notifications";
 
@@ -79,12 +79,12 @@ beforeEach(() => {
       },
     },
   });
-  class Notification {
-    static get permission() {
+  const Notification = {
+    get permission() {
       return permission;
-    }
-    static requestPermission = vi.fn(async () => permission);
-  }
+    },
+    requestPermission: vi.fn(async () => permission),
+  };
   vi.stubGlobal("Notification", Notification);
   vi.stubGlobal("window", { PushManager: class {}, Notification });
   vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });

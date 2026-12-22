@@ -9,7 +9,7 @@ const unlockAppScroll = vi.fn();
 vi.mock("../../src/components/toast", () => ({ showToast: vi.fn() }));
 vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));
 vi.mock("../../src/shell/scrollLock", () => ({ lockAppScroll: vi.fn(), unlockAppScroll: (holder: string) => unlockAppScroll(holder) }));
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k, onLanguageChange: vi.fn(), getLanguage: () => "en" }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => k, translate: (k: string) => k, onLanguageChange: vi.fn(), getLanguage: () => "en" }));
 vi.mock("../../src/api/api", () => ({ api: {}, isConnectivityError: () => false }));
 vi.mock("../../src/data/db", () => ({ enqueueWrite: vi.fn() }));
 vi.mock("../../src/train/lazy", () => ({ withTrain: vi.fn() }));

@@ -22,7 +22,7 @@
 //             every weight change is rescaled from. It writes straight into
 //             the row's own fields, so what is on screen is what is sent.
 //   expanded  whether its trust card (the scan review's folded rows) is open.
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 import type { components } from "../api/schema";
 import { caloriesFromMacros, roundTo1, scaleMacrosByWeight } from "../lib/nutritionMath";
 

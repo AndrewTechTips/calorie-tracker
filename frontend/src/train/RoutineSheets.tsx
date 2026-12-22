@@ -6,8 +6,8 @@
 // The routine editor's exercise search is ExerciseSearch.tsx, the same one
 // the session logger uses.
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { getLocale } from "../../js/i18n.js";
-import { getLanguage } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
+import { getLanguage } from "../i18n/runtime";
 import { translateExerciseName } from "./exerciseI18n";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";

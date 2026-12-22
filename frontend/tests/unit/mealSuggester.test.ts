@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const { api, showToast } = vi.hoisted(() => ({ api: { suggestMeals: vi.fn() }, showToast: vi.fn() }));
 vi.mock("../../src/api/api", () => ({ api }));
 vi.mock("../../src/components/toast", () => ({ showToast }));
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => k, translate: (k: string) => k }));
 vi.mock("../../src/log/ingredientsModel", () => ({
   computeAggregate: (ings: { [k: string]: number }[]) => {
     const sum = (f: string) => ings.reduce((t, i) => t + (Number(i[f]) || 0), 0);

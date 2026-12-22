@@ -6,7 +6,7 @@
 // scanErrors, scanThumbs, scanReviewStore.
 import { api } from "../api/api";
 import { getCachedAiResponse, putCachedAiResponse } from "../data/db";
-import { getLanguage, t } from "../../js/i18n.js";
+import { getLanguage, t } from "../i18n/runtime";
 import { scaleMacrosByWeight } from "../lib/nutritionMath";
 import { closeSheet, openSheet } from "../components/sheets";
 import { showToast } from "../components/toast";

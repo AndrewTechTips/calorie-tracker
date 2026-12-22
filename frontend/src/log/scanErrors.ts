@@ -3,7 +3,7 @@
 // English only by design, so every condition the backend recognises gets this
 // app's own localised copy, keyed off the status (and the two headers api.js
 // lifts onto the error), never off the text.
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 
 export interface ApiError {
   message?: string;

@@ -110,7 +110,7 @@ test.describe("the bottom bar", () => {
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.route(/assets\/discover-strings/, async (route) => {
+    await page.route(/assets\/words-discover/, async (route) => {
       await held;
       await route.continue();
     });
@@ -124,12 +124,12 @@ test.describe("the bottom bar", () => {
   });
 
   test("a screen that cannot load says so, and the next tap tries again", async ({ page, api: _api }) => {
-    await page.route(/assets\/discover-strings/, (route) => route.abort());
+    await page.route(/assets\/words-discover/, (route) => route.abort());
     await ready(page);
     await tab(page, "discover").click();
     await expect(toast(page)).toContainText("Could not open this");
     await expectOn(page, "dashboard");
-    await page.unroute(/assets\/discover-strings/);
+    await page.unroute(/assets\/words-discover/);
     await tab(page, "discover").click();
     await expectOn(page, "discover");
   });
@@ -393,7 +393,7 @@ test.describe("swiping between tabs", () => {
   });
 
   test("the swiped-to screen's code failing to load does not break the bar", async ({ page, api: _api }) => {
-    await page.route(/assets\/progress-strings/, (route) => route.abort());
+    await page.route(/assets\/words-progress/, (route) => route.abort());
     await ready(page);
     await left(page);
     await page.waitForTimeout(700);
@@ -579,7 +579,7 @@ test.describe("the + menu", () => {
   });
 
   test("a choice that cannot load says so", async ({ page, api: _api }) => {
-    await page.route(/assets\/mealSuggester-strings/, (route) => route.abort());
+    await page.route(/assets\/words-mealSuggester/, (route) => route.abort());
     await ready(page);
     await page.locator("#fab-add").click();
     await page.locator("#opt-suggest").click();

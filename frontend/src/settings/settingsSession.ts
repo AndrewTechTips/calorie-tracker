@@ -44,10 +44,6 @@ export function toggleSection(id: string): void {
   set({ expanded });
 }
 
-export function getSettingsSession(): SettingsSessionState {
-  return state;
-}
-
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);

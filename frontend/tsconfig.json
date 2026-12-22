@@ -1,21 +1,14 @@
 {
-  // Phase 1.1 — TypeScript as a CHECKER, alongside the existing JavaScript.
-  // Vite already strips types, so nothing is compiled by tsc (noEmit); this
-  // file only decides what `npm run typecheck` verifies.
-  //
-  // Migration posture (UPGRADE_PLAN.md section 7): new and converted files
-  // are .ts and get full `strict`. Untouched .js files are still part of the
-  // program (allowJs, so a .ts file can import them and see their exports),
-  // but are not type-checked themselves (checkJs off) — turning that on for
-  // 38k lines of untyped code would bury real errors under thousands of
-  // inferred-`any` complaints. A .js file is checked the day it becomes .ts.
+  // TypeScript only checks here (Vite strips the types): `npm run typecheck`.
+  // The .mjs scripts are checked too, through their JSDoc. public/sw.js runs
+  // in a worker, whose globals clash with the page's: tsconfig.sw.json.
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
     "noEmit": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -30,6 +23,6 @@
     "skipLibCheck": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["js/**/*", "src/**/*", "tests/**/*", "e2e/**/*", "vite.config.js", "vitest.config.ts", "playwright.config.ts"],
+  "include": ["src/**/*", "tests/**/*", "e2e/**/*", "scripts/**/*", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"],
   "exclude": ["dist", "dist-e2e", "node_modules", "public"]
 }

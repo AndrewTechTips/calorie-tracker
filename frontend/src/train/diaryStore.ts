@@ -34,10 +34,6 @@ export function subscribeDiary(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-export function isDiaryOpen(): boolean {
-  return snapshot.open;
-}
-
 export function selectedDate(): string {
   return snapshot.selected;
 }

@@ -6,13 +6,12 @@
 // the recap.* strings. The one AI-written part is the optional caption, and
 // the sheet reads fine without it.
 import type { ReactNode } from "react";
-import { getLocale, t as legacyT } from "../../js/i18n.js";
+import { getLocale, translate } from "../i18n/runtime";
 import { Sheet } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
 import { closeRecap, loadRecap, type Recap, useRecap } from "./recapStore";
 
 const SHEET_ID = "weekly-recap-sheet";
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 type Metrics = Recap["metrics"];
 

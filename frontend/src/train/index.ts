@@ -7,14 +7,14 @@
 // No React import: it is in the first-load bundle. The tab itself
 // (TrainTab.tsx) and every sheet are in the lazy Train chunk, loaded through
 // lazy.ts.
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { unlockAppScroll } from "../shell/scrollLock";
 import { resetDiary, setDiary } from "./diaryStore";
 import { withTrain } from "./lazy";
 import { activeSessionId, closeSession, renameOpenSession, startOrOpenSession } from "./logger";
 import { todayIso } from "./sessionModel";
-import { allSetsFlat, forgetSessionLoads, getSessions, loadSessions, removeSession, replaceSession, type StoredSession } from "./sessionsStore";
+import { forgetSessionLoads, getSessions, loadSessions, removeSession, replaceSession, type StoredSession } from "./sessionsStore";
 import { initRoutineBanner, type PlanDay, resetWeeklyPlan } from "./weeklyPlan";
 
 function openFailed() {
@@ -95,10 +95,6 @@ export function loadWorkoutSessions(): Promise<StoredSession[]> {
 
 export function getCachedSessions(): StoredSession[] {
   return getSessions();
-}
-
-export function getCachedSets() {
-  return allSetsFlat();
 }
 
 // ---------------------------------------------------------------------------

@@ -17,7 +17,7 @@
 // On the usual one-person device that keeps the history; on a shared one,
 // nobody sees more than they already did.
 import { useSyncExternalStore } from "react";
-import { getLanguage } from "../../js/i18n.js";
+import { getLanguage } from "../i18n/runtime";
 import { computeMomentum, type Momentum, type MomentumTierKey } from "./momentumMath";
 
 export const LEGACY_STORAGE_KEY = "ironlog_week_history";

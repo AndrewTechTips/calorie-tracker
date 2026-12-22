@@ -1,4 +1,4 @@
-// Phase 1.3 — unit tests. Kept separate from vite.config.js so the production
+// Unit tests. Kept separate from vite.config.ts so the production
 // build config does not carry test settings (and vice versa).
 import { defineConfig } from "vitest/config";
 

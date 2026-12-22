@@ -1,7 +1,6 @@
 // Which of the account sheets is open (UPGRADE_PLAN.md Phase 3.1a). A tiny
-// external store rather than React state, because the openers are legacy
-// click handlers (Settings rows, the sign-up consent links) that live
-// outside any component.
+// external store rather than React state, because what opens them (Settings
+// rows, the sign-up consent links) lives in other islands.
 import { useSyncExternalStore } from "react";
 
 export type LegalDocId = "privacy" | "terms" | "disclaimers";

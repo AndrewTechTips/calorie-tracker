@@ -8,7 +8,7 @@ vi.mock("../../src/components/toast", () => ({ showToast: vi.fn() }));
 vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));
 vi.mock("../../src/lib/confetti", () => ({ fireConfetti: vi.fn() }));
 vi.mock("../../src/coach/petModel", () => ({ PetHud: { pulseWorkout: vi.fn() } }));
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => k, translate: (k: string) => k }));
 
 import { evaluateSessionCelebrations as evaluate, headlineEvent as headline } from "../../src/train/celebrations";
 

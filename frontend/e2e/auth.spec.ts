@@ -1,7 +1,7 @@
 // The sign-in screen: log in, sign up, reset a password, set a new one, the
 // way in and the way out, and what it must not leave behind.
 import type { Page } from "@playwright/test";
-import { SUPABASE_URL } from "../js/config.js";
+import { SUPABASE_URL } from "../src/config";
 import { expect, type MockApi, test, USER_ID } from "./fixtures";
 
 const REF = new URL(SUPABASE_URL).hostname.split(".")[0];

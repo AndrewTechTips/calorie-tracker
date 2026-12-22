@@ -8,7 +8,7 @@ const api = { getAnalyticsInsights: vi.fn(), updateTargets: vi.fn(), applyAdapti
 const showToast = vi.fn();
 vi.mock("../../src/api/api", () => ({ api }));
 vi.mock("../../src/components/toast", () => ({ showToast: (...a: unknown[]) => showToast(...a) }));
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => k, translate: (k: string) => k }));
 
 type Store = typeof import("../../src/progress/analytics");
 let store: Store;

@@ -1,15 +1,15 @@
-// Mounting point for React "islands" inside the legacy app (UPGRADE_PLAN.md
-// Phase 2.1).
+// Mounts a React screen, sheet or bar into its place in index.html. The app is
+// many of these rather than one tree, so each is downloaded when it is needed.
 //
 // Load this module with a dynamic import() at the moment an island is
 // needed, never statically from what src/main.ts loads: React and ReactDOM are ~60 kB gz,
-// and a user who never opens a React surface should not download them. The
+// more than the rest of the first load can carry. The
 // bundle-size budget (scripts/check-bundle-size.mjs) fails the build if this
 // ends up in the first-load script.
 //
 // Every island shares the app-wide QueryClient, so it reads the data the
-// legacy code already loaded, and its own writes flow back to the legacy
-// screen through src/data/cacheBridge.ts.
+// boot already loaded, and its own writes reach the app's state through
+// src/data/cacheBridge.ts.
 import { QueryClientProvider, skipToken, useQuery } from "@tanstack/react-query";
 import { type ComponentType, StrictMode } from "react";
 import { createRoot } from "react-dom/client";

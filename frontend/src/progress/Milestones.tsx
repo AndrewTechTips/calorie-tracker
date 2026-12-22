@@ -3,7 +3,7 @@
 // initMilestoneTilt and their static markup). Same ids and classes.
 import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { fireConfetti } from "../lib/confetti";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
@@ -12,8 +12,6 @@ import { openCardInfo } from "./cardInfo";
 import { usePT } from "./i18n";
 import { evaluateMilestones, MILESTONE_TIER_ICONS, type MilestoneState, milestoneFor, shelfOrder } from "./milestonesMath";
 import { closeMilestone, getMilestones, openMilestone, useMilestones } from "./milestonesStore";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 /** A badge's copy, by its definition key. Not in the typed core keys because
  *  the keys are data (MILESTONE_DEFINITIONS); callers re-render on a

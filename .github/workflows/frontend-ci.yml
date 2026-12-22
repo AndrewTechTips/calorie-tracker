@@ -43,6 +43,8 @@ jobs:
       # Known vulnerabilities in what ships to the browser (dev tooling is
       # covered by Dependabot's security alerts instead).
       - run: npm audit --omit=dev --audit-level=high
+      # The same for what the pages load from a CDN, which npm cannot see.
+      - run: npm run audit:cdn
       # typecheck + lint + test + build + bundle budget, in that order.
       - run: npm run check
 

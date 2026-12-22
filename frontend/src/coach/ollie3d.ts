@@ -436,19 +436,3 @@ export const PetController = {
     pokeResponder = typeof fn === "function" ? fn : null;
   },
 };
-
-/** For tests: forget everything module-level. */
-export function resetOllieForTests(): void {
-  detachListeners?.();
-  model = null;
-  stage = null;
-  ambient = null;
-  availableAnimations = [];
-  currentState = "idle";
-  isAnimating = false;
-  pokeDebounceUntil = 0;
-  pokeResponder = null;
-  releasedSrc = null;
-  wantsModel = false;
-  idleTeardownTimer = null;
-}

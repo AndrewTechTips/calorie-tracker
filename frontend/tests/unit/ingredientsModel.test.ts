@@ -2,7 +2,7 @@
 // with no DOM: what every mount site reads back at submit time.
 import { describe, expect, test, vi } from "vitest";
 
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k) }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k), translate: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k) }));
 
 import { asImplicitIngredient, computeAggregate, createIngredientsModel, scaleRatio } from "../../src/log/ingredientsModel";
 

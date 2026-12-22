@@ -8,7 +8,7 @@
 // Bumped to v4 in perf audit Sprint 3 (SW-1). v3 and earlier decided
 // cache-first vs. network-first by testing for a `?v=` query string — the old
 // hand-maintained cache-buster convention, deleted when the Vite build took
-// over content hashing (see vite.config.js). Nothing in the app has carried a
+// over content hashing (see vite.config.ts). Nothing in the app has carried a
 // `?v=` since, so that test was false for EVERY asset and the whole shell went
 // down the network-first path: the cache was consulted only as an offline
 // fallback, and every app open re-fetched all the JS and CSS. The irony is
@@ -19,6 +19,9 @@
 // policy, and activate() below drops the old cache name outright rather than
 // leaving them to be reinterpreted by the new rules.
 const CACHE_NAME = "ironlog-shell-v4";
+
+/** `self`, as what it is: the type checker takes it for any worker's. */
+const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
 // Three tiers of same-origin file ship from this build, and they want three
 // different policies. Getting the boundary wrong in either direction is a real
@@ -109,7 +112,7 @@ const MEDIA_CACHEABLE_HOSTS = new Set([
   "thumb.wikimedia.org",
 ]);
 // Card thumbnails are pre-sized to ~480px wide (~20-30KB each per
-// discover.js's own wikimediaThumb comment) and detail-sheet hero images to
+// discover/art.ts's wikimediaThumb comment) and detail-sheet hero images to
 // ~960px — 220 entries lands around 10-25MB worst case, a reasonable cap for
 // a background media cache on a device that's also running the rest of a
 // PWA. FIFO by insertion order (cache.keys() returns entries in the order
@@ -118,6 +121,7 @@ const MEDIA_CACHEABLE_HOSTS = new Set([
 // is just "evicts a not-quite-oldest image," never a correctness bug).
 const MEDIA_CACHE_MAX_ENTRIES = 220;
 
+/** @param {Cache} cache @param {Request} request @param {Response} response */
 async function cacheMediaResponse(cache, request, response) {
   try {
     await cache.put(request, response);
@@ -128,6 +132,7 @@ async function cacheMediaResponse(cache, request, response) {
   }
 }
 
+/** @param {Cache} cache */
 async function evictMediaCacheIfNeeded(cache) {
   const keys = await cache.keys();
   const excess = keys.length - MEDIA_CACHE_MAX_ENTRIES;
@@ -135,6 +140,7 @@ async function evictMediaCacheIfNeeded(cache) {
   await Promise.all(keys.slice(0, excess).map((req) => cache.delete(req)));
 }
 
+/** @param {URL} url */
 function isMediaRequest(url) {
   return MEDIA_CACHEABLE_HOSTS.has(url.hostname);
 }
@@ -145,6 +151,7 @@ function isMediaRequest(url) {
 // the network and silently caches the result for next time (the "lazy"
 // half of the caching strategy — the "eager" half is the message handler
 // further down, which proactively warms POPULAR_EXERCISES thumbnails).
+/** @param {Request} request */
 async function handleMediaRequest(request) {
   const cache = await caches.open(MEDIA_CACHE_NAME);
   const cached = await cache.match(request);
@@ -160,20 +167,20 @@ async function handleMediaRequest(request) {
     // deliberate failing Response — rather than letting the rejection
     // propagate — so the <img> element reliably fires its own `error` event
     // the same way a real 404 would, routing into the existing branded
-    // icon-placeholder fallback in js/discover.js (buildCard/setDetailImage)
+    // icon-placeholder fallback in src/discover/DiscoverCard.tsx
     // instead of the browser's default broken-image glyph.
     return new Response(null, { status: 504, statusText: "Offline" });
   }
 }
 
-// Eager pre-warm, triggered by js/discover.js at app boot (see
+// Eager pre-warm, triggered by src/discover/media.ts at app boot (see
 // warmDiscoverMediaCache) so the curated POPULAR_EXERCISES thumbnails are
 // already sitting in the media cache before the user ever opens Discover —
 // "the core offline library is never visually empty" even on a first-ever
 // offline visit to that tab. Reuses the exact same cache-write/eviction path
 // as handleMediaRequest above (one implementation, not two) — this handler's
 // only job is picking which URLs to fetch.
-self.addEventListener("message", (event) => {
+worker.addEventListener("message", (event) => {
   const { type, urls } = event.data || {};
   if (type !== "ironlog:warm-media-cache" || !Array.isArray(urls)) return;
   event.waitUntil(
@@ -181,7 +188,7 @@ self.addEventListener("message", (event) => {
       const cache = await caches.open(MEDIA_CACHE_NAME);
       for (const rawUrl of urls) {
         try {
-          const url = new URL(rawUrl, self.location.origin);
+          const url = new URL(rawUrl, worker.location.origin);
           if (!isMediaRequest(url)) continue; // ignore anything outside the allow-listed hosts
           if (await cache.match(url.href)) continue; // already warm
           // Explicit no-cors: unlike the fetch-interception path above (which
@@ -191,7 +198,7 @@ self.addEventListener("message", (event) => {
           // and none of the 4 allow-listed hosts send CORS headers, so a
           // default-mode fetch would throw instead of caching anything.
           const response = await fetch(url.href, { mode: "no-cors" });
-          await cacheMediaResponse(cache, url.href, response);
+          await cacheMediaResponse(cache, new Request(url.href), response);
         } catch {
           // Best-effort warm-up — one bad/unreachable URL shouldn't stop the rest.
         }
@@ -204,15 +211,13 @@ self.addEventListener("message", (event) => {
 // Web Push — this is the entire reason a notification can show up even when
 // no tab/installed instance of the app is open at all. `sw.js` is a classic
 // (non-module) worker script (no `import`s anywhere above), so it can't
-// import VAPID_PUBLIC_KEY from js/config.js the way every other module in
-// this app does — it's duplicated here instead and MUST be kept in sync with
-// that file's value by hand (same manual-sync discipline this codebase
-// already applies to e.g. RETENTION_DAYS across backend/config.py and
-// sql/schema.sql — a deliberate, documented tradeoff over adding a build
-// step just to share one constant).
+// import VAPID_PUBLIC_KEY from src/config.ts the way the app does: it is
+// written here a second time, and tests/unit/serviceWorker.test.ts fails when
+// the two differ.
 // ---------------------------------------------------------------------------
 const VAPID_PUBLIC_KEY = "BFbV2J3sROL72uMVz-PDXM2Q2YCyhUmm-fj5jE2Bo0QulS65NuSJI8toe7l47i0qQVPD6ZAcExqccC8y-QJBDFo";
 
+/** @param {string} base64String */
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -225,7 +230,8 @@ function urlBase64ToUint8Array(base64String) {
 // no access to any open tab's state, so the entire notification's visible
 // content has to travel inside the push payload itself (see
 // backend/services/push_service.py, which always sends {title, body, url}).
-self.addEventListener("push", (event) => {
+worker.addEventListener("push", (event) => {
+  /** @type {{ title: string, body: string, tag?: string, url?: string }} */
   let payload = { title: "Iron Log", body: "" };
   try {
     if (event.data) payload = { ...payload, ...event.data.json() };
@@ -246,7 +252,7 @@ self.addEventListener("push", (event) => {
   // repeating reminder (each one would fire, but only the very first would
   // actually be noticed).
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
+    worker.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "icons/icon-192.png",
       // Android's status bar renders `badge` as alpha-mask-only (fills every
@@ -259,6 +265,7 @@ self.addEventListener("push", (event) => {
       // shown as-is in the expanded notification body on both platforms.
       badge: "icons/icon-badge-96.png",
       tag: payload.tag || "ironlog",
+      // @ts-expect-error: real, but missing from TypeScript's own list
       renotify: true,
       vibrate: [120, 60, 120],
       data: { url: payload.url || "/" },
@@ -284,7 +291,7 @@ self.addEventListener("push", (event) => {
 //     not to have the listener just gets focused on whatever screen it was
 //     on — an acceptable degradation, and it can't happen in practice
 //     because a SW update reloads every controlled tab with fresh JS.
-self.addEventListener("notificationclick", (event) => {
+worker.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const rawUrl = event.notification.data?.url || "/";
   let view = null;
@@ -295,17 +302,18 @@ self.addEventListener("notificationclick", (event) => {
   }
   event.waitUntil(
     (async () => {
-      const allClients = await clients.matchAll({ type: "window", includeUncontrolled: true });
-      const existing = allClients.find((client) => new URL(client.url).origin === self.location.origin);
+      const allClients = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
+      // By scope, not by origin: on GitHub Pages every project of the account
+      // shares one origin, and another one's tab is not this app.
+      const existing = allClients.find((client) => client.url.startsWith(worker.registration.scope));
       if (existing) {
         await existing.focus();
         if (view) existing.postMessage({ type: "ironlog:notification-navigate", view });
         return;
       }
-      // Resolve against the registration scope, not the origin root, so this
-      // is correct whether the PWA is deployed at a domain root or a GH
-      // Pages project subpath.
-      await clients.openWindow(new URL(rawUrl, self.registration.scope).href);
+      // Against the scope, and without a leading "/": the backend's "/" means
+      // the app's own front page, but resolves to the site's root.
+      await worker.clients.openWindow(new URL(rawUrl.replace(/^\/+/, ""), worker.registration.scope).href);
     })()
   );
 });
@@ -316,12 +324,12 @@ self.addEventListener("notificationclick", (event) => {
 // authenticated Supabase session available inside a service worker to call
 // the backend directly from here, so this re-subscribes with the same
 // VAPID key and hands the fresh subscription to any currently-open tab to
-// re-POST to POST /notifications/subscribe (see js/notifications.js's own
+// re-POST to POST /notifications/subscribe (see src/settings/notifications.ts's
 // "ironlog:push-subscription-changed" listener). If no tab happens to be
-// open right when this fires, it's still recovered: js/notifications.js
+// open right when this fires, it's still recovered: notifications.ts
 // also compares the live browser subscription against what it last synced
 // on every app open, and re-POSTs then instead.
-self.addEventListener("pushsubscriptionchange", (event) => {
+worker.addEventListener("pushsubscriptionchange", (event) => {
   if (!VAPID_PUBLIC_KEY) return; // push was never configured on this deploy
   event.waitUntil(
     (async () => {
@@ -334,11 +342,11 @@ self.addEventListener("pushsubscriptionchange", (event) => {
       // itself; only subscribe() ourselves when they don't.
       const newSubscription =
         event.newSubscription ||
-        (await self.registration.pushManager.subscribe({
+        (await worker.registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
         }));
-      const allClients = await clients.matchAll({ type: "window", includeUncontrolled: true });
+      const allClients = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
       allClients.forEach((client) =>
         client.postMessage({
           type: "ironlog:push-subscription-changed",
@@ -350,18 +358,22 @@ self.addEventListener("pushsubscriptionchange", (event) => {
   );
 });
 
-self.addEventListener("install", () => {
-  self.skipWaiting();
+worker.addEventListener("install", () => {
+  worker.skipWaiting();
 });
 
-self.addEventListener("activate", (event) => {
+worker.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
       // MEDIA_CACHE_NAME is deliberately exempt from this sweep — see its own
       // comment above for why it has an independent lifecycle from the shell.
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== MEDIA_CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
+      // So is what is not ours: Cache Storage belongs to the origin, which
+      // other projects share.
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key.startsWith("ironlog-") && key !== CACHE_NAME && key !== MEDIA_CACHE_NAME).map((key) => caches.delete(key))),
+      )
+      .then(() => worker.clients.claim())
   );
 });
 
@@ -369,16 +381,26 @@ self.addEventListener("activate", (event) => {
 // changes on deploy: every HTML page, a bare directory URL (`/`, which serves
 // index.html), and the PWA manifest. Everything that is not this and not
 // immutable is tier 3.
+/** @param {URL} url */
 function isEntryPoint(url) {
   return url.pathname.endsWith("/") || url.pathname.endsWith(".html") || url.pathname.endsWith("manifest.json");
 }
 
 // index.html specifically — the one document whose contents name the current
 // deploy's asset set, and therefore the only one worth reconciling against.
+/** @param {URL} url */
 function isIndexDocument(url) {
   return url.pathname.endsWith("/") || url.pathname.endsWith("/index.html") || url.pathname === "/index.html";
 }
 
+// The app's page is one page at several addresses: the bare folder, index.html
+// (the installed app), "?view=…" (a notification). Saved once, under the
+// folder's, or each would keep its own copy and an old one would name files
+// that a newer deploy has already dropped from here.
+/** @param {Request} request */
+const shellKey = (request) => (isIndexDocument(new URL(request.url)) ? worker.registration.scope : request);
+
+/** @param {Cache} cache */
 async function trimShellCache(cache) {
   const keys = await cache.keys();
   const excess = keys.length - SHELL_CACHE_MAX_ENTRIES;
@@ -393,16 +415,17 @@ async function trimShellCache(cache) {
 // points at. Vite writes these as relative hrefs (base: "./"), so each is
 // resolved against the document's own URL before being compared — otherwise
 // nothing would ever match the absolute URLs the cache is keyed by.
+/** @param {string} html @param {string} documentUrl */
 function referencedAssetUrls(html, documentUrl) {
   const found = new Set();
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
     let resolved;
     try {
-      resolved = new URL(match[1], documentUrl);
+      resolved = new URL(match[1] ?? "", documentUrl);
     } catch {
       continue; // not a resolvable URL (a data: blob, a template placeholder)
     }
-    if (resolved.origin === self.location.origin && IMMUTABLE_ASSET_RE.test(resolved.pathname)) {
+    if (resolved.origin === worker.location.origin && IMMUTABLE_ASSET_RE.test(resolved.pathname)) {
       found.add(resolved.href);
     }
   }
@@ -420,14 +443,15 @@ function referencedAssetUrls(html, documentUrl) {
 // are deleted. When it has not changed, nothing is pruned at all.
 //
 // That distinction is what makes this safe for lazily-imported chunks. Most of
-// this app's bundles (progress, discover, settings, onboarding, pdfFonts…) are
+// this app's bundles (progress, discover, settings, onboarding, build…) are
 // dynamic imports reached from JS, so they never appear in index.html and a
 // naive "delete anything index.html doesn't mention" sweep would evict them on
 // every single load — turning the cache into a miss generator. Pruning only on
 // a real deploy means those chunks are kept for as long as they are valid and
 // dropped exactly when they stop being.
+/** @param {Cache} cache @param {Request} request @param {Response} freshResponse */
 async function reconcileAssetsAgainstIndex(cache, request, freshResponse) {
-  const previous = await cache.match(request);
+  const previous = await cache.match(shellKey(request));
   if (!previous) return; // first ever fetch — nothing cached to compare or prune
   const [previousHtml, freshHtml] = await Promise.all([previous.text(), freshResponse.text()]);
   if (previousHtml === freshHtml) return; // same deploy, keep everything
@@ -444,6 +468,7 @@ async function reconcileAssetsAgainstIndex(cache, request, freshResponse) {
 // Tier 1 — content-hashed, immutable. A hit is returned with no network round
 // trip at all (not merely as an offline fallback), which is the whole point:
 // after the first visit the entire JS/CSS shell comes off disk.
+/** @param {Request} request */
 async function handleImmutableAsset(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
@@ -466,6 +491,7 @@ async function handleImmutableAsset(request) {
 // hard refresh. Cache-first on index.html was the original bug behind "I still
 // see the old version after a push": once cached it was served forever, still
 // naming whatever asset URLs were current the first time it was ever fetched.
+/** @param {Request} request */
 async function handleEntryPoint(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
@@ -484,13 +510,17 @@ async function handleEntryPoint(request) {
         // pay for it going wrong.
         await reconcileAssetsAgainstIndex(cache, request, forReconcile).catch(() => {});
       }
-      await cache.put(request, forCache).catch(() => {});
+      await cache.put(shellKey(request), forCache).catch(() => {});
       trimShellCache(cache).catch(() => {});
     }
     return response;
   } catch {
-    const cached = await cache.match(request);
-    if (cached) return cached; // offline: whatever shell was last cached
+    // Offline: whatever was last saved. The second address is where versions
+    // before shellKey() left the installed app's page.
+    const cached =
+      (await cache.match(shellKey(request))) ||
+      (isIndexDocument(new URL(request.url)) && (await cache.match(new URL("index.html", worker.registration.scope).href)));
+    if (cached) return cached;
     throw new Error("offline and no cached entry point");
   }
 }
@@ -499,6 +529,7 @@ async function handleEntryPoint(request) {
 // from cache immediately when there is one, and refresh in the background so
 // the next load picks up a redeployed file. That background refresh is what
 // tier 1 deliberately does not need and tier 2 cannot afford to defer.
+/** @param {Request} request */
 async function handleStableStatic(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
@@ -523,7 +554,7 @@ async function handleStableStatic(request) {
   return cached || network;
 }
 
-self.addEventListener("fetch", (event) => {
+worker.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
   if (event.request.method === "GET" && isMediaRequest(url)) {
@@ -532,10 +563,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Only the static shell: same-origin GETs. The backend API lives at a
-  // different origin entirely (API_BASE_URL in js/config.js) and must never
+  // different origin entirely (API_BASE_URL in src/config.ts) and must never
   // be cached here — food/water/weight data should always be fresh, and
   // this keeps the service worker completely out of that request path.
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (event.request.method !== "GET" || url.origin !== worker.location.origin) return;
 
   if (IMMUTABLE_ASSET_RE.test(url.pathname)) {
     event.respondWith(handleImmutableAsset(event.request));

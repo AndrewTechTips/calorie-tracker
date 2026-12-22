@@ -11,14 +11,12 @@
 // paint. The dial value, the score and the hero's classes are therefore never
 // rendered from here, so a re-render cannot undo an animation in flight.
 import { type CSSProperties, useLayoutEffect, useEffect, useRef } from "react";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { useLocale, usePT } from "./i18n";
 import { computeMomentum } from "./momentumMath";
 import { observePulse, paintPulse, usePulseMood } from "./pulse";
 import { useTrends } from "./trendsStore";
 import { dayState, liveWeekCounts, MOMENTUM_DEFAULT_TARGET, todayFraction, weekdayNarrow } from "./weekView";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 function OllieWitness() {
   const mood = usePulseMood();

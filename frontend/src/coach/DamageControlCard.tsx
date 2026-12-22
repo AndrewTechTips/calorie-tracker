@@ -4,11 +4,9 @@
 // chart, the average and the deflation line arrive with the plan, and the
 // actions wait for it.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { useT } from "../i18n";
 import { coast, getDamage, hideDamageControl, moveIt, type Plan, subscribeDamage, trimTomorrow } from "./damageModel";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 /** Matches --damage-control-exit-ms in style.css. */
 const EXIT_MS = 320;

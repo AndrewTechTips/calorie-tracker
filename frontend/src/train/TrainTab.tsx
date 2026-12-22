@@ -12,7 +12,7 @@
 // plan from weeklyPlan.ts, and every action is one that already existed.
 import { useSyncExternalStore } from "react";
 import { translateExerciseName } from "./exerciseI18n";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { useLanguage, useT } from "../i18n";
 import { openWorkoutDiary, startFreeSession, startRoutineToday, subscribeTrainOpens, trainOpens } from "./index";
 import { openSession } from "./logger";

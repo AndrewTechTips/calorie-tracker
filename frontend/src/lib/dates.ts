@@ -1,5 +1,5 @@
 // Local-calendar date helpers shared by the boot modules and the lazily loaded
-// pdfExport.js. "Local" means the device's own time zone, the same day the
+// src/report/. "Local" means the device's own time zone, the same day the
 // user sees on the dashboard.
 export const pad2 = (n: number | string): string => String(n).padStart(2, "0");
 

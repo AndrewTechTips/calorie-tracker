@@ -3,11 +3,9 @@
 // budget and the End Day lock; logging a suggestion is src/log/logging.ts's.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { type Ingredient, normalizeIngredients, type Suggestion } from "./suggesterMath";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 export const FILTERS = ["high_protein", "low_fat", "budget", "fast_prep"] as const;
 export type Filter = (typeof FILTERS)[number];

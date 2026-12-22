@@ -9,7 +9,7 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { isBackdropTap } from "../components/backdrop";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { PetController } from "./ollie3d";
 import { isVoiceInputSupported, toggleVoiceInput } from "../log/voiceInput";
 import { useT } from "../i18n";
@@ -18,7 +18,6 @@ import { QUESTIONS } from "./coachInsight";
 import { OllieStage } from "./OllieStage";
 import { type BurstKind, endBurst, getPet, MOOD_KEYS, subscribePet } from "./petModel";
 
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const usePet = () => useSyncExternalStore(subscribePet, getPet);

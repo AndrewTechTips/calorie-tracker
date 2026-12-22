@@ -4,7 +4,7 @@
 // static, opened and closed by manualSheet.ts through sheets.ts; this renders inside it.
 // Same ids, classes and ARIA as before.
 import { useCallback, useRef, useSyncExternalStore } from "react";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { closeSheet } from "../components/sheets";
 import { useLanguage, useT } from "../i18n";
 import { addRowAndFocus, IngredientRows, IngredientTotals } from "./IngredientsView";

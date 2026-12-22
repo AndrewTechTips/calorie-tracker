@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({ token: "tok" as string | undefined, signOut: vi.fn
 vi.mock("../../src/auth/supabaseClient", () => ({
   supabaseClient: { auth: { getSession: async () => ({ data: { session: h.token ? { access_token: h.token } : null } }), signOut: h.signOut } },
 }));
-vi.mock("../../js/i18n.js", () => ({ getLanguage: () => "ro" }));
+vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => "ro" }));
 vi.mock("../../src/i18n", () => ({ t: (key: string) => key }));
 
 import { api, isConnectivityError, type RequestError, warmBackend } from "../../src/api/api";

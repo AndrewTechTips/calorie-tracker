@@ -6,6 +6,7 @@ import { stopVoiceInput } from "../log/voiceInput";
 import { PetController } from "./ollie3d";
 import { openSheet } from "../components/sheets";
 import { mountIsland } from "../react/island";
+import { couldNotOpen } from "../components/couldNotOpen";
 import { openWeeklyRecapSheet } from "../recap/index";
 import { resetChat, resetConversation, seedInsight } from "./chatStore";
 import { CoachLayerIsland, resizeComposer, setHelpOpen } from "./CoachLayer";
@@ -49,7 +50,7 @@ export function initCoachChat(): void {
     mountIsland(hudHost, CoachLayerIsland, {
       hosts: { stage: stageHost, actions, dock, help },
       onReset: () => resetConversation(insight),
-      onRecap: () => void openWeeklyRecapSheet(),
+      onRecap: () => void openWeeklyRecapSheet().catch(couldNotOpen),
     });
 
     // However the sheet closes (X, swipe, backdrop, Back, sign-out): stop

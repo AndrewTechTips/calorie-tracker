@@ -1,5 +1,4 @@
-// The one doorway from the legacy Train code into its React parts
-// (UPGRADE_PLAN.md Phase 3.2). No React import, so first-load modules can call
+// The one doorway into the Train tab's React parts. No React import, so first-load modules can call
 // it; each call loads src/train/mount.tsx on first use. A failed load is
 // retried on the next call.
 type Mount = typeof import("./mount");

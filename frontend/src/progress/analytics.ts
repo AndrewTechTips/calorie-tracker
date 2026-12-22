@@ -18,15 +18,13 @@
 //     targets to the next one.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import type { components } from "../api/schema";
 
 export type Insights = components["schemas"]["AnalyticsInsightsResponse"];
 /** A lock choice as the pill row carries it: "" is none. */
 export type LockChoice = "" | "protein" | "carbs" | "fats";
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 interface AnalyticsState {
   insights: Insights | null;

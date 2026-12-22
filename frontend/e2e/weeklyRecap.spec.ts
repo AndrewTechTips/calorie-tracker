@@ -206,6 +206,22 @@ test.describe("the weekly recap", () => {
     await expect(body(page).locator(".recap-hero-value")).toHaveText("9");
   });
 
+  test("a recap that cannot be downloaded says so, and the next tap tries again", async ({ page, api }) => {
+    test.slow(); // Ollie in 3D, as in onboarding.spec.ts
+    api.recap = recap();
+    // The recap's code is one of several files called mount; the coach's own
+    // must still load, so only what is asked for after the tap is refused.
+    await page.goto("/");
+    await page.locator("#ai-coach-btn").click();
+    await expect(page.locator("#ai-coach-sheet")).toBeVisible({ timeout: 10_000 });
+    await page.route(/assets\/mount-/, (route) => route.abort());
+    await page.locator(".ai-coach-suggestion-chip-recap").click();
+    await expect(page.locator("#toast")).toContainText("Could not open this");
+    await page.unroute(/assets\/mount-/);
+    await page.locator(".ai-coach-suggestion-chip-recap").click();
+    await expect(sheet(page)).toBeVisible();
+  });
+
   test("opens from the AI Coach's recap chip, on top of the coach", async ({ page, api }) => {
     api.recap = recap();
     await page.goto("/");

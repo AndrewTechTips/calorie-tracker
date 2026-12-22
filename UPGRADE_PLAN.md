@@ -1773,7 +1773,7 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         Escape; the open tab was not marked for screen readers. First load 184.9 kB gz.
         Verified: 724 unit, 727 browser tests (40 new); 52 deliberate breakages, 49 caught
         (the other 3 remove a guard that a second one backs up).
-- [ ] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
+- [x] **3.9** Delete `legacy/`, the bridge, and `index.html`'s remaining static markup. Turn
       `checkJs` and full `strict` on.
       Done when: `index.html` is under 10 kB and the first-load transfer is below today's
       273 kB gz.
@@ -1827,6 +1827,27 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         given up went to the next entry edited; Ollie's 3D model was never downloaded ahead;
         without the model, or its library, Ollie's answers could not be seen. Two kinds of
         browser test that failed on a busy machine now wait for what they need.
+  - [x] **3.9e** The end of `js/`, and every JavaScript file left type-checked (the service
+        worker and the scripts included). The PDF report → `src/report/` (what it says,
+        `model.ts`, apart from how it is drawn), with jsPDF from npm instead of the CDN: the
+        old copy had 11 published vulnerabilities, 2 critical, that `npm audit` could not see
+        (`npm run audit:cdn` now watches what is still loaded from there). The translations →
+        typed files where a key missing in one language does not compile; 43 unused texts gone,
+        and a second API client nothing used. Fixed, each with a test that failed on the old
+        code: a notification tapped with the app closed opened the site's root, not the app;
+        with another project of the same address open, it went to that one; a new version
+        deleted other projects' offline files; the installed app could fail to open offline
+        when last seen at another address; "Last 2 days" listed three; a day with only water
+        halved the calorie average; cardio and burn-only workouts were missing from the training
+        log, and the Workouts card counted all time; letters typed with separate accents lost
+        them; one failed download broke export until the app was reopened; a report could be
+        saved for whoever signed in while it was made; a food name with `$&` or `{{count}}`
+        garbled its message; blocked storage stopped the app from starting; a weekly recap that
+        could not be downloaded said nothing.
+        Kept on purpose: `cacheBridge.ts` (the state is also the offline copy), and in
+        `index.html` the skeletons, sheet shells and banners that must show before any script.
+        Verified: 872 unit tests, 22 deliberate breakages all caught, a clean install and
+        build with the npm version GitHub uses. First load 162.3 kB gz.
   - [x] **Security pass before the 3.9b-c release** (2026-12-22). Vite 8.3.8 (dev-server RCE).
         Traefik 3.7.11 → 3.7.22: the internet-facing proxy had published request-smuggling
         and routing-bypass holes that no check watched. The backend is now locked in full,

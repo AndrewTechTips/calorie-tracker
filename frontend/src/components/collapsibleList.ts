@@ -3,7 +3,7 @@
 // few rows, with a toggle under them for the rest. The list's max-height is
 // its real resting state; the toggle animates on top of that with a FLIP
 // (transform and clip-path only, both on the compositor).
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 
 const el = (id: string) => document.getElementById(id);
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

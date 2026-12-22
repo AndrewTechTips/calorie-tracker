@@ -77,8 +77,8 @@ export function appendTrendDots(parent: Node, points: readonly (readonly [number
 // retention-windowed and so only ever grows. This builds one compact number
 // string per entry from just the fields that can actually change the drawing.
 export function chartSignature<K extends string>(entries: readonly Record<K, number>[], valueKey: K): string {
-  let out = valueKey + "|" + entries.length;
-  for (const e of entries) out += "," + e[valueKey];
+  let out = `${valueKey}|${entries.length}`;
+  for (const e of entries) out += `,${e[valueKey]}`;
   return out;
 }
 

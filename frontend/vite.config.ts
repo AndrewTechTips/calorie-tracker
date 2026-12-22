@@ -6,24 +6,16 @@ import { stripHtmlCommentsPlugin } from "./scripts/strip-html-comments.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-// Iron Log frontend — plain multi-page vanilla JS + FastAPI backend, no
-// framework. This config is infrastructure only (perf audit Phase 1): it
-// bundles/minifies/hashes exactly the same source files that were already
-// being served as-is, and replaces the old manual "?v=" cache-buster
-// convention (bump_version.py, now deleted) with Rollup's real content
-// hashing. Nothing about the app's own architecture changes here — every
-// JS file still imports the others via plain static `import`, same as
-// before; code-splitting by tab is a later phase, not this one.
+// Several plain pages (rollupOptions.input), one of them the app. Everything
+// Vite emits is named by its content, so a deploy never leaves a browser with
+// half of an old version.
 export default defineConfig(({ mode }) => ({
   root,
 
-  // Phase 2.1: React islands (src/react/). The plugin adds Fast Refresh in
-  // dev; JSX itself is compiled by Vite's built-in transform. Phase 3.9c:
-  // the pages ship without their HTML comments (scripts/strip-html-comments.mjs).
+  // Fast Refresh in dev; and the pages ship without their HTML comments.
   plugins: [react(), stripHtmlCommentsPlugin()],
 
-  // Relative, not "/" — this app has no fixed deployment domain (see
-  // config.js's own API_BASE_URL comment on dev vs. Render). A relative
+  // Relative, not "/" — this app has no fixed deployment domain. A relative
   // base makes every asset URL Vite emits resolve correctly regardless of
   // whether GitHub Pages ends up serving this from a root domain or a
   // project-page subpath (https://user.github.io/repo/) — the same
@@ -39,14 +31,23 @@ export default defineConfig(({ mode }) => ({
   // existing installed service worker's update check), manifest.json +
   // icons/ (referenced by exact filename from the OS/browser install
   // flow, not just this app's own HTML), and assets/ollie_model.glb
-  // (referenced only via <model-viewer src="..."> in index.html, a custom-
-  // element attribute Vite's HTML asset scanner doesn't recognize, so
+  // (named in src/coach/ as a plain string, so
   // nothing would ever tell Vite to bundle it if it stayed in the
   // processed source tree — see css/style.css's own comment on why
   // ollie_grove_bg.svg sits in this same public/assets/ folder for the
   // same reason, even though it COULD have been bundled via its CSS
   // url() reference).
   publicDir: "public",
+
+  // What jsPDF would load to draw HTML, SVG and canvas, which the report never
+  // does: see scripts/not-used/package.json. package.json's overrides keep them
+  // from being installed; npm 10 leaves those links pointing nowhere, so the
+  // build does not depend on them.
+  resolve: {
+    alias: Object.fromEntries(
+      ["canvg", "core-js", "dompurify", "html2canvas"].map((name) => [name, resolve(root, "scripts/not-used/index.js")]),
+    ),
+  },
 
   build: {
     outDir: "dist",
@@ -107,23 +108,23 @@ export default defineConfig(({ mode }) => ({
           : {}),
       },
       output: {
-        // The core dictionary (js/i18n.js, ~100 kB) is its own chunk, as it
+        // A chunk of translations is named apart from the code it goes with.
+        chunkFileNames: ({ facadeModuleId }) =>
+          facadeModuleId?.includes("/src/i18n/chunks/") ? "assets/words-[name]-[hash].js" : "assets/[name]-[hash].js",
+        // The core dictionary (src/i18n/core/, ~100 kB) is its own chunk, as it
         // always was: it changes on a different rhythm from the app code, so
         // a copy edit should not re-download main.js, nor an app change the
         // dictionary. Rollup only split it out by accident of which lazy
         // modules imported it, and deleting the old tutorial (Phase 2.6b)
         // folded it into main.js. Pinned here so that cannot happen again.
         manualChunks(id) {
-          if (id.endsWith("/js/i18n.js")) return "i18n";
+          if (id.includes("/src/i18n/core/") || id.endsWith("/src/i18n/runtime.ts")) return "i18n";
           return undefined;
         },
       },
     },
   },
 
-  // Matches the port `python3 -m http.server 5173` already used for local
-  // dev (see the project's own CLAUDE.md) purely so that instruction stays
-  // accurate without also needing an edit.
   server: {
     port: 5173,
   },

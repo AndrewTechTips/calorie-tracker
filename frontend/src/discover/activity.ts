@@ -17,7 +17,7 @@
 // anew, and only the newest answer is kept.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
-import { getLanguage } from "../../js/i18n.js";
+import { getLanguage } from "../i18n/runtime";
 import type { components } from "../api/schema";
 
 export type Activity = components["schemas"]["DiscoverActivityResponse"];

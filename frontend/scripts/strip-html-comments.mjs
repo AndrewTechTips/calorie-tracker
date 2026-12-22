@@ -11,19 +11,28 @@
 // still a script.
 const TOKEN = /<!--[\s\S]*?-->|<(script|style|textarea|pre)\b[\s\S]*?<\/\1\s*>/gi;
 
-/** `html` without its comments, and without the blank lines they leave. */
+/**
+ * `html` without its comments, and without the blank lines they leave.
+ * @param {string} html
+ * @returns {string}
+ */
 export function stripHtmlComments(html) {
+  /** @type {string[]} */
   const kept = [];
-  const masked = html.replace(TOKEN, (match, raw) => {
+  const masked = html.replace(TOKEN, (match, /** @type {string | undefined} */ raw) => {
     if (!raw) return "";
     kept.push(match);
     return `\u0000${kept.length - 1}\u0000`;
   });
   const tidy = masked.replace(/[ \t]+$/gm, "").replace(/\n{2,}/g, "\n");
-  return tidy.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]);
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: the marks left above
+  return tidy.replace(/\u0000(\d+)\u0000/g, (_, /** @type {string} */ i) => kept[Number(i)] ?? "");
 }
 
-/** The Vite plugin: runs on every HTML entry, after Vite's own changes. */
+/**
+ * The Vite plugin: runs on every HTML entry, after Vite's own changes.
+ * @returns {import("vite").Plugin}
+ */
 export function stripHtmlCommentsPlugin() {
   return {
     name: "strip-html-comments",

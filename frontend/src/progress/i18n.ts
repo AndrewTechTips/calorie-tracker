@@ -2,16 +2,13 @@
 // live in the lazy `progress` chunk, which src/app/lazy.ts registers before
 // the tab's index.ts even starts, so there is no "still loading" state here.
 import { useCallback } from "react";
-import { getLocale } from "../../js/i18n.js";
-import { t as legacyT } from "../../js/i18n.js";
+import { getLocale, translate } from "../i18n/runtime";
 import { type TranslateArgs, useLanguage } from "../i18n";
 import type { ChunkKeys } from "../i18n/keys.generated";
 
 type Keys = ChunkKeys["progress"];
 export type ProgressKey = keyof Keys & string;
 export type ProgressT = <K extends ProgressKey>(key: K, ...vars: TranslateArgs<Keys[K]>) => string;
-
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 /** pt() for components: re-renders the component when the language changes. */
 export function usePT(): ProgressT {
@@ -23,7 +20,7 @@ export function usePT(): ProgressT {
 /** The BCP 47 locale for dates, following the current language. */
 export function useLocale(): string {
   useLanguage();
-  return getLocale() as string;
+  return getLocale();
 }
 
 type AnalyticsKeys = ChunkKeys["analytics"];

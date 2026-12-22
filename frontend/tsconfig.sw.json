@@ -1,0 +1,7 @@
+{
+  // The service worker, on its own: see tsconfig.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023", "WebWorker", "WebWorker.Iterable"], "types": [] },
+  "include": ["public/sw.js"],
+  "exclude": []
+}

@@ -2,14 +2,13 @@
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
 		"includes": [
-			"js/**",
 			"src/**",
 			"tests/**",
 			"*.ts",
-			"*.js",
+			"scripts/**",
+			"public/sw.js",
 			"!dist",
 			"!dist-e2e",
-			"!public",
 			"!node_modules"
 		]
 	},

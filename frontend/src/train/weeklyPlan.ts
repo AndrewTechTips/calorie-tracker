@@ -10,7 +10,7 @@
 // first-load bundle. The week strip and the routine sheets read it through
 // usePlan.ts, inside the lazily loaded Train chunk.
 import { api } from "../api/api";
-import { onLanguageChange, t } from "../../js/i18n.js";
+import { onLanguageChange, t } from "../i18n/runtime";
 import type { components } from "../api/schema";
 import { weekdayOf } from "./planModel";
 

@@ -4,7 +4,7 @@
 // card's portions can be dialled per ingredient before it is logged, and
 // what is logged is what the card shows.
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
-import { t as legacyT } from "../../js/i18n.js";
+import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { type TranslateArgs, useLanguage, useT } from "../i18n";
@@ -27,7 +27,6 @@ import {
 
 type MSKeys = ChunkKeys["mealSuggester"];
 type MST = <K extends keyof MSKeys & string>(key: K, ...vars: TranslateArgs<MSKeys[K]>) => string;
-const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
 /** mt() for this sheet's strings. Their chunk is registered by src/app/lazy.ts's
  *  loadMealSuggesterModule before the sheet is mounted. */

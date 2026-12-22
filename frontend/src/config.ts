@@ -1,18 +1,15 @@
 // Fill these in with your own project values. None of these are secret in the
 // sense of needing to be hidden from the browser — the Supabase anon key is
 // designed to be public (Row Level Security is what protects data), and the
-// API base URL is just where the backend lives (the VPS in production,
-// http://localhost:8000 when testing locally — revert before committing).
+// API base URL is just where the backend lives.
 
 export const SUPABASE_URL = "https://mjtyizbodcidzmdossde.supabase.co";
 export const SUPABASE_ANON_KEY = "sb_publishable__21TosC3ULK5VvLmXR6UnQ_M_zKgrOE";
 
-// Deployed value — this is what ships to GitHub Pages. For local dev against
-// a backend running on your own machine, temporarily swap this to
-// "http://localhost:8000" and change it back before committing (no build
-// step here to do this automatically per-environment).
+// The production API: this is what ships. To test against a backend on this
+// machine, make it "http://localhost:8000" and change it back before
+// committing.
 export const API_BASE_URL = "https://162.55.170.103.nip.io";
-
 
 // Cloudflare Turnstile site key (public — safe to embed, same trust level as
 // the Supabase anon key above). Leave blank to keep signup CAPTCHA-free

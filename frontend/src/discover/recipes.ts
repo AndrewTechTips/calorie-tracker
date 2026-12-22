@@ -5,7 +5,7 @@
 // rules and the serving maths are unit-tested on their own.
 import { api } from "../api/api";
 import { cacheDiscoverList, getCachedDiscoverList } from "../data/db";
-import { getLanguage } from "../../js/i18n.js";
+import { getLanguage } from "../i18n/runtime";
 import { roundTo1 } from "../lib/nutritionMath";
 import { PetHud } from "../coach/petModel";
 import type { components } from "../api/schema";

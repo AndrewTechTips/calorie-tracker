@@ -10,7 +10,7 @@
 // detail sheet does as it opens (measure its charts, refresh its analytics).
 import { api } from "../api/api";
 import { setContext as setAiCoachContext } from "../coach/coachInsight";
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 import { computeWeightForecast } from "../lib/nutritionMath";
 import { fadeOutSkeleton, showSkeleton } from "../components/skeleton";
 import { showToast } from "../components/toast";

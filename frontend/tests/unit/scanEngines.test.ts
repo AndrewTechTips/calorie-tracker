@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 let language = "en";
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k, getLanguage: () => language }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => k, translate: (k: string) => k, getLanguage: () => language }));
 
 import { BARCODE_CONFIRM_FRAMES, BARCODE_FORMATS, barcodeStreamEnded, startBarcodeScanner, stopBarcodeScanner } from "../../src/log/barcodeScanner";
 import { describeCacheKey, photoCacheKey } from "../../src/log/scanCacheKeys";

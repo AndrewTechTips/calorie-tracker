@@ -1,14 +1,8 @@
-// Design-system primitives for React islands (UPGRADE_PLAN.md Phase 2.2).
+// The design system's small parts: buttons, chips, tabs, fields.
 //
-// Each one renders the SAME markup and class names as its legacy counterpart
-// in index.html, so it is styled by the same rules in css/style.css and
-// inherits the authored light, dark and AMOLED themes for free. That is a
-// deliberate migration-time choice: the token system is an asset, and a
-// primitive that looked slightly different from the screen around it would
-// be worse than one that reuses its CSS. When the legacy markup is gone
-// (Phase 3.9) these rules move next to the components as CSS Modules.
-// e2e/parity.spec.ts compares each primitive's computed styles with the
-// real element in the built index.html, in every theme.
+// They use css/style.css's own classes, so the light, dark and AMOLED themes
+// apply as authored, and match the few parts index.html still draws itself.
+// e2e/parity.spec.ts compares computed styles, in every theme.
 import type { ButtonHTMLAttributes, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { useRef } from "react";
 
@@ -50,7 +44,7 @@ export interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
 }
 
 /** A toggleable filter chip (the Discover filter chip's look). Announces its
- *  state with aria-pressed, which the legacy chips never did. */
+ *  state with aria-pressed, which a class alone does not. */
 export function Chip({ selected, onSelectedChange, className, onClick, ...rest }: ChipProps) {
   return (
     <button
@@ -93,7 +87,7 @@ export interface SegmentedControlProps<V extends string> {
   className?: string;
 }
 
-/** The legacy `.pill-tabs` control, with what it lacked: tab roles,
+/** The `.pill-tabs` control: tab roles,
  *  aria-selected, and arrow / Home / End keys that move the selection. */
 export function SegmentedControl<V extends string>({ options, value, onChange, label, className }: SegmentedControlProps<V>) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);

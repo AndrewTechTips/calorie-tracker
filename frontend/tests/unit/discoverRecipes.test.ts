@@ -11,7 +11,7 @@ const logSavedMeal = vi.fn();
 const cached = new Map<string, unknown>();
 const pulseRecipe = vi.fn();
 
-vi.mock("../../js/i18n.js", () => ({ getLanguage: () => language, t: (k: string) => k }));
+vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => language, t: (k: string) => k, translate: (k: string) => k }));
 vi.mock("../../src/api/api", () => ({
   api: {
     getRecipes: (...args: unknown[]) => getRecipes(...args),

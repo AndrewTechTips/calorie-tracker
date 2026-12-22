@@ -3,7 +3,7 @@
 // downloaded only by someone who needs it.
 import { supabaseClient } from "./supabaseClient";
 import { commitPendingDeletes } from "../components/deleteWithUndo";
-import { onLanguageChange } from "../../js/i18n.js";
+import { onLanguageChange } from "../i18n/runtime";
 import { t } from "../i18n";
 import { arrival } from "./arrival";
 import { freshForms, setAuthView } from "./authStore";

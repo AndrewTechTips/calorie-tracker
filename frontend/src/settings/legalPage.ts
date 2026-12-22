@@ -1,12 +1,11 @@
 // Shared bootstrap for the four standalone legal pages (privacy.html,
 // terms.html, disclaimers.html, data-deletion.html) — one small module
 // instead of duplicating render + language-toggle wiring four times. Reads
-// legalContent.js (the same source the in-app legal sheet uses, see
-// app.js::openLegalSheet) so the public pages Google Play requires a URL for
+// legalContent.ts (the same source the in-app legal sheet uses) so the public pages Google Play requires a URL for
 // can never say something different from what's shown natively in the app.
 import { getLastUpdated, getLegalDoc, type LegalDocId, renderLegalSectionsHtml } from "./legalContent";
 
-// Deliberately the SAME localStorage key i18n.js uses for the in-app
+// Deliberately the SAME localStorage key src/i18n/runtime.ts uses for the in-app
 // language switcher: picking a language here and later opening the app (or
 // vice versa) carries the choice over instead of surprising the user with a
 // mismatched default.

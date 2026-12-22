@@ -5,7 +5,7 @@ import { moveItMinutes, triggerReason } from "../../src/coach/damageModel";
 
 vi.mock("../../src/components/toast", () => ({ showToast: vi.fn() }));
 vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));
-vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
+vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => k, translate: (k: string) => k }));
 const { api } = vi.hoisted(() => ({ api: { getDamageControlPlan: vi.fn(), trimTomorrow: vi.fn() } }));
 vi.mock("../../src/api/api", () => ({ api }));
 vi.mock("../../src/coach/mountTools", () => ({ mountTools: () => ({ openFasting: () => {} }) }));

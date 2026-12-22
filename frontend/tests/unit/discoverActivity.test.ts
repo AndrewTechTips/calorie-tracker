@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 let language = "en";
 const getDiscoverActivity = vi.fn();
 const getDiscoverChallenge = vi.fn();
-vi.mock("../../js/i18n.js", () => ({ getLanguage: () => language }));
+vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => language }));
 vi.mock("../../src/api/api", () => ({
   api: {
     getDiscoverActivity: () => getDiscoverActivity(),

@@ -10,7 +10,7 @@
 // chunk and mounts the first time a session is opened.
 import { api, isConnectivityError } from "../api/api";
 import { currentQueueOwner, enqueueWrite } from "../data/db";
-import { t } from "../../js/i18n.js";
+import { t } from "../i18n/runtime";
 import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";

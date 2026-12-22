@@ -1,6 +1,6 @@
 // First: it reads the address before createClient() below consumes it.
 import "./arrival";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../../js/config.js";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
 import type { Session } from "./session";
 
 /** As much of supabase-js as the app uses. It comes from the CDN script in

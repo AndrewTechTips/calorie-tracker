@@ -1,6 +1,6 @@
 // The optional sign-up CAPTCHA. Inert while TURNSTILE_SITE_KEY is blank: no
 // script, no request. Rendered explicitly, because the key is only known here.
-import { TURNSTILE_SITE_KEY } from "../../js/config.js";
+import { TURNSTILE_SITE_KEY } from "../config";
 
 interface TurnstileApi {
   render(host: Element, options: { sitekey: string; theme: "dark" }): string;

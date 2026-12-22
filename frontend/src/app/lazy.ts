@@ -6,7 +6,8 @@
 //
 // Some are told things before they are there: render.ts hands out today's
 // numbers on every change. A Relay keeps the latest until its module loads.
-import { registerDictionary, applyStaticTranslations } from "../../js/i18n.js";
+import { couldNotOpen } from "../components/couldNotOpen";
+import { registerDictionary } from "../i18n/runtime";
 
 /** Runs `load` the first time, and again after a failure. */
 export function once<T>(load: () => Promise<T>): { (): Promise<T>; started(): Promise<T> | null } {
@@ -72,11 +73,6 @@ export const suggesterDayLock = relay<Args<typeof import("../coach/mealSuggester
 export const analyticsContext = relay<Args<typeof import("../progress/analytics").setContext>>();
 export const readyNowContext = relay<Args<typeof import("../pantry/index").setReadyNowContext>>();
 
-function addWords(...chunks: { en: object; ro: object }[]): void {
-  for (const chunk of chunks) (registerDictionary as (chunk: object) => void)(chunk);
-  applyStaticTranslations();
-}
-
 type Progress = typeof import("../progress/index");
 /** Once loaded. render.ts keeps it up to date, but does not load it: it reads
  *  everything afresh when its tab opens. */
@@ -85,10 +81,11 @@ export const loadProgress = once(async () => {
   const [progressMod, analyticsMod, words, analyticsWords] = await Promise.all([
     import("../progress/index"),
     import("../progress/analytics"),
-    import("../../js/i18n-chunks/progress-strings.js"),
-    import("../../js/i18n-chunks/analytics-strings.js"),
+    import("../i18n/chunks/progress"),
+    import("../i18n/chunks/analytics"),
   ]);
-  addWords(words, analyticsWords);
+  registerDictionary(words);
+  registerDictionary(analyticsWords);
   progress = progressMod;
   analyticsContext.bind(analyticsMod.setContext);
   progressMod.initProgress({ onDayClick: (day) => host.openDay(day) });
@@ -96,16 +93,16 @@ export const loadProgress = once(async () => {
 });
 
 export const loadDiscover = once(async () => {
-  const [mod, words] = await Promise.all([import("../discover/index"), import("../../js/i18n-chunks/discover-strings.js")]);
-  addWords(words);
+  const [mod, words] = await Promise.all([import("../discover/index"), import("../i18n/chunks/discover")]);
+  registerDictionary(words);
   discoverContext.bind(mod.setDiscoverContext);
   mod.initDiscover({ onDataChanged: () => host.reload() });
   return mod;
 });
 
 export const loadMealSuggester = once(async () => {
-  const [mod, words] = await Promise.all([import("../coach/mealSuggester"), import("../../js/i18n-chunks/mealSuggester-strings.js")]);
-  addWords(words);
+  const [mod, words] = await Promise.all([import("../coach/mealSuggester"), import("../i18n/chunks/mealSuggester")]);
+  registerDictionary(words);
   suggesterContext.bind(mod.setContext);
   suggesterDayLock.bind(mod.setDayLocked);
   await mod.initMealSuggester({ logSuggestion: (suggestion) => host.logSuggestion(suggestion) });
@@ -135,5 +132,5 @@ export const loadFirstRun = once(() => import("../onboarding/mount.tsx"));
 
 /** On its own: a notification opens it without the coach or his 3D model. */
 export function openWeeklyRecap(): void {
-  import("../recap/index").then((mod) => mod.openWeeklyRecapSheet()).catch(() => {});
+  import("../recap/index").then((mod) => mod.openWeeklyRecapSheet()).catch(couldNotOpen);
 }

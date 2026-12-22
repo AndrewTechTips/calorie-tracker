@@ -2,7 +2,7 @@
 // to Ollie, the fast and Settings (UPGRADE_PLAN.md Phase 3.8g; was static in
 // index.html). Its <header> is static and this fills it.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { getLocale } from "../../js/i18n.js";
+import { getLocale } from "../i18n/runtime";
 import { getFasting, subscribeFasting } from "../coach/fastingModel";
 import { getPet, subscribePet } from "../coach/petModel";
 import { useLanguage, useT } from "../i18n";

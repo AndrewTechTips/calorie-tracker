@@ -1,8 +1,8 @@
 // Every request to the backend (was js/api.js). Requests and answers are
 // typed from the backend's own schema (schema.d.ts, generated), so a field
 // renamed there fails the typecheck here rather than on someone's screen.
-import { API_BASE_URL } from "../../js/config.js";
-import { getLanguage } from "../../js/i18n.js";
+import { API_BASE_URL } from "../config";
+import { getLanguage } from "../i18n/runtime";
 import { supabaseClient } from "../auth/supabaseClient";
 import { t } from "../i18n";
 import type { components } from "./schema";
