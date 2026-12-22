@@ -31,6 +31,7 @@ from postgrest.exceptions import APIError
 
 from config import get_settings
 from database import get_supabase
+from errors import ErrorCode
 from services import corpus_embedding
 from services.db_tolerance import UNDEFINED_TABLE_CODES
 
@@ -267,6 +268,15 @@ async def list_all(user_id: str) -> list[dict]:
     return result.data or []
 
 
+class FoodRefused(ValueError):
+    """An ordinary mistake in a saved food; routers/foods.py answers 422."""
+
+    def __init__(self, code: ErrorCode, message: str, values: dict | None = None) -> None:
+        super().__init__(message)
+        self.code: ErrorCode = code
+        self.values = values
+
+
 async def update_one(user_id: str, food_id: str, values: dict) -> dict | None:
     """Corrects a saved food's per-100g figures in place. Returns the updated
     row, or None if it doesn't exist / isn't this user's.
@@ -294,7 +304,7 @@ async def update_one(user_id: str, food_id: str, values: dict) -> dict | None:
             continue  # ignore anything not a known per-100g field
         numeric = float(value)
         if numeric < 0 or numeric > ceiling:
-            raise ValueError(f"{field} must be between 0 and {ceiling:g} per 100g")
+            raise FoodRefused("food_value_invalid", f"{field} must be between 0 and {ceiling:g} per 100g", {"max": ceiling})
         row[field] = round(numeric, 2)
 
     display = (values.get("display_name") or "").strip()[:200]
@@ -305,12 +315,12 @@ async def update_one(user_id: str, food_id: str, values: dict) -> dict | None:
         # still looking fine in this list.
         key = normalize_name(display)
         if not key:
-            raise ValueError("That name has no letters or digits to save under")
+            raise FoodRefused("food_name_invalid", "That name has no letters or digits to save under")
         row["display_name"] = display
         row["normalized_name"] = key
 
     if not row:
-        raise ValueError("Nothing to update")
+        raise FoodRefused("invalid_request", "Nothing to update")
     row["updated_at"] = "now()"
 
     supabase = get_supabase()
@@ -329,7 +339,7 @@ async def update_one(user_id: str, food_id: str, values: dict) -> dict | None:
         # has. Surfaced as a clean message rather than a 500, since it is a
         # completely ordinary thing to try.
         if (getattr(exc, "code", None) or "") == "23505":
-            raise ValueError("You already have a saved food with that name") from exc
+            raise FoodRefused("food_name_taken", "You already have a saved food with that name") from exc
         logger.warning("Updating custom food %s failed: %s", food_id, exc.code)
         return None
     rows = result.data or []

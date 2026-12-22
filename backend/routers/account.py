@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from postgrest.exceptions import APIError
 
 from auth import get_confirmed_user, rate_limit_key, refuse_deleted_user
 from database import get_supabase
+from errors import ApiError
 from models import AccountActionConfirm
 from rate_limit import limiter
 from services.db_tolerance import UNDEFINED_TABLE_CODES
@@ -40,7 +41,7 @@ async def reset_progress(request: Request, response: Response, payload: AccountA
     — the account keeps existing, it just looks brand new. `payload.confirm`
     must be explicitly true (see AccountActionConfirm's own docstring)."""
     if not payload.confirm:
-        raise HTTPException(status_code=400, detail="Confirmation required")
+        raise ApiError(400, "invalid_request", "Confirmation required")
 
     supabase = get_supabase()
     for table in RESET_TABLES:
@@ -94,7 +95,7 @@ async def delete_account(request: Request, response: Response, payload: AccountA
     perspective — it either fully succeeds or changes nothing.
     """
     if not payload.confirm:
-        raise HTTPException(status_code=400, detail="Confirmation required")
+        raise ApiError(400, "invalid_request", "Confirmation required")
 
     supabase = get_supabase()
     # should_soft_delete=False is already the library default — passed

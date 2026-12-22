@@ -1,12 +1,13 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user
 from config import get_settings
 from database import get_supabase
+from errors import ApiError
 from models import AnalyticsInsightsResponse, TargetsResponse
 from services import analytics_service, workout_service
 from services.db_tolerance import read_tolerant, write_tolerant
@@ -71,7 +72,7 @@ async def _fetch_profile_and_history(supabase, user_id: str, retention_days: int
         ),
     )
     if profile is None or not profile.data:
-        raise HTTPException(status_code=404, detail="Profile not found")
+        raise ApiError(404, "not_found", "Profile not found")
     return profile.data, weight_rows.data or [], log_rows.data or []
 
 
@@ -152,7 +153,7 @@ async def apply_adaptive_goal(user=Depends(get_current_user)):
         avg_daily_workout_calories=avg_workout_calories,
     )
     if not forecast.data_sufficient:
-        raise HTTPException(status_code=400, detail="Log your weight at least once before applying a suggested goal.")
+        raise ApiError(400, "weight_needed", "Log your weight at least once before applying a suggested goal.")
 
     suggestion = analytics_service.evaluate_adaptive_goal(
         goal_type=profile.get("goal_type") or "maintain",
@@ -177,5 +178,5 @@ async def apply_adaptive_goal(user=Depends(get_current_user)):
         lambda data: supabase.table("profiles").update(data).eq("id", user.id).execute(), update_data
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Profile not found")
+        raise ApiError(404, "not_found", "Profile not found")
     return result.data[0]

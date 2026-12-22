@@ -2,12 +2,13 @@ import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user, rate_limit_key
 from config import get_settings
 from database import get_supabase
+from errors import ApiError
 from models import DailyLogCorrection, DailyLogCreate, DailyLogListItem, DailyLogResponse
 from rate_limit import limiter
 from routers.day import get_day_context
@@ -108,7 +109,7 @@ async def get_log(log_id: str, user=Depends(get_current_user)):
         .execute()
     )
     if not result or not result.data:
-        raise HTTPException(status_code=404, detail="Log entry not found")
+        raise ApiError(404, "not_found", "Log entry not found")
     return result.data
 
 
@@ -125,11 +126,11 @@ async def create_log(payload: DailyLogCreate, user=Depends(get_current_user)):
     retention_days = get_settings().retention_days
     target_date = payload.log_date or day["date"]
     if target_date > day["date"]:
-        raise HTTPException(status_code=422, detail="Can't log a future date")
+        raise ApiError(422, "date_in_future", "Can't log a future date")
     if target_date < day["date"] - timedelta(days=retention_days - 1):
-        raise HTTPException(status_code=422, detail=f"Can't log a date older than {retention_days} days ago")
+        raise ApiError(422, "date_too_old", f"Can't log a date older than {retention_days} days ago", values={"days": retention_days})
     if target_date == day["date"] and day["ended"]:
-        raise HTTPException(status_code=409, detail="Today has been ended — logging resumes at midnight")
+        raise ApiError(409, "day_ended", "Today has been ended — logging resumes at midnight")
 
     row = {
         **payload.model_dump(exclude={"log_date"}),
@@ -174,7 +175,7 @@ async def correct_log(request: Request, response: Response, log_id: str, payload
     # maybe_single() returns None outright (not .data=None) on no match —
     # covers a wrong/foreign log_id.
     if existing is None or not existing.data:
-        raise HTTPException(status_code=404, detail="Log entry not found")
+        raise ApiError(404, "not_found", "Log entry not found")
 
     current = existing.data
     new_weight = payload.weight_g or current["weight_g"]
@@ -198,7 +199,7 @@ async def correct_log(request: Request, response: Response, log_id: str, payload
         # budget — the per-call ceiling is gemini_service's own
         # _MAX_AI_RECALLS_PER_REQUEST.
         if not await ai_usage_service.try_consume(user.id, "log_correction"):
-            raise HTTPException(status_code=429, detail=await ai_usage_service.quota_message(user.id, "log_correction"))
+            raise ApiError(429, "ai_limit_log_correction", await ai_usage_service.quota_message(user.id, "log_correction"))
         try:
             # Bounded, like every other AI entry point (Diagnostic F6). This
             # used to reach a nine-candidate provider walk (Mistral's models,
@@ -237,7 +238,7 @@ async def correct_log(request: Request, response: Response, log_id: str, payload
         except InvalidFoodInputError:
             # A real, billed provider answer — negative, but an answer. Keep
             # charging for it (see ai_usage_service.refund's docstring).
-            raise HTTPException(status_code=422, detail="That doesn't look like a recognizable food name")
+            raise ApiError(422, "not_food_name", "That doesn't look like a recognizable food name")
         except ProviderCapacityError:
             # The account-wide spend ceiling engaged mid-request (config.py's
             # gemini_model_rpd). No provider call was made, so the unit

@@ -1,12 +1,13 @@
 import functools
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 from postgrest.exceptions import APIError
 
 from auth import get_current_user
 from database import get_supabase
+from errors import ApiError
 from models import (
     RoutineCreate,
     RoutineResponse,
@@ -36,7 +37,7 @@ def _503_if_not_migrated(fn):
             return await fn(*args, **kwargs)
         except APIError as exc:
             if exc.code in UNDEFINED_TABLE_CODES:
-                raise HTTPException(status_code=503, detail=_NOT_MIGRATED_DETAIL) from exc
+                raise ApiError(503, "not_set_up", _NOT_MIGRATED_DETAIL) from exc
             raise
 
     return wrapper
@@ -89,7 +90,7 @@ async def update_routine(routine_id: str, payload: RoutineUpdate, user=Depends(g
         lambda: supabase.table("workout_routines").update(updates).eq("id", routine_id).eq("user_id", user.id).execute()
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Routine not found")
+        raise ApiError(404, "not_found", "Routine not found")
     return result.data[0]
 
 
@@ -151,7 +152,7 @@ async def get_weekly_plan(user=Depends(get_current_user)):
 @_503_if_not_migrated
 async def assign_weekly_plan_day(weekday: int, payload: WeeklyPlanDayAssign, user=Depends(get_current_user)):
     if not 0 <= weekday <= 6:
-        raise HTTPException(status_code=422, detail="weekday must be between 0 (Monday) and 6 (Sunday)")
+        raise ApiError(422, "invalid_request", "weekday must be between 0 (Monday) and 6 (Sunday)")
     supabase = get_supabase()
     routine_result = await run_in_threadpool(
         lambda: supabase.table("workout_routines")
@@ -162,7 +163,7 @@ async def assign_weekly_plan_day(weekday: int, payload: WeeklyPlanDayAssign, use
         .execute()
     )
     if routine_result is None or not routine_result.data:
-        raise HTTPException(status_code=404, detail="Routine not found")
+        raise ApiError(404, "not_found", "Routine not found")
     routine = routine_result.data
 
     row = {"user_id": user.id, "weekday": weekday, "routine_id": payload.routine_id}
@@ -184,7 +185,7 @@ async def assign_weekly_plan_day(weekday: int, payload: WeeklyPlanDayAssign, use
 @_503_if_not_migrated
 async def clear_weekly_plan_day(weekday: int, user=Depends(get_current_user)):
     if not 0 <= weekday <= 6:
-        raise HTTPException(status_code=422, detail="weekday must be between 0 (Monday) and 6 (Sunday)")
+        raise ApiError(422, "invalid_request", "weekday must be between 0 (Monday) and 6 (Sunday)")
     supabase = get_supabase()
     await run_in_threadpool(
         lambda: supabase.table("weekly_plan_days").delete().eq("user_id", user.id).eq("weekday", weekday).execute()

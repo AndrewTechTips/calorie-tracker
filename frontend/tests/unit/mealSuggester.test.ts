@@ -65,9 +65,9 @@ describe("the suggester's state", () => {
     expect(api.suggestMeals).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(s.RESULT_COOLDOWN_MS);
     expect(s.getSuggester().coolingDown).toBe(false);
-    api.suggestMeals.mockRejectedValueOnce({ status: 503 });
+    api.suggestMeals.mockRejectedValueOnce({ status: 503, message: "busy" });
     await s.fetchSuggestions();
-    expect(s.getSuggester()).toMatchObject({ status: "error", error: "quota.atCapacity", coolingDown: false });
+    expect(s.getSuggester()).toMatchObject({ status: "error", error: "busy", coolingDown: false });
     api.suggestMeals.mockRejectedValueOnce(new Error(""));
     await s.fetchSuggestions();
     expect(s.getSuggester().error).toBe("mealSuggester.errorGeneric");

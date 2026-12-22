@@ -2,12 +2,13 @@ import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user, rate_limit_key
 from config import get_settings
 from database import get_supabase
+from errors import ApiError
 from models import (
     CoachChatRequest,
     CoachChatResponse,
@@ -351,7 +352,7 @@ async def coach_chat(
     # which is what that branch's fallback message is actually for), so this
     # friendly text reaches the user unmodified.
     if not await ai_usage_service.has_capacity(user.id, "coach_chat"):
-        raise HTTPException(status_code=429, detail=await ai_usage_service.quota_message(user.id, "coach_chat"))
+        raise ApiError(429, "ai_limit_coach_chat", await ai_usage_service.quota_message(user.id, "coach_chat"))
 
     # A real conversation is several turns in quick succession; re-running
     # _build_user_stats's 4 Supabase reads + compute_trends on every single
@@ -368,14 +369,14 @@ async def coach_chat(
     # pre-check above, is the airtight gate against a burst of concurrent
     # requests from the same user (see ai_usage_service's module docstring).
     if not await ai_usage_service.try_consume(user.id, "coach_chat"):
-        raise HTTPException(status_code=429, detail=await ai_usage_service.quota_message(user.id, "coach_chat"))
+        raise ApiError(429, "ai_limit_coach_chat", await ai_usage_service.quota_message(user.id, "coach_chat"))
     try:
         reply = await chat_with_coach(payload.message, payload.history, stats, language=lang)
     except InvalidFoodInputError:
         reply = _OFF_TOPIC_REPLY[lang]
     except Exception:
         logger.exception("Unexpected error generating coach chat reply")
-        raise HTTPException(status_code=500, detail="Could not get a response from the coach right now. Please try again.")
+        raise ApiError(500, "ai_failed", "Could not get a response from the coach right now. Please try again.")
 
     return CoachChatResponse(
         reply=reply, messages_remaining_today=await ai_usage_service.remaining_today(user.id, "coach_chat")
@@ -512,7 +513,7 @@ async def suggest_meals(
     lang = "ro" if payload.language == "ro" else "en"
 
     if not await ai_usage_service.try_consume(user.id, "suggest_meals"):
-        raise HTTPException(status_code=429, detail=await ai_usage_service.quota_message(user.id, "suggest_meals"))
+        raise ApiError(429, "ai_limit_suggest_meals", await ai_usage_service.quota_message(user.id, "suggest_meals"))
 
     supabase = get_supabase()
     day = await get_day_context(supabase, user.id)
@@ -533,6 +534,6 @@ async def suggest_meals(
         return MealSuggestionsResponse(suggestions=raw_suggestions)
     except Exception:
         logger.exception("Unexpected error generating meal suggestions")
-        raise HTTPException(
-            status_code=500, detail="Could not get meal suggestions right now. Please try again."
+        raise ApiError(
+            500, "ai_failed", "Could not get meal suggestions right now. Please try again."
         )

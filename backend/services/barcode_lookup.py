@@ -2,8 +2,8 @@ import logging
 import math
 
 import httpx
-from fastapi import HTTPException
 
+from errors import ApiError
 from models import MAX_INGREDIENT_NAME_CHARS, IngredientItem, ScanResult
 from services.ingredient_bounds import clamp_ingredient
 
@@ -47,10 +47,10 @@ async def query_off_by_code(code: str) -> dict | None:
         # logs when diagnosing whether OFF itself is slow/down vs. some other
         # transport failure (DNS, connection reset, etc).
         logger.warning("Open Food Facts request timed out for barcode %s", code)
-        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+        raise ApiError(503, "barcode_unavailable", UNAVAILABLE_DETAIL)
     except httpx.HTTPError:
         logger.warning("Open Food Facts request failed for barcode %s", code)
-        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+        raise ApiError(503, "barcode_unavailable", UNAVAILABLE_DETAIL)
 
     # Live-verified against the real API (not documented anywhere obvious):
     # Open Food Facts does NOT uniformly answer "not found" with HTTP 200 +
@@ -73,13 +73,13 @@ async def query_off_by_code(code: str) -> dict | None:
 
     if response.status_code != 200:
         logger.warning("Open Food Facts returned HTTP %s for barcode %s", response.status_code, code)
-        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+        raise ApiError(503, "barcode_unavailable", UNAVAILABLE_DETAIL)
 
     try:
         data = response.json()
     except ValueError:
         logger.warning("Open Food Facts returned non-JSON for barcode %s", code)
-        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+        raise ApiError(503, "barcode_unavailable", UNAVAILABLE_DETAIL)
 
     if data.get("status") != 1:
         return None

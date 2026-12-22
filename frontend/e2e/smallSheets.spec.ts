@@ -398,6 +398,15 @@ test.describe("a saved food", () => {
     await expect(save(page)).toBeEnabled();
   });
 
+  test("in Romanian, a refusal is not said in the server's English", async ({ page, api }) => {
+    await page.addInitScript(() => localStorage.setItem("ironlog_lang", "ro"));
+    await openPantry(page, api);
+    await openFood(page);
+    api.failWith.set("PATCH /foods/custom/c1", { status: 422, code: "food_value_invalid", detail: "protein_g must be…", values: { max: 100 } });
+    await save(page).click();
+    await expect(toast(page)).toContainText("la 100 g poate fi cel mult 100");
+  });
+
   test("a blank name is not sent", async ({ page, api }) => {
     await openPantry(page, api);
     await openFood(page);

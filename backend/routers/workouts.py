@@ -2,12 +2,13 @@ import asyncio
 import functools
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from postgrest.exceptions import APIError
 
 from auth import get_current_user
 from database import get_supabase
+from errors import ApiError
 from models import (
     CardioCreate,
     CardioUpdate,
@@ -75,7 +76,7 @@ def _503_if_not_migrated(fn):
             return await fn(*args, **kwargs)
         except APIError as exc:
             if exc.code in UNDEFINED_TABLE_CODES:
-                raise HTTPException(status_code=503, detail=_not_migrated_detail(exc)) from exc
+                raise ApiError(503, "not_set_up", _not_migrated_detail(exc)) from exc
             raise
 
     return wrapper
@@ -189,7 +190,7 @@ async def _fetch_session_or_404(supabase, session_id: str, user_id: str) -> dict
         lambda: supabase.table("workout_sessions").select("*").eq("id", session_id).eq("user_id", user_id).maybe_single().execute()
     )
     if result is None or not result.data:
-        raise HTTPException(status_code=404, detail="Workout session not found")
+        raise ApiError(404, "not_found", "Workout session not found")
     return result.data
 
 
@@ -418,7 +419,7 @@ async def update_session(session_id: str, payload: WorkoutSessionUpdate, user=De
         lambda: supabase.table("workout_sessions").update(updates).eq("id", session_id).eq("user_id", user.id).execute()
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Workout session not found")
+        raise ApiError(404, "not_found", "Workout session not found")
     session = result.data[0]
 
     if payload.finish:
@@ -536,7 +537,7 @@ async def update_set(set_id: str, payload: WorkoutSetUpdate, user=Depends(get_cu
         lambda: supabase.table("workout_sets").update(updates).eq("id", set_id).eq("user_id", user.id).execute()
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Set not found")
+        raise ApiError(404, "not_found", "Set not found")
     session = await _fetch_session_or_404(supabase, result.data[0]["session_id"], user.id)
     return await _recompute_and_save(supabase, session, user.id)
 
@@ -553,7 +554,7 @@ async def delete_set(set_id: str, user=Depends(get_current_user)):
         lambda: supabase.table("workout_sets").delete().eq("id", set_id).eq("user_id", user.id).execute()
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Set not found")
+        raise ApiError(404, "not_found", "Set not found")
     session = await _fetch_session_or_404(supabase, result.data[0]["session_id"], user.id)
     return await _recompute_and_save(supabase, session, user.id)
 @router.post("/sessions/{session_id}/cardio", response_model=WorkoutSessionResponse, status_code=201)
@@ -653,7 +654,7 @@ async def update_cardio(cardio_id: str, payload: CardioUpdate, user=Depends(get_
         .execute()
     )
     if existing_result is None or not existing_result.data:
-        raise HTTPException(status_code=404, detail="Cardio entry not found")
+        raise ApiError(404, "not_found", "Cardio entry not found")
     existing = existing_result.data
 
     session, weight_kg, profile = await asyncio.gather(
@@ -707,6 +708,6 @@ async def delete_cardio(cardio_id: str, user=Depends(get_current_user)):
         lambda: supabase.table("cardio_sessions").delete().eq("id", cardio_id).eq("user_id", user.id).execute()
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Cardio entry not found")
+        raise ApiError(404, "not_found", "Cardio entry not found")
     session = await _fetch_session_or_404(supabase, result.data[0]["session_id"], user.id)
     return await _recompute_and_save(supabase, session, user.id)

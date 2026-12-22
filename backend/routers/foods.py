@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from auth import get_current_user, rate_limit_key
+from errors import ApiError
 from models import CustomFoodResponse, CustomFoodUpdate
 from rate_limit import limiter
 from services import custom_food_service, food_cache_service
@@ -69,14 +70,14 @@ async def update_custom_food(
         updated = await custom_food_service.update_one(
             user.id, food_id, payload.model_dump(exclude_none=True)
         )
-    except ValueError as exc:
+    except custom_food_service.FoodRefused as exc:
         # Raised for a value outside its per-100g ceiling, an empty payload,
         # a name with nothing to key on, or a rename that collides with
         # another of this user's own foods. All are ordinary user mistakes
         # with a useful message, not server errors.
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApiError(422, exc.code, str(exc), values=exc.values) from exc
     if updated is None:
-        raise HTTPException(status_code=404, detail="Saved food not found")
+        raise ApiError(404, "not_found", "Saved food not found")
     return updated
 
 
@@ -92,5 +93,5 @@ async def delete_custom_food(
     trust order (USDA / Open Food Facts, then an AI estimate) — deleting a
     bad entry always restores strictly better behavior than leaving it."""
     if not await custom_food_service.delete_one(user.id, food_id):
-        raise HTTPException(status_code=404, detail="Saved food not found")
+        raise ApiError(404, "not_found", "Saved food not found")
     return None

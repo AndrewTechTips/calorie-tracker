@@ -1,11 +1,12 @@
 from datetime import date
 from zoneinfo import available_timezones
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user
 from database import get_supabase
+from errors import ApiError
 from models import DayStateResponse, TimezoneUpdate
 from services.daytime_service import is_day_ended, local_today
 
@@ -89,7 +90,7 @@ async def update_timezone(payload: TimezoneUpdate, user=Depends(get_current_user
     silently degrade every later "today" computation for this user to
     daytime_service's UTC fallback."""
     if payload.timezone not in available_timezones():
-        raise HTTPException(status_code=422, detail="Not a recognized IANA timezone name")
+        raise ApiError(422, "invalid_request", "Not a recognized IANA timezone name")
     supabase = get_supabase()
     await run_in_threadpool(
         lambda: supabase.table("profiles").update({"timezone": payload.timezone}).eq("id", user.id).execute()

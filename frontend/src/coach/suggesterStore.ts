@@ -144,8 +144,7 @@ export async function fetchSuggestions(): Promise<void> {
     }, RESULT_COOLDOWN_MS);
   } catch (err) {
     if (at !== epoch) return;
-    const e = err as { status?: number; message?: string };
-    set({ status: "error", error: e?.status === 503 ? translate("quota.atCapacity") : e?.message || translate("mealSuggester.errorGeneric") });
+    set({ status: "error", error: (err as { message?: string })?.message || translate("mealSuggester.errorGeneric") });
   }
 }
 

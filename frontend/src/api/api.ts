@@ -5,6 +5,7 @@ import { API_BASE_URL } from "../config";
 import { getLanguage } from "../i18n/runtime";
 import { supabaseClient } from "../auth/supabaseClient";
 import { t } from "../i18n";
+import { errorText } from "./errorText";
 import type { components } from "./schema";
 
 type S = components["schemas"];
@@ -89,7 +90,7 @@ async function request<T = null>(path: string, { method = "GET", json, formData,
 }
 
 async function failure(res: Response, answer: unknown, token: string): Promise<RequestError> {
-  const detail = (answer as { detail?: unknown } | null)?.detail;
+  const refusal = answer as { code?: string; detail?: unknown } | null;
   if (res.status === 401) {
     // The server decides whether a session is good, not the copy kept here.
     // Unless the answer is to an account that has left since: the one signed
@@ -105,12 +106,11 @@ async function failure(res: Response, answer: unknown, token: string): Promise<R
   error.status = res.status;
   if (res.status === 429) {
     // The AI allowance says so in `detail`; the rate limiter has none.
-    error.quotaExceeded = typeof detail === "string";
-    error.message = typeof detail === "string" ? detail : t("api.rateLimited");
+    error.quotaExceeded = typeof refusal?.detail === "string";
+    error.message = error.quotaExceeded ? errorText(429, refusal) : t("api.rateLimited");
     return error;
   }
-  if (typeof detail === "string" && detail) error.message = detail;
-  else error.message = detail ? JSON.stringify(detail) : `Request failed (${res.status})`;
+  error.message = errorText(res.status, refusal);
   error.aiError = res.headers.get("X-AI-Error");
   error.aiCharged = res.headers.get("X-AI-Charged") === "1";
   return error;

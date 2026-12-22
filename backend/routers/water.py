@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user
 from config import get_settings
 from database import get_supabase
+from errors import ApiError
 from models import WaterLogCreate, WaterLogResponse, WaterSummaryResponse
 from routers.day import get_day_context
 
@@ -79,11 +80,11 @@ async def add_water(payload: WaterLogCreate, user=Depends(get_current_user)):
     retention_days = get_settings().retention_days
     target_date = payload.log_date or day["date"]
     if target_date > day["date"]:
-        raise HTTPException(status_code=422, detail="Can't log a future date")
+        raise ApiError(422, "date_in_future", "Can't log a future date")
     if target_date < day["date"] - timedelta(days=retention_days - 1):
-        raise HTTPException(status_code=422, detail=f"Can't log a date older than {retention_days} days ago")
+        raise ApiError(422, "date_too_old", f"Can't log a date older than {retention_days} days ago", values={"days": retention_days})
     if target_date == day["date"] and day["ended"]:
-        raise HTTPException(status_code=409, detail="Today has been ended — logging resumes at midnight")
+        raise ApiError(409, "day_ended", "Today has been ended — logging resumes at midnight")
 
     existing = await run_in_threadpool(
         lambda: supabase.table("water_logs")
@@ -94,9 +95,11 @@ async def add_water(payload: WaterLogCreate, user=Depends(get_current_user)):
     )
     day_total = sum(e["amount_ml"] for e in existing.data)
     if day_total + payload.amount_ml > MAX_DAILY_WATER_ML:
-        raise HTTPException(
-            status_code=409,
-            detail=f"Daily water limit of {MAX_DAILY_WATER_ML // 1000} L reached — this would put you over it.",
+        raise ApiError(
+            409,
+            "water_limit",
+            f"Daily water limit of {MAX_DAILY_WATER_ML // 1000} L reached — this would put you over it.",
+            values={"max": MAX_DAILY_WATER_ML / 1000},
         )
 
     row = {"user_id": user.id, "amount_ml": payload.amount_ml, "log_date": target_date.isoformat()}

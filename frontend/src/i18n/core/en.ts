@@ -1084,6 +1084,27 @@ export const en = {
     "timeout": "The server is taking too long to respond. Please try again.",
     "unreachable": "Could not reach the server. Check your connection and try again."
   },
+  "apiErrors": {
+    "aiRetry": "The AI couldn't answer this time. Try again in a moment.",
+    "aiLimitCoach": "You've used all of today's Coach messages. They reset at midnight UTC; the quick questions above still work.",
+    "aiLimitCorrection": "You've used all of today's food corrections. They reset at midnight UTC; you can still edit the weight and macros yourself.",
+    "aiLimitSuggest": "You've used all of today's meal suggestions. They reset at midnight UTC.",
+    "dateInFuture": "You can't log a day that hasn't come yet.",
+    "dateTooOld": "You can only log the last {{days}} days.",
+    "foodNameInvalid": "That name needs at least one letter or digit.",
+    "foodNameTaken": "You already have a saved food with that name.",
+    "foodValueInvalid": "One of the values can't be right: per 100 g it can be {{max}} at most.",
+    "imageTooLarge": "That photo is too large (8 MB at most).",
+    "imageUnreadable": "That file can't be read as a photo. Try another one.",
+    "notFoodName": "That doesn't look like the name of a food. Try another one.",
+    "notFound": "That's no longer here. It may have been deleted on another device.",
+    "notSetUp": "This part of the app isn't available yet.",
+    "pushNoDevice": "No device receives notifications yet. Turn them on here first.",
+    "weightNeeded": "Log your weight at least once first.",
+    "invalid": "Something you entered isn't valid. Check it and try again.",
+    "busy": "The server is briefly unavailable. Try again in a moment.",
+    "server": "Something went wrong on our side. Try again in a moment."
+  },
   "offline": {
     "banner": "You're offline — new food and water entries will be saved and synced automatically.",
     "queuedCount": "{{count}} change(s) waiting to sync"

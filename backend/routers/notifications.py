@@ -1,11 +1,12 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user
 from config import get_settings
 from database import get_supabase
+from errors import ApiError
 from models import NotificationPreferences, NotificationPreferencesResponse, PushSubscriptionCreate, PushUnsubscribe
 from rate_limit import limiter
 from services.notification_copy import notification_text
@@ -150,12 +151,12 @@ async def send_test_notification(request: Request, response: Response, language:
     correct even for a language switch that hasn't been saved yet."""
     settings = get_settings()
     if not settings.vapid_configured:
-        raise HTTPException(status_code=503, detail="Push notifications aren't configured on this server")
+        raise ApiError(503, "push_unavailable", "Push notifications aren't configured on this server")
     lang = "ro" if language == "ro" else "en"
     title, body = notification_text(lang, "test")
     sent = await run_in_threadpool(
         lambda: send_to_user(user.id, {"title": title, "body": body, "url": "/", "tag": "test"})
     )
     if sent == 0:
-        raise HTTPException(status_code=404, detail="No active push subscriptions found for this device/account")
+        raise ApiError(404, "push_no_device", "No active push subscriptions found for this device/account")
     return {"sent": sent}

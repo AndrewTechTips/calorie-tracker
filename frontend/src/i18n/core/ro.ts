@@ -1068,6 +1068,27 @@ export const ro: Translation<typeof en> = {
     "timeout": "Serverul răspunde prea greu. Te rugăm să încerci din nou.",
     "unreachable": "Nu am putut contacta serverul. Verifică-ți conexiunea și încearcă din nou."
   },
+  "apiErrors": {
+    "aiRetry": "AI-ul nu a putut răspunde de data asta. Încearcă din nou în câteva momente.",
+    "aiLimitCoach": "Ai folosit toate mesajele de azi către Coach. Se resetează la miezul nopții UTC; întrebările rapide de mai sus merg în continuare.",
+    "aiLimitCorrection": "Ai folosit toate corectările de azi. Se resetează la miezul nopții UTC; poți modifica în continuare greutatea și macronutrienții manual.",
+    "aiLimitSuggest": "Ai folosit toate sugestiile de mese de azi. Se resetează la miezul nopții UTC.",
+    "dateInFuture": "Nu poți înregistra o zi care nu a venit încă.",
+    "dateTooOld": "Poți înregistra doar în ultimele {{days}} zile.",
+    "foodNameInvalid": "Numele trebuie să aibă cel puțin o literă sau o cifră.",
+    "foodNameTaken": "Ai deja un aliment salvat cu acest nume.",
+    "foodValueInvalid": "Una dintre valori nu poate fi corectă: la 100 g poate fi cel mult {{max}}.",
+    "imageTooLarge": "Poza este prea mare (cel mult 8 MB).",
+    "imageUnreadable": "Fișierul nu poate fi citit ca poză. Încearcă altul.",
+    "notFoodName": "Nu pare a fi numele unui aliment. Încearcă altul.",
+    "notFound": "Nu mai există. Poate a fost șters de pe alt dispozitiv.",
+    "notSetUp": "Această parte a aplicației nu este disponibilă încă.",
+    "pushNoDevice": "Niciun dispozitiv nu primește încă notificări. Activează-le întâi aici.",
+    "weightNeeded": "Înregistrează-ți întâi greutatea cel puțin o dată.",
+    "invalid": "Ceva din ce ai introdus nu este valid. Verifică și încearcă din nou.",
+    "busy": "Serverul nu este disponibil pentru moment. Încearcă din nou în câteva momente.",
+    "server": "Ceva nu a mers la noi. Încearcă din nou în câteva momente."
+  },
   "offline": {
     "banner": "Ești offline — înregistrările de mâncare și apă vor fi salvate și sincronizate automat.",
     "queuedCount": "{{count}} modificare(-ări) în așteptare pentru sincronizare"

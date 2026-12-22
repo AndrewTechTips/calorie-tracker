@@ -11,6 +11,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
+import errors
 from auth import warm_signing_keys
 from config import get_settings
 from database import get_supabase
@@ -132,6 +133,7 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(SlowAPIMiddleware)
+errors.install(app)
 
 
 # --- Catch-all for any exception no router explicitly handles -------------
@@ -152,7 +154,7 @@ app.add_middleware(SlowAPIMiddleware)
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
-    response = JSONResponse(status_code=500, content={"detail": "Internal server error. Please try again."})
+    response = JSONResponse(status_code=500, content={"detail": "Internal server error. Please try again.", "code": "server_error"})
     # This handler is wired into Starlette's ServerErrorMiddleware (any
     # handler registered for the bare `Exception`/500 key is pulled out of
     # app.exception_handlers and passed to ServerErrorMiddleware specifically

@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user
 from database import get_supabase
+from errors import ApiError
 from models import DailyLogResponse, SavedMealCreate, SavedMealLogRequest, SavedMealResponse
 from routers.day import get_day_context
 from services.db_tolerance import write_tolerant
@@ -51,11 +52,11 @@ async def log_saved_meal(
     # maybe_single() returns None outright (not .data=None) on no match —
     # covers a wrong/foreign meal_id.
     if meal is None or not meal.data:
-        raise HTTPException(status_code=404, detail="Saved meal not found")
+        raise ApiError(404, "not_found", "Saved meal not found")
 
     day = await get_day_context(supabase, user.id)
     if day["ended"]:
-        raise HTTPException(status_code=409, detail="Today has been ended — logging resumes at midnight")
+        raise ApiError(409, "day_ended", "Today has been ended — logging resumes at midnight")
 
     m = meal.data
     row = {
@@ -104,7 +105,7 @@ async def update_saved_meal(meal_id: str, payload: SavedMealCreate, user=Depends
         lambda data: supabase.table("saved_meals").update(data).eq("id", meal_id).eq("user_id", user.id).execute(), row
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Saved meal not found")
+        raise ApiError(404, "not_found", "Saved meal not found")
     return result.data[0]
 
 

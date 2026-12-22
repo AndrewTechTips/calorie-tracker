@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user
 from database import get_supabase
+from errors import ApiError
 from models import MeasurementCreate, MeasurementResponse, MeasurementUpdate
 
 router = APIRouter(prefix="/measurements", tags=["measurements"])
@@ -64,7 +65,7 @@ async def update_measurement(entry_id: str, payload: MeasurementUpdate, user=Dep
         .execute()
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Measurement not found")
+        raise ApiError(404, "not_found", "Measurement not found")
     return result.data[0]
 
 

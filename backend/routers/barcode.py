@@ -1,9 +1,10 @@
 import logging
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from auth import get_current_user
+from errors import ApiError
 from models import ScanResult
 from rate_limit import limiter
 from services.barcode_lookup import query_off_by_code, reshape_off_product
@@ -64,7 +65,7 @@ async def lookup_barcode(request: Request, response: Response, code: str, user=D
         # (422 below) — the frontend's barcodeErrorMessage() branches on this
         # status to show "couldn't read that clearly" vs. "no nutrition data
         # on file", so the two need distinct codes, not just distinct text.
-        raise HTTPException(status_code=400, detail="That doesn't look like a valid barcode.")
+        raise ApiError(400, "barcode_invalid", "That doesn't look like a valid barcode.")
 
     product = await query_off_by_code(code)
     matched_code = code
@@ -76,9 +77,10 @@ async def lookup_barcode(request: Request, response: Response, code: str, user=D
                 break
 
     if product is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No product found for that barcode. Try AI photo scan or manual entry instead.",
+        raise ApiError(
+            404,
+            "barcode_not_found",
+            "No product found for that barcode. Try AI photo scan or manual entry instead.",
         )
 
     result = reshape_off_product(product, matched_via_alternate_code=matched_code != code)
@@ -87,8 +89,9 @@ async def lookup_barcode(request: Request, response: Response, code: str, user=D
         # have incomplete label data entered by the community — treat that
         # the same way an unrecognizable AI scan is treated, rather than
         # returning zeros.
-        raise HTTPException(
-            status_code=422,
-            detail="That product doesn't have complete nutrition data on file. Try AI photo scan or manual entry instead.",
+        raise ApiError(
+            422,
+            "barcode_incomplete",
+            "That product doesn't have complete nutrition data on file. Try AI photo scan or manual entry instead.",
         )
     return result

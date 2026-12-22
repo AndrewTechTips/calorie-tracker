@@ -95,9 +95,9 @@ export interface MockApi {
   targetsWriteFails: boolean;
   /** Routes ("METHOD /path") that answer 500 with a detail message. */
   failing: Set<string>;
-  /** Routes that answer a specific error: status, detail and headers
+  /** Routes that answer a specific error: status, detail, code and headers
    *  (a 503 with X-AI-Error, a quota 429). Checked before `failing`. */
-  failWith: Map<string, { status: number; detail?: unknown; headers?: Record<string, string> }>;
+  failWith: Map<string, { status: number; detail?: unknown; code?: string; values?: Record<string, number>; headers?: Record<string, string> }>;
   /** Routes whose answer waits for this (a request still in flight). */
   holding: Map<string, Promise<void>>;
   /** What POST /scan answers (the photo scan). */
@@ -775,7 +775,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       return route.fulfill({
         status: failure.status,
         contentType: "application/json",
-        body: JSON.stringify({ detail: failure.detail ?? "Failed" }),
+        body: JSON.stringify({ detail: failure.detail ?? "Failed", code: failure.code, values: failure.values }),
         headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-AI-Error, X-AI-Charged", ...failure.headers },
       });
     }

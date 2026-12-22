@@ -1,11 +1,12 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 from postgrest.exceptions import APIError
 
 from auth import get_current_user
 from database import get_supabase
+from errors import ApiError
 from models import OnboardingCompleteResponse, TargetsResponse, TargetsUpdate, is_valid_profile_banner
 from services.daytime_service import local_today
 from services.db_tolerance import UNDEFINED_COLUMN_CODES, write_tolerant
@@ -74,7 +75,7 @@ async def get_targets(user=Depends(get_current_user)):
                 lambda: supabase.table("profiles").select("*").eq("id", user.id).maybe_single().execute()
             )
             if retry is None or not retry.data:
-                raise HTTPException(status_code=404, detail="Profile not found")
+                raise ApiError(404, "not_found", "Profile not found")
             return await _decorate(retry.data, user)
     return await _decorate(result.data, user)
 
@@ -84,7 +85,7 @@ async def update_targets(payload: TargetsUpdate, user=Depends(get_current_user))
     # Checked before anything touches the database — see
     # models.is_valid_profile_banner for what is accepted and why SVG is not.
     if payload.profile_banner is not None and not is_valid_profile_banner(payload.profile_banner):
-        raise HTTPException(status_code=422, detail="profile_banner must be a known preset or a JPEG/PNG/WebP image")
+        raise ApiError(422, "invalid_request", "profile_banner must be a known preset or a JPEG/PNG/WebP image")
     supabase = get_supabase()
     update_data = payload.model_dump(exclude_none=True)
     # locked_macro is the one field here that must be clearable back to NULL
@@ -110,7 +111,7 @@ async def update_targets(payload: TargetsUpdate, user=Depends(get_current_user))
         lambda data: supabase.table("profiles").update(data).eq("id", user.id).execute(), update_data
     )
     if not result.data:
-        raise HTTPException(status_code=404, detail="Profile not found")
+        raise ApiError(404, "not_found", "Profile not found")
     # Frontend's saveAvatar/submitTargets/etc. all do `state.targets = updated`
     # wholesale — _decorate re-adds effective_daily_calories (else the dashboard
     # ring loses a live "Trim tomorrow" override until the next full reload).

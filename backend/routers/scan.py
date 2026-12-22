@@ -8,6 +8,7 @@ from PIL import Image
 from pydantic import ValidationError
 
 from auth import get_current_user, rate_limit_key
+from errors import ApiError, ErrorCode
 from models import DescriptionScanRequest, IngredientItem, ScanResult
 from rate_limit import limiter
 from services import ai_usage_service, quota_service
@@ -63,11 +64,19 @@ AI_ERROR_FAILED = "failed"       # any other non-answer (provider chain exhauste
 AI_CHARGED_HEADER = "X-AI-Charged"
 
 
-def ai_unavailable(code: str, detail: str, *, charged: bool = False) -> HTTPException:
-    headers = {AI_ERROR_HEADER: code}
+_AI_ERROR_CODES: dict[str, ErrorCode] = {
+    AI_ERROR_CAPACITY: "ai_capacity",
+    AI_ERROR_TIMEOUT: "ai_timeout",
+    AI_ERROR_UNUSABLE: "ai_unusable",
+    AI_ERROR_FAILED: "ai_failed",
+}
+
+
+def ai_unavailable(cause: str, detail: str, *, charged: bool = False) -> ApiError:
+    headers = {AI_ERROR_HEADER: cause}
     if charged:
         headers[AI_CHARGED_HEADER] = "1"
-    return HTTPException(status_code=503, detail=detail, headers=headers)
+    return ApiError(503, _AI_ERROR_CODES[cause], detail, headers=headers)
 
 
 async def refund_failed_attempt(consumed: bool, user_id: str, feature: str, *, capped: bool = True) -> bool:
@@ -152,7 +161,7 @@ def _parse_attached_items_form(raw: str) -> list[IngredientItem]:
             raise ValueError("attached_items must be a JSON array")
         return [IngredientItem.model_validate(item) for item in raw_items[:MAX_ATTACHED_ITEMS]]
     except (json.JSONDecodeError, ValidationError, ValueError) as exc:
-        raise HTTPException(status_code=422, detail="Invalid attached item data.") from exc
+        raise ApiError(422, "invalid_request", "Invalid attached item data.") from exc
 
 
 @router.post("", response_model=ScanResult)
@@ -187,7 +196,7 @@ async def scan_food(
         )
 
     if image.content_type not in ALLOWED_MIME_TYPES:
-        raise HTTPException(status_code=415, detail="Unsupported image type")
+        raise ApiError(415, "image_unreadable", "Unsupported image type")
 
     # Content-Length covers the whole multipart body, not just the image part,
     # hence the small buffer — this is a cheap early rejection before we ever
@@ -195,7 +204,7 @@ async def scan_food(
     # byte count below (a missing/wrong header can't be used to bypass it).
     content_length = request.headers.get("content-length")
     if content_length and content_length.isdigit() and int(content_length) > MAX_IMAGE_BYTES + 65_536:
-        raise HTTPException(status_code=413, detail="Image too large (max 8MB)")
+        raise ApiError(413, "image_too_large", "Image too large (max 8MB)")
 
     # Everything below either talks to Supabase (ai_usage_service) or reads
     # the multipart body over the network (image.read()) — both can fail for
@@ -231,11 +240,11 @@ async def scan_food(
         # Gemini key from every user combined; this one protects it from any
         # single user monopolizing it. Also checked before touching the image.
         if not await ai_usage_service.has_capacity(user.id, "scan"):
-            raise HTTPException(status_code=429, detail=await ai_usage_service.quota_message(user.id, "scan"))
+            raise ApiError(429, "ai_limit_scan", await ai_usage_service.quota_message(user.id, "scan"))
 
         image_bytes = await image.read()
         if len(image_bytes) > MAX_IMAGE_BYTES:
-            raise HTTPException(status_code=413, detail="Image too large (max 8MB)")
+            raise ApiError(413, "image_too_large", "Image too large (max 8MB)")
 
         # Defense-in-depth: the content-type header is client-supplied and can
         # be spoofed, so confirm the bytes actually decode as the image they
@@ -245,7 +254,7 @@ async def scan_food(
                 with Image.open(BytesIO(image_bytes)) as img:
                     img.verify()
             except Exception:
-                raise HTTPException(status_code=415, detail="That file doesn't look like a valid image")
+                raise ApiError(415, "image_unreadable", "That file doesn't look like a valid image")
 
         # Atomic check-and-spend right before the real attempt (mirrors
         # quota_service.record_call's own positioning) — this, not the earlier
@@ -253,7 +262,7 @@ async def scan_food(
         # module docstring for why the earlier check alone can't safely stop a
         # burst of concurrent requests from the same user.
         if not await ai_usage_service.try_consume(user.id, "scan"):
-            raise HTTPException(status_code=429, detail=await ai_usage_service.quota_message(user.id, "scan"))
+            raise ApiError(429, "ai_limit_scan", await ai_usage_service.quota_message(user.id, "scan"))
         consumed = True
 
         # context_text is free user input — it is treated as untrusted data
@@ -296,9 +305,10 @@ async def scan_food(
             charged=charged,
         )
     except InvalidFoodInputError:
-        raise HTTPException(
-            status_code=422,
-            detail="Couldn't identify food in that image. Try a clearer photo of your plate.",
+        raise ApiError(
+            422,
+            "not_food_photo",
+            "Couldn't identify food in that image. Try a clearer photo of your plate.",
         )
     except asyncio.TimeoutError:
         # A stage deadline expiring is a service-availability condition, not
@@ -344,7 +354,7 @@ async def scan_food(
         # a real answer from a real (billed) provider call, just a negative
         # one. See ai_usage_service.refund's own docstring.
         await refund_failed_attempt(consumed, user.id, "scan")
-        raise HTTPException(status_code=500, detail="Could not analyze that photo right now. Please try again.")
+        raise ApiError(500, "ai_failed", "Could not analyze that photo right now. Please try again.")
 
     # Per-scan provenance telemetry. gemini_service stamps which provider
     # actually answered Stage 1; it logs the fallback case itself, and this
@@ -380,9 +390,10 @@ async def scan_description(request: Request, response: Response, payload: Descri
     attached = payload.attached_items
 
     if not description and not attached:
-        raise HTTPException(
-            status_code=422,
-            detail="Describe what you ate, or attach at least one scanned product.",
+        raise ApiError(
+            422,
+            "invalid_request",
+            "Describe what you ate, or attach at least one scanned product.",
         )
 
     # Attached item(s) with no text at all: nothing to estimate, so skip the
@@ -410,7 +421,7 @@ async def scan_description(request: Request, response: Response, payload: Descri
         # services/ai_usage_service.py for why a non-attempt must never spend
         # quota).
         if not await ai_usage_service.try_consume(user.id, "scan_describe"):
-            raise HTTPException(status_code=429, detail=await ai_usage_service.quota_message(user.id, "scan_describe"))
+            raise ApiError(429, "ai_limit_scan_describe", await ai_usage_service.quota_message(user.id, "scan_describe"))
         consumed = True
 
         result = await estimate_from_description(
@@ -434,9 +445,10 @@ async def scan_description(request: Request, response: Response, payload: Descri
             charged=charged,
         )
     except InvalidFoodInputError:
-        raise HTTPException(
-            status_code=422,
-            detail="Couldn't recognize a food in that description. Try rephrasing, or log it manually.",
+        raise ApiError(
+            422,
+            "not_food_description",
+            "Couldn't recognize a food in that description. Try rephrasing, or log it manually.",
         )
     except asyncio.TimeoutError:
         # Same contract as scan_food above — a deadline is a 503, and the
@@ -466,6 +478,6 @@ async def scan_description(request: Request, response: Response, payload: Descri
         # Same contract as scan_food above — refund a non-answer, keep
         # charging for an invalid_input verdict (handled in its own branch).
         await refund_failed_attempt(consumed, user.id, "scan_describe")
-        raise HTTPException(status_code=500, detail="Could not process that description right now. Please try again.")
+        raise ApiError(500, "ai_failed", "Could not process that description right now. Please try again.")
 
     return _merge_attached_items(result, attached)

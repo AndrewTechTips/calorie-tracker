@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({ token: "tok" as string | undefined, signOut: vi.fn
 vi.mock("../../src/auth/supabaseClient", () => ({
   supabaseClient: { auth: { getSession: async () => ({ data: { session: h.token ? { access_token: h.token } : null } }), signOut: h.signOut } },
 }));
-vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => "ro" }));
+vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => "ro", translate: (key: string) => key }));
 vi.mock("../../src/i18n", () => ({ t: (key: string) => key }));
 
 import { api, isConnectivityError, type RequestError, warmBackend } from "../../src/api/api";
@@ -144,6 +144,8 @@ test("too fast is one thing, the day's AI allowance another", async () => {
   expect(await fails(api.getTargets())).toMatchObject({ message: "api.rateLimited", status: 429, quotaExceeded: false });
   net.mockResolvedValue(json(429, { detail: "No scans left today" }));
   expect(await fails(api.getTargets())).toMatchObject({ message: "No scans left today", status: 429, quotaExceeded: true });
+  net.mockResolvedValue(json(429, { detail: "No scans left today", code: "ai_limit_coach_chat" }));
+  expect(await fails(api.getTargets())).toMatchObject({ message: "apiErrors.aiLimitCoach", quotaExceeded: true });
 });
 
 test("why an AI answer failed, and whether it counted", async () => {
@@ -155,9 +157,9 @@ test("why an AI answer failed, and whether it counted", async () => {
 
 test("an error with no words of its own still has some", async () => {
   net.mockResolvedValue(json(502, "<html>Bad gateway</html>"));
-  expect(await fails(api.getTargets())).toMatchObject({ message: "Request failed (502)", status: 502 });
+  expect(await fails(api.getTargets())).toMatchObject({ message: "apiErrors.busy", status: 502 });
   net.mockResolvedValue(json(422, { detail: [{ loc: ["body"] }] }));
-  expect((await fails(api.getTargets())).message).toBe('[{"loc":["body"]}]');
+  expect((await fails(api.getTargets())).message).toBe("apiErrors.invalid");
 });
 
 test("waiting for the backend: until it answers, for twelve seconds", async () => {

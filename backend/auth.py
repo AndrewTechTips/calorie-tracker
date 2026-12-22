@@ -18,12 +18,13 @@ from dataclasses import dataclass
 
 import httpx
 import jwt
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, status
 from fastapi.concurrency import run_in_threadpool
 from supabase_auth.errors import AuthApiError, AuthRetryableError, AuthUnknownError
 
 from config import get_settings
 from database import get_supabase_anon
+from errors import ApiError
 
 logger = logging.getLogger(__name__)
 
@@ -112,10 +113,10 @@ def refuse_deleted_user(user_id: str) -> None:
 
 
 # ------------------------------------------------------------------- the check
-def _refused(detail: str = "Invalid or expired session, please log in again") -> HTTPException:
+def _refused(detail: str = "Invalid or expired session, please log in again") -> ApiError:
     """The app signs the user out on a 401 (and loses whatever they were
     typing), so it may only mean that the token itself was refused."""
-    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+    return ApiError(status.HTTP_401_UNAUTHORIZED, "session_expired", detail)
 
 
 def _bearer(authorization: str | None) -> str:
@@ -167,9 +168,10 @@ async def _ask_supabase(token: str) -> CurrentUser:
     except Exception as err:
         if _is_outage(err):
             logger.warning("Could not verify a session, Supabase did not answer: %s", type(err).__name__)
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="The server is briefly unavailable, please try again",
+            raise ApiError(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "server_busy",
+                "The server is briefly unavailable, please try again",
                 headers={"Retry-After": "2"},
             ) from err
         raise _refused() from err
