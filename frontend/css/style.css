@@ -13812,6 +13812,11 @@ input[type="time"] {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }
+/* On a wide screen Ollie's head, and the bubble on it, reach up into the middle
+   of the bar: it keeps to its corner there. */
+@media (min-width: 800px) {
+  .ollie-pet-hud { right: auto; width: 280px; }
+}
 .ollie-pet-hearts { display: flex; gap: 3px; }
 .ollie-pet-heart svg {
   width: 15px;

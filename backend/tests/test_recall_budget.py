@@ -167,19 +167,19 @@ async def test_global_ceiling_is_not_reported_to_the_user_as_bad_food(monkeypatc
 
 
 def test_global_ceiling_is_set_low_enough_to_bound_spend():
-    """Guards the number itself, not just the mechanism. The pre-audit value
-    was 10,000/day (~$1,200/month at measured per-call cost); this fails if
-    someone raises it back to that class of number without doing the
-    arithmetic in config.py's own comment."""
-    from config import get_settings
+    """Guards the number itself, not just the mechanism: what the ceilings let
+    through in a month, at the 2027 price of the calls production really makes
+    (config.py's own arithmetic). Reads the limits quota_service enforces: one
+    written into *_MODELS wins over the *_model_rpd default beside it."""
+    from services import quota_service
 
-    settings = get_settings()
-    assert settings.gemini_model_rpd <= 3000, (
-        f"gemini_model_rpd={settings.gemini_model_rpd} — at ~$0.004/call that is "
-        f"~${settings.gemini_model_rpd * 0.004 * 30:.0f}/month of headroom. "
-        "Re-read config.py's arithmetic before raising this."
-    )
-    assert settings.gemini_composite_model_rpd <= 1000
+    def monthly_usd(pool: str, usd_per_call: float) -> float:
+        limits = [entry["rpd"] for entry in quota_service._configured_models(pool)]
+        assert limits and all(limits), f"{pool} has a model with no daily ceiling"
+        return sum(limits) * usd_per_call * 30
+
+    assert monthly_usd("gemini", 0.0201) <= 250
+    assert monthly_usd("gemini_composite", 0.033) <= 70
 
 
 # ---------------------------------------------------------------------------

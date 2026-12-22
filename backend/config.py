@@ -70,23 +70,19 @@ class Settings(BaseSettings):
     # hit (see its own comment), which makes it the deployment's kill switch.
     #
     # THE ARITHMETIC, so this can be retuned against a real budget rather than
-    # guessed. Measured request shapes on gemini-3.8-flash at $0.75/$3.75 per
-    # 1M (introductory, ends 2026-12-31 and then DOUBLES — revisit this number
-    # then):
-    #     a vision scan call   ~3,400 in / 700 out   ~= $0.0053
-    #     a text recall call     ~900 in / 450 out   ~= $0.0024
-    # A realistic mixed day averages roughly $0.004/call, so:
+    # guessed. Read from public.ai_token_usage_cost on 2026-12-22 (54 real
+    # production calls over 19 days): $0.0100 a call on average, $0.0129 on the
+    # dearest day. gemini-3.8-flash DOUBLES on 2027-01-01, so $0.0201:
     #
-    #     2,000 calls/day  ~=  $8/day  ~=  $240/month   <- the value below
-    #     1,000 calls/day  ~=  $4/day  ~=  $120/month
-    #       500 calls/day  ~=  $2/day  ~=   $60/month
+    #       400 calls/day  ~=  $8/day  ~=  $240/month   <- the value below
+    #       200 calls/day  ~=  $4/day  ~=  $120/month
     #
-    # 2,000/day was chosen to comfortably cover 50 users at realistic usage
-    # (~$60/month projected) with ~4x headroom for a spike, while making the
-    # runaway scenario impossible: the old value of 10,000/day would have
-    # permitted roughly $1,200/month. LOWER THIS if you want a tighter
-    # guarantee — the cost of setting it too low is a friendly "AI is busy"
-    # message, which is strictly better than an unexpected bill.
+    # $240/month is the bound this ceiling was always meant to hold. The 2,000
+    # it replaces came from ~$0.004 a call, measured before one call priced the
+    # whole meal; from January it would have allowed ~$1,200/month. The busiest
+    # day on record is 9 calls, so 400 is far from real use. RAISE IT as users
+    # arrive (one active user is ~3 calls a day) — the cost of too low is a
+    # friendly "AI is busy" message, never an unexpected bill.
     #
     # This is a ceiling on YOUR OWN spend, so it is fine for it to sit well
     # below Google's actual rate limits — it is not trying to predict them.
@@ -97,9 +93,9 @@ class Settings(BaseSettings):
     # resets on restart, so a crash-loop could spend more than one day's worth.
     # Set a Google Cloud billing budget with alerts as the backstop — see the
     # deployment guide.
-    gemini_models: str = "gemini-3.8-flash:1000:2000"
+    gemini_models: str = "gemini-3.8-flash:1000:400"
     gemini_model_rpm: int = 1000
-    gemini_model_rpd: int = 2000
+    gemini_model_rpd: int = 400
 
     # --- Cheap tier: only reachable if free_text_allow_paid_fallback is ON --
     # AI Coach chat, Smart Meal Suggester and the weekly recap no longer run
@@ -137,12 +133,13 @@ class Settings(BaseSettings):
     # ordinary text path).
     # Own pool, own ceiling — a composite dish runs at thinking_level=high and
     # thinking tokens bill as OUTPUT, so these are the most expensive calls in
-    # the app per unit. 300/day keeps this pool's own worst case near $2/day
-    # and, because it is separate, a burst of composite dishes can never eat
+    # the app per unit: up to ~$0.033 each at the 2027 price. 60/day keeps this
+    # pool's own worst case near $2/day, and it had no calls at all in the 19
+    # days read above (Stage 1 prices composites itself now). And, because it is separate, a burst of composite dishes can never eat
     # the main scan budget above.
-    gemini_composite_models: str = "gemini-3.8-flash:1000:300"
+    gemini_composite_models: str = "gemini-3.8-flash:1000:60"
     gemini_composite_model_rpm: int = 1000
-    gemini_composite_model_rpd: int = 300
+    gemini_composite_model_rpd: int = 60
 
     # --- Thinking levels ----------------------------------------------------
     # Gemini 3.8 REMOVED the numeric `thinking_budget` parameter and replaced

@@ -142,7 +142,7 @@ def record_call(provider: str, model: str) -> None:
 # Everything above is written for a MULTI-model pool, where cooling one model
 # down routes traffic to a sibling and the only cost is not using your first
 # choice for a while. `Settings.gemini_models` currently configures exactly ONE
-# model ("gemini-3.8-flash:1000:2000"), so that premise is false for the pool
+# model ("gemini-3.8-flash:1000:400"), so that premise is false for the pool
 # that matters most: cooling it down leaves the "gemini" pool with no members
 # at all, `has_capacity("gemini")` returns False, and `POST /scan`'s proactive
 # check refuses EVERY user's scan with a 503 for the whole duration.

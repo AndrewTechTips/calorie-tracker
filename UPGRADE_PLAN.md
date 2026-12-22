@@ -345,11 +345,13 @@ these as estimates until A1 produces real figures.
 
 Each is an experiment with a pass rule, not a planned change. Ordered by expected saving.
 
-- [ ] **A1 — Cost telemetry first.** Record prompt, thinking, answer and cached token counts
+- [x] **A1 — Cost telemetry first.** Record prompt, thinking, answer and cached token counts
       per call into a daily aggregate (one row per day per feature). Without it every figure
       above stays an estimate, and there is no production log history to mine instead.
-- [ ] **A2 — Reset the ceiling** from A1's real cost and the January prices. Also set a Google
-      Cloud billing budget with alerts; the in-memory counter resets on restart.
+- [x] **A2 — Reset the ceiling** from A1's real cost and the January prices. *Done 2026-12-22:*
+      400 calls a day (was 2,000), which holds the intended ~$240 a month at the 2027 price
+      of $0.020 a call; composites 60 (was 300; none in 19 days, see A9). *Needs you:* a
+      Google Cloud billing budget with alerts; the in-memory counter resets on restart.
 - [ ] **A3 — Thinking level `low` vs `medium` on Stage 1**, keeping the scratchpad. Hypothesis:
       30–50% fewer output tokens, because the visible scratchpad already does the reasoning.
       Pass rule on the 20 Romanian descriptions plus the golden eval: median kcal error no more
@@ -450,8 +452,11 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       background all still behave, and an open sheet survives an app switch.
       *Done:* `auth.js` treats `INITIAL_SESSION` for the already-delivered user like a repeat
       `SIGNED_IN`. Reload: 19 requests, none duplicated (was 28 with 14 doubled), in both
-      browsers. *Owed:* sign-out → sign-in, switching accounts, password recovery and
-      returning from the background — they need a real sign-in, which only you can do.
+      browsers. Live again on 2026-12-22, signed in with
+      Google: one request per endpoint, no errors, 125 fps on every tab. Switching accounts,
+      recovery and coming back from the background are covered in `e2e/auth.spec.ts`. Found
+      there: "Log out" ended the account's sessions on every device; now only this one.
+      *Owed:* sign-out → sign-in once on the live site, after that fix is published.
 - [x] **0.2** Back-button handling (B2): push a history entry when a sheet or full-screen view
       opens, close the top one on `popstate`.
       Done when: on Android, back closes sheet → closes sheet → leaves the tab → exits, and a
@@ -496,14 +501,14 @@ others say what is still owed. Verified in the desktop app's Chromium pane and i
       key the JS and HTML ask for exists. It found a live bug on its first run: opening the
       Meal Suggester replaced the whole `nutrients` namespace, so the scan review showed
       `nutrients.facts` raw afterwards. Fixed in `registerDictionary()` (merge, not replace).
-- [ ] **0.9** A1 cost telemetry (section 5.4). It has a deadline: 2027-01-01.
+- [x] **0.9** A1 cost telemetry (section 5.4). It has a deadline: 2027-01-01.
       *Done:* `services/ai_cost_service.py` records Gemini token usage per day × feature ×
       stage × model from the one call helper every paid call goes through, flushed in one
       RPC every 30 min and on shutdown, idempotent per batch id so a lost response cannot
       double-count; `tests/test_ai_cost_service.py` (mutation-checked). SQL validated on a
       throwaway Postgres 18: applies twice, resends are ignored, anon/authenticated denied.
-      Migration applied and deployed 2026-12-02. *Owed:* read `ai_token_usage_cost` after a
-      few days of real use and do A2.
+      Migration applied and deployed 2026-12-02. Read on
+      2026-12-22: 54 calls in 19 days, $0.54, $0.0100 a call, busiest day 9 calls; A2 done.
 
 ### Phase 1 — Safety net and toolchain (M)
 

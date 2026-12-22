@@ -333,6 +333,21 @@ test.describe("Ollie's pet HUD", () => {
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `ollieTapCount:${USER_ID}`)).toBe("1");
   });
 
+  test("on a wide screen his line is not covered by the hearts and meters", async ({ page, api: _api }) => {
+    test.slow();
+    await page.unroute("**/ollie_model.glb");
+    await page.setViewportSize({ width: 1280, height: 623 });
+    await openApp(page);
+    await openCoach(page);
+    await expect(ollieSays(page)).not.toBeEmpty({ timeout: 30_000 });
+    await expect(page.locator("#ollie-speech-bubble")).toBeVisible({ timeout: 30_000 });
+    const gap = await page.evaluate(() => {
+      const box = (selector: string) => (document.querySelector(selector) as Element).getBoundingClientRect();
+      return box("#ollie-speech-bubble").left - box(".ollie-pet-hud").right;
+    });
+    expect(gap).toBeGreaterThan(0);
+  });
+
   test("his mood dims the 3D stage", async ({ page, api }) => {
     api.pet = { hearts: 1, mood: "worried", max_hearts: 4 };
     await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00`));

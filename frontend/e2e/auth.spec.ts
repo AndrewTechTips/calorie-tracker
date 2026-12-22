@@ -466,6 +466,17 @@ test.describe("signing out", () => {
     await expect(page.locator("#login-submit")).toBeEnabled();
   });
 
+  test("leaves the account signed in on the person's other devices", async ({ page, api: _api }) => {
+    const auth = await ready(page);
+    await typeLogin(page);
+    await page.locator("#login-submit").click();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await logOut(page);
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    // Supabase's own default, "global", ends every session of the account.
+    expect(auth.calls.filter((c) => c.path === "/logout").map((c) => c.query)).toEqual(["?scope=local"]);
+  });
+
   test("works with no connection", async ({ page, api: _api }) => {
     await mockAuth(page);
     await page.goto("/");

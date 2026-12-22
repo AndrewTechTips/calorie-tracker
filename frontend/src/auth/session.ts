@@ -225,5 +225,7 @@ export const isSignedIn = (): boolean => signedInUserId !== null;
 export async function logOut(): Promise<void> {
   await commitPendingDeletes();
   await host?.onLeaving?.();
-  await supabaseClient.auth.signOut();
+  // This device only: without it Supabase ends the person's every session, so
+  // logging out on a laptop would also log the phone out.
+  await supabaseClient.auth.signOut({ scope: "local" });
 }
