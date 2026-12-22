@@ -44,11 +44,15 @@ services:
       # a one-time cost for the life of the server instead of a per-deploy
       # one. FASTEMBED_CACHE_DIR below must point at the mount path.
       - fastembed-cache:/var/cache/fastembed
+      # Two weeks of the app's own log (backend/log_file.py). `docker compose
+      # logs` starts over at every deploy, and took the evidence with it.
+      - backend-logs:/var/log/ironlog
     environment:
       # Overrides corpus_embedding.py's /tmp default so the cache lands on the
       # volume above. /tmp would work but is exactly the directory a container
       # rebuild throws away.
       FASTEMBED_CACHE_DIR: /var/cache/fastembed
+      LOG_DIR: /var/log/ironlog
     networks:
       - internal
     logging:
@@ -140,5 +144,7 @@ volumes:
     name: ironlog_traefik_certs
   fastembed-cache:
     name: ironlog_fastembed_cache
+  backend-logs:
+    name: ironlog_backend_logs
   backups:
     name: ironlog_backups

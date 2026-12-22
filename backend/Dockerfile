@@ -61,7 +61,7 @@ ENV ORT_DISABLE_TELEMETRY=1 \
 # either.)
 COPY . .
 
-# The mount point for the fastembed model cache volume (see
+# The mount points for the fastembed model cache and the log volume (see
 # docker-compose.yml). Created HERE, in the image, owned by the runtime user —
 # this is load-bearing, not tidiness: when Docker mounts a named volume over a
 # path that does not exist in the image, it creates that path root-owned, and
@@ -69,7 +69,7 @@ COPY . .
 # the model unable to write its cache and re-downloading on every call.
 # Because the directory exists in the image with the right ownership, Docker
 # propagates that ownership to the empty volume on first mount instead.
-RUN mkdir -p /var/cache/fastembed && chown ironlog:ironlog /var/cache/fastembed
+RUN mkdir -p /var/cache/fastembed /var/log/ironlog && chown ironlog:ironlog /var/cache/fastembed /var/log/ironlog
 
 USER ironlog
 

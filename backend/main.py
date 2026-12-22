@@ -12,6 +12,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 import errors
+import log_file
 from auth import warm_signing_keys
 from config import get_settings
 from database import get_supabase
@@ -23,6 +24,7 @@ from services.notification_scheduler import register_job as register_notificatio
 from services.pet_scheduler import register_job as register_pet_job
 
 logging.basicConfig(level=logging.INFO)
+log_file.start()
 # httpx's own built-in request logger inherits this app's INFO root level by
 # default, and logs the FULL request URL (method + URL + status) for every
 # request it makes — including query-string parameters. Live-verified this

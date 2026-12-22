@@ -1905,10 +1905,17 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
       0005; "Reset progress" now empties the totals too. What was lost cannot be recovered.
 - [ ] **4.5** Retention change, if approved: raise the window, make the dashboard request only
       the days it shows, uncap the streak, update both cleanup paths and the Progress copy.
-- [ ] **4.6** Enable Turnstile on signup and lower AI caps for accounts under 24 hours old (S3).
-- [ ] **4.7** Uptime check on `/health` and a persistent log volume so a deploy does not erase
-      the evidence.
-- [ ] **4.8** Error `code` field alongside `detail` for the common 4xx responses.
+- [ ] **4.6** Turnstile on signup (S3): needs a site key from Cloudflare, an account only the owner
+      can open. Done 2026-12-22: on its first 24 hours an account gets half of what costs money
+      (4 photos, 4 descriptions, 2 corrections). Its age comes from Supabase Auth, not from
+      `profiles`, which the user can edit, and is asked for once.
+- [x] **4.7** (2026-12-22) `.github/workflows/uptime.yml` asks `/health` every half hour; a failed
+      run mails the owner. The server's warnings and errors go to a volume
+      (`backend/log_file.py`, 14 days), so a deploy no longer erases them.
+- [x] **4.8** (2026-12-22) Every refusal carries a `code` (`backend/errors.py`, 34 of them) and the
+      app words it in the user's language (`src/api/errorText.ts`); 70 messages reached a
+      Romanian screen in English, and a malformed request as raw JSON.
+      `tests/test_error_codes.py` holds both sides to the list.
 
 ### Phase 5 — AI cost and reliability (M, parallel, one variable at a time)
 

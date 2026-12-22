@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timezone
 
 # Settings() requires these to be present (no defaults, by design — see
 # config.py) even though nothing in this test suite ever makes a real
@@ -16,3 +17,19 @@ os.environ.setdefault("GEMINI_API_KEY", "test-gemini-key")
 # never makes a real network call. tests/test_nutrition_db_service.py
 # explicitly re-enables it per-test where it mocks the HTTP layer instead.
 os.environ.setdefault("NUTRITION_DB_GROUNDING_ENABLED", "false")
+
+
+import pytest  # noqa: E402 - after the settings above
+
+
+@pytest.fixture(autouse=True)
+def _an_account_of_long_standing(monkeypatch):
+    """Every test's user is past their first day, unless the test says when
+    the account was opened (test_scan_quota_gate.py's `opened`)."""
+    from services import ai_usage_service
+
+    class Everyone(dict):
+        def get(self, key, default=None):
+            return datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(ai_usage_service, "_opened_at", Everyone())

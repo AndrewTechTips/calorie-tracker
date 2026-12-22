@@ -17,6 +17,7 @@ it — it was verified live against the real project instead.
 """
 import io
 import json
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -507,3 +508,44 @@ async def test_refund_never_raises_and_reports_a_failure_as_charged(monkeypatch)
         stub = _RpcStub(outcome)
         monkeypatch.setattr(ai_usage_service, "get_supabase", lambda stub=stub: stub)
         assert await ai_usage_service.refund("u", "scan") is False
+
+
+# --- the first day ------------------------------------------------------------
+
+
+@pytest.fixture
+def opened(db, monkeypatch):
+    """How long ago the account was opened; None: Supabase cannot say."""
+    asked = []
+
+    class Admin:
+        age = timedelta(hours=1)
+
+        def get_user_by_id(self, uid):
+            asked.append(uid)
+            if self.age is None:
+                raise RuntimeError("no answer")
+            return SimpleNamespace(user=SimpleNamespace(created_at=datetime.now(timezone.utc) - self.age))
+
+    admin = Admin()
+    db.auth = SimpleNamespace(admin=admin)
+    monkeypatch.setattr(ai_usage_service, "_opened_at", {})
+    admin.asked = asked
+    return admin
+
+
+@pytest.mark.parametrize(
+    "age, scans, corrections",
+    [(timedelta(hours=1), 4, 2), (timedelta(hours=23, minutes=59), 4, 2), (timedelta(hours=24, seconds=1), 8, 5), (None, 8, 5)],
+)
+async def test_a_new_account_gets_half_of_what_costs_money(opened, age, scans, corrections):
+    opened.age = age
+    limits = {row["feature"]: row["limit"] for row in await ai_usage_service.get_usage_summary("u")}
+    assert (limits["scan"], limits["scan_describe"], limits["log_correction"]) == (scans, scans, corrections)
+    assert (limits["coach_chat"], limits["suggest_meals"]) == (10, 8)
+
+
+def test_the_fifth_scan_of_the_first_day_is_refused(client, db, ai_calls, opened):
+    assert [_photo(client).status_code for _ in range(5)] == [200, 200, 200, 200, 429]
+    assert ai_calls["n"] == 4
+    assert len(opened.asked) == 1, "an account's age is asked for once"

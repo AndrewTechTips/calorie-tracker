@@ -1,0 +1,28 @@
+name: Uptime
+
+# Asks the live server whether it and its database answer. When it does not,
+# the run fails and GitHub mails the owner of the repository. GitHub starts
+# these late when it is busy, so an outage shows within the hour, not at once.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A deploy restarts the server in seconds: only three minutes of silence
+      # is an outage.
+      - run: |
+          for attempt in 1 2 3 4; do
+            answer=$(curl -sS --max-time 20 https://162.55.170.103.nip.io/health || true)
+            echo "$attempt: $answer"
+            if [ "$answer" = '{"status":"ok","database":"ok"}' ]; then exit 0; fi
+            [ "$attempt" = 4 ] || sleep 60
+          done
+          echo "::error::The server or its database does not answer. Its log: docker compose exec backend tail -n 200 /var/log/ironlog/app.log"
+          exit 1

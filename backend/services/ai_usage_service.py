@@ -1,5 +1,5 @@
 import logging
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi.concurrency import run_in_threadpool
 from postgrest.exceptions import APIError
@@ -198,11 +198,36 @@ async def quota_message(user_id: str, feature: str) -> str:
     return _QUOTA_MESSAGES_MONTHLY.get(feature, _QUOTA_MESSAGES_DAILY[feature])
 
 
-def _limit(feature: str) -> int:
+# On its first day an account gets half of what costs money: opening accounts
+# is free, and each one brought a full day of paid calls with it.
+_FIRST_DAY_LIMITS: dict[str, int] = {"scan": 4, "scan_describe": 4, "log_correction": 2}
+_FIRST_DAY = timedelta(hours=24)
+# When each account was opened. It never changes, so it is asked for once.
+_opened_at: dict[str, datetime] = {}
+
+
+async def _is_first_day(user_id: str) -> bool:
+    opened = _opened_at.get(user_id)
+    if opened is None:
+        try:
+            # Not profiles.created_at: that row is the user's own to edit.
+            answer = await run_in_threadpool(lambda: get_supabase().auth.admin.get_user_by_id(user_id))
+            opened = _opened_at[user_id] = answer.user.created_at
+        except Exception as exc:
+            # Never a reason to turn someone away; the next call asks again.
+            logger.warning("Could not tell how old an account is: %s", type(exc).__name__)
+            return False
+    return datetime.now(timezone.utc) - opened < _FIRST_DAY
+
+
+async def _limit(user_id: str, feature: str) -> int:
     """KeyError on an unknown feature is deliberate — a typo'd feature key
     must fail loudly at the call site rather than resolve to some default
     that silently meters the wrong bucket (or nothing at all)."""
-    return _FEATURE_DAILY_LIMITS[feature]
+    limit = _FEATURE_DAILY_LIMITS[feature]
+    if feature in _FIRST_DAY_LIMITS and await _is_first_day(user_id):
+        return _FIRST_DAY_LIMITS[feature]
+    return limit
 
 
 def _monthly_limit(feature: str) -> int | None:
@@ -259,7 +284,7 @@ async def remaining_today(user_id: str, feature: str) -> int:
     """Never negative, even if the configured limit was lowered after some
     usage already happened today."""
     used = await usage_today(user_id, feature)
-    return max(0, _limit(feature) - used)
+    return max(0, await _limit(user_id, feature) - used)
 
 
 async def remaining_this_month(user_id: str, feature: str) -> int | None:
@@ -292,13 +317,14 @@ async def try_consume(user_id: str, feature: str) -> bool:
     False return the caller should raise using quota_message() for the
     user-facing detail text."""
     supabase = get_supabase()
+    daily_limit = await _limit(user_id, feature)
     result = await run_in_threadpool(
         lambda: supabase.rpc(
             "try_consume_ai_feature_usage",
             {
                 "p_user_id": user_id,
                 "p_feature": feature,
-                "p_daily_limit": _limit(feature),
+                "p_daily_limit": daily_limit,
                 "p_monthly_limit": _monthly_limit(feature),
             },
         ).execute()
@@ -422,7 +448,7 @@ async def get_usage_summary(user_id: str) -> list[dict]:
     summary = []
     for feature in _FEATURE_DAILY_LIMITS:
         used = used_by_feature.get(feature, 0)
-        limit = _limit(feature)
+        limit = await _limit(user_id, feature)
         monthly_limit = _monthly_limit(feature)
         entry = {
             "feature": feature,
