@@ -556,8 +556,11 @@ test.describe("your data", () => {
     await page.locator('.export-lang-tabs [data-type="ro"]').click();
     await page.locator("#export-range").selectOption("3");
     const download = page.waitForEvent("download");
+    let go = () => {};
+    api.holding.set("GET /logs", new Promise<void>((resolve) => (go = resolve)));
     await page.locator("#export-btn").click();
     await expect(page.locator("#export-btn")).toBeDisabled();
+    go();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/\.pdf$/);
     await expect(page.getByText("Export downloaded")).toBeVisible();
