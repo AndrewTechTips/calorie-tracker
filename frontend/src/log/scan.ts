@@ -1,6 +1,6 @@
 // The scan sheet's engine (UPGRADE_PLAN.md 3.7d3; was js/scan.js): a photo,
 // a description or a barcode in, a reviewed entry out. No React, so
-// js/app.js can open the sheet at once; ScanSheet.tsx renders scanStore.ts
+// src/main.ts can open the sheet at once; ScanSheet.tsx renders scanStore.ts
 // and calls the actions below. The pieces it drives are their own modules:
 // scanImage (compression), barcodeScanner, voiceInput, scanCacheKeys,
 // scanErrors, scanThumbs, scanReviewStore.
@@ -34,7 +34,7 @@ import { stopVoiceInput, toggleVoiceInput, type VoiceTarget } from "./voiceInput
 
 /** An entry being edited (a Journal card or a saved meal) that this scan adds
  *  to, rather than logging something new: confirming hands the merged rows
- *  back to that entry's own form. Built by app.js's buildScanEditContext. */
+ *  back to that entry's own form. Built by manualSheet.ts. */
 export interface ScanEditContext {
   kind: "log" | "savedMeal";
   id: string;
@@ -51,7 +51,7 @@ export interface ScanPayload extends Aggregate {
 }
 
 export interface ScanHooks {
-  /** app.js's submitNewLog. `onFavoriteSaved` is always called once when
+  /** logging.ts's submitNewLog. `onFavoriteSaved` is always called once when
    *  `favoriteName` is given. */
   logNewFood(
     payload: ScanPayload,
@@ -82,7 +82,7 @@ let editContext: ScanEditContext | null = null;
 let run = 0;
 
 // ---------------------------------------------------------------------------
-// End Day lock: fed by app.js on every render().
+// End Day lock: fed by src/app/render.ts.
 // ---------------------------------------------------------------------------
 let dayEnded = false;
 let dayEndedDate: string | null = null;
@@ -109,7 +109,7 @@ function blockedByDayLock(): boolean {
 // sessionStorage survives that reload and not a closed tab. `open` is written
 // the instant the sheet opens and cleared the instant it closes, however it
 // closes, so after a reload it means "the page went away under it" and
-// app.js reopens it. A photo and attached products cannot be kept.
+// src/app/session.ts reopens it. A photo and attached products cannot be kept.
 // ---------------------------------------------------------------------------
 const DRAFT_KEY = "ironlog_scan_draft";
 

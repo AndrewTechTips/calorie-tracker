@@ -276,7 +276,7 @@ self.addEventListener("push", (event) => {
 // `?view=<id>` query on the payload's `url` for kinds that should land on a
 // specific screen (see backend/services/notification_scheduler.py's
 // _DEEP_LINK_BY_KIND). Two cases, both handled:
-//   - app NOT open  -> openWindow() the full ?view= URL; app.js reads the
+//   - app NOT open  -> openWindow() the full ?view= URL; src/app/destination.ts reads the
 //     param on boot, opens that screen, then strips it (so a manual refresh
 //     doesn't re-trigger it).
 //   - app ALREADY open -> focus the tab and postMessage the view id, so it

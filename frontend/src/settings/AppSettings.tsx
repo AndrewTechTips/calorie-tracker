@@ -8,7 +8,7 @@ import { isRingPaceEnabled, setRingPaceEnabled } from "../dashboard/day";
 import { useT } from "../i18n";
 import { canOfferInstall, promptInstall, subscribeInstall } from "./installPrompt";
 import { NotificationSettings } from "./NotificationSettings";
-import { resetTabTips } from "./tipsReset";
+import { resetTabTips } from "../app/firstRun";
 
 function RingPace() {
   const t = useT();

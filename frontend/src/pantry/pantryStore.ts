@@ -1,12 +1,12 @@
 // The Pantry screen's state (UPGRADE_PLAN.md Phase 3.5a). The library itself
-// (saved meals, the log window, My Foods) is js/app.js's: it publishes it
-// here whenever it repaints the Pantry. The filter chips, the order held
+// (saved meals, the log window, My Foods) is library.ts's: it publishes it here
+// whenever it repaints the Pantry. The filter chips, the order held
 // while the screen is open, which card's sheet is open and the +kcal chips
 // in flight are the screen's own.
 //
-// The writes stay in app.js until the screens they share move (logging a
-// saved meal is the dashboard's optimistic-insert path, editing opens the
-// manual-entry sheet, My Foods its editor). The screen reaches them through
+// The writes are library.ts's and src/log/logging.ts's (logging a saved meal
+// is the dashboard's optimistic-insert path, editing opens the manual-entry
+// sheet, My Foods its editor). The screen reaches them through
 // setPantryHooks.
 import { useSyncExternalStore } from "react";
 import type { CustomFood, LogLike, OrderSnapshot, PantryFilter, SavedMeal } from "./pantryModel";
@@ -27,7 +27,7 @@ export interface PantryState {
   infoOpen: boolean;
   /** One +kcal chip per card, keyed so a second tap restarts it. */
   pops: ReadonlyMap<string, { key: number; calories: number }>;
-  /** Ready now's inputs, pushed by app.js on every render that changes them
+  /** Ready now's inputs, pushed by src/pantry/library.ts on every render that changes them
    *  (unlike the library, also while the screen is off: it is cheap, and
    *  opening the screen never shows a stale band). */
   ready: { remaining: Remaining | null; savedMeals: readonly SavedMeal[] };

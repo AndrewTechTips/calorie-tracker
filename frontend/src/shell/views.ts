@@ -3,7 +3,7 @@
 // <main class="view"> elements with an island in each, shown and hidden here;
 // the bottom bar (BottomNav.tsx) reads getView().
 //
-// js/app.js knows what each screen needs before it can be shown, and gives
+// src/main.ts knows what each screen needs before it can be shown, and gives
 // it through initViews.
 import { showToast } from "../components/toast";
 import { t } from "../i18n";

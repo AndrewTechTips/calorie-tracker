@@ -282,7 +282,7 @@ test("signed out, nothing of the day stays in the page", async ({ page, api }) =
   await expect(page.locator("#cal-remaining")).toHaveText("1,100");
   await top(page, "protein").click();
   await expect(detail(page, "protein")).toContainText("Secret snack");
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").click();
   await expect(page.locator("#auth-screen")).toBeVisible();
   await expect(detail(page, "protein")).not.toContainText("Secret snack");

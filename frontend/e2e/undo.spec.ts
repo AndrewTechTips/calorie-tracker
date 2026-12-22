@@ -88,7 +88,7 @@ test("signing out with an Undo on screen finishes the delete first", async ({ pa
   await openApp(page);
   await page.locator('#log-list .journal-card[data-id="a"] [data-action="swipe-delete"]').dispatchEvent("click");
   await expect(page.locator("#toast").getByRole("button", { name: "Undo" })).toBeVisible();
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").click();
   await expect(page.locator("#auth-screen")).toBeVisible();
   expect(api.calls.filter((c) => c.startsWith("DELETE /logs/"))).toEqual(["DELETE /logs/a"]);
@@ -133,7 +133,7 @@ test("a delete that fails as you sign out puts nothing back on the next screen",
   await openApp(page);
   await page.locator('#log-list .journal-card[data-id="a"] [data-action="swipe-delete"]').dispatchEvent("click");
   await expect(page.locator("#toast").getByRole("button", { name: "Undo" })).toBeVisible();
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").click();
   // The sign-out does not wait for a server that does not answer.
   await expect(page.locator("#auth-screen")).toBeVisible();

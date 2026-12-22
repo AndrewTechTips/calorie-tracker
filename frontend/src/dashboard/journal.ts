@@ -2,19 +2,13 @@
 // Phase 3.8d). No React; the view is JournalList.tsx, the gesture
 // journalSwipe.ts.
 //
-// js/app.js owns the logs and every write; it hands today's over on each
-// paint (showJournal).
+// src/app/render.ts hands today's over on each
+// change (showJournal).
 import { animateItemRemoval } from "../components/motion";
-import type { components } from "../api/schema";
+import type { FoodLog } from "../log/foodLogs";
 import { onThumbnailsChanged } from "../log/scanThumbs";
 
-export type JournalLog = components["schemas"]["DailyLogResponse"] & {
-  /** Waiting for the network. */
-  _pending?: boolean;
-  /** The id it was first shown under: a new entry keeps its card when the
-   *  server's own id arrives. */
-  _domKey?: string;
-};
+export type JournalLog = FoodLog;
 export const cardKey = (log: JournalLog): string => log._domKey ?? log.id;
 
 interface Host {

@@ -14022,6 +14022,18 @@ input[type="time"] {
   letter-spacing: -0.005em;
   box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.2);
 }
+/* Without its library this is a plain element, and the bubble in it hung off
+   the corner of the screen. */
+.ollie-3d-model:not(:defined) .ollie-speech-hotspot { display: none; }
+/* His 3D model is not there: the line stands by itself, where he would be. */
+.ollie-speech-alone {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  z-index: 10;
+  pointer-events: none;
+}
+.ollie-speech-alone .ollie-speech-bubble::after { display: none; }
 /* white-space: pre-wrap belongs on the text node itself, not the bubble
    container: index.html's markup has the usual indentation/newlines between
    .ollie-speech-bubble's own children (the typing-dots div and this <p>) —

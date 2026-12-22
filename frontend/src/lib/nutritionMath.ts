@@ -1,4 +1,4 @@
-// Pure nutrition-math helpers shared by app.js (editing an existing log, and
+// Pure nutrition-math helpers shared by several forms (editing an existing log, and
 // fiber auto-fill on a brand-new manual entry) and src/log/ScanSheet.tsx (live rescale in
 // the AI-scan/barcode result-review form) — factored out so every call site
 // uses the exact same formulas instead of duplicating them.
@@ -69,7 +69,7 @@ export function scaleMacrosByWeight(original: Portion, newWeightG: number) {
 // ---------------------------------------------------------------------------
 // Target calculator — suggests daily calorie/macro targets from bodyweight,
 // height, age, sex, activity level, and goal (cut/maintain/bulk), for the
-// Settings "Calculate my targets" flow (app.js). Every number here is a
+// Settings "Calculate my targets" flow (src/settings/). Every number here is a
 // well-established estimate, not a measurement — the app always shows this
 // as a starting point the user reviews/adjusts in the normal targets form
 // before saving, never applies it silently.
@@ -278,7 +278,7 @@ export function computeWeightForecast(entries: readonly WeighIn[] | null | undef
 }
 
 // Which foods drove today's total for one specific macro — the tap-to-expand
-// detail under a dashboard macro row (app.js). Ranked by that macro's own
+// detail under a dashboard macro row (Hero.tsx). Ranked by that macro's own
 // grams, not calories (contrast with src/progress/trendsMath.ts's computeTopFoods, which
 // ranks by calorie contribution across all macros for the Progress tab's
 // "What's driving your calories" list) — a different question ("what gave me

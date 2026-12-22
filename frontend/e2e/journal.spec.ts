@@ -465,9 +465,9 @@ test.describe("photos", () => {
     await settled(page);
     await content(page, "a").locator(".journal-card-photo").click();
     await expect(page.getByRole("dialog", { name: "Apple" })).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#logout-btn")).toBeAttached();
-    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Apple" })).toHaveCount(0);
     await expect(page.locator(".photo-lightbox:not([hidden])")).toHaveCount(0);
@@ -522,7 +522,7 @@ test("signed out, nothing of the list stays in the page", async ({ page, api }) 
   api.logs = [log("a", "Secret snack", 9)];
   await openApp(page);
   await expect(names(page)).toHaveText(["Secret snack"]);
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").click();
   await expect(page.locator("#auth-screen")).toBeVisible();
   await expect(list(page)).not.toContainText("Secret snack");
@@ -551,7 +551,7 @@ test("signed out, the suggestions are not the last account's", async ({ page, ap
   await openApp(page);
   await expect(page.locator("#food-name-options option")).not.toHaveCount(0);
   await expect.poll(() => kept(page, "foodNames")).toBeGreaterThan(0);
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").click();
   await expect(page.locator("#auth-screen")).toBeVisible();
   await expect(page.locator("#food-name-options option")).toHaveCount(0);
@@ -563,7 +563,7 @@ test("deleting the account deletes its photos on this device", async ({ page, ap
   await openApp(page);
   await withPhotos(page, ["a"]);
   expect(await kept(page, "recentScans")).toBe(1);
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#delete-account-btn").evaluate((button: HTMLElement) => button.click());
   const confirm = page.locator("#delete-account-sheet");
   await confirm.getByLabel("Type DELETE to confirm").fill("delete");

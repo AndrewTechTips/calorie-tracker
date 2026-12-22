@@ -321,7 +321,7 @@ test.describe("Progress → the bento: a language switch", () => {
     fiveDaysAt(api, 2500);
     await openProgress(page);
     await expect(page.locator("#bento-cal-unit")).toHaveText("/ 2,200 avg");
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#accordion-preferences-btn").click();
     await page.locator("#lang-switcher-buttons").getByRole("button", { name: /Română/ }).click();
     await page.keyboard.press("Escape");
@@ -340,7 +340,7 @@ test.describe("Progress → the bento at sign-out", () => {
     await openProgress(page);
     await expect(banner(page)).toBeVisible();
     await expect(page.locator("#bento-weight-value")).toHaveText("80 kg");
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(banner(page)).toHaveCount(0);

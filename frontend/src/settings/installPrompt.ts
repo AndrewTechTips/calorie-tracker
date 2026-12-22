@@ -2,7 +2,7 @@
 // us a deferred prompt to replay from our own button; Safari/iOS has no API,
 // so there the button explains "Add to Home Screen". Nothing is offered once
 // the app already runs installed. The listeners must exist from boot (the
-// browser fires beforeinstallprompt once, early), so app.js calls
+// browser fires beforeinstallprompt once, early), so src/main.ts calls
 // initInstallPrompt() at startup; this module is tiny and stays in main.js.
 
 interface DeferredPrompt extends Event {

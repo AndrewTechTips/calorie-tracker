@@ -1,4 +1,4 @@
-// The Pantry's entry (UPGRADE_PLAN.md Phase 3.5a). js/app.js lazy-imports it
+// The Pantry's entry (UPGRADE_PLAN.md Phase 3.5a). src/app/lazy.ts imports it
 // (at boot, after the dashboard's data, and on the first entry to the
 // screen) and talks to it through these calls only.
 import { refreshPantryOrder, resetPantry, setPantryHooks } from "./pantryStore";
@@ -6,7 +6,7 @@ import { refreshPantryOrder, resetPantry, setPantryHooks } from "./pantryStore";
 export { publishPantry, setReadyNowContext } from "./pantryStore";
 export type { PantryHooks } from "./pantryStore";
 
-/** Once: the writes the screen reaches through app.js, then the island. */
+/** Once: the writes the screen reaches through src/main.ts, then the island. */
 export function initPantry(hooks: Parameters<typeof setPantryHooks>[0]): Promise<void> {
   setPantryHooks(hooks);
   return import("./mount").then((m) => m.mountPantry());

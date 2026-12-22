@@ -5,8 +5,8 @@
 // import of the controller from anywhere else just pulls in that whole
 // merged AI-Coach chunk instead of isolating this one piece (verified via
 // Rollup's own INEFFECTIVE_DYNAMIC_IMPORT build warning). Keeping this
-// loader's CDN-script injection isolated here is what lets app.js's
-// idle-time warm-up (loadAll(), below the Discover warm-up) prefetch just
+// loader's CDN-script injection isolated here is what lets src/app/load.ts's
+// idle-time warm-up prefetch just
 // the <model-viewer> library + GLB, without also forcing the rest of the
 // AI Coach feature's JS to parse before it's actually needed.
 
@@ -22,7 +22,7 @@ const MODEL_VIEWER_INTEGRITY = "sha384-cprcVQt7wbUl0xngF3PGP6yBB7n4/t+4AoAMG9bii
 let modelViewerLoadPromise: Promise<void> | null = null;
 
 // Safe to call from more than one place (src/coach/coachSheet.ts's openCoachSheet() on
-// every real open, app.js's idle-time warm-up once per boot) — memoized on
+// every real open, src/app/load.ts's idle-time warm-up once per boot) — memoized on
 // modelViewerLoadPromise, so a second call reuses the same in-flight/settled
 // promise rather than injecting a second <script> tag.
 export function lazyLoadModelViewer(): Promise<void> {

@@ -1,6 +1,6 @@
 // Discover's React tree (UPGRADE_PLAN.md Phase 3.3). index.ts, itself
 // lazy-loaded the first time the tab is warmed or opened, mounts it; nothing
-// here is in the first-load bundle. Never imports js/app.js.
+// here is in the first-load bundle. Never imports src/main.ts.
 //
 // One island for the whole tab (#discover-root) and one for its sheets. The
 // type tabs and the three panels keep the ids and classes they had as static

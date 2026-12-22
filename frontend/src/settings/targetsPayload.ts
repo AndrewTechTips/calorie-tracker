@@ -1,6 +1,6 @@
 // PUT /targets applies defaults to every field a request leaves out, so a
 // partial update (a name, a photo, a cover, the macro lock) has to resend
-// everything else as it is saved. One copy, shared by app.js and Settings.
+// everything else as it is saved. One copy, shared by src/main.ts, the onboarding and Settings.
 import type { components } from "../api/schema";
 
 type Targets = components["schemas"]["TargetsResponse"];

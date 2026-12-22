@@ -333,6 +333,7 @@ test.describe("the cameras", () => {
 
 test.describe("attached products", () => {
   async function attach(page: Page, code: string) {
+    await setBarcode(page, null); // not the last one still in front of the camera
     await page.locator("#scan-attach-btn").click();
     await setBarcode(page, code);
     await expect(page.locator("#scan-attach-confirm-stage")).toBeVisible();

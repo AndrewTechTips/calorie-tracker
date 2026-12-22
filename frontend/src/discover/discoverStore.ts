@@ -1,6 +1,6 @@
 // What Discover's React parts show (UPGRADE_PLAN.md Phase 3.3a-c): which type
 // tab is active, whether the Discover tab has been opened yet, what is left
-// of the user's day (the fit context app.js pushes on every render), and
+// of the user's day (the fit context src/app/render.ts pushes on every render), and
 // which plan, exercise or recipe sheet is open, and cook mode.
 import { useSyncExternalStore } from "react";
 import type { components } from "../api/schema";
@@ -98,7 +98,7 @@ export function noteTabOpened(): void {
 const sameRemaining = (a: FitContext["remaining"], b: FitContext["remaining"]) =>
   a === b || (a !== null && b !== null && a.calories === b.calories && a.protein === b.protein && a.carbs === b.carbs && a.fats === b.fats);
 
-/** app.js's context, merged into the last one (a partial push keeps the
+/** src/app/render.ts's context, merged into the last one (a partial push keeps the
  *  rest). It arrives on every dashboard render, so an unchanged one
  *  notifies nobody. */
 export function setFitContext(next: Partial<FitContext>): void {

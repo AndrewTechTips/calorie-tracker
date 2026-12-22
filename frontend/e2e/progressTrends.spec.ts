@@ -309,7 +309,7 @@ test.describe("Progress → Calories and Macros: a language switch", () => {
     await openDetail(page, "calories", "Calories vs target");
     await expect(chart(page).locator("text.chart-label").last()).toHaveText(weekday(TODAY));
     await closeDetail(page);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#accordion-preferences-btn").click();
     await page.locator("#lang-switcher-buttons").getByRole("button", { name: /Română/ }).click();
     await page.keyboard.press("Escape");
@@ -346,7 +346,7 @@ test.describe("Progress → Calories and Macros at sign-out", () => {
     await openDetail(page, "macros", "Macro consistency");
     await page.locator("#progress-detail-info-btn").click();
     await expect(cardInfo(page)).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(cardInfo(page)).toBeHidden();

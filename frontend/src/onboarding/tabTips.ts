@@ -4,7 +4,7 @@
 //
 // Plain DOM, not a React island: this sits on a tab switch, and a tip should
 // not cost the React runtime to an account that has not loaded it.
-// js/app.js loads this module only when tipPending() says a tip is due.
+// src/app/firstRun.ts loads this module only when tipPending() says a tip is due.
 import { chunkT } from "../i18n";
 import { markTipSeen, type TipView } from "./firstStepsModel";
 import "./tabTips.css";

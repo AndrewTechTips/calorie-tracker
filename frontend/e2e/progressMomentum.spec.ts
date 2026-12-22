@@ -308,7 +308,7 @@ test.describe("Progress → Momentum at sign-out", () => {
     await store(page, { [OWN_KEY]: { v: 1, seededKey: LAST_MONDAY, weeks: [snapshot(LAST_MONDAY, 2, true)] } });
     await openProgress(page);
     await expect(checkin(page)).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(checkin(page)).toHaveCount(0);

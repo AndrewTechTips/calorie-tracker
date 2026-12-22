@@ -15,7 +15,7 @@
 // ungrouped Pantry. Graduating later is additive (seed the columns from
 // whichever device has the richer local tally), not a rewrite.
 //
-// WHY THERE IS AN IN-MEMORY MIRROR. app.js's render() is synchronous and runs
+// WHY THERE IS AN IN-MEMORY MIRROR. src/app/render.ts's render() is synchronous and runs
 // on every state mutation; it cannot await IndexedDB. So the store is read
 // once at boot into `cache`, every write updates both, and all the read
 // helpers below are synchronous and safe to call from inside a render.

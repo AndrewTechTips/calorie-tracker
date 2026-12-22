@@ -4,7 +4,7 @@
 // src/progress/cardInfo.ts + CardInfoSheet.tsx for
 // where these render), milestones, and measurements. Registered into the
 // live dictionary via i18n.js's registerDictionary() the first time the
-// Progress tab is opened (see app.js's loadProgressModule()), not present
+// Progress tab is opened (see src/app/lazy.ts's loadProgress()), not present
 // in the always-loaded core bundle. Generated from i18n.js's original
 // single dictionary — content is byte-identical to what these namespaces
 // used to contain there, verified via a deep-equal check against the

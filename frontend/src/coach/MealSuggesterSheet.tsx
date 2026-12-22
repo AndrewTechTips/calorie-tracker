@@ -29,7 +29,7 @@ type MSKeys = ChunkKeys["mealSuggester"];
 type MST = <K extends keyof MSKeys & string>(key: K, ...vars: TranslateArgs<MSKeys[K]>) => string;
 const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;
 
-/** mt() for this sheet's strings. Their chunk is registered by js/app.js's
+/** mt() for this sheet's strings. Their chunk is registered by src/app/lazy.ts's
  *  loadMealSuggesterModule before the sheet is mounted. */
 function useMT(): MST {
   const lang = useLanguage();

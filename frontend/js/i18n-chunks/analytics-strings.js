@@ -2,7 +2,7 @@
 // (js/analytics.js, rendered inside the Progress tab) — perf audit Phase 2.
 // Registered into the live dictionary via i18n.js's registerDictionary()
 // the first time the Progress tab is opened (analytics.js loads alongside
-// progress.js — see app.js's loadProgressModule()), not present in the
+// progress.js — see src/app/lazy.ts's loadProgress()), not present in the
 // always-loaded core bundle. Generated from i18n.js's original single
 // dictionary — content is byte-identical to what "analytics.*" used to
 // contain there, verified via a deep-equal check against the pre-split

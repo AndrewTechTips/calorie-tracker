@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { fetchBootSlice, onExternalUpdate, publishLegacyState, resetBridge } from "../../src/data/legacyBridge";
+import { fetchBootSlice, onExternalUpdate, publishState, resetBridge } from "../../src/data/cacheBridge";
 import { bootKeys, queryClient } from "../../src/data/queryClient";
 import { mountIsland, useBootData } from "../../src/react/island";
 
@@ -47,7 +47,7 @@ test("shows the legacy-loaded slice without fetching, and follows legacy edits",
   });
   expect(container.textContent).toBe("500 ml");
 
-  publishLegacyState({ water: { total_ml: 750 } });
+  publishState({ water: { total_ml: 750 } });
   await flushEvents();
   expect(container.textContent).toBe("750 ml");
   expect(fetcher).toHaveBeenCalledTimes(1);

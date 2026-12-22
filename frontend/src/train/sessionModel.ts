@@ -170,7 +170,7 @@ export function stepValue(raw: string, placeholder: string, step: number, direct
 // Dates (UPGRADE_PLAN.md Phase 3.2f; were js/workouts/workoutState.js).
 // Plain local-clock dates (YYYY-MM-DD), matching the plain `date` column
 // workout_sessions.session_date is (sql/schema.sql). Deliberately simpler than
-// app.js's backend-timezone-aware "local today" (routers/day.py): a calendar's
+// the app's backend-timezone-aware "local today" (routers/day.py): a calendar's
 // "today" does not need to flip at the same instant as the dashboard's.
 // ---------------------------------------------------------------------------
 export function isoDate(date: Date): string {

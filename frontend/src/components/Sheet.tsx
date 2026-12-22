@@ -75,7 +75,7 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
       if (overlay.hidden && latest.current.open) latest.current.onClose();
     });
     observer.observe(overlay, { attributes: true, attributeFilter: ["hidden"] });
-    // Same backdrop-drag guard as the static sheets (app.js); added by hand
+    // Same backdrop-drag guard as the static sheets (src/main.ts); added by hand
     // because React's touchmove listeners are passive and cannot cancel.
     const blockBackdropDrag = (event: TouchEvent) => {
       if (event.target === overlay) event.preventDefault();

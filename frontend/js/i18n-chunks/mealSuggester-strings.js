@@ -2,7 +2,7 @@
 // — perf audit Phase 2. Covers both namespaces it owns: mealSuggester (the
 // sheet's own copy) and nutrients (the nutrient-facts labels its results
 // list renders). Registered into the live dictionary via i18n.js's
-// registerDictionary() the first time the sheet is opened (see app.js's
+// registerDictionary() the first time the sheet is opened (see src/app/lazy.ts's
 // loadMealSuggesterModule()) — reachable from the FAB's "Suggest a meal"
 // option AND from Damage Control's own suggestion callback, both funnel
 // through that one loader. Generated from i18n.js's original single

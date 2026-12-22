@@ -5,7 +5,7 @@
 // ordinary session flow (src/train/index.ts::startRoutineToday); nothing
 // here logs anything.
 //
-// No React import: app.js loads the plan on every boot for the dashboard's
+// No React import: src/app/load.ts loads the plan on every boot for the dashboard's
 // "Today is X" banner, which is rendered here too, so this module is in the
 // first-load bundle. The week strip and the routine sheets read it through
 // usePlan.ts, inside the lazily loaded Train chunk.

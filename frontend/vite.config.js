@@ -89,7 +89,7 @@ export default defineConfig(({ mode }) => ({
     // pattern (each gets its own independent module graph / output
     // bundle). The legal pages' own inline `<script type="module">` blocks
     // and their `src/settings/legalPage.ts` import are picked up automatically as
-    // part of each page's own entry, same as index.html's js/app.js.
+    // part of each page's own entry, same as index.html's src/main.ts.
     rollupOptions: {
       input: {
         main: resolve(root, "index.html"),

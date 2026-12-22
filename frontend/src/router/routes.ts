@@ -1,7 +1,7 @@
 // The app's routes (UPGRADE_PLAN.md Phase 2.3).
 //
 // One typed table that says which screen a URL means and which URL a screen
-// has. The views are still shown and hidden by app.js's switchView(); this
+// has. The views are still shown and hidden by src/shell/views.ts; this
 // module only translates between them and the address bar.
 //
 // Hash URLs (`#/progress`) because GitHub Pages has no SPA fallback: a real
@@ -43,7 +43,7 @@ const SLUG: Record<View, string> = {
   train: "train",
 };
 
-/** Sheets reachable by a deep link. Each needs a handler in app.js. */
+/** Sheets reachable by a deep link. Each needs a handler in src/app/destination.ts. */
 export const DEEP_LINK_SHEETS = ["weekly_recap"] as const;
 export type DeepLinkSheet = (typeof DEEP_LINK_SHEETS)[number];
 

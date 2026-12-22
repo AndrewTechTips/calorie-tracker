@@ -16,7 +16,7 @@
 // Offline rows (a temp id, PENDING_FLAG) are persisted with the rest, the same
 // as the dashboard's offline food logs: a workout logged in a basement gym
 // stays on screen after a reload, and the queued write that stands behind it
-// replaces it on reconnect (app.js's drain -> applySyncedSession).
+// replaces it on reconnect (src/data/writeQueue.ts -> applySyncedSession).
 //
 // No React import: the first-load bundle (the dashboard banner, the Progress
 // card, the offline drain) reads and writes this.

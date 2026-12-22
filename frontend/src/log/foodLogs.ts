@@ -2,7 +2,7 @@
 // js/app.js): shown at once, sent after, kept for later when offline, and
 // deleted or edited even before they are there. No React.
 //
-// js/app.js still holds the logs with the rest of its state; they are read
+// src/data/appState.ts holds the logs with the rest; they are read
 // and written through the host it registers.
 //
 // A log starts under a temporary id ("temp-..."). When the server's row

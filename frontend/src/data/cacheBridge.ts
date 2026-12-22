@@ -1,21 +1,14 @@
-// The bridge between the legacy app's `state` object (js/app.js) and the
-// shared query cache (UPGRADE_PLAN.md section 7, Phase 2.1).
+// Keeps the app's own state (appState.ts) and the shared query cache equal
+// (UPGRADE_PLAN.md Phase 2.1). The cache is what React islands read and what
+// an offline start shows (persist.ts).
 //
-// Until the dashboard itself moves to React (Phase 3.8) both halves hold the
-// boot data, and they must never disagree. Three paths keep them equal:
-//
-//   fetchBootSlice   legacy loadAll() fetches THROUGH the cache, so a second
+//   fetchBootSlice   the boot load fetches THROUGH the cache, so a second
 //                    caller asking for the same slice while a request is in
-//                    flight shares it instead of sending another (the class
-//                    of the Phase 0 double-boot bug).
-//   publishLegacyState  render() — the choke point every legacy mutation
-//                    already ends in — copies `state` into the cache, so a
-//                    React island and the offline cache see optimistic edits
-//                    the moment the dashboard does.
-//   onExternalUpdate a write that did NOT come from the legacy side (a React
-//                    island saving new targets, an invalidation refetch) is
-//                    handed back to the legacy code to put into `state` and
-//                    re-render.
+//                    flight shares it instead of sending another.
+//   publishState     render() copies the state into the cache, so islands and
+//                    the offline copy see an optimistic edit at once.
+//   onExternalUpdate a write by anything else (Settings saving new targets)
+//                    is handed back, to go into the state and be drawn.
 //
 // Loop safety rests on one rule: data the bridge itself moved is remembered
 // by reference (`seen`), and only data it has never seen is reported as
@@ -26,7 +19,7 @@ import { type BootSlice, BOOT_SLICES, bootKeys, queryClient } from "./queryClien
 
 const seen = new Map<BootSlice, unknown>();
 // A slice is published only after this session has real data for it.
-// Before that the legacy state holds placeholders ([] logs, 0 ml water), and
+// Before that the state holds placeholders ([] logs, 0 ml water), and
 // publishing those would overwrite the account's cached dashboard with an
 // empty one, which is exactly what an offline cold start would then show.
 const loaded = new Set<BootSlice>();
@@ -60,7 +53,7 @@ export function cachedBootSlice<T>(slice: BootSlice): { data: T; updatedAt: numb
   return { data: state.data as T, updatedAt: state.dataUpdatedAt };
 }
 
-/** Treat cached data adopted by the legacy state (the offline fallback) as
+/** Treat cached data adopted by the state (the offline fallback) as
  *  loaded, so later optimistic edits on top of it are published. */
 export function adoptCachedSlice(slice: BootSlice): void {
   const data = queryClient.getQueryData(bootKeys[slice]);
@@ -69,11 +62,9 @@ export function adoptCachedSlice(slice: BootSlice): void {
   loaded.add(slice);
 }
 
-export type LegacySlices = Partial<Record<BootSlice, unknown>>;
-
-/** Copy the legacy state into the cache. Cheap when nothing changed: one
+/** Copy the state into the cache. Cheap when nothing changed: one
  *  reference comparison per slice. */
-export function publishLegacyState(slices: LegacySlices): void {
+export function publishState(slices: Partial<Record<BootSlice, unknown>>): void {
   for (const slice of BOOT_SLICES) {
     const value = slices[slice];
     if (!loaded.has(slice) || value === undefined || value === null) continue;
@@ -83,7 +74,7 @@ export function publishLegacyState(slices: LegacySlices): void {
   }
 }
 
-/** Report cache writes the legacy side did not make. Returns unsubscribe. */
+/** Report cache writes the app's state did not make. Returns unsubscribe. */
 export function onExternalUpdate(listener: (slice: BootSlice, data: unknown) => void): () => void {
   return queryClient.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || event.action.type !== "success") return;

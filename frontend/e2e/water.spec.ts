@@ -300,7 +300,7 @@ test("signed out, nothing of it stays", async ({ page, api }) => {
   drunk(api, ["a", 1250]);
   await openApp(page);
   await expect(current(page)).toHaveText("1,250");
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").click();
   await expect(page.locator("#auth-screen")).toBeVisible();
   await expect(rows(page)).toHaveCount(0);

@@ -1,4 +1,4 @@
-// What the header's buttons and the + menu do. js/app.js, which can do it
+// What the header's buttons and the + menu do. src/main.ts, which can do it
 // all, says so through initShell; the view is loaded separately (mountShell).
 export interface ShellHost {
   openCoach(): void;

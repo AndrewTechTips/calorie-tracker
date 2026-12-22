@@ -1,11 +1,11 @@
 // Today's food against its targets: what the top of the dashboard shows
 // (UPGRADE_PLAN.md Phase 3.8c). No React; the view is Hero.tsx.
 //
-// js/app.js hands the day over on every paint (showDay), with the calorie
+// src/app/render.ts hands the day over on every paint (showDay), with the calorie
 // target already today's own (a "Trim tomorrow" may have lowered it).
 import type { components } from "../api/schema";
 
-export type DayLog = Pick<components["schemas"]["DailyLogResponse"], "food_name" | "calories" | "protein" | "carbs" | "fats" | "fiber">;
+export type DayLog = Pick<components["schemas"]["DailyLogResponse"], "food_name" | "calories" | "protein" | "carbs" | "fats"> & { fiber?: number };
 export interface DayTargets {
   daily_calories: number;
   daily_protein: number;

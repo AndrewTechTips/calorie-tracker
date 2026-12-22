@@ -83,7 +83,7 @@ interface Session {
 let session: Session | null = null;
 
 /** The account whose cache is loaded, or null when signed out. Set by the
- *  time js/app.js's loadAll() runs (it waits for startCacheSession). */
+ *  time src/app/load.ts's loadAll() runs (it waits for startCacheSession). */
 export function cacheSessionUser(): string | null {
   return session?.userId ?? null;
 }

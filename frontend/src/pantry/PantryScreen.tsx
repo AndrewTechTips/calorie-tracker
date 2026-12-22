@@ -2,7 +2,7 @@
 // #view-saved markup, ui.js's renderPantryList and app.js's listeners). Same
 // ids and classes.
 //
-// A tap on a meal's card logs it (with an Undo toast, app.js's) and lifts a
+// A tap on a meal's card logs it (with an Undo toast, src/log/logging.ts's) and lifts a
 // +kcal chip off the card; a My Foods card opens its editor; the … button
 // opens a sheet to edit or delete either.
 import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from "react";

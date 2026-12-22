@@ -1,5 +1,5 @@
 // The shared ingredient editor's state and arithmetic (was the closure inside
-// js/ingredientsList.js). No React and no DOM: js/app.js and scan.ts
+// js/ingredientsList.js). No React and no DOM: manualSheet.ts and scan.ts
 // create their editors at boot, read them synchronously at submit time and
 // from their own input listeners, and that must work before (and without)
 // the React view in IngredientsView.tsx having loaded.
@@ -23,6 +23,7 @@
 //             the row's own fields, so what is on screen is what is sent.
 //   expanded  whether its trust card (the scan review's folded rows) is open.
 import { t } from "../../js/i18n.js";
+import type { components } from "../api/schema";
 import { caloriesFromMacros, roundTo1, scaleMacrosByWeight } from "../lib/nutritionMath";
 
 export interface Ingredient {
@@ -37,7 +38,7 @@ export interface Ingredient {
   sodium: number;
   /** "usda" / "openfoodfacts" / "user_stated" / "user_custom" /
    *  "ai_estimate", or null for untagged. Never guessed from a bad type. */
-  macro_source?: string | null;
+  macro_source?: components["schemas"]["IngredientItem"]["macro_source"];
 }
 
 export type MacroField = "calories" | "protein" | "carbs" | "fats" | "fiber";
@@ -92,7 +93,7 @@ function sanitizeIngredient(source: unknown): Ingredient {
     fiber: Number(safe.fiber) || 0,
     sugar: Number(safe.sugar) || 0,
     sodium: Number(safe.sodium) || 0,
-    macro_source: typeof safe.macro_source === "string" ? safe.macro_source : null,
+    macro_source: typeof safe.macro_source === "string" ? (safe.macro_source as Ingredient["macro_source"]) : null,
   };
 }
 

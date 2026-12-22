@@ -493,7 +493,7 @@ test.describe("the Pantry at sign-out", () => {
     library(api);
     await openPantry(page);
     await expect(cards(page)).toHaveCount(5);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(cards(page)).toHaveCount(0);

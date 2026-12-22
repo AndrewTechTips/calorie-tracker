@@ -9,7 +9,7 @@
 // saves it with everything else.
 //
 // A save writes the server's answer into the shared boot cache, which
-// app.js applies to its state and renders, so this never imports app.js.
+// src/main.ts puts into the state and draws, so this never imports it.
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../api/api";
 import { calculateTargets } from "../lib/nutritionMath";

@@ -1,7 +1,7 @@
 // The macro-fit engine (UPGRADE_PLAN.md Phase 3.3c; was the top of
 // js/discover.js): one deterministic, client-side "does this plate fit what
 // is left of my day" score, behind both Tonight's pick and the "More that
-// fit" rail. It ranks against what app.js already holds (today's remaining
+// fit" rail. It ranks against what the app already holds (today's remaining
 // calories and protein, the goal phase, whether a workout meal was logged
 // today), so there is no backend ranking call and it works offline off the
 // cached catalog. Pure: the clock is passed in, so it is unit-tested.

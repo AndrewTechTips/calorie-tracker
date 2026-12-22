@@ -133,7 +133,7 @@ export function scaleServing(recipe: Recipe, servings: number): Portion {
 
 /** What happens after a recipe is logged (the dashboard, the cooked counter
  *  and the challenge refresh). Registered by index.ts rather than imported,
- *  because it needs app.js's loadAll. */
+ *  because it needs src/app/load.ts's loadAll. */
 let afterLog: (() => Promise<void> | void) | null = null;
 
 export function setRecipeHooks(hooks: { afterLog: () => Promise<void> | void }): void {

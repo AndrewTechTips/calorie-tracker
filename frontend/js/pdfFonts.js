@@ -1,5 +1,5 @@
 // Embedded, hand-subsetted Noto Sans (OFL-licensed) TTF, base64-encoded, for
-// the PDF export (app.js) — jsPDF's built-in standard fonts (Helvetica etc.)
+// the PDF export (pdfExport.js) — jsPDF's built-in standard fonts (Helvetica etc.)
 // only cover the WinAnsi/Latin-1 codepage, which does NOT include Romanian's
 // comma-below diacritics (\u0219 \u021b, and their uppercase forms) at all,
 // and is missing \u0103 (a-breve) too — those glyphs silently render as
@@ -27,7 +27,7 @@
 // diacritic round-trips correctly, in both plain text and autoTable cells.
 //
 // ~40KB per weight. Loaded once per export via registerPdfFonts(doc) (see
-// app.js) using jsPDF's addFileToVFS/addFont — no network fetch, no CSP/CDN
+// pdfExport.js) using jsPDF's addFileToVFS/addFont — no network fetch, no CSP/CDN
 // involvement, cached by the service worker like any other same-origin
 // asset after the first load.
 export const NOTO_SANS_REGULAR_B64 =

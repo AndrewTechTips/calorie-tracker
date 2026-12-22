@@ -3,7 +3,7 @@
 // on every visit off this count), and which accordion sections are expanded.
 //
 // An external store rather than component state, because the opener is the
-// legacy gear button in app.js. Opening collapses every section in the same
+// gear button (src/main.ts). Opening collapses every section in the same
 // update that opens the sheet, so the sheet is already collapsed on its
 // first frame rather than collapsing on top of its own entrance.
 import { useSyncExternalStore } from "react";

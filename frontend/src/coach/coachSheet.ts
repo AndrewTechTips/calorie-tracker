@@ -1,5 +1,5 @@
 // The AI Coach sheet's entry (UPGRADE_PLAN.md Phase 3.6c; replaces
-// js/coachChat.js). js/app.js lazy-imports this on the first tap of the header
+// js/coachChat.js). src/app/lazy.ts imports this on the first tap of the header
 // avatar or the status banner, and calls initCoachChat() once. The 2D layer is CoachLayer.tsx; the 3D Ollie is OllieStage.tsx and
 // ollie3d.ts.
 import { stopVoiceInput } from "../log/voiceInput";
@@ -16,9 +16,9 @@ const insight = () => computeInsight();
 
 /** Also the dashboard's status line's, which is a preview of the same coach. */
 export function openCoachSheet(): void {
-  // Fire-and-forget: model-viewer and the .glb, unless app.js's idle
+  // Fire-and-forget: model-viewer and the .glb, unless src/app/load.ts's idle
   // warm-up already fetched them (memoised either way).
-  void import("./modelViewerLoader").then((mod) => mod.lazyLoadModelViewer());
+  import("./modelViewerLoader").then((mod) => mod.lazyLoadModelViewer()).catch(() => {});
   // Cancels an armed teardown of the model, or restores it if one ran.
   PetController.remount();
   openSheet("ai-coach-sheet");

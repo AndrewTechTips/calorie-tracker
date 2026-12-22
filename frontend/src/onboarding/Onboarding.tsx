@@ -11,7 +11,7 @@
 // offline), the ring answering it, and an optional daily reminder.
 //
 // Logic lives in model.ts (unit-tested); this file is presentation only.
-// Mounted lazily by mount.tsx; js/app.js decides who sees it.
+// Mounted lazily by mount.tsx; src/app/firstRun.ts decides who sees it.
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../components/primitives";
 import { getLanguage, useChunkT } from "../i18n";

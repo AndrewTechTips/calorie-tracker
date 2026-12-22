@@ -1,7 +1,7 @@
 // Lazy-loaded i18n chunk for the Discover tab (js/discover.js) — perf audit
 // Phase 2. Registered into the live dictionary via i18n.js's
 // registerDictionary() the first time the Discover tab is opened (see
-// app.js's loadDiscoverModule()), not present in the always-loaded core
+// src/app/lazy.ts's loadDiscover()), not present in the always-loaded core
 // bundle. Generated from i18n.js's original single dictionary — content is
 // byte-identical to what "discover.*" used to contain there, verified via
 // a deep-equal check against the pre-split dictionary before this file was

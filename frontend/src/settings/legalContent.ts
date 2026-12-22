@@ -1,13 +1,13 @@
 // Legal document content — Privacy Policy, Terms of Service, Disclaimers, and
 // the Data Deletion Policy — authored once here in English and Romanian, and
-// rendered by BOTH the in-app "About & Legal" sheet (see app.js) and the
+// rendered by BOTH the in-app "About & Legal" sheet (see legalPage.ts) and the
 // standalone public pages (privacy.html, terms.html, disclaimers.html,
 // data-deletion.html). Single source of truth so the native sheet and the
 // public web pages Google Play requires can never drift out of sync with
 // each other. Deliberately does not import i18n.js: the standalone pages are
 // plain documents that don't load the rest of the app's module graph, and
 // the in-app sheet reads its own language directly from i18n.js's
-// getLanguage() instead (see app.js).
+// getLanguage() instead (see legalPage.ts).
 //
 // Content only — no HTML escaping is applied when rendering because every
 // string below is authored here, not user input.

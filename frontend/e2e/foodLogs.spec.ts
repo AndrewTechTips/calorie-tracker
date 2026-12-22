@@ -222,7 +222,7 @@ test.describe("offline", () => {
     const release = hold(api, "POST /logs");
     await logFood(page, "Cake");
     await expect.poll(() => count(api, "POST /logs")).toBe(1);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     api.down = true;

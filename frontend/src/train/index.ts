@@ -1,5 +1,5 @@
 // The Train tab's public surface (UPGRADE_PLAN.md Phase 3.2f; was
-// js/workouts/index.js). This is what the rest of the app imports: app.js
+// js/workouts/index.js). This is what the rest of the app imports: src/app/
 // (boot, the offline drain, sign-out, the tab switch), src/progress/ (the
 // sessions for its training tile) and src/discover/ (the "Log" deep links).
 // Nothing outside src/train/ reaches past it.
@@ -103,7 +103,7 @@ export function getCachedSets() {
 
 // ---------------------------------------------------------------------------
 // Offline replay (Phase 0.4), called by src/data/writeQueue.ts as each
-// queued workout write reaches the server. app.js decides WHEN; this decides
+// queued workout write reaches the server. src/data/writeQueue.ts decides WHEN; this decides
 // what it means to the sessions.
 // ---------------------------------------------------------------------------
 /** A queued create or set came back. `tempSessionId` is passed only for a
@@ -130,7 +130,7 @@ export function dropUnsyncableWorkoutSession(tempSessionId: string): void {
 // ---------------------------------------------------------------------------
 let openTrainTab: (() => void) | null = null;
 
-/** app.js owns switchView and this module must not import it. */
+/** src/main.ts gives the way to the tab; this module must not import it. */
 export function setOpenTrainTab(fn: () => void): void {
   openTrainTab = fn;
 }

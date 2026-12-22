@@ -1,5 +1,5 @@
 // Typed t() for the Progress tab's strings (UPGRADE_PLAN.md Phase 3.4a). They
-// live in the lazy `progress` chunk, which js/app.js registers before
+// live in the lazy `progress` chunk, which src/app/lazy.ts registers before
 // the tab's index.ts even starts, so there is no "still loading" state here.
 import { useCallback } from "react";
 import { getLocale } from "../../js/i18n.js";
@@ -31,7 +31,7 @@ export type AnalyticsKey = keyof AnalyticsKeys & string;
 export type AnalyticsT = <K extends AnalyticsKey>(key: K, ...vars: TranslateArgs<AnalyticsKeys[K]>) => string;
 
 /** at() for the analytics blocks. Their `analytics` chunk is registered by
- *  js/app.js together with the `progress` one, before the tab starts. */
+ *  src/app/lazy.ts together with the `progress` one, before the tab starts. */
 export function useAT(): AnalyticsT {
   const lang = useLanguage();
   // biome-ignore lint/correctness/useExhaustiveDependencies: lang is the reason to rebuild

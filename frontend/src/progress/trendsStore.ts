@@ -15,7 +15,7 @@ export interface TrendsState {
   /** Oldest first, the last one today. Null until the first load. */
   days: TrendDay[] | null;
   targets: TrendTargets | null;
-  /** The retention window's food logs, app.js's state.logs. */
+  /** The retention window's food logs, src/data/appState.ts's state.logs. */
   logs: TrendLog[] | null;
   /** The day the streak freeze bridged, drawn as frozen in the history. */
   frozenDate: string | null;
@@ -65,7 +65,7 @@ export function setTrends(next: {
   if (trendTargetsSignature(snapshot.targets) !== trendTargetsSignature(next.targets)) {
     patch.targets = next.targets ? { ...next.targets } : null;
   }
-  // app.js replaces state.logs on every change rather than editing it.
+  // state.logs is replaced on every change rather than editing it.
   if (snapshot.logs !== next.logs) patch.logs = next.logs ? (next.logs as TrendLog[]) : null;
   if (snapshot.frozenDate !== next.frozenDate) patch.frozenDate = next.frozenDate;
   if (Object.keys(patch).length) set(patch);
@@ -80,7 +80,7 @@ export function resetTrends(): void {
   set({ ...initial, layout: snapshot.layout });
 }
 
-// Opening a day is app.js's (the day-detail sheet), handed in through
+// Opening a day is src/log/dayDetail.ts's, handed in through
 // index.ts's initProgress.
 let hooks: { onDayClick?: (day: TrendDay) => void } = {};
 

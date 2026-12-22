@@ -3,7 +3,7 @@
 // this decides WHEN to show it and holds what it shows; the numbers are the
 // server's (GET /coach/damage-control, services/damage_control_service.py).
 //
-// No React here: js/app.js calls maybeTriggerDamageControl right after every
+// No React here: src/log/logging.ts calls maybeTriggerDamageControl right after every
 // new food log, at boot cost. The card itself (DamageControlCard.tsx) is
 // mounted the first time it is needed.
 import { api } from "../api/api";
@@ -79,9 +79,9 @@ export function getDamage(): DamageState {
 }
 
 let hooks: {
-  /** app.js's session opener: logs the walk, with its own Undo toast. */
+  /** src/main.ts's session opener: logs the walk, with its own Undo toast. */
   openWorkout: (walk: { activity: string; durationMinutes: number }) => void | Promise<void>;
-  /** Folds the trim into app.js's targets. */
+  /** Folds the trim into the app's targets. */
   onTrim: (res: components["schemas"]["TrimTomorrowResponse"]) => void;
 } = { openWorkout: () => {}, onTrim: () => {} };
 

@@ -1,5 +1,5 @@
 // The Progress tab's entry (UPGRADE_PLAN.md Phase 3.4e; was js/progress.js,
-// now deleted). js/app.js lazy-imports this and calls the same five functions
+// now deleted). src/app/lazy.ts imports this and calls the same five functions
 // it always did: initProgress once, renderProgress on every open (and the
 // boot warm-up), syncLiveTotals on every food-log change, setPulsePet when
 // Ollie's mood moves, resetProgress at sign-out.
@@ -168,7 +168,7 @@ export function syncLiveTotals(logs: TrendLog[]): void {
   renderFromCache();
 }
 
-/** `logs`/`savedMeals`: app.js's own state, so nothing is fetched twice.
+/** `logs`/`savedMeals`: the app's own state (src/data/appState.ts), so nothing is fetched twice.
  *  `silent` (the boot warm-up): no error toast for a tab nobody opened. */
 export async function renderProgress(
   targets?: Targets,
@@ -208,7 +208,7 @@ export async function renderProgress(
   }
 }
 
-/** Ollie's effective mood, from app.js's syncPet(). */
+/** Ollie's effective mood, from src/app/render.ts. */
 export function setPulsePet(pet: { mood?: string | null } | null | undefined): void {
   setPulseMood(pet?.mood);
 }
@@ -262,7 +262,7 @@ export function initProgress({
 } = {}): void {
   initScrollBlurPause();
   initDetailSheet();
-  // A Daily History row opens that day's entries (app.js's day-detail sheet).
+  // A Daily History row opens that day's entries (src/log/dayDetail.ts).
   setTrendsHooks({ onDayClick });
   // A weigh-in or measurement saved reloads the tab; every change to the
   // weigh-ins keeps the AI Coach's forecast current, sheet open or not.

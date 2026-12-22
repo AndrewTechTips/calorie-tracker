@@ -5,8 +5,7 @@
 // for Analytics.tsx, which renders the adaptive-goals block (Calories) and
 // the weight forecast (Weight).
 //
-// js/app.js imports this module where it used to import analytics.js and
-// calls the same two functions: setContext (through its context bridge) and
+// It has two callers' functions: setContext (src/app/lazy.ts's relay) and
 // renderAnalyticsInsights (boot warm-up, every Progress open, every
 // Calories or Weight sheet open).
 //
@@ -59,14 +58,14 @@ export function getAnalytics(): AnalyticsState {
   return snapshot;
 }
 
-// Fed by app.js (its analyticsContextBridge). This module never imports
-// app.js: that would be a cycle.
+// Fed by src/main.ts (through lazy.ts). This module never imports
+// it: no lazily loaded one may.
 let context: {
   /** The whole PUT /targets payload, so a lock round-trips the rest of the
    *  user's targets unchanged. Null while there are no targets. */
   getTargetsPayload: () => components["schemas"]["TargetsUpdate"] | null;
-  /** The fresh profile after either write, for app.js's own state. */
-  onTargetsUpdated: (targets: unknown) => void;
+  /** The fresh profile after either write, for the app's own state. */
+  onTargetsUpdated: (targets: components["schemas"]["TargetsResponse"]) => void;
 } = { getTargetsPayload: () => null, onTargetsUpdated: () => {} };
 
 export function setContext(next: Partial<typeof context>): void {

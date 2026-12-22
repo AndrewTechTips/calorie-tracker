@@ -5,7 +5,7 @@
 // MOVES here (the animation clip, the model's src, the poke squash, the
 // parallax transform) is ollie3d.ts's, written straight to the elements, and
 // none of it may be rendered from React or a re-render would undo it.
-import { type DetailedHTMLProps, type HTMLAttributes, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { type DetailedHTMLProps, type HTMLAttributes, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
 import { type ModelViewerElement, PetController } from "./ollie3d";
 import { getPet, subscribePet } from "./petModel";
@@ -17,6 +17,33 @@ declare module "react" {
       "model-viewer": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & Record<string, unknown>;
     }
   }
+}
+
+const speaking = () => getBubble().phase !== "hidden";
+/** How long a line waits for him to be there to say it. */
+const MODEL_WAIT_MS = 2000;
+
+/** He has something to say and is not on the screen: his 3D model did not
+ *  load (offline, no WebGL), or is slow to. model-viewer shows what is inside
+ *  it only once it has, so without this his answers were never seen. */
+function useOllieMissing(modelRef: RefObject<HTMLElement | null>): boolean {
+  const hasLine = useSyncExternalStore(subscribeBubble, speaking);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    const model = modelRef.current as ModelViewerElement | null;
+    if (!model) return;
+    const arrived = () => setMissing(false);
+    const failed = () => setMissing(!model.loaded);
+    model.addEventListener("load", arrived);
+    model.addEventListener("error", failed);
+    const wait = hasLine && !model.loaded ? setTimeout(failed, MODEL_WAIT_MS) : undefined;
+    return () => {
+      model.removeEventListener("load", arrived);
+      model.removeEventListener("error", failed);
+      clearTimeout(wait);
+    };
+  }, [modelRef, hasLine]);
+  return missing;
 }
 
 /** The one bubble, inside the hotspot model-viewer positions on his head. A
@@ -54,6 +81,7 @@ export function OllieStage() {
   const modelRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const ambientRef = useRef<HTMLDivElement>(null);
+  const missing = useOllieMissing(modelRef);
 
   // Layout effect: attached before the browser paints, so an open asked for
   // in the same task finds the model.
@@ -123,10 +151,15 @@ export function OllieStage() {
             loading="eager"
           >
             <div slot="hotspot-speech" className="ollie-speech-hotspot" data-position="0 1.72 0.08" data-normal="0 0 1">
-              <SpeechBubble />
+              {!missing && <SpeechBubble />}
             </div>
           </model-viewer>
         </div>
+        {missing && (
+          <div className="ollie-speech-alone">
+            <SpeechBubble />
+          </div>
+        )}
       </div>
     </>
   );

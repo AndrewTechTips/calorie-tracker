@@ -1,5 +1,5 @@
 // The Train tab's React parts (UPGRADE_PLAN.md Phase 3.2), loaded through
-// lazy.ts the first time one is needed. Never imports js/app.js.
+// lazy.ts the first time one is needed. Never imports src/main.ts.
 import type { ComponentType } from "react";
 import { mountIsland } from "../react/island";
 import { CardioSheet } from "./CardioSheet";

@@ -59,6 +59,29 @@ test.describe("the AI Coach", () => {
     await expect(input(page)).toHaveAttribute("placeholder", "Ask about your progress, goals, or nutrition…");
   });
 
+  for (const [what, blocked] of [
+    ["his model not loading", "**/ollie_model.glb"],
+    ["the 3D library not loading", "**/model-viewer.min.js"],
+  ] as const) test(`${what} does not take away what he says`, async ({ page, api }) => {
+    await page.route(blocked, (route) => route.abort());
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("Hello");
+    await send(page).click();
+    await expect.poll(() => chats(api).length).toBe(1);
+    const bubble = page.locator("#ollie-speech-bubble");
+    await expect(ollieSays(page)).toHaveText("Reply 1");
+    await expect(bubble).toBeVisible();
+    // On the screen, all of it, and not under the chat.
+    const box = await bubble.boundingBox();
+    const dock = await page.locator("#ollie-dock-root").boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+    expect(box?.y).toBeGreaterThan(0);
+    if (dock?.height) expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(dock.y + 1);
+  });
+
   test("a quick question is answered on the device, from today's numbers", async ({ page, api }) => {
     api.logs = [
       {
@@ -367,7 +390,7 @@ test.describe("the AI Coach at sign-out", () => {
     await send(page).click();
     await expect(ollieSays(page)).toHaveText("Reply 1");
     await closeCoach(page);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(userSays(page)).not.toHaveText("Private question");

@@ -1,6 +1,6 @@
 // Ollie's pet state (UPGRADE_PLAN.md Phase 3.6c; was js/petHud.js): hearts,
 // the mood they and today's eating make, the hunger and hydration meters,
-// and his reactions to what the user just did. No React here: js/app.js
+// and his reactions to what the user just did. No React here: src/app/render.ts
 // calls this on every render and every log, at boot cost, and the HUD that
 // shows it (PetHudView.tsx) is mounted with the coach sheet.
 //
@@ -9,7 +9,7 @@
 //
 // Hearts are the server's (GET /pet/state, judged once a day from real logs,
 // never client-writable). Hunger and hydration are not stored anywhere: they
-// are today's calories and water as a share of target, computed by app.js's
+// are today's calories and water as a share of target, computed by src/app/render.ts's
 // render() like every other dashboard number.
 import { t as legacyT } from "../../js/i18n.js";
 import { PetController } from "./ollie3d";
@@ -218,9 +218,9 @@ export const PetHud = {
   getMaxHearts(): number {
     return state.maxHearts;
   },
-  /** From app.js's render(): today's totals as a share of target. Returns
+  /** From src/app/render.ts: today's totals as a share of target. Returns
    *  whether the mood changed. */
-  render({ caloriesPct, waterPct }: { caloriesPct?: number; waterPct?: number }): boolean {
+  render({ caloriesPct, waterPct }: { caloriesPct?: number | null; waterPct?: number | null }): boolean {
     set({
       caloriesPct: Number.isFinite(caloriesPct) ? (caloriesPct as number) : null,
       waterPct: Number.isFinite(waterPct) ? (waterPct as number) : null,

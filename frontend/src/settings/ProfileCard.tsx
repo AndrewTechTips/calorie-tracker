@@ -4,7 +4,7 @@
 // it unchanged.
 //
 // Every change here applies at once with its own PUT /targets (no Save
-// button), and goes into the shared boot cache, which app.js applies to its
+// button), and goes into the shared boot cache, which src/main.ts applies to its
 // state and renders (the header avatar and the greeting follow from there).
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { api } from "../api/api";
@@ -29,7 +29,7 @@ import { bootKeys, queryClient } from "../data/queryClient";
 import { useT } from "../i18n";
 import { useBootData } from "../react/island";
 import { closeSettings, useSettingsOpens } from "./settingsSession";
-import { currentStreak } from "./streakSource";
+import { currentStreak } from "../app/render";
 import { targetsPayload } from "./targetsPayload";
 
 type Targets = components["schemas"]["TargetsResponse"];

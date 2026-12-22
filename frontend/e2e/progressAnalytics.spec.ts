@@ -358,7 +358,7 @@ test.describe("Progress → analytics at sign-out", () => {
     await openProgress(page);
     await openTile(page, "weight", "Body weight");
     await expect(page.locator("#analytics-forecast-content")).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(detail(page)).toBeHidden();

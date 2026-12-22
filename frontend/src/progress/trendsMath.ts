@@ -6,7 +6,9 @@ import type { components } from "../api/schema";
 
 type Schemas = components["schemas"];
 export type TrendDay = Schemas["DayTrend"];
-export type TrendLog = Pick<Schemas["DailyLogResponse"], "food_name" | "calories" | "protein" | "carbs" | "fats" | "fiber" | "log_date">;
+export type TrendLog = Pick<Schemas["DailyLogResponse"], "food_name" | "calories" | "protein" | "carbs" | "fats" | "log_date"> & {
+  fiber?: number;
+};
 export type TrendTargets = Pick<
   Schemas["TargetsResponse"],
   "daily_calories" | "daily_protein" | "daily_carbs" | "daily_fats" | "daily_fiber"

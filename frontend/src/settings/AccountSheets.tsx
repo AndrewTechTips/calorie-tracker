@@ -1,7 +1,7 @@
 // The legal documents and the account danger zone's two confirmations
 // (UPGRADE_PLAN.md Phase 3.1a), ported from index.html's #legal-sheet,
 // #reset-progress-sheet and #delete-account-sheet and their handlers in
-// app.js / settings.js. Same markup and classes, so style.css styles them
+// the static markup. Same markup and classes, so style.css styles them
 // unchanged; the sheets themselves stack, drag and answer Back through
 // components/Sheet.tsx.
 //

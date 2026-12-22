@@ -16,8 +16,8 @@
 // rendered on every boot, and src/train/index.ts is statically imported). The remaining namespaces live
 // in js/i18n-chunks/*.js, one file per feature, registered into this same
 // live dictionary on demand via registerDictionary() below the first time
-// that feature's own module is dynamically imported (see app.js's
-// loadProgressModule()/loadDiscoverModule()/etc.) — t()/setLanguage()/
+// that feature's own module is dynamically imported (see
+// src/app/lazy.ts) — t()/setLanguage()/
 // onLanguageChange()/applyStaticTranslations() all behave identically
 // either way; callers never need to know whether a given key's namespace
 // was in the initial bundle or registered later.

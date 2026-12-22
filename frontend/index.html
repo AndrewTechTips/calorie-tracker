@@ -287,10 +287,10 @@
 
 <!-- ======================= OFFLINE BANNER ======================= -->
 <!-- Persistent (not a toast — this is an ongoing state, not a one-off event)
-     connectivity notice, wired in app.js off window's online/offline events.
+     connectivity notice, wired in src/data/writeQueue.ts off window's online/offline events.
      A genuine IndexedDB-backed write queue now backs this for the two
      mutations reached for while offline (new food/water entries — see
-     src/data/db.ts + app.js's drainWriteQueue()), so the copy below reflects that
+     src/data/db.ts + src/data/writeQueue.ts), so the copy below reflects that
      honestly: entries ARE queued and retried automatically. What's still NOT
      queued — editing/deleting an entry, AI photo scans (they need a live
      Gemini call) — simply keep failing with their own per-action error toast
@@ -330,7 +330,7 @@
       <span class="pull-refresh-spinner"></span>
     </div>
 
-    <!-- Shown until the first successful render() with real data (app.js) —
+    <!-- Shown until the first successful render() with real data (src/app/render.ts) —
          replaces what used to be a blank screen while loadAll() is still
          in flight, especially noticeable on a cold Render start. Covers the
          real content below it (#view-dashboard is the positioning context)
@@ -353,7 +353,7 @@
     <div id="hero-root"></div>
 
     <!-- "First steps" for a newly onboarded account: a React island
-         (src/onboarding/FirstSteps.tsx) mounted here by js/app.js's
+         (src/onboarding/FirstSteps.tsx) mounted here by src/app/firstRun.ts's
          showFirstSteps. Empty, and so invisible, for everyone else. -->
     <div id="first-steps-root"></div>
 
@@ -509,9 +509,9 @@
          src/log/ManualForm.tsx (Phase 3.7c), mounted here. -->
     <div id="manual-root" class="ollie-react-host"></div>
     <!-- Shared by the manual name field and the scan review's (see
-         #scan-result-name): one suggestion source, populated by app.js from
+         #scan-result-name): one suggestion source, populated by src/log/foodNames.ts from
          saved-meal names and the last 7 days of logged names, merged with
-         GET /foods/popular. Outside the React form so app.js keeps it. -->
+         GET /foods/popular. Outside the React form so foodNames.ts keeps it. -->
     <datalist id="food-name-options"></datalist>
   </div>
 </div>
@@ -689,7 +689,7 @@
 <!-- Opened by tapping the bookmark icon on a today's-log row — the row has
      no form context to attach a meal/product toggle to (unlike the manual
      entry and scan-result forms above), so this is a one-shot choice
-     instead. See pendingFavoriteLog in app.js. -->
+     instead. See src/log/saveMeal.ts. -->
 
 <!-- A past day's sheet, "From Saved", "Save as…" and a saved food's editor:
      React, src/log/SmallSheets.tsx (Phase 3.8f). -->
@@ -786,14 +786,14 @@
      already allow-listed in the CSP's script-src above, so no CSP change)
      on demand, the first time src/coach/coachSheet.ts's openCoachSheet() runs — same
      dynamic-script-injection pattern src/auth/turnstile.ts already uses for Turnstile
-     and js/app.js's ensurePdfLibsLoaded() already uses for jsPDF. The
+     and js/pdfExport.js's ensurePdfLibsLoaded() already uses for jsPDF. The
      <model-viewer> element in the AI Coach sheet below stays inert (an
      unrecognized custom element does not fetch its `src`) until that
      injected script registers it, so this alone removes ~1MB from every
      boot that never opens AI Coach. -->
 <!-- Data export (Settings → Export your data) — jsPDF + its autotable plugin
      are NOT loaded here anymore. They're only needed for the rare PDF-export
-     action, so js/app.js's ensurePdfLibsLoaded() injects them on demand
+     action, so js/pdfExport.js's ensurePdfLibsLoaded() injects them on demand
      (same SRI hashes as before, same dynamic-script-injection pattern
      src/auth/turnstile.ts already uses for Turnstile) instead of paying for ~100+ KB of
      parse/fetch on every single page load. -->
@@ -817,6 +817,6 @@
      unchanged one keeps its old URL (and its cache) for free. This tag
      itself, and every import inside js/*.js, now just references the plain
      source path — Vite resolves and rewrites all of it at build time. -->
-<script type="module" src="js/app.js"></script>
+<script type="module" src="src/main.ts"></script>
 </body>
 </html>

@@ -236,7 +236,7 @@ test.describe("the meal suggester", () => {
     await page.keyboard.press("Escape");
     await page.locator("#meal-suggester-sheet [data-close]").last().click({ timeout: 2000 }).catch(() => {});
     await expect(sheet(page)).toBeHidden();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(cards(page)).toHaveCount(0);

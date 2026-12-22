@@ -156,7 +156,7 @@ test.describe("Progress → the milestone shelf", () => {
     await expect(badge(page, "firstLog")).not.toHaveClass(/entering/);
     await expect.poll(() => celebrations(page)).toEqual({ toasts: ["Achievement unlocked: First Log"], confetti: 2 });
     // Another paint of the same shelf (a language round trip) celebrates nothing more.
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#accordion-preferences-btn").click();
     await page.locator("#lang-switcher-buttons").getByRole("button", { name: /Română/ }).click();
     await page.locator("#lang-switcher-buttons").getByRole("button", { name: /English/ }).click();
@@ -266,7 +266,7 @@ test.describe("Progress → milestones: a language switch", () => {
     await badge(page, "trackingPro").click();
     await expect(sheet(page).locator("#milestone-detail-title")).toHaveText("Tracking Pro");
     await page.keyboard.press("Escape");
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#accordion-preferences-btn").click();
     await page.locator("#lang-switcher-buttons").getByRole("button", { name: /Română/ }).click();
     await page.keyboard.press("Escape");
@@ -286,7 +286,7 @@ test.describe("Progress → milestones at sign-out", () => {
     await openProgress(page);
     // No tap on Ollie in this one: four, not five.
     await expect(shelf(page).locator(".milestone-badge.earned")).toHaveCount(4);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(shelf(page).locator(".milestone-badge")).toHaveCount(0);

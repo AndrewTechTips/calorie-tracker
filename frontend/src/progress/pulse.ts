@@ -47,7 +47,7 @@ let olliePending: null | "react" | "sulk" = null;
 
 // --- Ollie's mood -----------------------------------------------------------
 // The EFFECTIVE mood (src/coach/petModel.ts's _syncMood: the server's hearts combined with
-// today's hunger and hydration), pushed from app.js's syncPet(), so this Ollie
+// today's hunger and hydration), pushed from src/app/render.ts, so this Ollie
 // wears the same face as the 3D one. Unchanged moods are ignored: data-mood
 // drives CSS filters and animation-duration, and rewriting it would restart
 // the idle bob.

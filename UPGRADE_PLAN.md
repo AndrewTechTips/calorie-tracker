@@ -1814,6 +1814,19 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         the plan stayed in memory after signing out; a toast waiting its turn could appear
         after signing out. `index.html` 17.7 → 3.2 kB gz, first load 175.2 → 159.9 kB gz
         (Phase 3.9's 10 kB / 273 kB targets met; budgets lowered to 10 / 60 / 170).
+  - [x] **3.9d** `js/app.js` (2,886 lines) → TypeScript, by what each part does: `src/main.ts`
+        is the entry and only connects; `src/data/appState.ts` the state and which day it is;
+        `src/app/` rendering, loading, on-demand modules, first run, session, deep links,
+        service worker; `src/log/` logging, the manual sheet, food names;
+        `src/pantry/library.ts` the saved meals; `src/dashboard/adherence.ts` streak and week.
+        `legacyBridge.ts` is now `cacheBridge.ts`. Tests first: each of these failed on the old
+        code. Fixed: a refresh still on its way at sign-out showed an error, with Retry, over
+        the sign-in screen; past midnight with no connection the app stayed on yesterday for
+        good, and one opened offline in the morning logged food to yesterday; "Trim tomorrow"
+        did not apply until the app was reopened; a photo added to an entry whose edit was
+        given up went to the next entry edited; Ollie's 3D model was never downloaded ahead;
+        without the model, or its library, Ollie's answers could not be seen. Two kinds of
+        browser test that failed on a busy machine now wait for what they need.
   - [x] **Security pass before the 3.9b-c release** (2026-12-22). Vite 8.3.8 (dev-server RCE).
         Traefik 3.7.11 → 3.7.22: the internet-facing proxy had published request-smuggling
         and routing-bypass holes that no check watched. The backend is now locked in full,

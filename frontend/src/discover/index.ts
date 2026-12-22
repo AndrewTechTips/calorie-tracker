@@ -1,5 +1,5 @@
 // The Discover tab's entry point (UPGRADE_PLAN.md Phase 3.3e; replaces
-// js/discover.js). js/app.js lazy-imports it the first time the tab is warmed
+// js/discover.js). src/app/lazy.ts imports it the first time the tab is warmed
 // at boot or opened, and talks to it through these four calls only.
 //
 // The tab is recipes (the curated static catalog), workout plans (also
@@ -15,7 +15,7 @@ import { warmDiscoverMediaCache } from "./media";
 import { discoverTabOpened, mountDiscover } from "./mount";
 import { setRecipeHooks } from "./recipes";
 
-/** What app.js pushes on every render: { remaining, goalType, trainedToday,
+/** What src/app/render.ts pushes on every render: { remaining, goalType, trainedToday,
  *  loggedToday }. A bare remaining-macros object (the older call shape) is
  *  still accepted. */
 export function setDiscoverContext(ctx: Partial<FitContext> | FitContext["remaining"]): void {
@@ -31,7 +31,7 @@ export function resetDiscover(): void {
   setFitContext({ remaining: null, trainedToday: false, loggedToday: false, goalType: "maintain" });
 }
 
-/** Once, when app.js first loads this module. `onDataChanged` refreshes the
+/** Once, when src/app/lazy.ts first loads this module. `onDataChanged` refreshes the
  *  dashboard after a recipe is logged. */
 export function initDiscover({ onDataChanged }: { onDataChanged?: () => Promise<unknown> | unknown } = {}): void {
   void warmDiscoverMediaCache();

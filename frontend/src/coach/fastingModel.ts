@@ -3,7 +3,7 @@
 // goal live in localStorage (per account), with no backend route, so it works offline and
 // never waits on the dashboard's data.
 //
-// No React here on purpose: js/app.js imports this at boot to light the
+// No React here on purpose: src/main.ts imports this at boot to light the
 // header button's "a fast is running" dot, and the sheet (FastingSheet.tsx)
 // is only loaded when the button is tapped.
 //

@@ -48,7 +48,7 @@ async function openHistory(page: Page) {
   await page.locator("#bento-tile-calories").click();
 }
 async function signOut(page: Page) {
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").evaluate((b: HTMLElement) => b.click());
   await expect(page.locator("#auth-screen")).toBeVisible();
 }

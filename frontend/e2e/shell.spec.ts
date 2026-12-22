@@ -65,7 +65,7 @@ async function ready(page: Page) {
   await page.waitForTimeout(600); // the entrance
 }
 async function signOut(page: Page) {
-  await page.evaluate(() => document.getElementById("settings-btn")?.click());
+  await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
   await page.locator("#logout-btn").evaluate((b: HTMLElement) => b.click());
   await expect(page.locator("#auth-screen")).toBeVisible();
 }
@@ -98,7 +98,7 @@ test.describe("the bottom bar", () => {
 
   test("in Romanian too, switched while open", async ({ page, api: _api }) => {
     await ready(page);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#settings-sheet").getByRole("button", { name: "Română" }).evaluate((b: HTMLElement) => b.click());
     await expect(tab(page, "progress")).toContainText("Progres");
     await expect(tab(page, "progress")).toHaveAttribute("aria-label", "Progres");
@@ -600,7 +600,7 @@ test.describe("the + menu", () => {
 
   test("signing out right after a tap does not open it over the login", async ({ page, api: _api }) => {
     await ready(page);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#logout-btn")).toBeVisible();
     await page.evaluate(() => {
       document.getElementById("fab-add")?.click();

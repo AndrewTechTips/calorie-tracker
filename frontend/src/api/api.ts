@@ -19,6 +19,8 @@ export interface RequestError extends Error {
   aiError?: string | null;
   /** That failed attempt counted all the same: never say it did not. */
   aiCharged?: boolean;
+  /** The server no longer takes this session, and it was signed out here. */
+  sessionExpired?: boolean;
 }
 
 /** The request never got an answer, as opposed to a refusal. A write that
@@ -92,8 +94,12 @@ async function failure(res: Response, answer: unknown, token: string): Promise<R
     // The server decides whether a session is good, not the copy kept here.
     // Unless the answer is to an account that has left since: the one signed
     // in now has done nothing wrong.
-    if ((await accessToken().catch(() => undefined)) === token) await supabaseClient.auth.signOut({ scope: "local" });
-    return new Error(t("api.sessionExpired"));
+    const error: RequestError = new Error(t("api.sessionExpired"));
+    if ((await accessToken().catch(() => undefined)) === token) {
+      error.sessionExpired = true;
+      await supabaseClient.auth.signOut({ scope: "local" });
+    }
+    return error;
   }
   const error: RequestError = new Error();
   error.status = res.status;

@@ -1,7 +1,7 @@
 // The manual-entry sheet's contents (UPGRADE_PLAN.md 3.7c; was static markup
 // in index.html driven by id from js/app.js): the title, the day a new entry
 // goes into, the Smart Tools row, and the form. The sheet's overlay stays
-// static, opened and closed by app.js through sheets.ts; this renders inside it.
+// static, opened and closed by manualSheet.ts through sheets.ts; this renders inside it.
 // Same ids, classes and ARIA as before.
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
@@ -123,7 +123,7 @@ export function ManualForm() {
       </div>
 
       {/* The scan sheet's three ways in, handed off there rather than
-          duplicated (app.js's openSmartTool). Not while composing a saved
+          duplicated (manualSheet.ts's openSmartTool). Not while composing a saved
           meal: a scan always merges into, or creates, a real entry. */}
       {/* biome-ignore lint/a11y/useSemanticElements: a group of buttons, not a fieldset of form controls */}
       <div className="smart-tools-row" id="manual-smart-tools" role="group" aria-label={t("manual.smartToolsAriaLabel")} hidden={mode === "newMeal"}>
@@ -235,7 +235,6 @@ export function ManualForm() {
             // A deliberate dismissal forgets the draft; an accidental
             // app-switch or reload keeps it.
             clearManualDraft();
-            manualHooks()?.close();
             closeSheet("manual-sheet");
           }}
         >

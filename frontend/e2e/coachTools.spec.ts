@@ -143,7 +143,7 @@ test.describe("fasting", () => {
     await toggle(page).click();
     await expect(header(page)).toHaveClass(/fast-active/);
     await page.keyboard.press("Escape");
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(header(page)).not.toHaveClass(/fast-active/);
@@ -176,7 +176,7 @@ test.describe("Damage Control", () => {
     await openApp(page);
     await logMeal(page, "Pizza", 1400);
     await expect(card(page)).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(card(page)).toBeHidden();

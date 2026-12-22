@@ -66,7 +66,7 @@ export function useT(): Translate<CoreKeys> {
   return useCallback<Translate<CoreKeys>>((key, ...vars) => translate(key, vars[0]), [lang]);
 }
 
-// Same dynamic import()s app.js uses for these chunks, so Vite emits each
+// Same dynamic import()s src/app/lazy.ts uses for these chunks, so Vite emits each
 // chunk once whichever side loads it first; registering twice is a no-op merge.
 const CHUNK_LOADERS: Record<ChunkName, () => Promise<{ en: object; ro: object }>> = {
   analytics: () => import("../../js/i18n-chunks/analytics-strings.js"),

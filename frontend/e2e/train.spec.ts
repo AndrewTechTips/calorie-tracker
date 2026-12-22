@@ -719,9 +719,9 @@ test.describe("weekly plan: dashboard and Today", () => {
     api.plan = [planned(TODAY_WD, push())];
     await openApp(page);
     await expect(page.locator("#routine-today-banner")).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#logout-btn")).toBeAttached();
-    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(page.locator("#routine-today-banner:not([hidden])")).toHaveCount(0);
   });
@@ -1848,7 +1848,7 @@ test.describe("the sessions in the account's cache", () => {
     await openTrain(page);
     await page.locator('#train-recent-list .log-item[data-id="mine"]').click();
     await expect(logger(page)).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(page.locator("#workout-session-view")).toBeHidden();

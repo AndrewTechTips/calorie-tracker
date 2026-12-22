@@ -11,7 +11,7 @@
 // day something the user can see and fix before confirming, and letting them
 // change it makes "I forgot yesterday's dinner" a two-tap job.
 //
-// Value contract, shared with app.js's manualTargetDate and scan.ts's
+// Value contract, shared with manualStore.ts's targetDate and scan.ts's
 // scanTargetDate: `null` means TODAY (the backend defaults log_date to today
 // when it is omitted), a "YYYY-MM-DD" string means a past day. Picking
 // today's chip hands back null rather than today's date, so every existing

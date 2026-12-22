@@ -2,7 +2,7 @@
 // was renderTonightsPick/paintPickCard/renderMoreThatFit in js/discover.js
 // and their two containers in index.html), mounted into #discover-fit-root.
 // Same ids and classes, so style.css styles them unchanged. Both rank the
-// catalog with fit.ts against the context app.js pushes on every render.
+// catalog with fit.ts against the context src/app/render.ts pushes on every render.
 //
 //   the pick   the best eligible recipe for what is left of today, with a
 //              "Next" that cycles the top few; a calm "you're there" card once

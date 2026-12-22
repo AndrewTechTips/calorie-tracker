@@ -2,7 +2,7 @@
 // saved meal to it (UPGRADE_PLAN.md Phase 3.8f; was in js/app.js and
 // js/ui.js). No React; the view is DaySheet.tsx.
 //
-// js/app.js holds the logs and the saved meals; they are read through the
+// src/data/appState.ts holds the logs and the saved meals; they are read through the
 // host it registers, and it says when the logs changed (logsPainted).
 import { getLocale } from "../../js/i18n.js";
 import { animateItemRemoval } from "../components/motion";

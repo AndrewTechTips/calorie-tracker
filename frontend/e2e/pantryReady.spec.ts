@@ -279,7 +279,7 @@ test.describe("Ready now at sign-out", () => {
     api.savedMeals = [meal("b", "Chicken", 400, 45)];
     await openPantry(page);
     await expect(ready(page)).toHaveCount(1);
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(ready(page)).toHaveCount(0);

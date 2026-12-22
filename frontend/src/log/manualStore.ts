@@ -1,7 +1,7 @@
 // The manual-entry sheet's form state (UPGRADE_PLAN.md 3.7c; was DOM state
-// read by id in js/app.js). No React: app.js opens the sheet and reads the
+// read by id in js/app.js). No React: manualSheet.ts opens the sheet and reads the
 // form at submit time synchronously, and the view (ManualForm.tsx) mounts
-// lazily. app.js still owns what a submit DOES (the optimistic log, the
+// lazily. manualSheet.ts owns what a submit DOES (the optimistic log, the
 // correction, the saved meal) until the dashboard moves in 3.8; it reaches
 // the form only through this module.
 //
@@ -143,12 +143,11 @@ function restoreManualDraft(): void {
 }
 
 // ---------------------------------------------------------------------------
-// What the form's buttons do, registered by js/app.js.
+// What the form's buttons do, registered by manualSheet.ts.
 // ---------------------------------------------------------------------------
 export interface ManualHooks {
   submit(): void;
   openSmartTool(mode: "photo" | "describe" | "barcode"): void;
-  close(): void;
 }
 let hooks: ManualHooks | null = null;
 export const setManualHooks = (next: ManualHooks) => {

@@ -1,4 +1,4 @@
-// Entry points js/app.js loads with a dynamic import(), so React and these
+// Entry points src/app/firstRun.ts loads with a dynamic import(), so React and these
 // islands are only downloaded by an account that is shown one of them.
 import { mountIsland } from "../react/island";
 import { FirstSteps, type FirstStepsProps } from "./FirstSteps";

@@ -448,9 +448,9 @@ test.describe("Google", () => {
 
 test.describe("signing out", () => {
   async function logOut(page: Page) {
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#logout-btn")).toBeVisible();
-    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
   }
 
   test("shows a fresh sign-in screen", async ({ page, api: _api }) => {
@@ -470,11 +470,11 @@ test.describe("signing out", () => {
     await mockAuth(page);
     await page.goto("/");
     await expect(page.locator("#view-dashboard")).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#logout-btn")).toBeVisible();
     await page.waitForFunction(() => performance.getEntriesByType("resource").some((r) => r.name.includes("mountAuth")), null, { timeout: 20_000 });
     await page.context().setOffline(true);
-    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#login-email")).toBeVisible({ timeout: 20_000 });
   });
 
@@ -547,9 +547,9 @@ test.describe("the room", () => {
     await typeLogin(page);
     await page.locator("#login-submit").click();
     await expect(page.locator("#view-dashboard")).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#logout-btn")).toBeVisible();
-    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
     const screen = page.locator("#auth-screen");
     await expect(screen).toHaveClass(/has-intro/);
     await expect(screen).not.toHaveClass(/intro-done/);
@@ -574,9 +574,9 @@ test.describe("the room", () => {
     await typeLogin(page);
     await page.locator("#login-submit").click();
     await expect(page.locator("#view-dashboard")).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await expect(page.locator("#logout-btn")).toBeVisible();
-    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
     await expect(screen).toBeVisible();
     await expect(screen).not.toHaveClass(/is-fast|intro-done/);
     // The press itself moves nothing, or the button would leave the finger.

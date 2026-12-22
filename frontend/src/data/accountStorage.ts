@@ -9,10 +9,12 @@
 // the usual one-person device nothing is lost, and on a shared one nobody
 // sees more than they already did.
 //
-// js/app.js says whose device it is now (setAccount). Signed out there is no
+// src/app/session.ts says whose device it is now (setAccount). Signed out there is no
 // account: everything reads as absent and nothing is written.
 
 let account: string | null = null;
+// Goes up with each change: the same account back again is a new visit.
+let visit = 0;
 const listeners = new Set<() => void>();
 
 /** Whose device it is now; null signed out. */
@@ -21,7 +23,16 @@ export const currentAccount = (): string | null => account;
 export function setAccount(userId: string | null): void {
   if (userId === account) return;
   account = userId;
+  visit++;
   for (const fn of listeners) fn();
+}
+
+/** Before waiting for something: the returned function says whether it is
+ *  still the same visit of the same account. An answer to one that has left
+ *  must not be shown to, or kept for, whoever is there now. */
+export function thisVisit(): () => boolean {
+  const mine = visit;
+  return () => mine === visit;
 }
 
 /** Told after the account changed, to drop or reload what it holds. */

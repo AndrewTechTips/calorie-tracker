@@ -1,4 +1,4 @@
-// Entry point app.js loads with a dynamic import(): Settings, the account
+// Entry point src/app/lazy.ts loads with a dynamic import(): Settings, the account
 // sheets, the legal texts and React itself are downloaded the first time one
 // of them is opened, never on the first load.
 import type { ComponentType } from "react";

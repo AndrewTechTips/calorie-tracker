@@ -1,8 +1,8 @@
 // Today's water: what the card shows, and adding or taking away a glass
-// (UPGRADE_PLAN.md Phase 3.8b). No React, so js/app.js can load it at boot;
+// (UPGRADE_PLAN.md Phase 3.8b). No React, so src/main.ts can load it at boot;
 // the view is WaterCard.tsx.
 //
-// js/app.js still holds the day's water with the rest of its state. It hands
+// src/data/appState.ts holds the day's water with the rest. render.ts hands
 // it over on every paint (showWater), and changes made here go back to it
 // through the host it registers.
 import { api, isConnectivityError } from "../api/api";

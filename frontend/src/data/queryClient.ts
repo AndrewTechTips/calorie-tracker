@@ -1,7 +1,7 @@
 // The one QueryClient the whole app shares (UPGRADE_PLAN.md Phase 2.1).
 //
 // Built on @tanstack/query-core, not the React package, on purpose: the
-// legacy app (js/app.js) reads and writes this cache today, before any React
+// app's own state (appState.ts) reads and writes this cache today, before any React
 // is on screen, and query-core is ~12 kB gz where React is ~60. React islands
 // (src/react/island.tsx) are loaded lazily and wrap THIS instance in a
 // provider, so a screen that moves to React sees exactly the data the legacy
@@ -11,7 +11,7 @@
 // halves coexist:
 //   * networkMode "always": query-core's default ("online") PAUSES a fetch
 //     while navigator.onLine is false and resolves it only when the network
-//     returns. js/app.js's loadAll() awaits these fetches and falls back to
+//     returns. src/app/load.ts's loadAll() awaits these fetches and falls back to
 //     the offline cache when they fail; a paused fetch would hang that boot
 //     forever instead. api.ts already reports offline as an error.
 //   * retry 0: loadAll() has its own retry (the toast's button and pull to
@@ -40,7 +40,7 @@ export type BootSlice = keyof typeof bootKeys;
 export const BOOT_SLICES = Object.keys(bootKeys) as BootSlice[];
 
 /** The Train tab's sessions (src/train/sessionsStore.ts). Not a boot slice:
- *  js/app.js's state never holds them, so the legacy bridge has nothing to
+ *  appState.ts never holds them, so the bridge has nothing to
  *  publish, but they are persisted per account exactly like the boot data. */
 export const sessionsKey = ["workoutSessions"] as const;
 
@@ -62,7 +62,7 @@ export function createQueryClient(): QueryClient {
   });
   // Boot slices (and the sessions) keep the exact object they were given. Structural sharing
   // hands back the PREVIOUS object when the content is equal, and both the
-  // legacy render() and the bridge (legacyBridge.ts) decide what changed by
+  // render() and the bridge (cacheBridge.ts) decide what changed by
   // reference: a swapped reference reads as a write from somewhere else and
   // costs a second render.
   for (const key of PERSISTED_KEYS) client.setQueryDefaults(key, { structuralSharing: false });

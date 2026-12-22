@@ -503,7 +503,7 @@ test.describe("Progress → Weight: a language switch", () => {
     api.measurements = [measurement("m1", "Waist", 80, 1)];
     await openWeightSheet(page);
     await expect(page.locator("#weight-current-delta")).toHaveText("no change");
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#accordion-preferences-btn").click();
     await page.locator("#lang-switcher-buttons").getByRole("button", { name: /Română/ }).click();
     await page.keyboard.press("Escape");
@@ -545,7 +545,7 @@ test.describe("Progress at sign-out", () => {
     await openWeightSheet(page);
     await page.locator("#new-measurement-btn").click();
     await expect(measurementSheet(page)).toBeVisible();
-    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
     await expect(measurementSheet(page)).toBeHidden();
