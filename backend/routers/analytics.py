@@ -178,4 +178,4 @@ async def apply_adaptive_goal(user=Depends(get_current_user)):
     )
     if not result.data:
         raise HTTPException(status_code=404, detail="Profile not found")
-    return {**result.data[0], "created_at": user.created_at}
+    return result.data[0]

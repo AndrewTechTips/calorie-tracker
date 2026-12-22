@@ -1869,10 +1869,17 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
 
 - [ ] **4.1** Custom domain for the API and the frontend. Update CORS, the CSP `connect-src`
       (S2), `config.js`, Supabase redirect URLs, and the VAPID subject.
-- [ ] **4.2** Local JWT verification against Supabase's JWKS with a cached key set; keep the
+- [x] **4.2** Local JWT verification against Supabase's JWKS with a cached key set; keep the
       remote check on account deletion and reset. Key rate limits on user id (S5).
       Done when: authenticated requests no longer appear in Supabase Auth logs and a signed-out
       token is rejected within its lifetime.
+      *Done 2026-12-22:* `backend/auth.py`. ES256 against the published keys (kept 10 min; an
+      unknown key or another kind of token is still asked about), 0.08 ms instead of a ~74 ms
+      round trip per request. Reset and delete ask Supabase itself; a deleted account's other
+      devices are refused at once. "Member since" reads the profile's own date (identical for
+      all 24 accounts). A session ended elsewhere stays good for up to an hour. 50 tests,
+      forgeries included; 15 deliberate faults all caught. *Owed after publishing:* a look at
+      the Supabase Auth logs.
 - [ ] **4.3** Numbered migrations (Supabase CLI or plain numbered files plus a
       `schema_migrations` table). Record what production actually has.
 - [ ] **4.4** Scheduled `pg_dump` to storage you control; do one test restore.

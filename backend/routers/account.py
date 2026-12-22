@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from postgrest.exceptions import APIError
 
-from auth import get_current_user, rate_limit_key
+from auth import get_confirmed_user, rate_limit_key, refuse_deleted_user
 from database import get_supabase
 from models import AccountActionConfirm
 from rate_limit import limiter
@@ -30,7 +30,7 @@ RESET_TABLES = ("daily_logs", "water_logs", "weight_logs", "body_measurements", 
 
 @router.post("/reset", status_code=204)
 @limiter.limit("3/minute;1/10 seconds", key_func=rate_limit_key)
-async def reset_progress(request: Request, response: Response, payload: AccountActionConfirm, user=Depends(get_current_user)):
+async def reset_progress(request: Request, response: Response, payload: AccountActionConfirm, user=Depends(get_confirmed_user)):
     """Wipes every row of the user's own logged history (see RESET_TABLES)
     while leaving their account, targets, and saved meals/products untouched
     — the account keeps existing, it just looks brand new. `payload.confirm`
@@ -71,7 +71,7 @@ async def reset_progress(request: Request, response: Response, payload: AccountA
 
 @router.delete("", status_code=204)
 @limiter.limit("3/minute;1/10 seconds", key_func=rate_limit_key)
-async def delete_account(request: Request, response: Response, payload: AccountActionConfirm, user=Depends(get_current_user)):
+async def delete_account(request: Request, response: Response, payload: AccountActionConfirm, user=Depends(get_confirmed_user)):
     """Full account teardown. Deletes the auth.users row itself via the
     Supabase Admin API — reachable through get_supabase() because that
     client is already constructed with the service-role (secret) key, which
@@ -98,4 +98,5 @@ async def delete_account(request: Request, response: Response, payload: AccountA
     # made in the frontend's confirmation sheet) stays true even if a future
     # supabase-py/gotrue version ever changes that default.
     await run_in_threadpool(lambda: supabase.auth.admin.delete_user(user.id, should_soft_delete=False))
+    refuse_deleted_user(user.id)  # on their other devices, from now
     return None

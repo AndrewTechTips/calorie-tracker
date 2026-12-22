@@ -10,6 +10,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
+from auth import warm_signing_keys
 from config import get_settings
 from database import get_supabase
 from rate_limit import limiter
@@ -80,6 +81,8 @@ async def lifespan(app: FastAPI):
     # hybrid search (see corpus_embedding.warm_up).
     if get_settings().nutrition_db_local_corpus:
         await run_in_threadpool(corpus_embedding.warm_up)
+
+    await warm_signing_keys()
 
     yield
     if scheduler is not None:

@@ -15,8 +15,7 @@ router = APIRouter(prefix="/targets", tags=["targets"])
 
 
 async def _decorate(row: dict, user) -> dict:
-    """Stitch onto every return path: created_at (auth.users, not a profiles
-    column — see TargetsResponse) and effective_daily_calories (daily_calories
+    """Stitch onto every return path: effective_daily_calories (daily_calories
     unless a "Trim tomorrow" override is live for the user's local today —
     services/effective_targets.py). daily_calories itself is untouched: it's
     still the persistent goal the Settings form edits.
@@ -35,7 +34,6 @@ async def _decorate(row: dict, user) -> dict:
     )
     return {
         **row,
-        "created_at": user.created_at,
         "effective_daily_calories": effective_calorie_target(row, today),
         "days_logged": count_result.count or 0,
     }
@@ -47,11 +45,6 @@ async def get_targets(user=Depends(get_current_user)):
     result = await run_in_threadpool(
         lambda: supabase.table("profiles").select("*").eq("id", user.id).maybe_single().execute()
     )
-    # created_at lives on auth.users, not the profiles row itself (see
-    # TargetsResponse's own comment) — stitched onto every return path below
-    # off the `user` object this dependency already resolved, rather than
-    # queried again.
-    #
     # maybe_single() returns None outright (not .data=None) on no match —
     # must guard before touching .data, or a missing profile row throws
     # AttributeError instead of hitting the self-heal path below.
@@ -119,8 +112,7 @@ async def update_targets(payload: TargetsUpdate, user=Depends(get_current_user))
     if not result.data:
         raise HTTPException(status_code=404, detail="Profile not found")
     # Frontend's saveAvatar/submitTargets/etc. all do `state.targets = updated`
-    # wholesale (see app.js) — _decorate re-adds created_at (else the "Member
-    # since" badge blanks) and effective_daily_calories (else the dashboard
+    # wholesale — _decorate re-adds effective_daily_calories (else the dashboard
     # ring loses a live "Trim tomorrow" override until the next full reload).
     return await _decorate(result.data[0], user)
 

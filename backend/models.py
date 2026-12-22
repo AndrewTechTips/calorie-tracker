@@ -113,14 +113,9 @@ class TargetsResponse(TargetsUpdate):
     # the dashboard ring / "calories left" / coach banner should use for
     # today; daily_calories stays the persistent goal shown in Settings.
     effective_daily_calories: Optional[float] = None
-    # Account signup date, for the "Member since" badge on the profile card
-    # (frontend/js/app.js::syncProfileUi). Deliberately NOT a `profiles`
-    # column — it's Supabase Auth's own auth.users.created_at, already
-    # available for free off the `user` object routers/targets.py gets from
-    # Depends(get_current_user), so there's nothing to add to sql/schema.sql
-    # or backfill for existing rows. Optional only as defense-in-depth (every
-    # real caller sets it); a missing value just hides the badge client-side
-    # rather than breaking the rest of the settings payload.
+    # Account signup date, for the "Member since" badge on the profile card:
+    # the profile's own, which a database trigger creates in the same
+    # transaction as the account. A missing value just hides the badge.
     created_at: Optional[datetime] = None
     # Count of rows in daily_calorie_summary for this user — "how many
     # distinct days have you logged at least one food item", for the

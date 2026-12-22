@@ -2,10 +2,8 @@
 request (UPGRADE_PLAN.md Phase 2.5, finding P5).
 
 Boot used to be seven requests: /targets, /logs, /water/today, /meals, /day,
-/pet/state and /routines/weekly-plan. Each paid its own round trip and its
-own token check against Supabase Auth (get_current_user verifies the JWT on
-every request), so on a phone network the dashboard waited for the slowest
-of seven. This is one round trip and one token check.
+/pet/state and /routines/weekly-plan. Each paid its own round trip, so
+on a phone network the dashboard waited for the slowest of seven.
 
 It COMPOSES the existing handlers rather than re-implementing them. Each
 slice is exactly what its own route returns — same queries, same self-heals
