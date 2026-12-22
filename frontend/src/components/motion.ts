@@ -61,6 +61,9 @@ export function animateItemRemoval(
     void item.offsetHeight; // commit it as the starting value before the class changes it
   }
   item.classList.add(className);
+  // An inline height beats the class's 0, so it has to be the one to change:
+  // left at its start, the row only faded and the list then jumped shut.
+  if (snapHeight) item.style.maxHeight = "0px";
   return new Promise((resolve) => {
     let done = false;
     const finish = () => {
@@ -68,6 +71,8 @@ export function animateItemRemoval(
       done = true;
       item.removeEventListener("transitionend", onTransitionEnd);
       clearTimeout(fallback);
+      // Back to the class alone, so a row that is kept (a failed delete) can grow back.
+      if (snapHeight) item.style.maxHeight = "";
       resolve(item);
     };
     const onTransitionEnd = (e: TransitionEvent) => {

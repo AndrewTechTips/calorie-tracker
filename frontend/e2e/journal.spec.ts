@@ -374,14 +374,14 @@ test.describe("deleting", () => {
     await openApp(page);
     await settled(page);
     await page.evaluate(() => {
-      const w = window as unknown as { tops: number[]; heights: number[] };
+      const w = window as unknown as { tops: number[]; moved: string[] };
       w.tops = [];
-      w.heights = [];
+      w.moved = [];
       const going = document.querySelector('#log-list [data-id="b"]') as HTMLElement;
       const li = document.querySelector('#log-list [data-id="a"]') as HTMLElement;
       const ul = document.getElementById("log-list") as HTMLElement;
+      going.addEventListener("transitionrun", (e) => e.target === going && w.moved.push(e.propertyName));
       const look = () => {
-        w.heights.push(going.offsetHeight);
         w.tops.push(li.getBoundingClientRect().top - ul.getBoundingClientRect().top);
         requestAnimationFrame(look);
       };
@@ -391,10 +391,9 @@ test.describe("deleting", () => {
     await expect(card(page, "b")).toHaveCount(0);
     await page.waitForTimeout(500);
     const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
-    // The card itself shrinks away, rather than vanishing. One frame caught
-    // in between proves it: a slow machine draws only a few.
-    const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
-    expect(heights.filter((h) => h > 3 && h < (heights[0] as number) - 3).length).toBeGreaterThan(0);
+    // The card itself shrinks away, rather than vanishing. Asked of the browser
+    // rather than of the frames seen: a slow machine may draw none in between.
+    expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toContain("max-height");
     // Only ever upwards (the last card's collapse leaves its gap: allow it).
     const jumps = tops.slice(1).map((t, i) => t - (tops[i] as number));
     expect(Math.max(...jumps)).toBeLessThan(3);
