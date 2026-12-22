@@ -20,7 +20,7 @@
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
 import { t as legacyT } from "../../js/i18n.js";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import type { components } from "../api/schema";
 
 export type Insights = components["schemas"]["AnalyticsInsightsResponse"];

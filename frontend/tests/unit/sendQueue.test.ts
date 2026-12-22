@@ -30,7 +30,7 @@ vi.mock("../../src/data/db", () => ({
     h.queue = h.queue.map((w) => (w.id === id ? { ...w, ...patch } : w));
   },
 }));
-vi.mock("../../js/ui.js", () => ({ showToast: (...a: unknown[]) => h.toasts.push(a) }));
+vi.mock("../../src/components/toast", () => ({ showToast: (...a: unknown[]) => h.toasts.push(a) }));
 vi.mock("../../src/dashboard/water", () => ({ waterRefused: (id: string) => h.dropped.push(id), waterSynced: (id: string) => h.calls.push(["synced", id]) }));
 vi.mock("../../src/i18n", () => ({ t: (k: string) => k }));
 vi.mock("../../src/log/foodLogs", () => ({

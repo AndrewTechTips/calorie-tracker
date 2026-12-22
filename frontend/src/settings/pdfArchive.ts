@@ -83,3 +83,10 @@ async function enforceCaps(): Promise<void> {
     await deleteArchivedReport(oldest.id);
   }
 }
+
+/** A byte count as the archive shows it. */
+export function formatFileSize(bytes: number | undefined): string {
+  if (!bytes) return "0 KB";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

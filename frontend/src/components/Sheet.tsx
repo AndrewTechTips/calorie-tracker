@@ -3,9 +3,9 @@
 // It joins the legacy sheet system rather than replacing it, because a React
 // sheet has to stack with, and behave exactly like, the 36 static ones
 // around it:
-//   * opened and closed through ui.js's openSheet()/closeSheet(), which own
+//   * opened and closed through sheets.ts's openSheet()/closeSheet(), which own
 //     the stacking order, the page scroll lock and the entrance animation;
-//   * registered with ui.js (drag-to-dismiss from the handle, closed by
+//   * registered with sheets.ts (drag-to-dismiss from the handle, closed by
 //     closeAllSheets() at sign-out) and with backButton.js (system back);
 //   * same markup and classes (.sheet-overlay > .sheet.glass > .sheet-handle).
 //
@@ -21,7 +21,7 @@ import { createContext, type ReactNode, useContext, useEffect, useId, useLayoutE
 import { createPortal } from "react-dom";
 import { watchLayer } from "../shell/backButton";
 import { isBackdropTap } from "./backdrop";
-import { closeSheet, openSheet, registerSheet, unregisterSheet } from "../../js/ui.js";
+import { closeSheet, openSheet, registerSheet, unregisterSheet } from "./sheets";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -44,7 +44,7 @@ export interface SheetProps {
   /** The sheet's own classes (default "sheet glass"). */
   sheetClassName?: string;
   /** The drag handle (default shown). A sheet without one cannot be
-   *  dragged away; ui.js skips it. */
+   *  dragged away; sheets.ts skips it. */
   handle?: boolean;
   children?: ReactNode;
 }

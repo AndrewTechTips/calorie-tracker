@@ -4,7 +4,7 @@
 //
 // js/app.js owns the logs and every write; it hands today's over on each
 // paint (showJournal).
-import { animateItemRemoval } from "../../js/ui.js";
+import { animateItemRemoval } from "../components/motion";
 import type { components } from "../api/schema";
 import { onThumbnailsChanged } from "../log/scanThumbs";
 

@@ -11,13 +11,15 @@
 // rows, so opening the sheet re-measures the charts without rebuilding a
 // single row.
 //
-// The "show more" toggles stay ui.js's: updateCollapsibleList() and its FLIP
+// The "show more" toggles are collapsibleList.ts's: updateCollapsibleList() and its FLIP
 // set the list's classes and max-height and the toggle's hidden state and
 // label, and React never re-applies those props because they never change.
 import { type FormEvent, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
 import { computeWeightVerdict } from "../lib/nutritionMath";
-import { deleteWithUndo, showToast, updateCollapsibleList, wireCollapsibleListToggle } from "../../js/ui.js";
+import { deleteWithUndo } from "../components/deleteWithUndo";
+import { showToast } from "../components/toast";
+import { updateCollapsibleList, wireCollapsibleListToggle } from "../components/collapsibleList";
 import { drawTrendLine, setSvgHidden } from "../lib/charts";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { putBack } from "../data/undo";
@@ -50,7 +52,7 @@ import { drawWeightTrendChart } from "./weightChart";
 
 const NO_WEIGHTS: WeightEntry[] = [];
 const NO_MEASUREMENTS: MeasurementEntry[] = [];
-/** ui.js's collapsed window for these lists: the rows that can be seen
+/** collapsibleList.ts's collapsed window for these lists: the rows that can be seen
  *  arriving. */
 const ENTRANCE_BUDGET = 3;
 
@@ -77,7 +79,7 @@ function EditIcon() {
   );
 }
 
-/** The "show more" button under a list, driven by ui.js. */
+/** The "show more" button under a list, driven by collapsibleList.ts. */
 function CollapseToggle({ id, listId }: { id: string; listId: string }) {
   useEffect(() => wireCollapsibleListToggle(listId, id), [listId, id]);
   return (

@@ -11,8 +11,10 @@
 import { api, isConnectivityError } from "../api/api";
 import { currentQueueOwner, enqueueWrite } from "../data/db";
 import { t } from "../../js/i18n.js";
-import { lockAppScroll, showToast, unlockAppScroll, vibrate } from "../../js/ui.js";
-import { isDiaryOpen, selectedDate } from "./diaryStore";
+import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
+import { selectedDate } from "./diaryStore";
 import { withTrain } from "./lazy";
 import type { PlannedExercise } from "./sessionModel";
 import { findSession, PENDING_FLAG, replaceSession, sessionsForDate, type StoredSession, tempId } from "./sessionsStore";
@@ -93,7 +95,7 @@ export function openSession(sessionId: string, { prefill = null, routine = null 
     prefillReps: prefill?.reps || null,
     rest: null,
   });
-  lockAppScroll();
+  lockAppScroll("logger");
   withTrain(
     (m) => m.mountLogger(),
     () => {
@@ -106,9 +108,9 @@ export function openSession(sessionId: string, { prefill = null, routine = null 
 export function closeSession(): void {
   if (!snapshot.sessionId) return;
   set({ ...CLOSED, selection: snapshot.selection, pickerOpens: snapshot.pickerOpens });
-  // A session opened from the diary's day list leaves the calendar under it,
-  // and that page must stay held until the diary itself closes.
-  if (!isDiaryOpen()) unlockAppScroll();
+  // A session opened from the diary's day list leaves the calendar under it;
+  // the diary holds the page under its own name until it closes.
+  unlockAppScroll("logger");
 }
 
 /** A queued session came back from the server under its real id. */

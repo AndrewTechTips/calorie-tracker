@@ -575,6 +575,20 @@ test.describe("cardio in the session logger", () => {
     expect(consoleErrors).toEqual([]);
   });
 
+  test("a sheet closed over the logger leaves its page held", async ({ page, api }) => {
+    seedCardio(api);
+    await openLogger(page, "s1");
+    await expect(page.locator("#app")).toHaveClass(/no-scroll/);
+    await page.locator('.wd-cardio-row[data-cardio-id="c1"] .wd-cardio-main').click();
+    await expect(page.getByRole("dialog", { name: "Edit cardio" })).toBeVisible();
+    await cardioSheet(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(cardioSheet(page)).toBeHidden();
+    await expect(page.locator("#workout-session-view")).toBeVisible();
+    await expect(page.locator("#app")).toHaveClass(/no-scroll/);
+    await page.locator("#ws-close-btn").click();
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+  });
+
   test("a session without cardio shows no cardio section", async ({ page, api }) => {
     api.sessions = [workoutSession("s1", 0, [["Bench Press", "Chest"]])];
     await openLogger(page, "s1");
@@ -683,6 +697,33 @@ test.describe("weekly plan: dashboard and Today", () => {
     await expect(page.locator("#wd-routine-suggestions .wd-routine-chip")).toHaveCount(2);
     await expect.poll(() => api.writes.map((w) => w.key)).toEqual(["POST /workouts/sessions"]);
     expect(consoleErrors).toEqual([]);
+  });
+
+  test("left open past midnight, the banner follows the new day", async ({ page, api }) => {
+    const late = new Date();
+    late.setHours(23, 59, 0, 0);
+    await page.clock.install({ time: late });
+    const tomorrow = (TODAY_WD + 1) % 7;
+    api.routines = [push()];
+    api.plan = [planned(tomorrow, push())];
+    await openApp(page);
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await expect(page.locator("#routine-today-banner")).toBeHidden();
+    await page.clock.runFor(90_000);
+    await expect(page.locator("#routine-today-banner")).toBeVisible();
+    await expect(page.locator("#routine-today-banner-text")).toHaveText("Today is Push · 2 exercises planned");
+  });
+
+  test("the banner is gone after signing out", async ({ page, api }) => {
+    api.routines = [push()];
+    api.plan = [planned(TODAY_WD, push())];
+    await openApp(page);
+    await expect(page.locator("#routine-today-banner")).toBeVisible();
+    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await expect(page.locator("#logout-btn")).toBeAttached();
+    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    await expect(page.locator("#routine-today-banner:not([hidden])")).toHaveCount(0);
   });
 
   test("an unplanned day has no banner", async ({ page, api }) => {

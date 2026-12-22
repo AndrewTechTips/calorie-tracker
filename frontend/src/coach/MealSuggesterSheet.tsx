@@ -5,7 +5,7 @@
 // what is logged is what the card shows.
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
 import { t as legacyT } from "../../js/i18n.js";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { type TranslateArgs, useLanguage, useT } from "../i18n";
 import type { ChunkKeys } from "../i18n/keys.generated";

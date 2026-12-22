@@ -3,7 +3,8 @@
 // js/workouts/routines.js.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
-import { deleteWithUndo, showToast } from "../../js/ui.js";
+import { deleteWithUndo } from "../components/deleteWithUndo";
+import { showToast } from "../components/toast";
 import { putBack } from "../data/undo";
 import { t } from "../i18n";
 import { closePicker, getRoutineSheets } from "./routineSheetsStore";

@@ -3,8 +3,9 @@
 // show is day.ts.
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { computeMacroContributions } from "../lib/nutritionMath";
-import { animateNumber, computeDailyTotals, showToast } from "../../js/ui.js";
+import { computeDailyTotals, computeMacroContributions } from "../lib/nutritionMath";
+import { animateNumber } from "../components/motion";
+import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { type CalorieStatus, getCalorieStatus } from "./calorieStatus";

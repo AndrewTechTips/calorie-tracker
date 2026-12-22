@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// The React Sheet joins the legacy sheet system (ui.js) instead of running
+// The React Sheet joins the legacy sheet system (src/components/sheets.ts) instead of running
 // its own: same open/close path, closable from outside, and accessible.
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-// jsdom has no matchMedia; ui.js reads it at import (reduced-motion checks).
+// jsdom has no matchMedia; the toast and lists read it (reduced-motion checks).
 vi.hoisted(() => {
   window.matchMedia ??= ((query: string) => ({
     matches: false,
@@ -20,7 +20,7 @@ vi.hoisted(() => {
 });
 
 import { Sheet, SheetClose } from "../../src/components/Sheet";
-import { closeAllSheets, closeSheet } from "../../js/ui.js";
+import { closeAllSheets, closeSheet } from "../../src/components/sheets";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

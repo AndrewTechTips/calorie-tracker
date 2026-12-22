@@ -18,7 +18,7 @@ import { Preferences, PreferencesStat } from "./Preferences";
 import { ProfileCard } from "./ProfileCard";
 import { closeSettings, toggleSection, useSettingsSession } from "./settingsSession";
 import { TargetsSettings, TargetsStat } from "./TargetsSettings";
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../lib/haptics";
 
 const CHEVRON = (
   <svg className="accordion-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">

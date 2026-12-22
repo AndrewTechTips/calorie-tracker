@@ -1,7 +1,8 @@
 // A past day's sheet and the "From Saved" list over it (UPGRADE_PLAN.md
 // Phase 3.8f; was static in index.html). The state is dayDetail.ts's.
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { animateNumber, computeDailyTotals } from "../../js/ui.js";
+import { animateNumber } from "../components/motion";
+import { computeDailyTotals } from "../lib/nutritionMath";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { WorkoutTag } from "../dashboard/JournalList";
 import { useT } from "../i18n";

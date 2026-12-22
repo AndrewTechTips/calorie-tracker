@@ -19,7 +19,8 @@
 import { fireConfetti } from "../lib/confetti";
 import { t } from "../../js/i18n.js";
 import { PetHud } from "../coach/petModel";
-import { showToast, vibrate } from "../../js/ui.js";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import { type CountedSet, computeMuscleHeatmap, MUSCLE_HEATMAP_CATEGORIES } from "./muscleStats";
 import { sessionVolume } from "./sessionModel";
 

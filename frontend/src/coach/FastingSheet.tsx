@@ -3,7 +3,7 @@
 // The state is fastingModel.ts's; this renders it and ticks once a second,
 // only while it is open and a fast is live.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import {

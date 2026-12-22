@@ -19,7 +19,7 @@ import { clearRecentScans } from "../data/db";
 import { removeAllHeroPhotos } from "../log/photoStore";
 import { clearAllSavedMealPhotos } from "../pantry/savedMealPhotos";
 import { clearAllSavedMealStats } from "../pantry/savedMealStats";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
 import {

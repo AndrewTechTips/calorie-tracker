@@ -4,7 +4,8 @@
 import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { fireConfetti } from "../lib/confetti";
 import { t as legacyT } from "../../js/i18n.js";
-import { showToast, vibrate } from "../../js/ui.js";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { openCardInfo } from "./cardInfo";

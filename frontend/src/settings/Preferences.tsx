@@ -3,7 +3,7 @@
 // collapsed header. Same markup, ids and classes as index.html had, so
 // style.css styles it unchanged.
 import { type ReactNode, useSyncExternalStore } from "react";
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../lib/haptics";
 import type { components } from "../api/schema";
 import { type SegmentedOption, SegmentedToggle } from "../components/SegmentedToggle";
 import { type Lang, setLanguage, useLanguage, useT } from "../i18n";

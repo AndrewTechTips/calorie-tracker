@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { readArrival } from "../../src/auth/arrival";
 import { missingFromProfile } from "../../src/auth/profileFill";
 
-vi.mock("../../js/ui.js", () => ({ commitPendingDeletes: async () => {} }));
+vi.mock("../../src/components/deleteWithUndo", () => ({ commitPendingDeletes: async () => {} }));
 vi.mock("../../src/auth/supabaseClient", () => ({ supabaseClient: { auth: { onAuthStateChange: () => {}, signOut: async () => {} } } }));
 
 describe("readArrival", () => {

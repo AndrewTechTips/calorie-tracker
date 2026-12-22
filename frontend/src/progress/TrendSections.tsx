@@ -5,9 +5,9 @@
 // of it sits in DetailSheet.tsx.
 //
 // All of it reads the trends store, which index.ts fills; nothing here
-// fetches. The "show more" toggles stay ui.js's, as in BodySections.tsx.
+// fetches. The "show more" toggles are src/components/collapsibleList.ts, as in BodySections.tsx.
 import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { updateCollapsibleList, wireCollapsibleListToggle } from "../../js/ui.js";
+import { updateCollapsibleList, wireCollapsibleListToggle } from "../components/collapsibleList";
 import { t } from "../i18n";
 import { drawCalorieChart } from "./calorieChart";
 import { type ProgressT, useLocale, usePT } from "./i18n";
@@ -28,10 +28,10 @@ import {
 import { openTrendDay, useTrends } from "./trendsStore";
 import { useRowEntrance } from "./useRowEntrance";
 
-/** ui.js's collapsed window for these lists. */
+/** collapsibleList.ts's collapsed window for these lists. */
 const ENTRANCE_BUDGET = 3;
 
-/** The "show more" button under a list, driven by ui.js. */
+/** The "show more" button under a list, driven by collapsibleList.ts. */
 function CollapseToggle({ id, listId }: { id: string; listId: string }) {
   useEffect(() => wireCollapsibleListToggle(listId, id), [listId, id]);
   return (

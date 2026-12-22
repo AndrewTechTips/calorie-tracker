@@ -10,7 +10,7 @@
 // not rebuild them.
 import { useLayoutEffect } from "react";
 import { translateExerciseName } from "../train/exerciseI18n";
-import { closeSheet } from "../../js/ui.js";
+import { closeSheet } from "../components/sheets";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
 import { goToTrainTab } from "../train/index";

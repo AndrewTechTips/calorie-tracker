@@ -5,7 +5,10 @@
 // js/app.js holds the logs and the saved meals; they are read through the
 // host it registers, and it says when the logs changed (logsPainted).
 import { getLocale } from "../../js/i18n.js";
-import { animateItemRemoval, closeSheet, showToast, vibrate } from "../../js/ui.js";
+import { animateItemRemoval } from "../components/motion";
+import { closeSheet } from "../components/sheets";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import { t } from "../i18n";
 import type { SavedMeal } from "../pantry/pantryModel";
 import { deleteLog, type FoodLog, type NewLog } from "./foodLogs";

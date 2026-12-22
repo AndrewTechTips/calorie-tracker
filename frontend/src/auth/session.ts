@@ -2,7 +2,7 @@
 // Loaded at boot, so no React: the sign-in screen itself (mountAuth.tsx) is
 // downloaded only by someone who needs it.
 import { supabaseClient } from "./supabaseClient";
-import { commitPendingDeletes } from "../../js/ui.js";
+import { commitPendingDeletes } from "../components/deleteWithUndo";
 import { onLanguageChange } from "../../js/i18n.js";
 import { t } from "../i18n";
 import { arrival } from "./arrival";

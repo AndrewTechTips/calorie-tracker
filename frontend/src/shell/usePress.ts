@@ -2,7 +2,7 @@
 // `pulse` (style.css) and acts a moment later. A second tap meanwhile does
 // nothing.
 import { useRef } from "react";
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../lib/haptics";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ui.js's skeleton fade and its reverse (Phase 3.4a): a tab's skeleton shown
+// The skeleton fade and its reverse (Phase 3.4a; src/components/skeleton.ts): a tab's skeleton shown
 // again at sign-out must not be hidden by a fade that was still in flight.
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -16,7 +16,7 @@ vi.hoisted(() => {
   })) as typeof window.matchMedia;
 });
 
-import { fadeOutSkeleton, showSkeleton } from "../../js/ui.js";
+import { fadeOutSkeleton, showSkeleton } from "../../src/components/skeleton";
 
 let node: HTMLElement;
 beforeEach(() => {

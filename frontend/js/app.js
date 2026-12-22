@@ -87,20 +87,14 @@ import {
   refreshSavedMealPhotos,
 } from "../src/pantry/savedMealPhotos";
 import { initScrollProgress } from "../src/shell/scrollProgress";
-import {
-  animateItemRemoval,
-  closeAllSheets,
-  closeSheet,
-  computeDailyTotals,
-  deleteWithUndo,
-  dropPendingDeletes,
-  fadeOutSkeleton,
-  initNumericInputGuards,
-  initSheetDragToDismiss,
-  openSheet,
-  showToast,
-  vibrate,
-} from "./ui.js";
+import { animateItemRemoval } from "../src/components/motion";
+import { closeAllSheets, closeSheet, initSheetDragToDismiss, openSheet } from "../src/components/sheets";
+import { computeDailyTotals } from "../src/lib/nutritionMath";
+import { deleteWithUndo, dropPendingDeletes } from "../src/components/deleteWithUndo";
+import { fadeOutSkeleton } from "../src/components/skeleton";
+import { initNumericInputGuards } from "../src/lib/numberInputs";
+import { showToast } from "../src/components/toast";
+import { vibrate } from "../src/lib/haptics";
 import { applyStaticTranslations, initI18n, onLanguageChange, registerDictionary, t } from "./i18n.js";
 import { asImplicitIngredient } from "../src/log/ingredientsModel";
 import {
@@ -148,7 +142,7 @@ import {
 import { fireConfetti } from "../src/lib/confetti";
 import { askToKeepStorage } from "../src/data/files";
 import { purgeStalePhotos } from "../src/log/photoStore";
-import { initPhotoLightbox, openPhotoLightbox } from "./photoLightbox.js";
+import { openPhoto, resetPhotoViewer } from "../src/log/photoViewerStore";
 
 const el = (id) => document.getElementById(id);
 
@@ -764,7 +758,7 @@ async function loadAll() {
   // discoverContextBridge.push() above (inside render()), so remainingMacros
   // is already real by this point, not the pre-any-data null it'd be if
   // this ran earlier. onDiscoverTabOpened()'s own DOM-mutating renders route
-  // through runOrDeferDuringSwipe (ui.js) same as always; here, at boot,
+  // through runOrDeferDuringSwipe (src/shell/swipeState.ts) same as always; here, at boot,
   // there's no swipe in progress so they just apply immediately — to a
   // still-`hidden` view, same as Progress's warm-up above. Perf audit
   // Phase 2 — same dynamic-import-but-still-fire-and-forget-at-boot
@@ -1019,12 +1013,12 @@ export function render(highlightId, changed) {
   const dirty = (...domains) => !changed || domains.some((d) => changed.includes(d));
   // First successful render with real data — reveal the dashboard and drop
   // the skeleton shimmer shown until now (a brief fade, not an instant cut —
-  // see fadeOutSkeleton's own comment in ui.js). Idempotent (safe to call
+  // see src/components/skeleton.ts). Idempotent (safe to call
   // again on every later render), so no extra "have we already done this"
   // flag is needed.
   fadeOutSkeleton("dashboard-skeleton");
   const logs = todaysLogs(state.logs);
-  // The dashboard card's two halves are now independent (ui.js) — a water
+  // The dashboard card's two halves are now independent (water.ts, day.ts) — a water
   // quick-add no longer recomputes the day's totals, re-animates the calorie
   // ring or re-runs the status banner, and a food log no longer recomputes the
   // capsule's wave geometry.
@@ -1496,7 +1490,7 @@ document.querySelectorAll(".sheet-overlay").forEach((overlay) => {
     // was opened and closed "properly" through a button.
     if (isBackdropTap(e)) closeSheet(overlay.id);
   });
-  // Backdrop touch interception: #app's no-scroll lock (ui.js's
+  // Backdrop touch interception: #app's no-scroll lock (src/shell/scrollLock.ts's
   // lockAppScroll(), engaged by openSheet()) already stops the page itself
   // from moving, but without this, a drag starting directly on the scrim
   // (not on the .sheet card) still gets treated as a touch gesture the
@@ -1505,7 +1499,7 @@ document.querySelectorAll(".sheet-overlay").forEach((overlay) => {
   // Scoped to e.target === overlay exactly like the click handler
   // above, so it never touches drags that start on the sheet content
   // itself (which must stay perfectly scrollable) or on the drag-handle
-  // (which has its own pointer-based drag-to-dismiss in ui.js).
+  // (which has its own pointer-based drag-to-dismiss in src/components/sheets.ts).
   overlay.addEventListener(
     "touchmove",
     (e) => {
@@ -1988,7 +1982,7 @@ initJournal({
   saveAsMeal: (log) => {
     askHowToSave(log);
   },
-  openPhoto: openPhotoLightbox,
+  openPhoto,
   // The empty journal's own way in: the + sheet's "Scan", straight in a mode.
   scan: (mode) => {
     if (blockIfDayLocked()) return;
@@ -2424,9 +2418,8 @@ initSheetDragToDismiss();
 initBackButton({ closeSheet });
 initTabSwipe();
 askToKeepStorage();
-initPhotoLightbox();
 // This is a pure document-level event delegation
-// setup (see its own comment in ui.js), so it belongs in the boot sequence
+// setup (see src/lib/numberInputs.ts), so it belongs in the boot sequence
 // rather than gated behind sign-in.
 initNumericInputGuards();
 // Pure DOM/scroll wiring, needed before the auth
@@ -2842,6 +2835,7 @@ initAuth({
     // The account's cached dashboard is deleted, in memory and on disk: a
     // signed-out device should not keep someone's food log.
     resetBridge();
+    resetPhotoViewer();
     dropPendingDeletes();
     setQueueOwner(null);
     setAccount(null);

@@ -591,7 +591,7 @@ test.describe("your data", () => {
     await expect(archive.locator("#pdf-archive-usage-hint")).toHaveText(/^1 of 20/);
     await row.getByRole("button", { name: "Delete" }).click();
     await expect(row).toHaveCount(0);
-    // Past the undo window (6 s, ui.js) the report is gone from storage too:
+    // Past the undo window (6 s, src/components/toast.ts) the report is gone from storage too:
     // a fresh open reads storage again.
     await page.waitForTimeout(6000);
     await expect(async () => {
@@ -730,7 +730,7 @@ test.describe("daily targets", () => {
     await page.waitForTimeout(300);
     expect(targetWrites(api)).toHaveLength(0);
     await page.locator("#target-fiber").fill("30");
-    // Below the floor: corrected when the field is left (ui.js's guard).
+    // Below the floor: corrected when the field is left (src/lib/numberInputs.ts).
     await page.locator("#target-calories").fill("0");
     // Above the ceiling: refused while typing.
     await page.locator("#target-water").fill("25000");

@@ -12,7 +12,7 @@
 //     cached sessions (src/train/sessionsStore.ts).
 import { useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
-import { lockAppScroll, unlockAppScroll } from "../../js/ui.js";
+import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
 import { useLanguage, useT } from "../i18n";
 import { monthCells, weekdayLabels } from "./calendarModel";
 import { firstOfMonth, getDiary, setDiary, subscribeDiary } from "./diaryStore";
@@ -38,12 +38,12 @@ function sessionMeta(session: DiarySession, t: ReturnType<typeof useT>): string 
 
 export function openDiary(): void {
   setDiary({ open: true, cursor: firstOfMonth(parseIsoDate(getDiary().selected)) });
-  lockAppScroll();
+  lockAppScroll("diary");
 }
 
 export function closeDiary(): void {
   setDiary({ open: false });
-  unlockAppScroll();
+  unlockAppScroll("diary");
   closeSession();
 }
 

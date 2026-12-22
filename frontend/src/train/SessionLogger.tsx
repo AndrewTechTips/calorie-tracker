@@ -17,7 +17,7 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState, useSyncEx
 import { drawTrendLine } from "../lib/charts";
 import { translateExerciseName } from "./exerciseI18n";
 import { oneRepMaxSeries } from "./oneRepMax";
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../lib/haptics";
 import { useLanguage, useT } from "../i18n";
 import { CardioList } from "./CardioList";
 import { ExerciseSearch } from "./ExerciseSearch";

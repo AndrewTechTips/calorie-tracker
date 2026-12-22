@@ -296,3 +296,26 @@ export function computeMacroContributions<K extends string>(logs: readonly ({ fo
     .filter((item) => item.value > 0)
     .sort((a, b) => b.value - a.value);
 }
+
+export interface DailyTotals {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  fiber: number;
+}
+
+/** Today's totals from a list of logs (the dashboard, a past day, End Day). */
+export function computeDailyTotals(logs: readonly { calories: number; protein: number; carbs: number; fats: number; fiber?: number | null }[]): DailyTotals {
+  return logs.reduce<DailyTotals>(
+    (acc, log) => {
+      acc.calories += log.calories;
+      acc.protein += log.protein;
+      acc.carbs += log.carbs;
+      acc.fats += log.fats;
+      acc.fiber += log.fiber || 0;
+      return acc;
+    },
+    { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0 },
+  );
+}

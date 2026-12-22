@@ -5,7 +5,7 @@
 // confirm button. Same ids, classes and ARIA as before.
 import { type FormEvent, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
-import { closeSheet } from "../../js/ui.js";
+import { closeSheet } from "../components/sheets";
 import { useLanguage, useT } from "../i18n";
 import { addRowAndFocus, IngredientRows } from "./IngredientsView";
 import { fromDateStr } from "./logDay";

@@ -6,7 +6,7 @@
 // 30 g can be copied as it is, by typing 30 as the weight; saving converts.
 import { api } from "../api/api";
 import { currentQueueOwner } from "../data/db";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import type { components } from "../api/schema";
 import { t } from "../i18n";
 import { createIngredientsModel, type Ingredient } from "../log/ingredientsModel";

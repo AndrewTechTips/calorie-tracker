@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fastingView, formatDuration, isTicking, MS_PER_HOUR, parseFastingState } from "../../src/coach/fastingModel";
 import { moveItMinutes, triggerReason } from "../../src/coach/damageModel";
 
-vi.mock("../../js/ui.js", () => ({ showToast: vi.fn(), vibrate: vi.fn() }));
+vi.mock("../../src/components/toast", () => ({ showToast: vi.fn() }));
+vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
 const { api } = vi.hoisted(() => ({ api: { getDamageControlPlan: vi.fn(), trimTomorrow: vi.fn() } }));
 vi.mock("../../src/api/api", () => ({ api }));

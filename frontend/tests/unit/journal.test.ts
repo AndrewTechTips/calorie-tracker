@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-vi.mock("../../js/ui.js", () => ({ animateItemRemoval: async () => null }));
+vi.mock("../../src/components/motion", () => ({ animateItemRemoval: async () => null }));
 const thumbs = vi.hoisted(() => ({ changed: () => {} }));
 vi.mock("../../src/log/scanThumbs", () => ({
   onThumbnailsChanged: (fn: () => void) => {

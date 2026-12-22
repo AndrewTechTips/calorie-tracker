@@ -23,12 +23,16 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
+// Lowered in Phase 3.9c, when the build stopped shipping index.html's HTML
+// comments (scripts/strip-html-comments.mjs): index.html 3.2 kB, main.js
+// 54.5 kB, first load 159.9 kB. Each is now that plus some headroom; the
+// 10 kB on index.html is Phase 3.9's own target.
 const BUDGETS_KB = {
-  "index.html": 91,
+  "index.html": 10,
   "main.css": 57,
-  "main.js": 102,
+  "main.js": 60,
 };
-const FIRST_LOAD_BUDGET_KB = 274;
+const FIRST_LOAD_BUDGET_KB = 170;
 
 const gzKb = (file) => gzipSync(readFileSync(file)).length / 1024;
 const assets = readdirSync(join(dist, "assets"));

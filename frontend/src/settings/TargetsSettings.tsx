@@ -13,7 +13,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../api/api";
 import { calculateTargets } from "../lib/nutritionMath";
-import { showToast, vibrate } from "../../js/ui.js";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import { showHeader } from "../shell/whoIsIn";
 import type { components } from "../api/schema";
 import { SegmentedToggle } from "../components/SegmentedToggle";

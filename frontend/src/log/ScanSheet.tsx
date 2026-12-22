@@ -1,7 +1,7 @@
 // The scan sheet's contents (UPGRADE_PLAN.md 3.7d3; was static markup in
 // index.html driven by id from js/scan.js): the title, the day picker and
 // the five stages. The overlay stays static, opened and closed through
-// ui.js. Same ids, classes and ARIA as before.
+// src/components/sheets.ts. Same ids, classes and ARIA as before.
 //
 // Every stage stays mounted and is hidden with the attribute, because the
 // engines find their elements by id (voiceInput.ts, barcodeScanner.ts,
@@ -10,7 +10,7 @@
 // success flash.
 import { type DragEvent, type ReactNode, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { scaleMacrosByWeight } from "../lib/nutritionMath";
-import { closeSheet } from "../../js/ui.js";
+import { closeSheet } from "../components/sheets";
 import { useT } from "../i18n";
 import { LogDayPicker } from "./LogDayPicker";
 import { ScanReview } from "./ScanReview";
@@ -270,7 +270,7 @@ function AttachConfirmStage({ s }: { s: ScanState }) {
         <strong id="scan-attach-confirm-name">{p?.food_name}</strong>
         <label className="field">
           <span>{t("scan.attachWeightLabel")}</span>
-          {/* The raw text: ui.js's number guard clamps it on blur. */}
+          {/* The raw text: the number guard (lib/numberInputs.ts) clamps it on blur. */}
           <input type="number" id="scan-attach-confirm-weight" min="1" max="3000" step="1" inputMode="numeric" value={s.pendingWeight} onChange={(e) => scan.setPendingWeight(e.target.value)} />
         </label>
         <p className="attach-confirm-macros" id="scan-attach-confirm-macros">

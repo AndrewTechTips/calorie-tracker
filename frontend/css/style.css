@@ -8163,6 +8163,85 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
+   Full-screen meal photo (src/log/PhotoViewer.tsx). Not a sheet: a media
+   viewer on a fixed near-black field in both themes, as any photo viewer
+   does, because a photo reads truest against neutral dark. These rules were
+   lost with the old tutorial's in Phase 2.6b, and the photo opened unstyled
+   at the bottom of the page until 3.9c put them back.
+--------------------------------------------------------------------------- */
+.photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 260; /* above every sheet (100-110) and the toast (200) */
+  background: rgba(4, 5, 8, 0.94);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  touch-action: none; /* the stage owns the drag down */
+  outline: none;
+}
+.photo-lightbox-close {
+  position: absolute;
+  top: max(16px, var(--safe-top));
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: none;
+  z-index: 1;
+  transition: background 0.15s var(--ease), transform 0.15s var(--ease);
+}
+.photo-lightbox-close:hover { background: rgba(255, 255, 255, 0.18); }
+.photo-lightbox-close:active { transform: scale(0.92); }
+.photo-lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.photo-lightbox-close svg { width: 18px; height: 18px; }
+.photo-lightbox-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+}
+.photo-lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  background: rgba(255, 255, 255, 0.03); /* an edge while the full photo decodes */
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.photo-lightbox-spinner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  animation: photo-lightbox-spin 0.7s linear infinite;
+}
+@keyframes photo-lightbox-spin { to { transform: rotate(360deg); } }
+.photo-lightbox-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 24px calc(20px + var(--safe-bottom));
+  color: #fff;
+  text-align: center;
+}
+.photo-lightbox-name { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.photo-lightbox-cal { font-family: var(--font-mono); font-size: 13px; color: rgba(255, 255, 255, 0.65); white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------
    Today's Journal — empty state (ui.js's renderJournalEmpty)
    One warm line. No glyph, nothing tappable, no second element — see that
    function's own comment for the two richer things this used to be and why

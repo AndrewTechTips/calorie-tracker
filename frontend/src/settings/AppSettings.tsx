@@ -3,7 +3,7 @@
 // index.html with the same markup, ids and classes, so style.css styles it
 // unchanged.
 import { useState, useSyncExternalStore } from "react";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import { isRingPaceEnabled, setRingPaceEnabled } from "../dashboard/day";
 import { useT } from "../i18n";
 import { canOfferInstall, promptInstall, subscribeInstall } from "./installPrompt";

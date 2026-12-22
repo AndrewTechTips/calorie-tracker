@@ -6,7 +6,7 @@
 // opens cook mode on it.
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { translateMuscle } from "../train/exerciseI18n";
-import { closeSheet } from "../../js/ui.js";
+import { closeSheet } from "../components/sheets";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { toast } from "../components/toast";
 import { useLanguage, useT } from "../i18n";

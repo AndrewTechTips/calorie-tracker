@@ -19,7 +19,7 @@ vi.mock("../../src/api/api", () => ({ api: h.api }));
 vi.mock("../../src/auth/session", () => ({ isSignedIn: () => h.signedIn }));
 vi.mock("../../src/i18n", () => ({ t: (key: string) => key }));
 vi.mock("../../js/i18n.js", () => ({ getLanguage: () => h.lang, onLanguageChange: (fn: () => void) => (h.onLang = fn) }));
-vi.mock("../../js/ui.js", () => ({ showToast: (message: string) => h.toasts.push(message) }));
+vi.mock("../../src/components/toast", () => ({ showToast: (message: string) => h.toasts.push(message), toast: (message: string) => h.toasts.push(message) }));
 vi.mock("../../js/config.js", () => ({ VAPID_PUBLIC_KEY: "AQID" })); // 1, 2, 3
 
 import * as n from "../../src/settings/notifications";

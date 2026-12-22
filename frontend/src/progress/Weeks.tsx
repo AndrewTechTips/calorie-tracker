@@ -4,7 +4,7 @@
 // classes. The weeks themselves are weekHistory.ts's.
 import { useEffect, useRef, type TransitionEvent } from "react";
 import { t as legacyT } from "../../js/i18n.js";
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../lib/haptics";
 import { useLocale, usePT } from "./i18n";
 import { useTrends } from "./trendsStore";
 import { formatWeekRange, snapshotDayState, snapshotWeekCounts, weekdayNarrow } from "./weekView";

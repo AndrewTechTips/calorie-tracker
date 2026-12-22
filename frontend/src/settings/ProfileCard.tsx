@@ -21,7 +21,8 @@ import {
   resolveBanner,
   writeLocalBanner,
 } from "./profileBanner";
-import { showToast, vibrate } from "../../js/ui.js";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import { showHeader } from "../shell/whoIsIn";
 import type { components } from "../api/schema";
 import { bootKeys, queryClient } from "../data/queryClient";

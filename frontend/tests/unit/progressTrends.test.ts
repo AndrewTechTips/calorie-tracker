@@ -2,9 +2,9 @@
 // (src/progress/trendsMath.ts, trendsStore.ts, cardInfo.ts, Phase 3.4b).
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("../../js/ui.js", () => ({ vibrate: vi.fn() }));
+vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));
 
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../../src/lib/haptics";
 import { CARD_INFO_KEYS, closeCardInfo, getCardInfo, isCardInfoKey, openCardInfo } from "../../src/progress/cardInfo";
 import {
   CALORIE_CHART_HEIGHT,

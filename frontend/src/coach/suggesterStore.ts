@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
 import { t as legacyT } from "../../js/i18n.js";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import { type Ingredient, normalizeIngredients, type Suggestion } from "./suggesterMath";
 
 const translate = legacyT as (key: string, vars?: Record<string, string | number>) => string;

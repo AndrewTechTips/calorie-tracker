@@ -4,11 +4,10 @@
 // React: it runs at every sign-in. The panel is NotificationSettings.tsx.
 import { VAPID_PUBLIC_KEY } from "../../js/config.js";
 import { getLanguage, onLanguageChange } from "../../js/i18n.js";
-import { showToast } from "../../js/ui.js";
+import { showToast, toast } from "../components/toast";
 import { api } from "../api/api";
 import type { components } from "../api/schema";
 import { isSignedIn } from "../auth/session";
-import { toast } from "../components/toast";
 import { t } from "../i18n";
 
 export type NotificationPreferences = components["schemas"]["NotificationPreferences"];

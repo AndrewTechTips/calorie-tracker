@@ -1801,6 +1801,19 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         cached AI answers, and kept getting its reminders; an answer cut short passed for an
         empty success; a connection to IndexedDB the browser had closed was never reopened; an
         emoji in a name broke the screen; deleting the account left its photos on the device.
+  - [x] **3.9c** `ui.js` → TypeScript (`src/components/`: sheets, toast, undoable delete,
+        skeleton, motion, collapsible lists; `src/lib/`: haptics, the number guard; the page
+        lock `src/shell/scrollLock.ts`), the meal photo → React (`src/log/PhotoViewer.tsx`,
+        downloaded on first open), and the build drops `index.html`'s comments. `js/ui.js`
+        and `js/photoLightbox.js` deleted; dead helpers (pill tabs, escapeHtml) gone. Tests
+        first: 5 failed on the old code. Fixed: closing a sheet opened over the workout
+        logger (cardio) freed the page scrolling under the logger; the meal photo had lost its
+        styles in 2.6b and opened unstyled at the bottom of the page; it was not a dialog
+        (no name, focus left behind, Tab went to the page under it) and stayed open over the
+        sign-in screen; the "Today is Push" banner kept yesterday's routine past midnight and
+        the plan stayed in memory after signing out; a toast waiting its turn could appear
+        after signing out. `index.html` 17.7 → 3.2 kB gz, first load 175.2 → 159.9 kB gz
+        (Phase 3.9's 10 kB / 273 kB targets met; budgets lowered to 10 / 60 / 170).
 
 ### Phase 4 — Backend and data (M, parallel)
 

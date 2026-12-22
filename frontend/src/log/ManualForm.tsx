@@ -1,11 +1,11 @@
 // The manual-entry sheet's contents (UPGRADE_PLAN.md 3.7c; was static markup
 // in index.html driven by id from js/app.js): the title, the day a new entry
 // goes into, the Smart Tools row, and the form. The sheet's overlay stays
-// static, opened and closed by app.js through ui.js; this renders inside it.
+// static, opened and closed by app.js through sheets.ts; this renders inside it.
 // Same ids, classes and ARIA as before.
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
-import { closeSheet } from "../../js/ui.js";
+import { closeSheet } from "../components/sheets";
 import { useLanguage, useT } from "../i18n";
 import { addRowAndFocus, IngredientRows, IngredientTotals } from "./IngredientsView";
 import { fromDateStr } from "./logDay";

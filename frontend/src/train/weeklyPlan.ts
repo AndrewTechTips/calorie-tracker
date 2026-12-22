@@ -98,6 +98,18 @@ function renderBanner() {
   banner.hidden = false;
 }
 
+// "Today" moves at midnight with the app left open: checked on a slow clock
+// and whenever the phone comes back to it. It used to be read only when the
+// plan changed, so yesterday's routine stayed on the dashboard all day.
+const DAY_CHECK_MS = 60_000;
+let shownWeekday = todayWeekday();
+function followTheDay() {
+  const weekday = todayWeekday();
+  if (weekday === shownWeekday) return;
+  shownWeekday = weekday;
+  renderBanner();
+}
+
 /** Wires the banner once at boot. `onStart` begins today's planned session. */
 export function initRoutineBanner(onStart: (plan: PlanDay) => void): void {
   document.getElementById("routine-today-banner-btn")?.addEventListener("click", () => {
@@ -106,5 +118,12 @@ export function initRoutineBanner(onStart: (plan: PlanDay) => void): void {
   });
   subscribePlan(renderBanner);
   onLanguageChange(renderBanner);
+  setInterval(followTheDay, DAY_CHECK_MS);
+  document.addEventListener("visibilitychange", followTheDay);
   renderBanner();
+}
+
+/** Sign-out: the plan and the routines were the last account's. */
+export function resetWeeklyPlan(): void {
+  set({ plan: [], routines: [] });
 }

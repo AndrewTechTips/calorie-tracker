@@ -2,7 +2,7 @@
 // sheet modules exactly as js/app.js wires them (e2e/sheet.spec.ts).
 import { useState } from "react";
 import { initBackButton } from "../../src/shell/backButton";
-import { closeSheet } from "../../js/ui.js";
+import { closeSheet } from "../../src/components/sheets";
 import { Sheet, SheetClose } from "../../src/components/Sheet";
 import { mountIsland } from "../../src/react/island";
 

@@ -3,7 +3,7 @@
 // explainer is a content-only change: an entry in CARD_INFO_KEYS, its icon in
 // CardInfoSheet.tsx and its copy under cardInfo.<key> in the progress chunk.
 import { useSyncExternalStore } from "react";
-import { vibrate } from "../../js/ui.js";
+import { vibrate } from "../lib/haptics";
 
 export const CARD_INFO_KEYS = [
   "streak",

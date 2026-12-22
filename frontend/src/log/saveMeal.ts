@@ -4,7 +4,7 @@
 import { api } from "../api/api";
 import { currentQueueOwner } from "../data/db";
 import { attachPhotoFromLog } from "../pantry/savedMealPhotos";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import { t } from "../i18n";
 import type { SavedMeal } from "../pantry/pantryModel";
 import { findLog, type FoodLog, type NewLog } from "./foodLogs";

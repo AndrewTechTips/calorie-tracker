@@ -528,7 +528,7 @@
 <!-- "Immersive Overlay" Virtual-Pet architecture (src/coach/ollie3d.ts's
      PetController, style.css's ".sheet-ollie-3d" section, src/coach/coachSheet.ts).
      Still the exact same #ai-coach-sheet .sheet-overlay/.sheet the rest of
-     the app already knows how to open/close/swipe-dismiss (see ui.js's
+     the app already knows how to open/close/swipe-dismiss (see src/components/sheets.ts's
      SHEET_IDS) — only .sheet-ollie-3d turns it into a true fullscreen
      game-UI takeover instead of a bottom drawer, so none of that shared
      machinery needed touching.
@@ -729,30 +729,15 @@
      src/pantry/PantryScreen.tsx's InfoSheet (Phase 3.5a). -->
 
 <!-- ======================= PHOTO LIGHTBOX ======================= -->
-<!-- Full-screen viewer for a Today's Journal meal photo — see
-     js/photoLightbox.js. Not a .sheet-overlay: it's a full-bleed media
-     viewer with its own swipe-down-anywhere-on-the-image dismiss gesture,
-     not a bottom sheet with a small drag handle. -->
-<div id="photo-lightbox" class="photo-lightbox" hidden>
-  <button type="button" class="photo-lightbox-close" id="photo-lightbox-close" aria-label="Close" data-i18n-aria-label="common.close">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
-  </button>
-  <div class="photo-lightbox-stage" id="photo-lightbox-stage">
-    <img id="photo-lightbox-img" class="photo-lightbox-img" alt="" />
-    <div class="photo-lightbox-spinner" id="photo-lightbox-spinner" hidden></div>
-  </div>
-  <div class="photo-lightbox-caption">
-    <span class="photo-lightbox-name" id="photo-lightbox-name"></span>
-    <span class="photo-lightbox-cal" id="photo-lightbox-cal"></span>
-  </div>
-</div>
+<!-- The full-screen meal photo: src/log/PhotoViewer.tsx, mounted on first open. -->
+<div id="photo-viewer-root"></div>
 
 <!-- ======================= TOAST ======================= -->
-<!-- The app's one toast (ui.js::showToast) — one at a time, never stacked.
+<!-- The app's one toast (src/components/toast.ts) — one at a time, never stacked.
      The `glass-strong` class is the whole surface: background, border, backdrop
      blur and elevation all come from the app's shared glass system rather than
      from anything toast-specific, so this reads as the same material as every
-     card behind it. ui.js restates the class when it rewrites className for the
+     card behind it. toast.ts restates the class when it rewrites className for the
      variant — keep the two in sync.
      role="status"/aria-live="polite" is the whole accessibility contract here:
      everything a screen reader should announce is the message text plus the
@@ -760,7 +745,7 @@
      rail) is aria-hidden, so the announcement is byte-identical to what it has
      always been. .toast-row exists purely so the rail can sit on its own
      full-width line under that row; it carries no semantics and no text.
-     #toast-timer-fill is the rail's fill; ui.js drives its scaleX. -->
+     #toast-timer-fill is the rail's fill; toast.ts drives its scaleX. -->
 <div id="toast" class="toast glass-strong" hidden role="status" aria-live="polite">
   <div class="toast-row">
     <span class="toast-icon" id="toast-icon" aria-hidden="true"></span>

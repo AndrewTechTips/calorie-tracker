@@ -6,7 +6,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const unlockAppScroll = vi.fn();
-vi.mock("../../js/ui.js", () => ({ showToast: vi.fn(), lockAppScroll: vi.fn(), unlockAppScroll: () => unlockAppScroll(), vibrate: vi.fn() }));
+vi.mock("../../src/components/toast", () => ({ showToast: vi.fn() }));
+vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));
+vi.mock("../../src/shell/scrollLock", () => ({ lockAppScroll: vi.fn(), unlockAppScroll: (holder: string) => unlockAppScroll(holder) }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k, onLanguageChange: vi.fn(), getLanguage: () => "en" }));
 vi.mock("../../src/api/api", () => ({ api: {}, isConnectivityError: () => false }));
 vi.mock("../../src/data/db", () => ({ enqueueWrite: vi.fn() }));
@@ -60,12 +62,13 @@ describe("sign-out", () => {
     expect(getLogger().sessionId).toBeNull();
     expect(getDiary().open).toBe(false);
     expect(getDiary().selected).not.toBe("2026-11-01");
-    expect(unlockAppScroll).toHaveBeenCalled();
+    expect(unlockAppScroll).toHaveBeenCalledWith("logger");
+    expect(unlockAppScroll).toHaveBeenCalledWith("diary");
   });
 
   test("with only the diary open, the page is still released", () => {
     setDiary({ open: true });
     resetTrain();
-    expect(unlockAppScroll).toHaveBeenCalled();
+    expect(unlockAppScroll).toHaveBeenCalledWith("diary");
   });
 });

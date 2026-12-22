@@ -4,7 +4,8 @@
 import { useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
 import { t as legacyT } from "../../js/i18n.js";
-import { showToast, vibrate } from "../../js/ui.js";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { canSaveRecipe, recipePayload, recipeTotals, servingsOf } from "./recipe";

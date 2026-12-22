@@ -17,7 +17,7 @@ export function onPantryEntered(): void {
   refreshPantryOrder();
 }
 
-/** Sign-out. Its sheets are closed by ui.js's closeAllSheets(). */
+/** Sign-out. Its sheets are closed by closeAllSheets() (src/components/sheets.ts). */
 export function resetPantryScreen(): void {
   resetPantry();
 }

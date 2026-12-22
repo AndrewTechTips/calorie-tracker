@@ -24,7 +24,7 @@ export function setDiscoverContext(ctx: Partial<FitContext> | FitContext["remain
 
 /** At sign-out: the counter, rotation, challenge and the pick's context
  *  belong to the account that left. The next sign-in pushes its own context
- *  and asks for its own activity. Its sheets are closed by ui.js's
+ *  and asks for its own activity. Its sheets are closed by sheets.ts's
  *  closeAllSheets(), which they report back through. */
 export function resetDiscover(): void {
   resetActivity();

@@ -6,7 +6,8 @@
 // hand, so a re-render can never cut an animation short.
 import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale } from "../../js/i18n.js";
-import { animateNumber, showToast } from "../../js/ui.js";
+import { animateNumber } from "../components/motion";
+import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { useRowEntrance } from "../progress/useRowEntrance";
@@ -137,7 +138,7 @@ export function WaterCard() {
 
 function CustomAmount() {
   const t = useT();
-  // Left to the browser: ui.js clamps every number field to its min and max
+  // Left to the browser: src/lib/numberInputs.ts clamps every number field to its min and max
   // as it is typed in.
   const field = useRef<HTMLInputElement>(null);
   const submit = (event: FormEvent) => {

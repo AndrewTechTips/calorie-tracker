@@ -4,7 +4,8 @@ import { type Dispatch, type RefObject, type SetStateAction, useEffect, useLayou
 import { flushSync } from "react-dom";
 import { fileToAvatarDataUrl, isImageFile } from "../lib/avatar";
 import { supabaseClient } from "./supabaseClient";
-import { showToast, vibrate } from "../../js/ui.js";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import { type CoreKey, getLanguage, setLanguage, t, useLanguage, useT } from "../i18n";
 import { resolvedTheme, setTheme, subscribeTheme } from "../settings/theme";
 import { useAuthView } from "./authStore";

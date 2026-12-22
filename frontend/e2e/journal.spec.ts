@@ -413,8 +413,64 @@ test.describe("photos", () => {
     await settled(page);
     await img.click();
     await expect(page.locator("#photo-lightbox")).toBeVisible();
-    await expect(page.locator("#photo-lightbox-name")).toHaveText("Apple");
+    await expect(page.locator(".photo-lightbox-name")).toHaveText("Apple");
     await expect(manual(page)).toBeHidden();
+  });
+
+  test("the photo is a dialog: Close, Escape and Back each close it and give the page back", async ({ page, api, consoleErrors }) => {
+    api.logs = [log("a", "Apple", 9, { source: "ai" as Log["source"] })];
+    await openApp(page);
+    await withPhotos(page, ["a"]);
+    await settled(page);
+    const box = page.getByRole("dialog", { name: "Apple" });
+    const open = async () => {
+      await content(page, "a").locator(".journal-card-photo").click();
+      await expect(box).toBeVisible();
+      await expect(page.locator("#app")).toHaveClass(/no-scroll/);
+    };
+    await open();
+    await expect(box).toHaveAttribute("aria-modal", "true");
+    await expect(box.getByRole("button", { name: "Close" })).toBeFocused();
+    // Tab stays in the dialog, not on the page under it.
+    await page.keyboard.press("Tab");
+    await expect(box.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(box).toContainText("300 kcal");
+    // Over the whole screen, not at the bottom of the page.
+    const area = await box.boundingBox();
+    const view = page.viewportSize();
+    expect(area && view && [area.x, area.y, Math.round(area.width), Math.round(area.height)]).toEqual([0, 0, view?.width, view?.height]);
+    await box.getByRole("button", { name: "Close" }).click();
+    await expect(box).toBeHidden();
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+    await expect(content(page, "a")).toBeFocused();
+
+    await open();
+    await page.keyboard.press("Escape");
+    await expect(box).toBeHidden();
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+
+    // The system Back gesture closes the photo, and only the photo.
+    await open();
+    await page.goBack();
+    await expect(box).toBeHidden();
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await expect(page.locator("#app")).not.toHaveClass(/no-scroll/);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("signing out closes the photo", async ({ page, api }) => {
+    api.logs = [log("a", "Apple", 9, { source: "ai" as Log["source"] })];
+    await openApp(page);
+    await withPhotos(page, ["a"]);
+    await settled(page);
+    await content(page, "a").locator(".journal-card-photo").click();
+    await expect(page.getByRole("dialog", { name: "Apple" })).toBeVisible();
+    await page.evaluate(() => document.getElementById("settings-btn")?.click());
+    await expect(page.locator("#logout-btn")).toBeAttached();
+    await page.evaluate(() => document.getElementById("logout-btn")?.click());
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Apple" })).toHaveCount(0);
+    await expect(page.locator(".photo-lightbox:not([hidden])")).toHaveCount(0);
   });
 
   test("deleting one meal leaves the next one's photo whole", async ({ page, api }) => {

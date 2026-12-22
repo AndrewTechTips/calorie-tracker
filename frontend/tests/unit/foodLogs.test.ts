@@ -24,14 +24,14 @@ vi.mock("../../src/data/db", () => ({
 }));
 vi.mock("../../src/log/photoStore", () => ({ removeHeroPhoto: () => {} }));
 vi.mock("../../src/pantry/savedMealStats", () => ({ recordSavedMealUse: () => {}, unrecordSavedMealUse: () => {} }));
-vi.mock("../../js/ui.js", () => ({
+vi.mock("../../src/components/deleteWithUndo", () => ({
   deleteWithUndo: (d: NonNullable<typeof h.undo>) => {
     h.undo = d;
     d.removeNow();
   },
-  showToast: (m: string) => h.toasts.push(m),
-  vibrate: () => {},
 }));
+vi.mock("../../src/components/toast", () => ({ showToast: (m: string) => h.toasts.push(m) }));
+vi.mock("../../src/lib/haptics", () => ({ vibrate: () => {} }));
 vi.mock("../../src/coach/petModel", () => ({ PetHud: { pulseFeed: () => {}, pulseUndo: () => {} } }));
 vi.mock("../../src/i18n", () => ({ t: (k: string) => k }));
 vi.mock("../../src/log/scanThumbs", () => ({ refreshThumbnailCache: () => {} }));

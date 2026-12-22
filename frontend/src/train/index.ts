@@ -8,13 +8,14 @@
 // (TrainTab.tsx) and every sheet are in the lazy Train chunk, loaded through
 // lazy.ts.
 import { t } from "../../js/i18n.js";
-import { showToast, unlockAppScroll } from "../../js/ui.js";
-import { isDiaryOpen, resetDiary, setDiary } from "./diaryStore";
+import { showToast } from "../components/toast";
+import { unlockAppScroll } from "../shell/scrollLock";
+import { resetDiary, setDiary } from "./diaryStore";
 import { withTrain } from "./lazy";
 import { activeSessionId, closeSession, renameOpenSession, startOrOpenSession } from "./logger";
 import { todayIso } from "./sessionModel";
 import { allSetsFlat, forgetSessionLoads, getSessions, loadSessions, removeSession, replaceSession, type StoredSession } from "./sessionsStore";
-import { initRoutineBanner, type PlanDay } from "./weeklyPlan";
+import { initRoutineBanner, type PlanDay, resetWeeklyPlan } from "./weeklyPlan";
 
 function openFailed() {
   showToast(t("common.openFailed"), "error");
@@ -150,6 +151,7 @@ export function initTrain(): void {
 export function resetTrain(): void {
   forgetSessionLoads();
   closeSession();
-  if (isDiaryOpen()) unlockAppScroll();
+  unlockAppScroll("diary");
   resetDiary();
+  resetWeeklyPlan();
 }

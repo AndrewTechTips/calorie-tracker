@@ -7,7 +7,10 @@
 // through the host it registers.
 import { api, isConnectivityError } from "../api/api";
 import { currentQueueOwner, enqueueWrite, listQueuedWrites, removeQueuedWrite } from "../data/db";
-import { animateItemRemoval, deleteWithUndo, showToast, vibrate } from "../../js/ui.js";
+import { animateItemRemoval } from "../components/motion";
+import { deleteWithUndo } from "../components/deleteWithUndo";
+import { showToast } from "../components/toast";
+import { vibrate } from "../lib/haptics";
 import type { components } from "../api/schema";
 import { PetHud } from "../coach/petModel";
 import { waterWith, waterWithout } from "../data/undo";

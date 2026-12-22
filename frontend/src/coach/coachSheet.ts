@@ -4,7 +4,7 @@
 // ollie3d.ts.
 import { stopVoiceInput } from "../log/voiceInput";
 import { PetController } from "./ollie3d";
-import { openSheet } from "../../js/ui.js";
+import { openSheet } from "../components/sheets";
 import { mountIsland } from "../react/island";
 import { openWeeklyRecapSheet } from "../recap/index";
 import { resetChat, resetConversation, seedInsight } from "./chatStore";

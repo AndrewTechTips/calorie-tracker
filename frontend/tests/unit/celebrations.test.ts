@@ -4,7 +4,8 @@
 // stubs; the judgement itself is pure.
 import { describe, expect, test, vi } from "vitest";
 
-vi.mock("../../js/ui.js", () => ({ showToast: vi.fn(), vibrate: vi.fn(), escapeHtml: (s: string) => s }));
+vi.mock("../../src/components/toast", () => ({ showToast: vi.fn() }));
+vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));
 vi.mock("../../src/lib/confetti", () => ({ fireConfetti: vi.fn() }));
 vi.mock("../../src/coach/petModel", () => ({ PetHud: { pulseWorkout: vi.fn() } }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));

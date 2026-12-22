@@ -1,6 +1,6 @@
 // The + button's menu (UPGRADE_PLAN.md Phase 3.8g; was static in index.html).
 import { type ReactNode, useSyncExternalStore } from "react";
-import { closeSheet } from "../../js/ui.js";
+import { closeSheet } from "../components/sheets";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { type AddChoice, getAddOpen, setAddOpen, shellHost, subscribeAdd } from "./shellHost";

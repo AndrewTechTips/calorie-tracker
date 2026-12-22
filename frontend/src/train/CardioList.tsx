@@ -7,7 +7,7 @@
 // a MET band must not look equally certain. Tapping a row reopens the sheet on
 // it; deleting goes through the shared undo toast, like deleting a session.
 import { api } from "../api/api";
-import { deleteWithUndo } from "../../js/ui.js";
+import { deleteWithUndo } from "../components/deleteWithUndo";
 import { useT } from "../i18n";
 import { machineLabelKey, paramsSummary, type StoredCardio } from "./cardioModel";
 import { withTrain } from "./lazy";

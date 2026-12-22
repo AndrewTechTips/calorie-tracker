@@ -474,7 +474,7 @@ test.describe("a product attached to a meal", () => {
     await page.evaluate(() => {
       window.__barcode = "5201234567890";
     });
-    // ui.js's number guard lifts a value under the field's min on blur.
+    // The number guard (src/lib/numberInputs.ts) lifts a value under the field's min on blur.
     await page.locator("#scan-attach-confirm-weight").fill("0");
     await page.locator("#scan-attach-confirm-weight").blur();
     await expect(page.locator("#scan-attach-confirm-weight")).toHaveValue("1");

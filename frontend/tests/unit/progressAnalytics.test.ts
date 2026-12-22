@@ -7,7 +7,7 @@ import type { components } from "../../src/api/schema";
 const api = { getAnalyticsInsights: vi.fn(), updateTargets: vi.fn(), applyAdaptiveGoal: vi.fn() };
 const showToast = vi.fn();
 vi.mock("../../src/api/api", () => ({ api }));
-vi.mock("../../js/ui.js", () => ({ showToast: (...a: unknown[]) => showToast(...a) }));
+vi.mock("../../src/components/toast", () => ({ showToast: (...a: unknown[]) => showToast(...a) }));
 vi.mock("../../js/i18n.js", () => ({ t: (k: string) => k }));
 
 type Store = typeof import("../../src/progress/analytics");

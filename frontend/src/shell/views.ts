@@ -5,7 +5,7 @@
 //
 // js/app.js knows what each screen needs before it can be shown, and gives
 // it through initViews.
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import { t } from "../i18n";
 import type { View } from "../router/routes";
 import { endSwipe } from "./swipeState";

@@ -3,7 +3,7 @@
 // account, and go out in order when it is back.
 import { api } from "../api/api";
 import { countQueuedWrites, listQueuedWrites, type QueuedWrite, removeQueuedWrite, updateQueuedWrite } from "./db";
-import { showToast } from "../../js/ui.js";
+import { showToast } from "../components/toast";
 import { waterRefused, waterSynced } from "../dashboard/water";
 import { t } from "../i18n";
 import { refused, sendQueuedLog } from "../log/foodLogs";
