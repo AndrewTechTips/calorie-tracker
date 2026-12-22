@@ -591,7 +591,7 @@ At minimum you need a `GEMINI_API_KEY`. Everything else degrades gracefully when
 
 ```bash
 # tests
-pip install -r requirements.txt -r requirements-dev.txt --break-system-packages
+pip install -r requirements.txt --break-system-packages && pip install -r requirements-dev.txt --break-system-packages
 pytest
 ```
 

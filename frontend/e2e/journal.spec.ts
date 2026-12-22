@@ -391,9 +391,10 @@ test.describe("deleting", () => {
     await expect(card(page, "b")).toHaveCount(0);
     await page.waitForTimeout(500);
     const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
-    // The card itself shrinks away, rather than vanishing.
+    // The card itself shrinks away, rather than vanishing. One frame caught
+    // in between proves it: a slow machine draws only a few.
     const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
-    expect(heights.filter((h) => h > 3 && h < (heights[0] as number) - 3).length).toBeGreaterThan(2);
+    expect(heights.filter((h) => h > 3 && h < (heights[0] as number) - 3).length).toBeGreaterThan(0);
     // Only ever upwards (the last card's collapse leaves its gap: allow it).
     const jumps = tops.slice(1).map((t, i) => t - (tops[i] as number));
     expect(Math.max(...jumps)).toBeLessThan(3);

@@ -32,6 +32,10 @@ async function settled(page: Page) {
   await expect(input(page)).toBeEnabled({ timeout: 10_000 });
 }
 
+// Not loaded: the model is not under test here, and drawing it in software (a
+// CI machine has no GPU) starved the page until these tests timed out.
+test.beforeEach(({ page }) => page.route("**/ollie_model.glb", (route) => route.abort()));
+
 test.describe("the AI Coach", () => {
   test("opens with today's insight, the quick questions, the recap chip and the hint", async ({ page, api: _api }) => {
     await openApp(page);
@@ -284,6 +288,8 @@ test.describe("Ollie's pet HUD", () => {
   });
 
   test("a poke recalls the last log, counts for the milestones, and a tap on his bubble dismisses it", async ({ page, api: _api }) => {
+    // This one needs him: a bubble with no model to hang from stays hidden.
+    await page.unroute("**/ollie_model.glb");
     await openApp(page);
     await page.locator("#water-add-btn").click();
     await openCoach(page);

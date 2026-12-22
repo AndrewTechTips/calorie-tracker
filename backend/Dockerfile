@@ -8,11 +8,11 @@
 # This app has no compiled/native dependency in requirements.txt (pure-Python
 # wheels throughout — pillow ships manylinux wheels), so the builder stage
 # needs no gcc/build-essential; kept as its own stage anyway for Docker layer
-# caching (deps layer only invalidates when requirements.txt changes, not on
+# caching (deps layer only invalidates when requirements.txt (the full lock) changes, not on
 # every source edit) and so a future native dependency doesn't silently bloat
 # the runtime image.
 
-FROM python:3.14.7-slim-bookworm AS builder
+FROM python:3.14.10-slim-bookworm AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -28,7 +28,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 
-FROM python:3.14.7-slim-bookworm
+FROM python:3.14.10-slim-bookworm
 
 # Runs as an unprivileged, shell-less service account — a compromised
 # process (e.g. via a future dependency CVE) gets no shell and no
@@ -42,6 +42,10 @@ COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
+# onnxruntime (under fastembed) reports usage to Microsoft unless told not to,
+# and huggingface_hub to Hugging Face. This server handles health data: neither.
+ENV ORT_DISABLE_TELEMETRY=1 \
+    HF_HUB_DISABLE_TELEMETRY=1
 
 # Copied as ROOT, deliberately — NOT --chown=ironlog. The runtime user needs
 # to READ the application source, never to write it. Leaving /app owned by the

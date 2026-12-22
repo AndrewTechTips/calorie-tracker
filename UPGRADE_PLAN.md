@@ -1814,6 +1814,17 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
         the plan stayed in memory after signing out; a toast waiting its turn could appear
         after signing out. `index.html` 17.7 → 3.2 kB gz, first load 175.2 → 159.9 kB gz
         (Phase 3.9's 10 kB / 273 kB targets met; budgets lowered to 10 / 60 / 170).
+  - [x] **Security pass before the 3.9b-c release** (2026-12-22). Vite 8.3.8 (dev-server RCE).
+        Traefik 3.7.11 → 3.7.22: the internet-facing proxy had published request-smuggling
+        and routing-bypass holes that no check watched. The backend is now locked in full,
+        with hashes (`requirements.in` → `./lock.sh` → `requirements.txt`): the indirect
+        packages used to float, so CI could audit versions the server did not run.
+        `audit_dependencies.py` replaces bare `pip-audit`: one accepted advisory (Pillow's
+        ImageMath, unused, no fix released) that fails the build once a fix exists; it also
+        runs weekly. ssh-action pinned to a commit. Telemetry of onnxruntime and
+        huggingface_hub off. Python image 3.14.10. Dependabot covers the Dockerfile and
+        docker-compose. Browser tests that failed on slow machines fixed. Checked by running
+        the real image behind the new Traefik locally.
 
 ### Phase 4 — Backend and data (M, parallel)
 

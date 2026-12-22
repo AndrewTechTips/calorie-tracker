@@ -22,6 +22,10 @@ name: Backend CI/CD
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci-cd.yml"
+  # Tests and the vulnerability audit, weekly: an advisory published after the
+  # last deploy is otherwise first seen by the next one. Never deploys.
+  schedule:
+    - cron: "17 5 * * 1"
   workflow_dispatch: # lets you trigger a redeploy by hand from the Actions tab
 
 permissions:
@@ -46,9 +50,9 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: "pip"
@@ -56,14 +60,19 @@ jobs:
             backend/requirements.txt
             backend/requirements-dev.txt
 
-      - run: pip install -r requirements.txt -r requirements-dev.txt
+      # Two installs, not one: requirements.txt carries hashes, and pip then
+      # demands them of everything else named in the same command.
+      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
+      # The dev tools must not have moved anything production pins.
+      - run: pip install --dry-run --no-deps -r requirements.txt | (! grep "Would install")
       # Lint first: it takes a second and catches undefined names and
       # likely bugs before the suite runs (rule set in backend/ruff.toml).
       - run: ruff check .
       - run: pytest -v
       # Known CVEs in what production actually installs (requirements.txt,
       # not the dev tools). Fails the job, and therefore the deploy.
-      - run: pip-audit -r requirements.txt --progress-spinner off
+      - run: python audit_dependencies.py
 
   deploy:
     name: Deploy to Hetzner
@@ -80,12 +89,13 @@ jobs:
     environment: production
     steps:
       - name: SSH into Hetzner and run deploy.sh
-        uses: appleboy/ssh-action@v1.2.0
+        # Pinned to a commit, not a tag: this is handed the server's SSH key,
+        # and whoever controls the repository can move a tag.
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USER }}
           key: ${{ secrets.HETZNER_SSH_KEY }}
           port: ${{ secrets.HETZNER_SSH_PORT || 22 }}
           command_timeout: 15m
-          script_stop: true
           script: cd /var/www/iron-log && bash deploy.sh

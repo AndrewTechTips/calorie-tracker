@@ -68,7 +68,7 @@ services:
       # re-declared here to avoid two sources of truth for the same headers.
 
   traefik:
-    image: traefik:v3.7.11
+    image: traefik:v3.7.22
     container_name: ironlog-traefik
     restart: unless-stopped
     command:
