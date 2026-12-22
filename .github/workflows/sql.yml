@@ -5,9 +5,9 @@ name: Database CI
 on:
   push:
     branches: [main]
-    paths: ["sql/**", ".github/workflows/sql.yml"]
+    paths: ["sql/**", "backup/**", "docker-compose.yml", ".github/workflows/sql.yml"]
   pull_request:
-    paths: ["sql/**", ".github/workflows/sql.yml"]
+    paths: ["sql/**", "backup/**", "docker-compose.yml", ".github/workflows/sql.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,3 +20,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 sql/rehearse.py
+      # Loses a database and gets it back.
+      - run: python3 backup/rehearse.py

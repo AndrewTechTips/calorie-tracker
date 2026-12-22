@@ -503,6 +503,7 @@ calorie-tracker/
 │   ├── migrations/                 every change since, numbered; see its README
 │   ├── rehearse.py                 builds it all in a throwaway Postgres and checks it
 │   └── expected_schema.json        what the real database is compared with
+├── backup/                         nightly copy of the database, and how to restore it
 ├── docker-compose.yml              production stack: FastAPI + Traefik (TLS termination)
 ├── deploy.sh                       run on the VPS: git pull + docker compose build/up
 │

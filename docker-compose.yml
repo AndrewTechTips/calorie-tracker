@@ -1,7 +1,7 @@
 # Iron Log — production stack for a bare-metal Ubuntu host.
 #
-# Two services only, deliberately: the FastAPI backend, and Traefik in front
-# of it terminating TLS. There is no database service here — this app talks
+# The FastAPI backend, Traefik in front of it terminating TLS, and an optional
+# nightly backup. There is no database service here — this app talks
 # to Supabase (managed Postgres + Auth) over the network via the supabase-py
 # SDK, not a local Postgres/SQLAlchemy connection (see backend/database.py,
 # backend/auth.py) — adding a local Postgres container would be dead
@@ -67,6 +67,35 @@ services:
       # backend/main.py's add_security_headers middleware — deliberately not
       # re-declared here to avoid two sources of truth for the same headers.
 
+  # A copy of the database every night, kept on this server (backup/README.md).
+  # Off until the .env has COMPOSE_PROFILES=backup and BACKUP_DATABASE_URL.
+  backup:
+    # pg_dump reads databases older than itself, never newer ones: raise this
+    # when Supabase moves past it.
+    image: postgres:18-alpine
+    container_name: ironlog-backup
+    profiles: ["backup"]
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup.sh"]
+    environment: # not env_file: it needs this one secret and none of the others
+      BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - backups:/backups
+    networks:
+      - internal
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "sh", "/backup.sh", "check"]
+      interval: 10m
+      start_period: 10m
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+
   traefik:
     image: traefik:v3.7.22
     container_name: ironlog-traefik
@@ -111,3 +140,5 @@ volumes:
     name: ironlog_traefik_certs
   fastembed-cache:
     name: ironlog_fastembed_cache
+  backups:
+    name: ironlog_backups

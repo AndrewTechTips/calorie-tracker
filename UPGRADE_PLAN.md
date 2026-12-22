@@ -1893,6 +1893,11 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
       found production identical but for a default of 3 hearts instead of 4 (nobody affected: the
       code always writes the value). *Owed:* run 0004, which settles that.
 - [ ] **4.4** Scheduled `pg_dump` to storage you control; do one test restore.
+      *Written 2026-12-22, off until configured:* the `backup` service (nightly, on the server,
+      14 days; the repository is public, so nothing goes to GitHub). `backup/rehearse.py` loses a
+      database and restores it with the README's commands, in CI too. Privacy and deletion pages
+      say that copies outlive a deletion by up to 15 days. *Needs you:* the two `.env` lines in
+      `backup/README.md`. *Owed after that:* restore one real copy locally.
 - [ ] **4.5** Retention change, if approved: raise the window, make the dashboard request only
       the days it shows, uncap the streak, update both cleanup paths and the Progress copy.
 - [ ] **4.6** Enable Turnstile on signup and lower AI caps for accounts under 24 hours old (S3).

@@ -12,7 +12,7 @@
 // Content only — no HTML escaping is applied when rendering because every
 // string below is authored here, not user input.
 
-const LAST_UPDATED = "2026-08-11";
+const LAST_UPDATED = "2026-12-22";
 const CONTACT_EMAIL = "condrea.andrey777@gmail.com";
 const DEVELOPER_NAME = "Condrea Andrei";
 
@@ -87,6 +87,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "How long we keep your data",
           paragraphs: [
             "Food and water logs are automatically deleted after <strong>7 days</strong> on a rolling basis — this is a deliberate design choice, not a bug. Weight logs are kept indefinitely so you can see a long-term trend, since that's the point of tracking weight. Your account, targets, and saved meals are kept until you delete them or delete your account.",
+            "In case the database is ever lost, a copy of it is made each night and kept on our server in Germany for up to 15 days, then deleted. Data you delete is gone from the app at once, but may remain in those copies until they expire. They are used only to recover from such a loss.",
           ],
         },
         {
@@ -174,6 +175,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "Cât timp păstrăm datele tale",
           paragraphs: [
             "Jurnalele de mese și apă sunt șterse automat după <strong>7 zile</strong>, în mod continuu — aceasta este o decizie de design deliberată, nu o eroare. Jurnalele de greutate sunt păstrate pe termen nelimitat, pentru a putea vedea o tendință pe termen lung, acesta fiind scopul urmăririi greutății. Contul, obiectivele și mesele salvate sunt păstrate până când le ștergi sau îți ștergi contul.",
+            "Pentru cazul în care baza de date s-ar pierde, facem în fiecare noapte o copie a ei, păstrată pe serverul nostru din Germania cel mult 15 zile, apoi ștearsă. Datele pe care le ștergi dispar imediat din aplicație, dar pot rămâne în aceste copii până expiră. Copiile sunt folosite doar pentru a recupera datele după o astfel de pierdere.",
           ],
         },
         {
@@ -223,7 +225,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
         {
           heading: "Option 2 — Delete account",
           paragraphs: [
-            "Permanently deletes your account and <strong>everything</strong> associated with it — every log, saved meal, target, and setting, and your login itself. This cannot be undone and there is no recovery window; once confirmed, the data is gone immediately. You'll be asked to type a confirmation word before this runs, as a safeguard against accidental taps.",
+            "Permanently deletes your account and <strong>everything</strong> associated with it — every log, saved meal, target, and setting, and your login itself. This cannot be undone and there is no recovery window; once confirmed, the data is gone from the app immediately. You'll be asked to type a confirmation word before this runs, as a safeguard against accidental taps.",
           ],
         },
         {
@@ -234,6 +236,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "Automatic deletion",
           paragraphs: [
             "Independent of anything you do manually: food and water logs are automatically deleted on a rolling 7-day basis as part of normal operation, described in our Privacy Policy.",
+            "In case the database is ever lost, a copy of it is made each night and kept on our server in Germany for up to 15 days, then deleted. Data you delete is gone from the app at once, but may remain in those copies until they expire. They are used only to recover from such a loss.",
           ],
         },
       ],
@@ -255,7 +258,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
         {
           heading: "Opțiunea 2 — Șterge contul",
           paragraphs: [
-            "Șterge definitiv contul tău și <strong>tot</strong> ce este asociat cu el — fiecare înregistrare, masă salvată, obiectiv și setare, precum și autentificarea în sine. Această acțiune nu poate fi anulată și nu există o perioadă de recuperare; odată confirmată, datele dispar imediat. Ți se va cere să scrii un cuvânt de confirmare înainte de execuție, ca măsură de siguranță împotriva apăsărilor accidentale.",
+            "Șterge definitiv contul tău și <strong>tot</strong> ce este asociat cu el — fiecare înregistrare, masă salvată, obiectiv și setare, precum și autentificarea în sine. Această acțiune nu poate fi anulată și nu există o perioadă de recuperare; odată confirmată, datele dispar imediat din aplicație. Ți se va cere să scrii un cuvânt de confirmare înainte de execuție, ca măsură de siguranță împotriva apăsărilor accidentale.",
           ],
         },
         {
@@ -266,6 +269,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "Ștergere automată",
           paragraphs: [
             "Independent de orice acțiune manuală: jurnalele de mese și apă sunt șterse automat, continuu, după 7 zile, ca parte a funcționării normale, descrisă în Politica noastră de confidențialitate.",
+            "Pentru cazul în care baza de date s-ar pierde, facem în fiecare noapte o copie a ei, păstrată pe serverul nostru din Germania cel mult 15 zile, apoi ștearsă. Datele pe care le ștergi dispar imediat din aplicație, dar pot rămâne în aceste copii până expiră. Copiile sunt folosite doar pentru a recupera datele după o astfel de pierdere.",
           ],
         },
       ],
