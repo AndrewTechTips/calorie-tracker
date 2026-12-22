@@ -64,6 +64,20 @@ function hold(api: MockApi, route: string) {
 }
 
 test.describe("a past day", () => {
+  test("Escape closes one sheet at a time: the form, then the day", async ({ page, api }) => {
+    seed(api);
+    await openHistory(page);
+    await openDay(page, 2);
+    await page.locator("#day-detail-add-btn").click();
+    await expect(page.locator("#manual-sheet")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#manual-sheet")).toBeHidden();
+    await expect(day(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(day(page)).toBeHidden();
+    await expect(page.locator("#progress-detail-sheet")).toBeVisible();
+  });
+
   test("its entries, newest first, and their sum; an empty one says so", async ({ page, api }) => {
     seed(api);
     const there = api.logs.filter((l) => l.log_date === dateAgo(2));

@@ -89,6 +89,23 @@ export function initSheetDragToDismiss(): void {
   SHEET_IDS.forEach(wireSheetDrag);
 }
 
+// The three sheets whose shell is in index.html; the others are on Sheet.tsx,
+// which has its own Escape.
+const STATIC_SHEETS = new Set(["scan-sheet", "manual-sheet", "ai-coach-sheet"]);
+
+/** Escape closes the top sheet. Once, at boot: ahead of every listener a
+ *  sheet adds later, or the one underneath would find itself on top while the
+ *  same key press is still being handled, and close too. */
+export function initSheetEscape(): void {
+  document.addEventListener("keydown", (event) => {
+    const top = sheetStack[sheetStack.length - 1];
+    if (event.key !== "Escape" || event.isComposing || !top || !STATIC_SHEETS.has(top)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    closeSheet(top);
+  });
+}
+
 /** A React sheet (src/components/Sheet.tsx) is not in the DOM at boot.
  *  Registering it makes closeAllSheets() and the "anything open?" check count
  *  it, and gives it drag-to-dismiss. */

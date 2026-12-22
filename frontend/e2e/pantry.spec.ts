@@ -337,7 +337,6 @@ test.describe("the Pantry", () => {
     await expect(page.locator("#manual-sheet-title")).toHaveText("Edit saved meal");
     await expect(page.locator("#manual-name")).toHaveValue("Chicken rice");
     await page.keyboard.press("Escape");
-    await page.locator("#manual-sheet [data-close='manual-sheet']").first().click({ trial: false }).catch(() => {});
     await expect(page.locator("#manual-sheet")).toBeHidden();
 
     await card(page, "m2").locator(".pantry-more").click();

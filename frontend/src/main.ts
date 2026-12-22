@@ -18,7 +18,7 @@ import { setDamageControlHooks } from "./coach/damageModel";
 import { openFastingSheet } from "./coach/fastingModel";
 import { PetHud } from "./coach/petModel";
 import { isBackdropTap } from "./components/backdrop";
-import { closeSheet, initSheetDragToDismiss, openSheet } from "./components/sheets";
+import { closeSheet, initSheetDragToDismiss, initSheetEscape, openSheet } from "./components/sheets";
 import { showToast } from "./components/toast";
 import { initDay } from "./dashboard/day";
 import { cardKey, initJournal, leaveCard } from "./dashboard/journal";
@@ -247,6 +247,7 @@ for (const overlay of document.querySelectorAll<HTMLElement>(".sheet-overlay")) 
   overlay.addEventListener("touchmove", (e) => e.target === overlay && e.preventDefault(), { passive: false });
 }
 initSheetDragToDismiss();
+initSheetEscape();
 initBackButton({ closeSheet }); // once the sheets are wired, before sign-in
 
 // -------------------------------------------------------------------- the rest

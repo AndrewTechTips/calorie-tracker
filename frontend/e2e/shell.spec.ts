@@ -520,6 +520,19 @@ test.describe("the header", () => {
     await expect(page.locator("#settings-sheet")).toBeHidden();
     await page.locator("#ai-coach-btn").click();
     await expect(page.locator("#ai-coach-sheet")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#ai-coach-sheet")).toBeHidden();
+  });
+
+  test("Escape closes adding and scanning too", async ({ page, api: _api }) => {
+    await ready(page);
+    for (const [option, sheet] of [["#opt-manual", "#manual-sheet"], ["#opt-scan", "#scan-sheet"]] as const) {
+      await page.locator("#fab-add").click();
+      await page.locator(option).click();
+      await expect(page.locator(sheet)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(sheet)).toBeHidden();
+    }
   });
 
   test("two quick taps on Settings open it once", async ({ page, api: _api }) => {
