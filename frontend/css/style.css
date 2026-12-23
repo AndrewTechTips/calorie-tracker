@@ -1337,7 +1337,7 @@ button { cursor: pointer; }
 .app.no-scroll .water-wave:not(.disturbed, .disturbed-strong)::before,
 .app.no-scroll .water-bubble,
 .app.no-scroll .fab-glow,
-.app.no-scroll .fasting-header-btn .fasting-header-live-dot,
+.app.no-scroll .fasting-header-live-dot,
 .app.no-scroll .ollie-mascot:not(.waving) svg,
 .app.no-scroll .ollie-mascot .ai-coach-avatar-eyes { animation-play-state: paused; }
 
@@ -2045,10 +2045,9 @@ input[type="time"] {
    deliberate). Named by their width instead. */
 .skeleton-block-60 { width: 60%; }
 .skeleton-block-70 { width: 70%; }
-.skeleton-ring { height: 300px; }
-.skeleton-bar { height: 26px; border-radius: var(--radius-sm); }
-.skeleton-banner { height: 58px; }
-.skeleton-water { height: 158px; }
+.skeleton-ring { height: 413px; }
+.skeleton-banner { height: 66px; }
+.skeleton-water { height: 150px; }
 .skeleton-row { height: 62px; border-radius: var(--radius-md); }
 .skeleton-chart { height: 190px; }
 
@@ -2081,14 +2080,14 @@ input[type="time"] {
 --------------------------------------------------------------------------- */
 .gauge-cluster {
   border-radius: var(--radius-lg);
-  padding: 26px 22px;
-  margin-bottom: 16px;
+  padding: 24px 22px 20px;
+  margin-bottom: 14px;
 }
 .ring-wrap {
   position: relative;
   width: 210px;
   height: 210px;
-  margin: 0 auto 22px;
+  margin: 0 auto 16px;
   border-radius: 50%;
   /* A static ambient glow behind the ring, instead of an SVG drop-shadow filter
      on the animating stroke itself. drop-shadow() on a shape whose
@@ -2110,9 +2109,10 @@ input[type="time"] {
    rendered pixel size, so shrinking this is purely cosmetic — no JS/geometry
    change needed. */
 @media (max-width: 360px) {
-  .gauge-cluster { padding: 22px 16px; }
-  .ring-wrap { width: 182px; height: 182px; margin-bottom: 18px; }
+  .gauge-cluster { padding: 20px 18px 16px; }
+  .ring-wrap { width: 182px; height: 182px; margin-bottom: 12px; }
   .ring-value { font-size: 34px; }
+  .skeleton-ring { height: 373px; }
 }
 .ring { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring-track {
@@ -2159,40 +2159,70 @@ input[type="time"] {
    ugly mid-figure break. */
 .ring-sub { font-size: 12px; color: var(--text-dim); margin-top: 6px; white-space: nowrap; }
 
-.macro-rows { display: flex; flex-direction: column; gap: 16px; }
-.macro-row-top {
+/* Two by two (UPGRADE_PLAN.md 6.8), so the water and its button are on screen
+   when the app opens. A macro is a cell and, once tapped, the foods that drove
+   it: .macro-row has no box of its own, so both are laid out by this grid and
+   the foods can take the whole width under their pair. The cells reach 10px
+   into the gaps, for their own ground when pressed or open. */
+.macro-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin: 0 0 -8px; }
+.macro-row { display: contents; }
+.macro-cell {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 7px;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0 -10px;
+  padding: 8px 10px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: transform 0.15s var(--ease);
+  touch-action: manipulation;
+  transition: transform 0.15s var(--ease), background-color 0.2s var(--ease);
 }
-.macro-row-top:active { transform: scale(var(--press-scale)); }
-/* Per-food breakdown for today's contribution to this one macro (see
-   app.js's macro-rows click handler + progress.js's shared
-   computeMacroContributions/macroBarSegments helpers) — same visual
-   language as the "What's driving your calories" list in Progress, just
-   scoped to today and one macro. */
-.macro-row-detail { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.macro-cell:active { transform: scale(var(--press-scale)); }
+.macro-cell[aria-expanded="true"] { background: var(--glass-bg-strong); }
+.macro-cell[aria-expanded="true"] .bar-track { background: var(--glass-border); }
+.macro-row[data-macro="fats"] .macro-cell, .macro-row[data-macro="fiber"] .macro-cell { order: 2; }
+.macro-row[data-macro="fats"] .macro-row-detail, .macro-row[data-macro="fiber"] .macro-row-detail { order: 3; }
+.macro-row[data-macro="protein"] .macro-row-detail, .macro-row[data-macro="carbs"] .macro-row-detail { order: 1; }
+.macro-label { display: flex; align-items: center; gap: 8px; }
+.macro-amount { display: flex; align-items: center; gap: 6px; margin: 3px 0 7px; }
+/* What drove one macro today, the foods that gave the most of it: the same
+   list as "What's driving your calories" on Progress. */
+.macro-row-detail {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 4px -10px 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: item-in 0.22s var(--ease);
+}
 .macro-row-detail-item { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12.5px; }
 .macro-row-detail-name { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .macro-row-detail-value { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
-.macro-row-detail-empty { font-size: 12px; color: var(--text-dim); margin: 10px 0 0; }
+.macro-row-detail-empty { font-size: 12px; color: var(--text-dim); }
 .macro-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 .dot-protein { background: var(--c-protein); box-shadow: 0 0 8px var(--c-protein); }
 .dot-carbs { background: var(--c-carbs); box-shadow: 0 0 8px var(--c-carbs); }
 .dot-fats { background: var(--c-fats); box-shadow: 0 0 8px var(--c-fats); }
 .dot-fiber { background: var(--c-fiber); box-shadow: 0 0 8px var(--c-fiber); }
-.macro-name { font-size: 13.5px; font-weight: 500; color: var(--text-muted); }
-.macro-figure { margin-left: auto; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
-.bar-track { height: 8px; border-radius: 999px; background: var(--glass-bg-strong); overflow: hidden; transition: box-shadow 0.3s var(--ease); }
-/* transform: scaleX(), not width — GPU-composited (no layout recalc every
-   frame while it fills). The fill is always full-width and pinned to the
-   track's left edge via transform-origin; ui.js's setMacroBar sets
-   `transform: scaleX(pct/100)` (pct already clamped to [0,100]) instead of
-   the old `width: pct%`. */
-.bar-fill { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: 999px; transition: transform 0.8s var(--ease), background 0.3s var(--ease); }
+.macro-name { font-size: 13px; font-weight: 500; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.macro-figure { font-size: 18px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.macro-figure .dim { font-size: 13px; font-weight: 500; }
+@media (max-width: 360px) {
+  .macro-figure { font-size: 16px; }
+  .macro-figure .dim { font-size: 12px; }
+}
+.bar-track { display: block; height: 8px; border-radius: 999px; background: var(--glass-bg-strong); overflow: hidden; transition: box-shadow 0.3s var(--ease); }
+/* scaleX, not width: moved by the compositor, with no layout per frame. */
+.bar-fill { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: 999px; transition: transform 0.8s var(--ease), background 0.3s var(--ease); }
 .fill-protein { background: linear-gradient(90deg, var(--c-protein), var(--c-protein-light)); }
 .fill-carbs { background: linear-gradient(90deg, var(--c-carbs), var(--c-carbs-light)); }
 .fill-fats { background: linear-gradient(90deg, var(--c-fats), var(--c-fats-light)); }
@@ -2204,14 +2234,6 @@ input[type="time"] {
 .macro-row.over-target .macro-figure { color: var(--c-danger); }
 .macro-row.over-target .bar-track { box-shadow: 0 0 0 1px rgba(var(--c-danger-rgb), 0.3); }
 .macro-row.over-target .bar-fill { background: linear-gradient(90deg, var(--c-danger), var(--c-danger-light)); }
-/* Always reserves its 15px + row-gap slot in the flex row via `visibility`
-   (never the `hidden` attribute, which used to remove it from layout
-   entirely) — `.macro-figure`'s `margin-left: auto` pushes it flush against
-   whatever comes after it, so a warning icon that popped in/out of layout
-   per-macro, per-render shifted each row's figure to a different x-position
-   depending on which macros happened to be over target that render. With a
-   fixed slot always present, every row's figure lands at the same right
-   edge regardless of warning state. */
 .macro-warning { width: 15px; height: 15px; flex-shrink: 0; color: var(--c-danger); visibility: hidden; }
 .macro-warning.is-visible { visibility: visible; }
 .macro-warning svg { width: 100%; height: 100%; }
@@ -2278,15 +2300,25 @@ input[type="time"] {
    Water card — liquid fill capsule
 --------------------------------------------------------------------------- */
 /* Hold each part's place until the dashboard's code has loaded. */
-#hero-root:empty { min-height: 470px; margin-bottom: 16px; }
+#hero-root:empty { min-height: 413px; margin-bottom: 14px; }
+@media (max-width: 360px) { #hero-root:empty { min-height: 373px; } }
+#water-root:empty { min-height: 150px; margin-bottom: 14px; }
 #status-root:empty { min-height: 66px; margin-bottom: 22px; }
-#water-root:empty { min-height: 150px; margin-bottom: 22px; }
 #journal-root:empty { min-height: 220px; }
 #end-day-root { display: contents; }
+/* No blur radius on the cards around the water: they lie on the page's smooth
+   gradient, where nobody can see one (at rest at most 3 of 255 per pixel, on
+   every theme). But a blur is computed again when anything moves within its
+   reach, so the water woke the card beside it, and that one the bottom bar,
+   with the widest blur of all: three times the drawing, on a page nobody was
+   touching (UPGRADE_PLAN.md 6.8). saturate() stays: it gives them their tint. */
+.water-card,
+#view-dashboard .status-banner { backdrop-filter: saturate(140%); }
+.gauge-cluster { backdrop-filter: saturate(150%); }
 .water-card {
   border-radius: var(--radius-lg);
   padding: 18px 20px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -4393,6 +4425,7 @@ input[type="time"] {
 .add-option:hover { background: var(--glass-bg-strong); border-color: var(--glass-border); }
 .add-option:active { transform: scale(var(--press-scale)); }
 .add-option svg { width: 22px; height: 22px; color: var(--c-calories); flex-shrink: 0; }
+.add-option-fast svg { color: var(--c-fasting); }
 .add-option strong { display: block; font-size: 14.5px; }
 .add-option span { display: block; font-size: 12px; line-height: 1.4; color: var(--text-muted); margin-top: 2px; }
 
@@ -4868,7 +4901,7 @@ input[type="time"] {
 .ollie-mascot svg[data-rest],
 .ollie-mascot .ai-coach-avatar-eyes[data-rest],
 .fab .fab-glow[data-rest],
-.fasting-header-btn.fast-active .fasting-header-live-dot[data-rest] { animation: none; }
+.fasting-header-btn .fasting-header-live-dot[data-rest] { animation: none; }
 .ollie-mascot.waving svg { animation: ai-coach-avatar-greet-bob 0.7s var(--ease-bounce); }
 .ollie-mascot.waving .ai-coach-avatar-wing-right { animation: ai-coach-avatar-wave 0.7s ease-in-out; }
 .ollie-mascot.waving .ai-coach-avatar-wing-left { animation: ai-coach-avatar-wing-raise 0.7s var(--ease-bounce); }
@@ -4975,7 +5008,7 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Intermittent Fasting timer (src/coach/FastingSheet.tsx) — a self-contained,
    localStorage-only widget living in its own on-demand #fasting-sheet
-   (opened from the header's #fasting-header-btn, styled just below) rather
+   (opened from the + menu, and from the header while a fast runs) rather
    than a permanent dashboard card, since fasting is opt-in and shouldn't
    cost every other user a scroll. Built around one physical 3D flip card
    with two faces (fasting / eating window) rather than one ring that swaps
@@ -4990,12 +5023,8 @@ input[type="time"] {
    promoted/special control. position:relative (inherited from .icon-btn)
    is what lets the live dot below anchor to its corner. */
 .fasting-header-btn { color: var(--c-fasting); }
-/* The "a fast is running in the background" cue: a small solid dot, hidden
-   by default and only shown while .fast-active (toggled by src/coach/fastingModel.ts's
-   render() whenever state.phase === "fasting"). A gentle breathing scale+
-   opacity loop — transform/opacity only, so it's compositor-only and free
-   to run continuously — makes it read as "live" at a glance without a
-   number or a second ring competing with the header's other icons. */
+/* A fast is running: a small dot, breathing for a while and then at rest
+   (src/shell/rest.ts). */
 .fasting-header-live-dot {
   position: absolute;
   top: 6px;
@@ -5005,14 +5034,7 @@ input[type="time"] {
   border-radius: 50%;
   background: linear-gradient(135deg, var(--c-fasting), var(--c-fasting-2));
   box-shadow: 0 0 0 2px var(--glass-bg);
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease-bounce);
   pointer-events: none;
-}
-.fasting-header-btn.fast-active .fasting-header-live-dot {
-  opacity: 1;
-  transform: scale(1);
   animation: fasting-dot-breathe 2.4s ease-in-out infinite;
 }
 @keyframes fasting-dot-breathe {

@@ -303,11 +303,8 @@
          state. -->
     <div id="dashboard-skeleton" class="dashboard-skeleton" aria-hidden="true">
       <div class="skeleton-block skeleton-ring"></div>
-      <div class="skeleton-block skeleton-bar"></div>
-      <div class="skeleton-block skeleton-bar"></div>
-      <div class="skeleton-block skeleton-bar"></div>
-      <div class="skeleton-block skeleton-banner"></div>
       <div class="skeleton-block skeleton-water"></div>
+      <div class="skeleton-block skeleton-banner"></div>
       <div class="skeleton-block skeleton-row"></div>
       <div class="skeleton-block skeleton-row"></div>
       <div class="skeleton-block skeleton-row"></div>
@@ -321,6 +318,12 @@
          (src/onboarding/FirstSteps.tsx) mounted here by src/app/firstRun.ts's
          showFirstSteps. Empty, and so invisible, for everyone else. -->
     <div id="first-steps-root"></div>
+
+    <!-- The water card and its sheet: src/dashboard/WaterCard.tsx. Above
+         Ollie's words, away from the bottom bar: the water never stops moving,
+         and near the bar every frame of it has the bar's blur computed again
+         (UPGRADE_PLAN.md 6.8). -->
+    <div id="water-root"></div>
 
     <div id="status-root"></div>
 
@@ -336,9 +339,6 @@
       <p class="status-banner-text" id="routine-today-banner-text"></p>
       <button type="button" class="section-action-btn" id="routine-today-banner-btn" data-i18n="routines.startBtn">Start</button>
     </section>
-
-    <!-- The water card and its sheet: src/dashboard/WaterCard.tsx. -->
-    <div id="water-root"></div>
 
     <section class="log-section">
       <div class="section-heading">

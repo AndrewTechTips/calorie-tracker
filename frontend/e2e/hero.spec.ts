@@ -11,7 +11,7 @@ const food = (name: string, calories: number, protein = 0, carbs = 0, fats = 0, 
   ({ id: `f${++n}`, food_name: name, weight_g: 100, calories, protein, carbs, fats, fiber, source: "manual", saved_meal_id: null, log_date: NOW.slice(0, 10), logged_at: NOW, workout_tag: "regular", ingredients: null }) as unknown as components["schemas"]["DailyLogResponse"];
 
 const row = (page: Page, macro: string) => page.locator(`.macro-row[data-macro="${macro}"]`);
-const top = (page: Page, macro: string) => row(page, macro).locator(".macro-row-top");
+const top = (page: Page, macro: string) => row(page, macro).locator(".macro-cell");
 const detail = (page: Page, macro: string) => page.locator(`#${macro}-detail`);
 const banner = (page: Page) => page.locator("#status-banner");
 const toast = (page: Page) => page.locator("#toast");
@@ -150,6 +150,31 @@ test.describe("the macros", () => {
     await expect(detail(page, "carbs")).toBeHidden();
   });
 
+  test("one is open at a time, its foods the whole width under its own pair", async ({ page, api }) => {
+    api.logs = [food("Chicken", 200, 30, 10, 8, 1)];
+    await openApp(page);
+    const box = async (selector: string) => (await page.locator(selector).boundingBox()) as { x: number; y: number; width: number; height: number };
+    const cell = (macro: string) => box(`.macro-row[data-macro="${macro}"] .macro-cell`);
+    // All at once: the screen may still be sliding in.
+    const cells = await page.locator(".macro-cell").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    const [protein, carbs, fats, fiber] = cells as [DOMRect, DOMRect, DOMRect, DOMRect];
+    expect([carbs.y, fiber.y]).toEqual([protein.y, fats.y]);
+    expect([fats.x, fiber.x]).toEqual([protein.x, carbs.x]);
+    expect(carbs.x).toBeGreaterThanOrEqual(protein.x + protein.width - 1);
+    expect(fats.y).toBeGreaterThanOrEqual(protein.y + protein.height - 1);
+    for (const [macro, below] of [["protein", "fats"], ["carbs", "fats"], ["fats", null], ["fiber", null]] as const) {
+      await top(page, macro).click();
+      await expect(page.locator(".macro-row-detail:visible")).toHaveCount(1);
+      await expect(page.locator('.macro-cell[aria-expanded="true"]')).toHaveCount(1);
+      await page.waitForTimeout(300); // it slides in
+      const foods = await box(`#${macro}-detail`);
+      const own = await cell(macro);
+      expect(foods.y).toBeGreaterThanOrEqual(own.y + own.height - 1);
+      expect(foods.width).toBeGreaterThan(own.width * 1.9);
+      if (below) expect((await cell(below)).y).toBeGreaterThanOrEqual(foods.y + foods.height - 1);
+    }
+  });
+
   test("an open one keeps up with the day", async ({ page, api }) => {
     api.logs = [food("Chicken", 200, 30)];
     await openApp(page);
@@ -273,6 +298,40 @@ test.describe("in Romanian", () => {
     await page.locator("#end-day-btn").click();
     await expect(sheet(page).getByRole("heading")).toHaveText("Rezumatul zilei");
     await expect(page.locator("#end-day-done-btn")).toHaveText("Gata — pe mâine");
+  });
+});
+
+for (const [lang, width, height] of [["ro", 412, 860], ["en", 412, 860], ["ro", 360, 800], ["ro", 320, 640]] as const)
+  test.describe(`${lang} at ${width}`, () => {
+    test.use({ lang, viewport: { width, height } });
+    test("no macro is cut, whatever its figures, and the ring is as it was", async ({ page, api }) => {
+      api.targets = { ...api.targets, daily_protein: 220, daily_carbs: 1050 } as MockApi["targets"];
+      api.logs = [food("Feast", 1500, 1234, 1180, 135, 142)];
+      await openApp(page);
+      await expect(page.locator("#carbs-current")).toHaveText("1,180");
+      const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".macro-cell, .macro-name, .macro-amount")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+      expect(cut).toEqual([]);
+      expect((await page.locator("#ring-wrap").boundingBox())?.width).toBe(width > 360 ? 210 : 182);
+    });
+  });
+
+test.describe("a usual phone", () => {
+  test.use({ lang: "ro", viewport: { width: 412, height: 860 } });
+  test("opens with the water and what Ollie says above the bar", async ({ page, api }) => {
+    api.logs = [food("Prânz", 1210, 85, 143, 29, 12)]; // three lines of Ollie's words
+    await openApp(page);
+    await expect(page.locator("#water-add-btn")).toBeVisible();
+    const bottom = async (selector: string) => {
+      const box = (await page.locator(selector).boundingBox()) as { y: number; height: number };
+      return box.y + box.height;
+    };
+    const bar = ((await page.locator(".bottom-nav").boundingBox()) as { y: number }).y;
+    expect(await bottom("#status-banner")).toBeLessThanOrEqual(bar);
+    // Nearer than this, every frame of the water has the bar's blur computed
+    // again; and a card that blurs beside it would pass it on.
+    expect(await bottom("#water-capsule")).toBeLessThanOrEqual(bar - 110);
+    const blurring = () => page.evaluate(() => [".gauge-cluster", ".water-card", "#status-banner"].filter((s) => /blur/.test(getComputedStyle(document.querySelector(s) as Element).backdropFilter)));
+    expect(await blurring()).toEqual([]);
   });
 });
 

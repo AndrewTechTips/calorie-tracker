@@ -86,16 +86,15 @@ function OllieButton() {
   );
 }
 
+/** Here only while a fast runs; one is started from the + menu. */
 function FastingButton() {
   const t = useT();
-  // Lit only while a fast runs: the eating window is most of the day.
-  const fasting = useSyncExternalStore(subscribeFasting, getFasting).phase === "fasting";
   const press = usePress(PRESS_MS, () => shellHost.openFasting(), 10);
   return (
     <button
       type="button"
       id="fasting-header-btn"
-      className={`icon-btn glass fasting-header-btn${fasting ? " fast-active" : ""}`}
+      className="icon-btn glass fasting-header-btn"
       aria-label={t("fasting.headerBtnAriaLabel")}
       onClick={press}
     >
@@ -119,6 +118,7 @@ export function Header() {
   const t = useT();
   useLanguage();
   const { name, avatar } = useSyncExternalStore(subscribeHeader, getHeader);
+  const fasting = useSyncExternalStore(subscribeFasting, getFasting).phase === "fasting";
   const now = useNow();
   const greeting = t(greetingKey(now.getHours()));
   return (
@@ -137,7 +137,7 @@ export function Header() {
       </div>
       <div className="header-actions">
         <OllieButton />
-        <FastingButton />
+        {fasting ? <FastingButton /> : null}
         <SettingsButton />
       </div>
     </>

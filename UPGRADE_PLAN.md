@@ -2031,9 +2031,24 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
         now play once and end.
 
 **6B — Home screen.**
-- [ ] **6.8** Layout: same ring; macros in two columns; the water capsule stays, with its drops
-      and splashes; the hourglass in the header only while a fast runs (it moves into the +
-      menu). The journal starts at 892 px today at 412×860: as high as it gets with the capsule.
+- [x] **6.8** Layout. The ring is as it was. At 412×860, in Romanian, the water and Ollie's three
+      lines are now whole above the bottom bar; before, the bar cut the water in half. Built and
+      tested, shown to the owner before anything is published.
+      - Macros two by two: the figure larger, the name above it, the bar below. A tap opens that
+        macro's foods across the whole width under its pair, one macro at a time. No name or
+        figure is cut at 320 px, four-digit ones included.
+      - The hourglass is in the header only while a fast runs. A fast is started from the + menu,
+        also on a day that was ended.
+      - The water comes right after the ring, before Ollie's words, and the three cards there
+        keep `saturate()` but have no blur radius. Both are for speed and only work together: a
+        blur is computed again when anything moves within its reach, so the water woke the card
+        beside it and that card the bottom bar. Drawing per second at rest, same build and page:
+        632 ms with the blur → about 210 without (this rig draws in software, only the ratio
+        counts). Moving the water alone changed nothing (707). At rest no pixel differs by more
+        than 3 of 255; scrolled, with the ring's card half off the top, up to 13 in dark.
+      - Tried and dropped: holding the water still when it is scrolled out of sight. On a phone
+        the page is too short for that to happen.
+      - Worth measuring at 6.4: the other screens' cards blur too, over the same gradient.
 - [ ] **6.9** Names under the tab icons. Tried in August and taken out after a day: "Descoperă"
       is 55 px wide in a 53–58 px column on small phones, so it was cut to dots. Now short
       names only (Acasă, Progres, Rețete, Sală: 41 px at most at 11 px), light type, and never

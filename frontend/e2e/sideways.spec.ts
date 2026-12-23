@@ -248,6 +248,7 @@ test.describe("behind an open sheet", () => {
         return e ? getComputedStyle(e, pseudo).backdropFilter : "missing";
       };
       return {
+        card: of("#app .app-header .glass"),
         ring: of("#app .gauge-cluster"),
         water: of("#app .water-card"),
         bar: of(".bottom-nav", "::before"),
@@ -259,8 +260,10 @@ test.describe("behind an open sheet", () => {
   test("the page's cards and the bar stop blurring; the sheet's blur stays; all of it comes back", async ({ page }) => {
     await openApp(page);
     await expect(page.locator("#app .water-card")).toBeVisible();
-    const open = { ring: "blur(14px) saturate(1.5)", water: "blur(12px) saturate(1.4)", bar: "blur(24px) saturate(1.5)" };
-    const rest = { ring: "saturate(1.5)", water: "saturate(1.4)", bar: "saturate(1.5)" };
+    // The ring's card and the water's never have a radius (UPGRADE_PLAN.md 6.8).
+    const still = { ring: "saturate(1.5)", water: "saturate(1.4)" };
+    const open = { ...still, card: "blur(12px) saturate(1.4)", bar: "blur(24px) saturate(1.5)" };
+    const rest = { ...still, card: "saturate(1.4)", bar: "saturate(1.5)" };
     expect(await filters(page)).toMatchObject(open);
     await page.locator("#settings-btn").click();
     await expect(page.locator("#settings-sheet")).toBeVisible();

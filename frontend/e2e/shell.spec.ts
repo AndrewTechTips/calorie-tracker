@@ -509,11 +509,8 @@ test.describe("the header", () => {
     await expect(page.locator("h1.greeting")).toHaveText("Morning, Test User");
   });
 
-  test("the buttons open Ollie, fasting and settings", async ({ page, api: _api }) => {
+  test("the buttons open Ollie and settings", async ({ page, api: _api }) => {
     await ready(page);
-    await page.getByRole("button", { name: "Intermittent fasting" }).click();
-    await expect(page.locator("#fasting-sheet")).toBeVisible();
-    await page.keyboard.press("Escape");
     await page.locator("#settings-btn").click();
     await expect(page.locator("#settings-sheet")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -551,12 +548,23 @@ test.describe("the header", () => {
     expect(await page.evaluate(() => `${document.querySelector("h1.greeting")?.textContent}${document.querySelector("#header-avatar-img")?.getAttribute("src")}`)).not.toMatch(/Test User|image\/gif/);
   });
 
-  test("a running fast shows on its button", async ({ page, api: _api }) => {
+  test("a fast has a button only while it runs, and that opens it", async ({ page, api: _api }) => {
     await ready(page);
-    await expect(page.locator("#fasting-header-btn")).not.toHaveClass(/fast-active/);
-    await page.locator("#fasting-header-btn").click();
-    await page.locator("#fasting-sheet").getByRole("button", { name: /start/i }).first().click();
-    await expect(page.locator("#fasting-header-btn")).toHaveClass(/fast-active/);
+    const button = page.locator(".app-header").getByRole("button", { name: "Intermittent fasting" });
+    const fast = page.locator("#fasting-sheet");
+    await expect(button).toHaveCount(0);
+    await page.locator("#fab-add").click();
+    await page.locator("#opt-fast").click();
+    await expect(addSheet(page)).toBeHidden();
+    await fast.getByRole("button", { name: /start/i }).first().click();
+    await page.keyboard.press("Escape");
+    await expect(fast).toBeHidden();
+    await button.click();
+    await expect(fast).toBeVisible();
+    await fast.getByRole("button", { name: /end fast/i }).click();
+    await page.keyboard.press("Escape");
+    await expect(fast).toBeHidden();
+    await expect(button).toHaveCount(0);
   });
 });
 
@@ -568,7 +576,7 @@ test.describe("the + menu", () => {
     await expect(page.getByRole("dialog", { name: "Add to your day" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(addSheet(page)).toBeHidden();
-    for (const [option, sheet] of [["opt-scan", "#scan-sheet"], ["opt-manual", "#manual-sheet"], ["opt-suggest", "#meal-suggester-sheet"]]) {
+    for (const [option, sheet] of [["opt-scan", "#scan-sheet"], ["opt-manual", "#manual-sheet"], ["opt-suggest", "#meal-suggester-sheet"], ["opt-fast", "#fasting-sheet"]]) {
       await fab.click();
       await page.locator(`#${option}`).click();
       await expect(page.locator(sheet as string)).toBeVisible();
@@ -609,6 +617,10 @@ test.describe("the + menu", () => {
       await expect(addSheet(page)).toBeHidden();
     }
     await expect(page.locator(".sheet-overlay:visible")).toHaveCount(0);
+    // A fast is not food.
+    await page.locator("#fab-add").click();
+    await page.locator("#opt-fast").click();
+    await expect(page.locator("#fasting-sheet")).toBeVisible();
   });
 
   test("signing out right after a tap does not open it over the login", async ({ page, api: _api }) => {

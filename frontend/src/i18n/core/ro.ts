@@ -422,7 +422,8 @@ export const ro: Translation<typeof en> = {
     "savedTitle": "Cămara ta",
     "savedDesc": "Mese salvate, rețete și alimentele tale",
     "manualTitle": "Adaugă Manual",
-    "manualDesc": "Introdu tu cifrele, control total"
+    "manualDesc": "Introdu tu cifrele, control total",
+    "fastDesc": "Cronometru pentru post și fereastra de masă"
   },
   "common": {
     "cancel": "Anulează",

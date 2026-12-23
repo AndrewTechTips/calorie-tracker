@@ -42,11 +42,7 @@ export function Hero() {
     <>
       <section className="gauge-cluster glass-strong">
         <CalorieRing calories={totals.calories} target={targets.daily_calories} />
-        <div className="macro-rows">
-          {MACROS.map((macro) => (
-            <MacroRow key={macro} macro={macro} current={totals[macro]} target={targets[`daily_${macro}`]} logs={day.logs} />
-          ))}
-        </div>
+        <Macros totals={totals} targets={targets} logs={day.logs} />
       </section>
       {status ? createPortal(<StatusLine day={day} totals={totals} />, status) : null}
       {endDay ? createPortal(<EndDay day={day} totals={totals} />, endDay) : null}
@@ -105,46 +101,74 @@ const onPress = (act: () => void) => (event: KeyboardEvent) => {
   act();
 };
 
-function MacroRow({ macro, current, target, logs }: { macro: Macro; current: number; target: number; logs: Day["logs"] }) {
+/** The four in two columns, one of them open at a time: its foods take the
+ *  whole width under its pair (style.css places them). */
+function Macros({ totals, targets, logs }: { totals: DayTotals; targets: DayTargets; logs: Day["logs"] }) {
+  const [open, setOpen] = useState<Macro | null>(null);
+  return (
+    <div className="macro-rows">
+      {MACROS.map((macro) => (
+        <MacroRow
+          key={macro}
+          macro={macro}
+          current={totals[macro]}
+          target={targets[`daily_${macro}`]}
+          logs={logs}
+          open={open === macro}
+          onToggle={() => setOpen((was) => (was === macro ? null : macro))}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface MacroRowProps {
+  macro: Macro;
+  current: number;
+  target: number;
+  logs: Day["logs"];
+  open: boolean;
+  onToggle: () => void;
+}
+function MacroRow({ macro, current, target, logs, open, onToggle }: MacroRowProps) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const { scale, over, bonus, excess } = macroState(macro, current, target);
   useEffect(() => animateNumber(`${macro}-current`, current), [macro, current]);
-  const toggle = () => setOpen((o) => !o);
   const flagged = over || bonus;
   return (
     <div className={`macro-row${over ? " over-target" : ""}${bonus ? " bonus-target" : ""}`} data-macro={macro}>
-      {/* biome-ignore lint/a11y/useSemanticElements: style.css lays it out as a row, and .macro-row-top is shared */}
-      <div className="macro-row-top" role="button" tabIndex={0} aria-expanded={open} onClick={toggle} onKeyDown={onPress(toggle)}>
-        <span className={`macro-dot dot-${macro}`} />
-        <span className="macro-name">{t(`dashboard.${macro}`)}</span>
-        <span className="macro-figure mono">
-          <span id={`${macro}-current`}>0</span>
-          <span className="dim">
-            /<span id={`${macro}-target`}>{Math.round(target)}</span>g
+      <button type="button" className="macro-cell" aria-expanded={open} aria-controls={`${macro}-detail`} onClick={onToggle}>
+        <span className="macro-label">
+          <span className={`macro-dot dot-${macro}`} />
+          <span className="macro-name">{t(`dashboard.${macro}`)}</span>
+        </span>
+        <span className="macro-amount">
+          <span className="macro-figure mono">
+            <span id={`${macro}-current`}>0</span>
+            <span className="dim">
+              /<span id={`${macro}-target`}>{Math.round(target)}</span>g
+            </span>
+          </span>
+          <span
+            className={`macro-warning${flagged ? " is-visible" : ""}${BONUS_MACROS.has(macro) ? " macro-warning-bonus" : ""}`}
+            id={`${macro}-warning`}
+            role="img"
+            aria-label={flagged ? t(bonus ? "dashboard.fiberBonusLabel" : "dashboard.overByLabel", { amount: excess }) : undefined}
+            aria-hidden={flagged ? undefined : true}
+          >
+            {BONUS_MACROS.has(macro) ? (
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : (
+              <StatusIcon name="alert" />
+            )}
           </span>
         </span>
-        {/* Always there, only made visible: its room is what lines up the
-            four figures. */}
-        <span
-          className={`macro-warning${flagged ? " is-visible" : ""}${BONUS_MACROS.has(macro) ? " macro-warning-bonus" : ""}`}
-          id={`${macro}-warning`}
-          role="img"
-          aria-label={flagged ? t(bonus ? "dashboard.fiberBonusLabel" : "dashboard.overByLabel", { amount: excess }) : undefined}
-          aria-hidden={flagged ? undefined : true}
-        >
-          {BONUS_MACROS.has(macro) ? (
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          ) : (
-            <StatusIcon name="alert" />
-          )}
+        <span className="bar-track">
+          <span className={`bar-fill fill-${macro}`} id={`bar-${macro}`} style={{ transform: `scaleX(${scale})` }} />
         </span>
-      </div>
-      <div className="bar-track">
-        <div className={`bar-fill fill-${macro}`} id={`bar-${macro}`} style={{ transform: `scaleX(${scale})` }} />
-      </div>
+      </button>
       <ul className="macro-row-detail" id={`${macro}-detail`} hidden={!open}>
         {open ? <MacroDetail macro={macro} logs={logs} /> : null}
       </ul>

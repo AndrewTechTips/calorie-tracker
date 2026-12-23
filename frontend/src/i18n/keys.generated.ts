@@ -3,6 +3,7 @@
 // {{placeholders}} its English text takes (`never` when it takes none).
 
 export interface CoreKeys {
+  "addSheet.fastDesc": never;
   "addSheet.manualDesc": never;
   "addSheet.manualTitle": never;
   "addSheet.savedDesc": never;

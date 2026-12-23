@@ -9,8 +9,13 @@ const card = (page: Page) => page.locator("#damage-control-card");
 const toast = (page: Page) => page.locator("#toast");
 const KEY = `ironlog_fasting_state:${USER_ID}`;
 
-async function openFasting(page: Page) {
-  await header(page).click();
+/** From the header while a fast runs, else from the + menu. */
+async function openFasting(page: Page, from: "header" | "menu" = "menu") {
+  if (from === "header") await header(page).click();
+  else {
+    await page.locator("#fab-add").click();
+    await page.locator("#opt-fast").click();
+  }
   await expect(sheet(page)).toBeVisible();
 }
 
@@ -35,7 +40,7 @@ async function seed(page: Page, value: unknown) {
 test.describe("fasting", () => {
   test("idle: the eating face, nothing running, a start button, the 16:8 goal", async ({ page, api: _api }) => {
     await openApp(page);
-    await expect(header(page)).not.toHaveClass(/fast-active/);
+    await expect(header(page)).toHaveCount(0);
     await openFasting(page);
     await expect(sheet(page).locator("h2")).toHaveText("Intermittent Fasting");
     await expect(page.locator("#fasting-flip-inner")).toHaveClass(/flipped/);
@@ -58,7 +63,7 @@ test.describe("fasting", () => {
     await expect(toggle(page)).toHaveClass(/phase-fasting/);
     await expect(page.locator("#fasting-toggle-label")).toHaveText("End Fast");
     await expect(page.locator("#fasting-toggle-icon-path")).toHaveAttribute("d", /^M7 6h10/);
-    await expect(header(page)).toHaveClass(/fast-active/);
+    await expect(header(page)).toBeVisible();
     const saved = await stored(page);
     expect(saved).toMatchObject({ phase: "fasting", goalHours: 16 });
     expect(typeof saved.startedAt).toBe("number");
@@ -70,13 +75,13 @@ test.describe("fasting", () => {
 
     await page.reload();
     await expect(page.locator("#view-dashboard")).toBeVisible();
-    await expect(header(page)).toHaveClass(/fast-active/);
-    await openFasting(page);
+    await expect(header(page)).toBeVisible();
+    await openFasting(page, "header");
     await expect(page.locator("#fasting-time-fasting")).toHaveText(/^00:01:0\d$/);
 
     await toggle(page).click();
     await expect(page.locator("#fasting-flip-inner")).toHaveClass(/flipped/);
-    await expect(header(page)).not.toHaveClass(/fast-active/);
+    await expect(header(page)).toHaveCount(0);
     expect(await stored(page)).toMatchObject({ phase: "eating", startedAt: null });
     await page.clock.runFor(5_000);
     await expect(page.locator("#fasting-time-eating")).toHaveText("00:00:00");
@@ -86,7 +91,7 @@ test.describe("fasting", () => {
   test("the goal changes and is kept; reaching it says so", async ({ page, api: _api }) => {
     await seed(page, { phase: "fasting", startedAt: Date.now() - (18 * 3600 + 30) * 1000, goalHours: 16 });
     await openApp(page);
-    await openFasting(page);
+    await openFasting(page, "header");
     await expect(page.locator("#fasting-face-fasting")).toHaveClass(/goal-reached/);
     await expect(page.locator("#fasting-sub-fasting")).toHaveText("Goal reached — keep going or end your fast");
     await page.locator('#fasting-goal-tabs [data-type="20"]').click();
@@ -99,8 +104,8 @@ test.describe("fasting", () => {
   test("an eating window left running by an older version counts toward its window", async ({ page, api: _api }) => {
     await seed(page, { phase: "eating", startedAt: Date.now() - 9 * 3600 * 1000, goalHours: 16 });
     await openApp(page);
-    // An eating window is not a fast: the header's dot stays off.
-    await expect(header(page)).not.toHaveClass(/fast-active/);
+    // An eating window is not a fast: it is not in the header.
+    await expect(header(page)).toHaveCount(0);
     await openFasting(page);
     await expect(page.locator("#fasting-sub-eating")).toHaveText("Eating window closed");
     await expect(page.locator("#fasting-face-eating")).toHaveClass(/window-closed/);
@@ -138,15 +143,15 @@ test.describe("fasting", () => {
       }
     });
     await openApp(page);
-    await expect(header(page)).not.toHaveClass(/fast-active/);
+    await expect(header(page)).toHaveCount(0);
     await openFasting(page);
     await toggle(page).click();
-    await expect(header(page)).toHaveClass(/fast-active/);
+    await expect(header(page)).toBeVisible();
     await page.keyboard.press("Escape");
     await page.locator("#settings-btn").evaluate((button: HTMLElement) => button.click());
     await page.locator("#logout-btn").click();
     await expect(page.locator("#auth-screen")).toBeVisible();
-    await expect(header(page)).not.toHaveClass(/fast-active/);
+    await expect(header(page)).toHaveCount(0);
   });
 
   test("in Romanian", async ({ page, api: _api }) => {

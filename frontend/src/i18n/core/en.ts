@@ -438,7 +438,8 @@ export const en = {
     "savedTitle": "Your Pantry",
     "savedDesc": "Saved meals, recipes and your own foods",
     "manualTitle": "Log Manually",
-    "manualDesc": "Type it in yourself, full control"
+    "manualDesc": "Type it in yourself, full control",
+    "fastDesc": "A timer for your fast and your eating window"
   },
   "common": {
     "cancel": "Cancel",

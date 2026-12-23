@@ -27,11 +27,11 @@ const CHOICES = [
   { choice: "manual", title: "addSheet.manualTitle", about: "addSheet.manualDesc" },
 ] as const;
 
-function choose(choice: AddChoice): void {
-  // Now, not on React's next turn: what it leads to opens over a closed menu.
+// Now, not on React's next turn: what it leads to opens over a closed menu.
+function leaveFor(go: () => void): void {
   closeSheet("add-sheet");
   setAddOpen(false);
-  shellHost.add(choice);
+  go();
 }
 
 export function AddSheet() {
@@ -41,7 +41,7 @@ export function AddSheet() {
     <Sheet id="add-sheet" open={open} onClose={() => setAddOpen(false)} title={t("addSheet.title")}>
       <div className="add-options">
         {CHOICES.map(({ choice, title, about }) => (
-          <button type="button" key={choice} className="add-option" id={`opt-${choice}`} onClick={() => choose(choice)}>
+          <button type="button" key={choice} className="add-option" id={`opt-${choice}`} onClick={() => leaveFor(() => shellHost.add(choice))}>
             {ICONS[choice]}
             <div>
               <strong>{t(title)}</strong>
@@ -49,6 +49,15 @@ export function AddSheet() {
             </div>
           </button>
         ))}
+        {/* Not food, so an ended day does not close it. While a fast runs it
+            is in the header too. */}
+        <button type="button" className="add-option add-option-fast" id="opt-fast" onClick={() => leaveFor(() => shellHost.openFasting())}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 2h12M6 22h12" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /><path d="M7 2v3.2c0 2 1.8 3.3 3.3 4.3L12 10.6l1.7-1.1c1.5-1 3.3-2.3 3.3-4.3V2M7 22v-3.2c0-2 1.8-3.3 3.3-4.3l1.7-1.1 1.7 1.1c1.5 1 3.3 2.3 3.3 4.3V22" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
+          <div>
+            <strong>{t("fasting.title")}</strong>
+            <span>{t("addSheet.fastDesc")}</span>
+          </div>
+        </button>
       </div>
       <SheetClose className="btn btn-ghost-sm sheet-close">{t("common.cancel")}</SheetClose>
     </Sheet>
