@@ -358,9 +358,14 @@ test.describe("first-run onboarding", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");
     // Measured once each step's slide-in has settled: a transform mid-flight
-    // is not a layout that overflows.
-    const overflow = () =>
-      page.waitForTimeout(600).then(() => page.evaluate(() => {
+    // is not a layout that overflows. Waited for, not timed: a busy machine
+    // may only be starting it after any fixed wait.
+    const overflow = async () => {
+      await expect(page.locator(".ob-panel").first()).toBeVisible();
+      await page.waitForTimeout(600);
+      const moving = () => page.locator(".ob").evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY).length);
+      await expect.poll(moving).toBe(0);
+      return page.evaluate(() => {
         const root = document.querySelector(".ob");
         if (!root) return ["no .ob"];
         return [...root.querySelectorAll<HTMLElement>("*")]
@@ -369,7 +374,8 @@ test.describe("first-run onboarding", () => {
             return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1);
           })
           .map((el) => el.className.toString());
-      }));
+      });
+    };
     expect(await overflow()).toEqual([]);
     await shot(page, "320-1-hello");
     await page.getByRole("button", { name: "Let's set it up" }).click();
