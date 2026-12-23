@@ -8,6 +8,7 @@
 // numbers on every change. A Relay keeps the latest until its module loads.
 import { couldNotOpen } from "../components/couldNotOpen";
 import { registerDictionary } from "../i18n/runtime";
+import { styled } from "./screenStyles";
 
 /** Runs `load` the first time, and again after a failure. */
 export function once<T>(load: () => Promise<T>): { (): Promise<T>; started(): Promise<T> | null } {
@@ -79,7 +80,7 @@ type Progress = typeof import("../progress/index");
 export let progress: Progress | null = null;
 export const loadProgress = once(async () => {
   const [progressMod, analyticsMod, words, analyticsWords] = await Promise.all([
-    import("../progress/index"),
+    styled(import("../progress/index")),
     import("../progress/analytics"),
     import("../i18n/chunks/progress"),
     import("../i18n/chunks/analytics"),
@@ -93,7 +94,7 @@ export const loadProgress = once(async () => {
 });
 
 export const loadDiscover = once(async () => {
-  const [mod, words] = await Promise.all([import("../discover/index"), import("../i18n/chunks/discover")]);
+  const [mod, words] = await Promise.all([styled(import("../discover/index")), import("../i18n/chunks/discover")]);
   registerDictionary(words);
   discoverContext.bind(mod.setDiscoverContext);
   mod.initDiscover({ onDataChanged: () => host.reload() });
@@ -113,7 +114,7 @@ type Pantry = typeof import("../pantry/index");
 /** Once its screen is mounted. */
 export let pantry: Pantry | null = null;
 export const loadPantry = once(async () => {
-  const mod = await import("../pantry/index");
+  const mod = await styled(import("../pantry/index"));
   await mod.initPantry(host.pantry);
   pantry = mod;
   readyNowContext.bind(mod.setReadyNowContext);
@@ -121,14 +122,14 @@ export const loadPantry = once(async () => {
 });
 
 export const loadCoach = once(async () => {
-  const [mod, insight] = await Promise.all([import("../coach/coachSheet"), import("../coach/coachInsight")]);
+  const [mod, insight] = await Promise.all([styled(import("../coach/coachSheet")), import("../coach/coachInsight")]);
   coachContext.bind(insight.setContext);
   mod.initCoachChat();
   return mod;
 });
 
-export const loadSettings = once(() => import("../settings/mount.tsx"));
-export const loadFirstRun = once(() => import("../onboarding/mount.tsx"));
+export const loadSettings = once(() => styled(import("../settings/mount.tsx")));
+export const loadFirstRun = once(() => styled(import("../onboarding/mount.tsx")));
 
 /** On its own: a notification opens it without the coach or his 3D model. */
 export function openWeeklyRecap(): void {

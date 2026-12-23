@@ -16,17 +16,18 @@ const dist = new URL("../dist/", import.meta.url).pathname;
 // Gzip kB.
 const BUDGETS_KB = {
   "index.html": 10,
-  "main.css": 57,
+  "main.css": 18, // the home screen's; the others' come after it (6.6)
   "main.js": 60,
+  "screens.css": 44,
 };
-const FIRST_LOAD_BUDGET_KB = 365;
+const FIRST_LOAD_BUDGET_KB = 330;
 
 /** @param {string} file */
 const gzKb = (file) => gzipSync(readFileSync(file)).length / 1024;
 const assets = readdirSync(join(dist, "assets"));
-/** @param {string} ext */
-const main = (ext) => {
-  const name = assets.find((f) => f.startsWith("main-") && f.endsWith(ext));
+/** @param {string} ext @param {string} [start] */
+const main = (ext, start = "main-") => {
+  const name = assets.find((f) => f.startsWith(start) && f.endsWith(ext));
   return name && join(dist, "assets", name);
 };
 
@@ -34,6 +35,7 @@ const firstLoad = {
   "index.html": join(dist, "index.html"),
   "main.css": main(".css"),
   "main.js": main(".js"),
+  "screens.css": main(".css", "screens-"),
 };
 
 let failed = false;

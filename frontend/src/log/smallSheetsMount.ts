@@ -2,6 +2,8 @@
 // (src/app/load.ts), or when one is first opened. Their state is in stores
 // that need no React, so one opened before the view is there simply shows
 // when it is.
+import { styled } from "../app/screenStyles";
+
 let loaded = false;
 
 export function loadSmallSheets(): void {
@@ -9,7 +11,7 @@ export function loadSmallSheets(): void {
   const host = document.getElementById("small-sheets-root");
   if (!host) return;
   loaded = true;
-  import("./mountLog")
+  styled(import("./mountLog"))
     .then((m) => m.mountSmallSheets(host))
     .catch((err) => {
       loaded = false;

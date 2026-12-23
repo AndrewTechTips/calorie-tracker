@@ -116,3 +116,94 @@ for (const [line, connection] of [
     await expect.poll(() => asked.some((url) => /model-viewer/.test(url))).toBe(true);
   });
 }
+
+// ---------------------------------------------------------------------------
+// The other screens' styles (6.6): css/screens.css, after the home screen
+// ---------------------------------------------------------------------------
+const SCREENS = /\/assets\/screens-[\w-]+\.css/;
+
+/** Every property of everything on the page now, kept on the page; the second
+ *  call says what is no longer the same. */
+const looks = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    for (const a of document.getAnimations()) {
+      try {
+        a.finish();
+      } catch {
+        a.cancel(); // endless
+      }
+    }
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const w = window as unknown as { __looks?: Map<Element, string> };
+    // (An entrance that has played gives its class back; that is no change of looks.)
+    const names = [...getComputedStyle(document.body)].filter((n) => !n.startsWith("animation")).sort();
+    const now = new Map<Element, string>();
+    for (const el of document.querySelectorAll("body, body *")) {
+      if (!el.getClientRects().length) continue;
+      const parts = el instanceof SVGElement ? [undefined] : [undefined, "::before", "::after"];
+      now.set(el, parts.map((part) => { const cs = getComputedStyle(el, part); return names.map((n) => `${n}:${cs.getPropertyValue(n)}`).join("\n"); }).join("\n"));
+    }
+    const before = w.__looks;
+    w.__looks = now;
+    const changed: string[] = [];
+    for (const [el, was] of before ?? []) {
+      const is = now.get(el)?.split("\n");
+      const i = is ? was.split("\n").findIndex((v, n) => v !== is[n]) : -1;
+      if (is && i >= 0) changed.push(`${el.tagName}#${el.id}.${el.getAttribute("class")}: ${was.split("\n")[i]} -> ${is[i]}`);
+    }
+    return { count: now.size, changed };
+  });
+
+for (const theme of ["dark", "light", "amoled"]) {
+  test.describe(`${theme}: the home screen`, () => {
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+    test("is complete without the other screens' styles, and nothing on it moves when they arrive", async ({ page, api }) => {
+      await page.addInitScript((t) => localStorage.setItem("ironlog_theme", t), theme);
+      api.logs = [food("Oatmeal", 0, 400, 15, 60, 9, 8), food("Chicken and rice", 0, 600, 50, 60, 12, 4)];
+      let release = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      let asked = false;
+      await page.route(SCREENS, async (route) => {
+        asked = true;
+        await held;
+        await route.fallback();
+      });
+      await openApp(page);
+      await expect(page.locator("#journal-root li").first()).toBeVisible();
+      await page.locator("#fab-add").click();
+      await expect(page.locator("#opt-manual")).toBeVisible();
+      await expect.poll(() => asked).toBe(true);
+      await page.waitForTimeout(600);
+      expect((await looks(page)).count).toBeGreaterThan(200);
+      release();
+      await expect.poll(() => page.evaluate(() => [...document.styleSheets].filter((s) => s.href?.includes("/screens-")).length)).toBe(1);
+      await page.waitForTimeout(300);
+      expect((await looks(page)).changed).toEqual([]);
+    });
+  });
+}
+
+test("the other screens' styles come after the home screen's and before the onboarding's", async ({ page, api }) => {
+  api.targets.onboarding_completed_at = null;
+  api.targets.days_logged = 0;
+  await page.goto("/");
+  await expect(page.locator(".ob")).toBeVisible();
+  const sheets = () => page.evaluate(() => [...document.styleSheets].map((s) => (s.href ?? "").split("/").pop() ?? "").filter((n) => n.endsWith(".css")));
+  const names = await sheets();
+  expect(names.findIndex((n) => n.startsWith("screens-"))).toBe(1);
+  expect(names.filter((n) => n.startsWith("screens-"))).toHaveLength(1);
+});
+
+test("a screen whose styles did not download says so, and opens on the next tap", async ({ page, api: _api }) => {
+  let fail = true;
+  await page.route(SCREENS, (route) => (fail ? route.abort() : route.fallback()));
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  await expect(page.locator("#toast")).toContainText("Could not open this");
+  await expect(page.locator("#settings-sheet")).toBeHidden();
+  fail = false;
+  await page.locator("#settings-btn").click();
+  await expect(page.locator("#settings-sheet")).toBeVisible();
+  expect(await page.evaluate(() => [...document.styleSheets].filter((s) => s.href?.includes("/screens-")).length)).toBe(1);
+});

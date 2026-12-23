@@ -12,6 +12,7 @@
 // Ending a fast returns to an idle eating phase with nothing running. It
 // used to start a fresh eating session instead, which is why Stop looked
 // like it restarted the timer.
+import { styled } from "../app/screenStyles";
 import { onAccountChange, readAccountItem, writeAccountItem } from "../data/accountStorage";
 
 export const STORAGE_KEY = "ironlog_fasting_state";
@@ -134,7 +135,7 @@ let sheetLoading: Promise<void> | null = null;
 
 export function openFastingSheet(): Promise<void> {
   if (!sheetLoading) {
-    sheetLoading = import("./mountTools").then((m) => {
+    sheetLoading = styled(import("./mountTools")).then((m) => {
       openSheet = m.mountTools().openFasting;
     });
     // A failed chunk load (offline) may be retried by the next tap.

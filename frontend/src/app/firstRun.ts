@@ -3,6 +3,7 @@
 // saved, and it logs a first meal; the dashboard then shows "First steps",
 // and each tab explains itself once. One from before all that is offered it
 // in a card. The screens are React, loaded only by those who are shown one.
+import { styled } from "./screenStyles";
 import { api } from "../api/api";
 import { showToast } from "../components/toast";
 import { currentAccount, thisVisit } from "../data/accountStorage";
@@ -274,7 +275,7 @@ export function maybeShowTabTip(view: View): void {
   const userId = tipsFor;
   if (!userId || closeOnboarding || !tipPending(userId, view)) return;
   const here = thisVisit();
-  import("../onboarding/tabTips")
+  styled(import("../onboarding/tabTips"))
     .then((mod) => {
       tabTips = mod;
       const stillThere = () => here() && !viewEl(view).hidden && !document.querySelector(".sheet-overlay:not([hidden])");

@@ -1992,7 +1992,23 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
       - Left for later: on a second visit the ring still waits for the server, though today's
         copy is on the device. Showing it at once and correcting it underneath is a change in
         what people see, so it is decided with 6B.
-- [ ] **6.6** Styles per screen: the home screen's first, the rest with their own screen.
+- [x] **6.6** Styles per screen. `css/style.css` is what the home screen needs and what all
+      screens share (15 kB of the 55, compressed); `css/screens.css` is the rest, downloaded with
+      the first other screen (`src/app/screenStyles.ts`, `styled()`).
+      - Same phone line as 6.5: the ring after **2.40 s instead of 2.54**, 327 kB before it instead
+        of 364. An early estimate said the first picture could come at 1.8 s; it was wrong (that
+        test handed over the small file without the slow line), it comes at 2.35 s (was 2.47).
+        The sign-in screen of a new visitor: 2.72 s against 2.65, since its styles are now asked
+        for after `main.js`.
+      - Two files, not one per screen: of two rules that weigh the same the later wins, so every
+        cut is an order that has to be proved. Checked: all 10,939 declarations of the build are
+        there, once; none of the pairs whose order changed meets on one element, over 17,600
+        kinds of element recorded during the whole browser suite; every property of every element
+        on 26 screens and sheets, plus the onboarding, compared with the version before in dark,
+        light, AMOLED and at desktop width.
+      - Kept by tests: the home screen is complete without the second file and nothing on it
+        changes when it arrives; a failed download says so and the next tap tries again; no
+        screen can be loaded around `styled()`.
 - [ ] **6.7** Avatar, blink and + glow rest after a few seconds. The water never rests while it
       is on screen, only out of sight or under a sheet.
 

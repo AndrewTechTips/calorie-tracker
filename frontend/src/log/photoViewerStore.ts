@@ -1,6 +1,7 @@
 // What the full-screen meal photo shows (UPGRADE_PLAN.md Phase 3.9c; was
 // js/photoLightbox.js). No React: the Journal opens it from a tap, and the
 // view (PhotoViewer.tsx) is downloaded the first time a photo is opened.
+import { styled } from "../app/screenStyles";
 import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
 
 export interface ViewedLog {
@@ -48,7 +49,7 @@ function mountView(): void {
     document.body.appendChild(host);
   }
   const into = host;
-  import("./mountLog")
+  styled(import("./mountLog"))
     .then((m) => m.mountPhotoViewer(into))
     .catch((err) => {
       mounted = false;

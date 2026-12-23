@@ -8,6 +8,7 @@
 // data: fetching the week, keeping the trends in step with the app's live
 // food logs, and publishing into the stores the islands read, plus what a
 // detail sheet does as it opens (measure its charts, refresh its analytics).
+import { styled } from "../app/screenStyles";
 import { api } from "../api/api";
 import { setContext as setAiCoachContext } from "../coach/coachInsight";
 import { t } from "../i18n/runtime";
@@ -274,7 +275,7 @@ export function initProgress({
     forecastFor = weights;
     setAiCoachContext({ weightForecast: computeWeightForecast([...weights].reverse()) });
   });
-  import("./mount")
+  styled(import("./mount"))
     .then((m) => {
       m.mountTop();
       m.mountDetail();

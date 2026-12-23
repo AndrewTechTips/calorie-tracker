@@ -3,6 +3,7 @@
 import { type Dispatch, type RefObject, type SetStateAction, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { fileToAvatarDataUrl, isImageFile } from "../lib/avatar";
+import { styled } from "../app/screenStyles";
 import { auth } from "./supabaseClient";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
@@ -364,7 +365,7 @@ function LegalLink({ id, doc, label }: { id: string; doc: "terms" | "privacy"; l
       id={id}
       onClick={(e) => {
         e.stopPropagation();
-        import("../settings/mount")
+        styled(import("../settings/mount"))
           .then((mod) => {
             mod.ensureAccountSheets();
             mod.openLegal(doc);

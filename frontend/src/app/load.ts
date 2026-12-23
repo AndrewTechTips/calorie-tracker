@@ -1,5 +1,6 @@
 // Loading the account's day, at sign-in and whenever it is asked for again
 // (was in js/app.js), and noticing when that day is over.
+import { styled } from "./screenStyles";
 import { api, type RequestError, warmBackend } from "../api/api";
 import type { components } from "../api/schema";
 import { PetHud } from "../coach/petModel";
@@ -246,7 +247,7 @@ async function warmUp(): Promise<void> {
  *  draws it are 680 kB, half of everything the app downloads: on a slow line,
  *  or a saved one, they wait until he is asked for. */
 async function warmCoach(): Promise<void> {
-  await Promise.all([import("../coach/coachSheet"), import("../coach/coachInsight")]);
+  await Promise.all([styled(import("../coach/coachSheet")), import("../coach/coachInsight")]);
   const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
   if (connection?.saveData || (connection?.effectiveType ?? "4g") !== "4g") return;
   await (await fetch(OLLIE_MODEL, { priority: "low" })).arrayBuffer(); // to its end, or it is not kept

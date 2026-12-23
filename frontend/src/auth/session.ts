@@ -1,6 +1,7 @@
 // Who is signed in, and which of the two screens that puts in front of them.
 // Loaded at boot, so no React: the sign-in screen itself (mountAuth.tsx) is
 // downloaded only by someone who needs it.
+import { styled } from "../app/screenStyles";
 import { auth } from "./supabaseClient";
 import { commitPendingDeletes } from "../components/deleteWithUndo";
 import { onLanguageChange } from "../i18n/runtime";
@@ -43,7 +44,7 @@ let wanted = false; // the screen should be up
 let leaving = 0;
 
 function loadScreen(): Promise<Screen> {
-  loading ??= import("./mountAuth")
+  loading ??= styled(import("./mountAuth"))
     .then(async (mod) => {
       await mod.mountAuth(el("auth-screen"));
       screen = mod;
@@ -214,7 +215,7 @@ export function initAuth(sessionHost: SessionHost): void {
   auth.onAuthStateChange(onAuthEvent);
   // Kept at hand for a sign-out with no connection.
   const later = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback : (fn: () => void) => window.setTimeout(fn, 4000);
-  window.setTimeout(() => later(() => void import("./mountAuth").catch(() => {})), 4000);
+  window.setTimeout(() => later(() => void styled(import("./mountAuth")).catch(() => {})), 4000);
 }
 
 /** Whether someone is signed in right now. Module state outlives a sign-out

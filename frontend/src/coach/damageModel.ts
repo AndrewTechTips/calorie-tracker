@@ -6,6 +6,7 @@
 // No React here: src/log/logging.ts calls maybeTriggerDamageControl right after every
 // new food log, at boot cost. The card itself (DamageControlCard.tsx) is
 // mounted the first time it is needed.
+import { styled } from "../app/screenStyles";
 import { api } from "../api/api";
 import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
@@ -91,7 +92,7 @@ let overageShownDate: string | null = null;
 let mounting: Promise<void> | null = null;
 function ensureCard(): void {
   if (!mounting) {
-    mounting = import("./mountTools").then((m) => {
+    mounting = styled(import("./mountTools")).then((m) => {
       m.mountTools();
     });
     mounting.catch(() => {
