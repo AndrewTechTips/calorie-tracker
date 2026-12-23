@@ -436,6 +436,8 @@ test.describe("cardio sheet", () => {
   test("opens on the treadmill with a live estimate and where it comes from", async ({ page, api, consoleErrors }) => {
     await openTrain(page);
     const weightReads = () => api.calls.filter((c) => c === "GET /weight").length;
+    // Progress, loading behind the open screen, reads it for itself.
+    await expect.poll(weightReads).toBeGreaterThan(0);
     const before = weightReads();
     await page.locator("#train-today-cardio").click();
     const sheet = cardioSheet(page);
