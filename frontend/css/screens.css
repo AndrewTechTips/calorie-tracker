@@ -4679,8 +4679,10 @@
 /* Nested scroller inside .sheet (itself already scrollbar-hidden, see that
    rule's own comment) — this one needs the same treatment independently
    since it's a second, inner overflow-y:auto box with its own native track,
-   not something hiding the outer sheet's scrollbar touches. */
-.recipe-ingredient-list { max-height: 260px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin-bottom: 14px; scrollbar-width: none; -ms-overflow-style: none; }
+   not something hiding the outer sheet's scrollbar touches. No
+   `overscroll-behavior: contain`: a short list would hold the finger and the
+   sheet would not move (see .journal-scroll). */
+.recipe-ingredient-list { max-height: 260px; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-bottom: 14px; scrollbar-width: none; -ms-overflow-style: none; }
 .recipe-ingredient-list::-webkit-scrollbar { display: none; }
 
 /* ---------------------------------------------------------------------------

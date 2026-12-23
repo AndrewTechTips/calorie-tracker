@@ -19,6 +19,8 @@ const EXCLUDED =
 
 function ownsDrags(target: Element, view: Element): boolean {
   if (target.closest(EXCLUDED)) return true;
+  // Between two cards too: a swipe meant for one often starts in the gap.
+  if (target.closest("#log-list")?.querySelector(".journal-card")) return true;
   for (let node: Element | null = target; node && node !== view; node = node.parentElement) {
     if (node.scrollWidth > node.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(node).overflowX)) return true;
   }

@@ -1965,6 +1965,12 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
 - [x] **6.3** Rows that scroll sideways let the page scroll up and down: `touch-action: pan-x
       pan-y` on the four that had `pan-x` alone. `e2e/sideways.spec.ts` drags a finger over
       each: up or down, and sideways at a slight slant.
+      - Follow-up, found by the owner on his phone: from Today's Journal the page did not
+        scroll, empty or with two foods, nor up from a long list at its start, and an empty one
+        could not be swiped to the next screen. A scroller with `overscroll-behavior: contain`
+        holds the finger even when it has nothing to scroll, and does not take `touch-action`
+        over from the screen. Repaired there and in the recipe builder's list of meals; no other
+        inner list has it. A swipe that starts between two cards still changes nothing.
 - [ ] **6.4** The owner's S24 Ultra on a cable: frames while scrolling and opening, before and
       after. It draws up to 120 times a second, so a frame has 8 ms, not 16. What scrolling
       needs is decided from that, not from this rig.

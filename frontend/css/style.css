@@ -3112,7 +3112,15 @@ input[type="time"] {
   max-height: 380px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
+  /* Two things a scroller holds on to even with nothing in it to scroll, so an
+     empty journal was a dead spot on the page (measured with a real finger):
+     - No `overscroll-behavior: contain` here: with it the page did not move
+       from anywhere on an empty or a short list, nor from a long one already
+       at its start.
+     - touch-action is not taken over from .view through a scroller, so it is
+       said again: without it the browser kept a sideways drag for itself and
+       tabSwipe.ts never saw it. */
+  touch-action: pan-y;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

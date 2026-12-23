@@ -74,8 +74,9 @@ const scrollTop = (page: Page, root: string) => page.evaluate((r) => document.qu
 async function drag(page: Page, selector: string, dx: number, dy: number) {
   const box = await page.locator(selector).first().boundingBox();
   if (!box) throw new Error(`${selector} is not on screen`);
-  const x = Math.min(Math.max(box.x + box.width / 2, 200), 300);
-  const y = box.y + box.height / 2;
+  await dragFrom(page, Math.min(Math.max(box.x + box.width / 2, 200), 300), box.y + box.height / 2, dx, dy);
+}
+async function dragFrom(page: Page, x: number, y: number, dx: number, dy: number) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
   for (let i = 1; i <= 12; i++) {
@@ -163,6 +164,80 @@ test.describe("rows that scroll sideways", () => {
     await page.waitForTimeout(500);
     await lettingThePageScroll(page, ".discover-shelf-strip");
   });
+});
+
+test.describe("Today's Journal", () => {
+  const LIST = "#log-list";
+  const eaten = (n: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const at = new Date();
+      at.setHours(9, i, 0, 0);
+      return { ...weekLogs()[0], id: `today-${i}`, food_name: `Food ${i}`, log_date: at.toISOString().slice(0, 10), logged_at: at.toISOString() } as Schemas["DailyLogResponse"];
+    });
+  const screen = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".view")].filter((v) => !v.hidden).map((v) => v.id));
+  /** The list's middle in the middle of the page, itself at its start. */
+  async function ready(page: Page, cards: number) {
+    await expect(page.locator(`${LIST} .journal-card-content`)).toHaveCount(cards);
+    await centre(page, LIST);
+    await page.waitForTimeout(600); // cards arriving
+  }
+
+  for (const n of [0, 2, 8])
+    test(`with ${n || "no"} foods, a finger on it moves the page`, async ({ page, api }) => {
+      api.logs = eaten(n);
+      await openApp(page);
+      await ready(page, n);
+      const before = await scrollTop(page, "#app");
+      await drag(page, LIST, 0, 120);
+      const up = await scrollTop(page, "#app");
+      expect(before - up, "up the page").toBeGreaterThan(80);
+      await drag(page, LIST, 0, -90);
+      if (n < 8) expect((await scrollTop(page, "#app")) - up, "and down again").toBeGreaterThan(50);
+      else expect(await scrollTop(page, LIST), "a long list scrolls itself first").toBeGreaterThan(50);
+    });
+
+  test("empty, a sideways swipe on it opens the next screen, from its button too", async ({ page, api }) => {
+    api.logs = [];
+    await openApp(page);
+    await ready(page, 0);
+    await drag(page, LIST, -190, 6);
+    await expect.poll(() => screen(page)).toEqual(["view-progress"]);
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await expect.poll(() => screen(page)).toEqual(["view-dashboard"]);
+    await ready(page, 0);
+    await drag(page, `${LIST} .journal-empty-cta`, -190, 6);
+    await expect.poll(() => screen(page)).toEqual(["view-progress"]);
+    await expect(page.locator("#scan-sheet")).toBeHidden();
+  });
+
+  test("with foods, a swipe that starts between two cards stays on this screen", async ({ page, api }) => {
+    api.logs = eaten(2);
+    await openApp(page);
+    await ready(page, 2);
+    // Sent to the list itself: this browser hands a touch in the gap to the
+    // nearest card, others do not.
+    await page.locator(LIST).evaluate((el) => {
+      const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, pointerType: "touch", clientX: x, clientY: 400 }));
+      fire("pointerdown", 260);
+      for (const x of [230, 180, 120, 60]) fire("pointermove", x);
+      fire("pointerup", 60);
+    });
+    await page.waitForTimeout(600);
+    expect(await screen(page)).toEqual(["view-dashboard"]);
+  });
+});
+
+test("the recipe builder: a finger on a short list of meals moves its sheet", async ({ page, api }) => {
+  api.savedMeals = [savedMeal(1), savedMeal(2)];
+  await page.setViewportSize({ width: 393, height: 520 }); // the sheet is longer than this
+  await openApp(page);
+  await page.locator("#fab-add").click();
+  await page.locator("#opt-saved").click();
+  await page.locator("#new-recipe-btn").click();
+  await page.locator("#recipe-ingredient-list input").first().check();
+  await page.waitForTimeout(500);
+  await drag(page, "#recipe-ingredient-list", 0, -100);
+  expect(await scrollTop(page, "#recipe-sheet .sheet")).toBeGreaterThan(50);
 });
 
 test.describe("behind an open sheet", () => {
