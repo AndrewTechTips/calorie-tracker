@@ -1,7 +1,7 @@
 // Who is signed in, and which of the two screens that puts in front of them.
 // Loaded at boot, so no React: the sign-in screen itself (mountAuth.tsx) is
 // downloaded only by someone who needs it.
-import { supabaseClient } from "./supabaseClient";
+import { auth } from "./supabaseClient";
 import { commitPendingDeletes } from "../components/deleteWithUndo";
 import { onLanguageChange } from "../i18n/runtime";
 import { t } from "../i18n";
@@ -147,7 +147,7 @@ function enter(session: Session): void {
   void fillProfile(user, loaded, () => signedInUserId === user.id);
 }
 
-/** supabase-js's auth events. Exported for the tests. */
+/** The sign-in library's events. Exported for the tests. */
 export function onAuthEvent(event: string, session: Session | null): void {
   // The new password is set: this is what the reset link was for.
   if (event === "USER_UPDATED" && recovering && session) {
@@ -161,7 +161,7 @@ export function onAuthEvent(event: string, session: Session | null): void {
   if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") return;
 
   // The session a reset link gives is only good for choosing a new password.
-  // supabase-js announces it as a plain sign-in too, before or after
+  // The library announces it as a plain sign-in too, before or after
   // PASSWORD_RECOVERY, hence the token.
   if (session && (event === "PASSWORD_RECOVERY" || session.access_token === recoveryToken)) recovering = true;
   if (session && recovering) {
@@ -190,7 +190,7 @@ export function onAuthEvent(event: string, session: Session | null): void {
     return;
   }
 
-  // supabase-js repeats SIGNED_IN for the same account when the app comes
+  // The library repeats SIGNED_IN for the same account when the app comes
   // back to the front, and follows it with INITIAL_SESSION at boot. Treating
   // either as a new sign-in closed whatever sheet was open and loaded
   // everything twice.
@@ -198,7 +198,7 @@ export function onAuthEvent(event: string, session: Session | null): void {
   enter(session);
 }
 
-/** No account is remembered on this device (read before supabase-js answers). */
+/** No account is remembered on this device (read before the library answers). */
 function looksSignedOut(): boolean {
   try {
     return !Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)) && !/access_token|[?&]code=/.test(window.location.href);
@@ -209,9 +209,9 @@ function looksSignedOut(): boolean {
 
 export function initAuth(sessionHost: SessionHost): void {
   host = sessionHost;
-  // Started now rather than when supabase-js says so: the wait is shorter.
+  // Started now rather than when the library says so: the wait is shorter.
   if (looksSignedOut()) loadScreen().catch(() => {});
-  supabaseClient.auth.onAuthStateChange(onAuthEvent);
+  auth.onAuthStateChange(onAuthEvent);
   // Kept at hand for a sign-out with no connection.
   const later = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback : (fn: () => void) => window.setTimeout(fn, 4000);
   window.setTimeout(() => later(() => void import("./mountAuth").catch(() => {})), 4000);
@@ -227,5 +227,5 @@ export async function logOut(): Promise<void> {
   await host?.onLeaving?.();
   // This device only: without it Supabase ends the person's every session, so
   // logging out on a laptop would also log the phone out.
-  await supabaseClient.auth.signOut({ scope: "local" });
+  await auth.signOut({ scope: "local" });
 }

@@ -1968,10 +1968,30 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
 - [ ] **6.4** The owner's S24 Ultra on a cable: frames while scrolling and opening, before and
       after. It draws up to 120 times a second, so a frame has 8 ms, not 16. What scrolling
       needs is decided from that, not from this rig.
-- [ ] **6.5** First open: hold the 3D model, the viewer and the other tabs back until the home
-      screen is painted; preload React's chunk; only `@supabase/auth-js`, bundled, in place of
-      the whole CDN script; fonts served by the app itself (two fewer servers, works offline,
-      and visitors' addresses no longer go to Google).
+- [x] **6.5** First open. On a phone line (150 ms, 1.6 Mbit/s, 4× CPU, Romanian, three runs each,
+      within 30 ms of each other) the ring is on screen after **2.55 s instead of 3.46**, with
+      364 kB downloaded before it instead of 516.
+      - React and the home screen's files are named in `index.html` by the build
+        (`scripts/first-screen.mjs`), with a head start for the two servers. A renamed file
+        fails the build.
+      - The other screens wait until the home screen is drawn, then load one after another
+        (`warmUp()` in `src/app/load.ts`): adding food, Progress, Discover, Pantry, Train, and
+        Ollie last. His model and its viewer (678 kB) are left out on a slow line or with data
+        saving on; there he is downloaded when he is opened.
+      - Signing in is `@supabase/auth-js` 2.110.8 inside the app (21 kB) instead of the whole
+        library from a CDN. Every request of every sign-in route was recorded before and after:
+        the same, but for the library's name. The session keeps its place on the device, so
+        nobody is signed out; renewing one that ran out is now tested.
+      - The fonts are the app's own (`css/fonts/`, made by `design/fonts/make_fonts.py`): 83 kB
+        for a Romanian instead of 265, and with no connection too. Measured on all 1,806 texts of
+        the app: without ă ș ț the widths agree to 0.12 px on the longest; with them up to 2 px,
+        because the letter and its neighbours now come from one file and are spaced as a pair.
+        Cyrillic and Greek fall back to the phone's font.
+      - Nothing is asked of Google any more, and of the CDN only the 3D viewer.
+      - The size budget now counts all of it, React and fonts included: 349 kB of 365.
+      - Left for later: on a second visit the ring still waits for the server, though today's
+        copy is on the device. Showing it at once and correcting it underneath is a change in
+        what people see, so it is decided with 6B.
 - [ ] **6.6** Styles per screen: the home screen's first, the rest with their own screen.
 - [ ] **6.7** Avatar, blink and + glow rest after a few seconds. The water never rests while it
       is on screen, only out of sight or under a sheet.

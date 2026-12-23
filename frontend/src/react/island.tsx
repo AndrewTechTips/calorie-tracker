@@ -2,10 +2,10 @@
 // many of these rather than one tree, so each is downloaded when it is needed.
 //
 // Load this module with a dynamic import() at the moment an island is
-// needed, never statically from what src/main.ts loads: React and ReactDOM are ~60 kB gz,
-// more than the rest of the first load can carry. The
-// bundle-size budget (scripts/check-bundle-size.mjs) fails the build if this
-// ends up in the first-load script.
+// needed, never statically from what src/main.ts loads: React and ReactDOM are
+// ~60 kB gz, and main.js starts without them. The bundle-size budget
+// (scripts/check-bundle-size.mjs) fails the build if they end up inside it;
+// index.html asks for them beside it (scripts/first-screen.mjs).
 //
 // Every island shares the app-wide QueryClient, so it reads the data the
 // boot already loaded, and its own writes reach the app's state through

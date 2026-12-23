@@ -1,4 +1,4 @@
-// How this page load was opened, read from the address before supabase-js
+// How this page load was opened, read from the address before the sign-in library
 // consumes it (supabaseClient.ts imports this first): from a password
 // reset link, or from a link that no longer works.
 export interface Arrival {

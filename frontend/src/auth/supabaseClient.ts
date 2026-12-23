@@ -1,31 +1,15 @@
-// First: it reads the address before createClient() below consumes it.
+// Signing in and staying signed in, with Supabase. Only the auth part of
+// supabase-js, set up as supabase-js would: the data goes through our own
+// server (src/api/api.ts), and nothing here uses the rest of it.
+//
+// First: it reads the address before the client below consumes it.
 import "./arrival";
+import { AuthClient } from "@supabase/auth-js";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
-import type { Session } from "./session";
 
-/** As much of supabase-js as the app uses. It comes from the CDN script in
- *  index.html, so there is no package to take the types from. */
-interface AuthResult {
-  error: { message: string; code?: string; status?: number } | null;
-  // biome-ignore lint/suspicious/noExplicitAny: differs by call, and only the sign-in screen looks
-  data: any;
-}
-interface SupabaseClient {
-  auth: {
-    getSession(): Promise<{ data: { session: Session | null } }>;
-    onAuthStateChange(fn: (event: string, session: Session | null) => void): void;
-    signOut(options?: { scope: "global" | "local" }): Promise<unknown>;
-    signUp(options: object): Promise<AuthResult>;
-    signInWithPassword(options: object): Promise<AuthResult>;
-    signInWithOAuth(options: object): Promise<AuthResult>;
-    resetPasswordForEmail(email: string, options?: object): Promise<AuthResult>;
-    updateUser(attributes: object): Promise<AuthResult>;
-  };
-}
-declare global {
-  interface Window {
-    supabase: { createClient(url: string, key: string): SupabaseClient };
-  }
-}
-
-export const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const auth = new AuthClient({
+  url: `${SUPABASE_URL}/auth/v1`,
+  headers: { Authorization: `Bearer ${SUPABASE_ANON_KEY}`, apikey: SUPABASE_ANON_KEY },
+  // supabase-js's own name for it. Under another, everyone would be signed out.
+  storageKey: `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`,
+});

@@ -11,8 +11,11 @@ import { type BootSlice, BOOT_SLICES } from "../data/queryClient";
 import { t } from "../i18n";
 import { localDateStr } from "../lib/dates";
 import { finishDeletes, withUnsent } from "../log/foodLogs";
+import { mountManualForm } from "../log/manualMount";
 import { purgeStalePhotos } from "../log/photoStore";
+import { mountScanSheet } from "../log/scanMount";
 import { refreshThumbnailCache } from "../log/scanThumbs";
+import { loadSmallSheets } from "../log/smallSheetsMount";
 import { prewarmTrain } from "../train/index";
 import { loadWeeklyPlan } from "../train/weeklyPlan";
 import { loadDiscover, loadPantry, loadProgress } from "./lazy";
@@ -74,7 +77,7 @@ export async function loadAll(): Promise<Loaded> {
   if (failed.dayState) turnPage();
 
   render();
-  warmUp();
+  void warmUp();
 
   const failure = failed.targets ?? failed.logs ?? failed.water ?? failed.savedMeals;
   if (keptFrom !== null) showToast(t("toast.showingOfflineSnapshot", { time: ago(keptFrom) }), "default");
@@ -189,40 +192,65 @@ async function syncTimezone(): Promise<void> {
 }
 
 // ------------------------------------------------------ ahead of being asked for
-let warm = false;
-/** The other screens, so that they are ready when they are opened. Nothing
- *  here is waited for, and what fails is tried again when it is needed. */
-function warmUp(): void {
-  loadProgress()
-    .then(({ progressMod, analyticsMod }) => {
-      if (!state.targets) return;
-      progressMod.renderProgress(state.targets, state.logs, state.savedMeals, { silent: true });
-      progressMod.setPulsePet({ ...state.pet, mood: PetHud.getMood() });
-      analyticsMod.renderAnalyticsInsights();
-    })
-    .catch(() => {});
-  loadDiscover()
-    .then((mod) => {
-      if (state.targets) mod.onDiscoverTabOpened();
-    })
-    .catch(() => {});
-  loadPantry().catch(() => {});
-  if (warm) return;
-  warm = true;
-  const whenIdle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 2000));
-  whenIdle(() => {
-    prewarmTrain();
-    warmCoach();
+/** The home screen has been drawn. Told by main.ts. */
+let homeUp: Promise<unknown> = Promise.resolve();
+export function waitForHome(drawing: Promise<unknown>): void {
+  homeUp = drawing;
+}
+
+/** Nothing better to do, or two seconds have passed. */
+const idle = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (window.requestIdleCallback) window.requestIdleCallback(() => resolve(), { timeout: 2000 });
+    else setTimeout(resolve, 300);
   });
+
+let warm = false;
+/** The other screens, so that they are ready when they are opened: once the
+ *  home screen is there, and one after the other. All at once, as the data
+ *  arrived, they took the line from React, and the ring waited for them.
+ *  Nothing here is waited for, and what fails is tried again when needed. */
+async function warmUp(): Promise<void> {
+  const here = thisVisit();
+  const next = async (screen: () => Promise<unknown>): Promise<void> => {
+    await idle();
+    if (here()) await screen().catch(() => {});
+  };
+  await homeUp;
+  await next(async () => {
+    // One tap away from here.
+    mountManualForm();
+    mountScanSheet();
+    loadSmallSheets();
+  });
+  await next(async () => {
+    const { progressMod, analyticsMod } = await loadProgress();
+    if (!here() || !state.targets) return;
+    progressMod.renderProgress(state.targets, state.logs, state.savedMeals, { silent: true });
+    progressMod.setPulsePet({ ...state.pet, mood: PetHud.getMood() });
+    analyticsMod.renderAnalyticsInsights();
+  });
+  await next(async () => {
+    const mod = await loadDiscover();
+    if (here() && state.targets) mod.onDiscoverTabOpened();
+  });
+  await next(loadPantry);
+  if (warm || !here()) return;
+  warm = true;
+  prewarmTrain();
+  await next(warmCoach);
 }
 
 /** Downloaded only. Setting the coach up decodes his 3D model, which blocked
- *  the page for 1.6 s for a sheet most sessions never open. */
-function warmCoach(): void {
-  Promise.all([import("../coach/coachSheet"), import("../coach/coachInsight")]).catch(() => {});
-  import("../coach/modelViewerLoader").then((mod) => mod.lazyLoadModelViewer()).catch(() => {});
-  const { connection } = navigator as { connection?: { saveData?: boolean } };
-  if (!connection?.saveData) fetch(OLLIE_MODEL, { priority: "low" }).catch(() => {});
+ *  the page for 1.6 s for a sheet most sessions never open. The model and what
+ *  draws it are 680 kB, half of everything the app downloads: on a slow line,
+ *  or a saved one, they wait until he is asked for. */
+async function warmCoach(): Promise<void> {
+  await Promise.all([import("../coach/coachSheet"), import("../coach/coachInsight")]);
+  const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
+  if (connection?.saveData || (connection?.effectiveType ?? "4g") !== "4g") return;
+  await (await fetch(OLLIE_MODEL, { priority: "low" })).arrayBuffer(); // to its end, or it is not kept
+  await (await import("../coach/modelViewerLoader")).lazyLoadModelViewer();
 }
 /** The same file OllieStage.tsx shows. */
 const OLLIE_MODEL = "assets/ollie_model.glb";

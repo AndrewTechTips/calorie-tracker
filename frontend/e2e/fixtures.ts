@@ -1,7 +1,7 @@
 // The mocked world every smoke test runs in.
 //
 // AUTH: a fake Supabase session is written to localStorage before the page
-// loads, under the key supabase-js reads (sb-<project ref>-auth-token), with
+// loads, under the key the sign-in library reads (sb-<project ref>-auth-token), with
 // an expiry far in the future so the client never tries to refresh it. Any
 // request to Supabase itself is answered locally; nothing reaches the real
 // project.

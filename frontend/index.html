@@ -44,7 +44,7 @@
      loosening here, for the optional Turnstile signup CAPTCHA (see
      src/config.ts's TURNSTILE_SITE_KEY and src/auth/turnstile.ts) — inert/unused traffic
      until a site key is actually configured. That script is intentionally
-     NOT SRI-pinned like the Supabase one below: Cloudflare rotates it
+     NOT SRI-pinned like model-viewer: Cloudflare rotates it
      server-side to ship security fixes and explicitly documents that
      self-hosting/pinning it is unsupported and will break.
 
@@ -109,8 +109,8 @@
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
   script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://challenges.cloudflare.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com;
+  style-src 'self' 'unsafe-inline';
+  font-src 'self';
   img-src 'self' blob: data: https://images.openfoodfacts.org https://wger.de https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://*.googleusercontent.com;
   connect-src 'self' https: http://localhost:8000 blob:;
   frame-src https://challenges.cloudflare.com;
@@ -119,47 +119,12 @@
   object-src 'none';
 " />
 <title>Iron Log — Macro Tracker</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<!-- Perf audit Phase 3 — the two weight/family combinations actually
-     visible above the fold on first paint (the dashboard's "Good
-     afternoon" heading: Space Grotesk 600; its surrounding body copy:
-     Inter 400), fetched directly rather than waiting on the normal
-     stylesheet → @font-face → font-file waterfall below. Without this, the
-     browser can't start fetching either font file until it has fetched AND
-     parsed the Google Fonts stylesheet first — a whole extra round trip
-     sitting in front of the text that actually renders first.
-     Two known, accepted limitations, not oversights:
-       1. These URLs are the exact, versioned files Google served for the
-          "latin" Unicode subset at the time this was written
-          (fonts/inter/v20, fonts/spacegrotesk/v22) — Google occasionally
-          rotates these paths when a family is updated. A stale preload
-          isn't a hard failure (the browser just fetches the real,
-          current file the normal way instead, exactly as if this tag
-          weren't here — see the "preload" browser warning as the only
-          symptom), but re-verify these two URLs if Space
-          Grotesk/Inter visibly stop using this optimization.
-       2. "latin" subset only — Romanian's five diacritic characters
-          (ă/â/î/ș/ț) live in the separate "latin-ext" subset Google Fonts
-          splits out, which this does not preload. A Romanian-language
-          session still renders correctly (the stylesheet below still
-          loads the latin-ext file the normal way), it just doesn't get
-          this same head start for those five glyphs specifically. -->
-<link
-  rel="preload"
-  as="font"
-  type="font/woff2"
-  crossorigin
-  href="https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2"
-/>
-<link
-  rel="preload"
-  as="font"
-  type="font/woff2"
-  crossorigin
-  href="https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2"
-/>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+<!-- The three fonts of the home screen, asked for before the stylesheet that
+     names them has arrived (css/style.css, @font-face). What else that screen
+     needs is added here by the build: scripts/first-screen.mjs. -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="css/fonts/inter-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="css/fonts/spacegrotesk-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="css/fonts/jetbrainsmono-latin.woff2" />
 <link rel="stylesheet" href="css/style.css" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
@@ -771,15 +736,10 @@
      3.6a), mounted here the first time it is needed, with the fasting sheet. -->
 <div id="damage-control-root"></div>
 
-<!-- Subresource Integrity pinned to the exact bytes of v2.110.8 — if the CDN
-     ever served something other than what we reviewed (compromise, MITM),
-     the browser refuses to run it instead of silently executing it. Must be
-     regenerated (openssl dgst -sha384 -binary <file> | openssl base64 -A)
-     whenever this pinned version is bumped. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8" integrity="sha384-Tve8O+C6PBzsIMK/IRCwHbi8fyEzXIlIs6OfVBZHubplwYhaQF/4Mzxqgg+pp/oy" crossorigin="anonymous"></script>
-<!-- Nothing else loads here: model-viewer (src/coach/modelViewerLoader.ts), the
-     PDF library (src/settings/exportReport.ts) and Turnstile
-     (src/auth/turnstile.ts) are each fetched the first time they are needed. -->
+<!-- Nothing else loads here. Each of these is fetched the first time it is
+     needed: model-viewer (src/coach/modelViewerLoader.ts; the one script from a
+     CDN, pinned to its exact bytes), the PDF library (src/settings/exportReport.ts)
+     and Turnstile (src/auth/turnstile.ts). -->
 <script type="module" src="src/main.ts"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ import { api } from "./api/api";
 import { followNotifications } from "./app/destination";
 import { maybeShowTabTip } from "./app/firstRun";
 import { analyticsContext, initLazy, loadCoach, loadDiscover, loadMealSuggester, loadPantry, loadProgress, loadSettings, pantry } from "./app/lazy";
-import { loadAll, retryToast, watchTheDay } from "./app/load";
+import { loadAll, retryToast, waitForHome, watchTheDay } from "./app/load";
 import { render } from "./app/render";
 import { initServiceWorker } from "./app/serviceWorker";
 import { onSignedIn, onSignedOut } from "./app/session";
@@ -232,7 +232,9 @@ initShell({
   if (!there) retryToast(t("common.openFailed"), () => location.reload());
 });
 // Under the skeleton, ready by the time the data is.
-import("./dashboard/mount").then((mod) => mod.mountDashboard()).catch((err) => console.error("The dashboard failed to load", err));
+waitForHome(
+  import("./dashboard/mount").then((mod) => mod.mountDashboard()).catch((err) => console.error("The dashboard failed to load", err)),
+);
 
 // ----------------------------------------------------- the sheets in index.html
 for (const button of document.querySelectorAll<HTMLElement>("[data-close]")) {

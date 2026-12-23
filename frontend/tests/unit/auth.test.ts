@@ -4,7 +4,7 @@ import { readArrival } from "../../src/auth/arrival";
 import { missingFromProfile } from "../../src/auth/profileFill";
 
 vi.mock("../../src/components/deleteWithUndo", () => ({ commitPendingDeletes: async () => {} }));
-vi.mock("../../src/auth/supabaseClient", () => ({ supabaseClient: { auth: { onAuthStateChange: () => {}, signOut: async () => {} } } }));
+vi.mock("../../src/auth/supabaseClient", () => ({ auth: { onAuthStateChange: () => {}, signOut: async () => {} } }));
 
 describe("readArrival", () => {
   test("an ordinary open", () => {

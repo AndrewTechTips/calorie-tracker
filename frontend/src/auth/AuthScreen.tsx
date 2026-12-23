@@ -3,7 +3,7 @@
 import { type Dispatch, type RefObject, type SetStateAction, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { fileToAvatarDataUrl, isImageFile } from "../lib/avatar";
-import { supabaseClient } from "./supabaseClient";
+import { auth } from "./supabaseClient";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { type CoreKey, getLanguage, setLanguage, t, useLanguage, useT } from "../i18n";
@@ -253,12 +253,12 @@ function LoginFace({ mode, setMode, linkFailed }: { mode: Mode; setMode: (mode: 
     const address = email.current?.value.trim() ?? "";
     try {
       if (reset) {
-        const { error } = await supabaseClient.auth.resetPasswordForEmail(address, { redirectTo: here() });
+        const { error } = await auth.resetPasswordForEmail(address, { redirectTo: here() });
         if (error) throw error;
         // Worded to fit both: whether the account exists is not for this screen to say.
         setMessage({ key: "auth.resetLinkSent", good: true });
       } else {
-        const { error } = await supabaseClient.auth.signInWithPassword({ email: address, password: password.current?.value ?? "" });
+        const { error } = await auth.signInWithPassword({ email: address, password: password.current?.value ?? "" });
         if (error) throw error;
         // session.ts hears about it and opens the app.
       }
@@ -410,7 +410,7 @@ function SignupFace({ mode }: { mode: Mode }) {
     const fullName = name.current?.value.trim() ?? "";
     try {
       keepSignupPhoto(photo); // session.ts hears of the account before signUp() answers
-      const { data, error } = await supabaseClient.auth.signUp({
+      const { data, error } = await auth.signUp({
         email: email.current?.value.trim() ?? "",
         password: password.current?.value ?? "",
         options: {
@@ -522,7 +522,7 @@ function GoogleButton() {
       onClick={async () => {
         setBusy(true);
         try {
-          const { error } = await supabaseClient.auth.signInWithOAuth({ provider: "google", options: { redirectTo: here() } });
+          const { error } = await auth.signInWithOAuth({ provider: "google", options: { redirectTo: here() } });
           if (error) throw error;
         } catch (err) {
           setBusy(false);
@@ -611,7 +611,7 @@ function NewPassword() {
     setBusy(true);
     try {
       // session.ts hears USER_UPDATED and opens the app.
-      const { error } = await supabaseClient.auth.updateUser({ password: password.current?.value ?? "" });
+      const { error } = await auth.updateUser({ password: password.current?.value ?? "" });
       if (error) throw error;
     } catch (err) {
       setMessage({ key: errorKey(err) });

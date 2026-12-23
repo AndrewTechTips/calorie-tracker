@@ -1,7 +1,7 @@
 // The sign-in screen: log in, sign up, reset a password, set a new one, the
 // way in and the way out, and what it must not leave behind.
 import type { Page } from "@playwright/test";
-import { SUPABASE_URL } from "../src/config";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../src/config";
 import { expect, type MockApi, test, USER_ID } from "./fixtures";
 
 const REF = new URL(SUPABASE_URL).hostname.split(".")[0];
@@ -204,6 +204,47 @@ test.describe("logging in", () => {
     await page.goto("/");
     await expect(page.locator("#view-dashboard")).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __seen?: boolean }).__seen)).toBeFalsy();
+  });
+});
+
+test.describe("staying logged in", () => {
+  /** The session kept on the device, as it is some hours later. */
+  async function hoursLater(page: Page) {
+    await page.addInitScript((key) => {
+      try {
+        const kept = JSON.parse(localStorage.getItem(key) ?? "null");
+        if (!kept || sessionStorage.getItem("aged")) return;
+        sessionStorage.setItem("aged", "1");
+        localStorage.setItem(key, JSON.stringify({ ...kept, expires_at: Math.floor(Date.now() / 1000) - 60 }));
+      } catch {
+        /* about:blank */
+      }
+    }, TOKEN_KEY);
+  }
+
+  test("a session that has run out is renewed with its own key, and the app opens", async ({ page, api: _api }) => {
+    const auth = await mockAuth(page);
+    await hoursLater(page);
+    const asked = page.waitForRequest((r) => r.url().includes("/auth/v1/token"));
+    await page.goto("/");
+    await expect(page.locator("#view-dashboard")).toBeVisible();
+    await expect(page.locator("#auth-screen")).toBeHidden();
+    const renewal = auth.calls.filter((c) => c.path === "/token");
+    expect(renewal).toMatchObject([{ query: "?grant_type=refresh_token", body: { refresh_token: "fake-refresh-token" } }]);
+    // Supabase refuses a request without it.
+    expect(await (await asked).headerValue("apikey")).toBe(SUPABASE_ANON_KEY);
+    expect(await page.evaluate((key) => Object.keys(JSON.parse(localStorage.getItem(key) ?? "{}")).sort(), TOKEN_KEY)).toEqual(
+      ["access_token", "expires_at", "expires_in", "refresh_token", "token_type", "user"],
+    );
+  });
+
+  test("one that Supabase no longer renews leads to the sign-in screen", async ({ page, api: _api }) => {
+    const auth = await mockAuth(page);
+    auth.answers["/token"] = fails("refresh_token_not_found");
+    await hoursLater(page);
+    await page.goto("/");
+    await expect(page.locator("#login-email")).toBeVisible();
+    await expect(page.locator("#app")).toBeHidden();
   });
 });
 

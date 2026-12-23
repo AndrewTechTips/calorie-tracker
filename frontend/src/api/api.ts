@@ -3,7 +3,7 @@
 // renamed there fails the typecheck here rather than on someone's screen.
 import { API_BASE_URL } from "../config";
 import { getLanguage } from "../i18n/runtime";
-import { supabaseClient } from "../auth/supabaseClient";
+import { auth } from "../auth/supabaseClient";
 import { t } from "../i18n";
 import { errorText } from "./errorText";
 import type { components } from "./schema";
@@ -44,7 +44,7 @@ interface RequestOptions {
 }
 
 async function accessToken(): Promise<string | undefined> {
-  const { data } = await supabaseClient.auth.getSession();
+  const { data } = await auth.getSession();
   return data?.session?.access_token;
 }
 
@@ -98,7 +98,7 @@ async function failure(res: Response, answer: unknown, token: string): Promise<R
     const error: RequestError = new Error(t("api.sessionExpired"));
     if ((await accessToken().catch(() => undefined)) === token) {
       error.sessionExpired = true;
-      await supabaseClient.auth.signOut({ scope: "local" });
+      await auth.signOut({ scope: "local" });
     }
     return error;
   }

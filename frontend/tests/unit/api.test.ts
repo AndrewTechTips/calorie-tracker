@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ token: "tok" as string | undefined, signOut: vi.fn(async () => {}) }));
 vi.mock("../../src/auth/supabaseClient", () => ({
-  supabaseClient: { auth: { getSession: async () => ({ data: { session: h.token ? { access_token: h.token } : null } }), signOut: h.signOut } },
+  auth: { getSession: async () => ({ data: { session: h.token ? { access_token: h.token } : null } }), signOut: h.signOut },
 }));
 vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => "ro", translate: (key: string) => key }));
 vi.mock("../../src/i18n", () => ({ t: (key: string) => key }));

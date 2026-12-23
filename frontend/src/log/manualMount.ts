@@ -1,5 +1,6 @@
 // Mounts the manual-entry form (ManualForm.tsx) into its static sheet, once:
-// at idle after boot, or on the first open, whichever comes first.
+// ahead of time, after the home screen is drawn (src/app/load.ts), so that it
+// never slides up empty for a frame, or on the first open.
 let mounted = false;
 
 export function mountManualForm(): void {
@@ -14,9 +15,3 @@ export function mountManualForm(): void {
       console.error("The manual-entry form failed to load", err);
     });
 }
-
-// Ready before the first tap in the common case, so the sheet never slides
-// up empty for a frame; the first open mounts it anyway if idle never came.
-const whenIdle = (fn: () => void) =>
-  typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(fn) : window.setTimeout(fn, 2000);
-if (typeof window !== "undefined") whenIdle(mountManualForm);

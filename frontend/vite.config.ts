@@ -2,7 +2,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { firstScreenPlugin } from "./scripts/first-screen.mjs";
 import { stripHtmlCommentsPlugin } from "./scripts/strip-html-comments.mjs";
+import { API_BASE_URL, SUPABASE_URL } from "./src/config.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
@@ -12,8 +14,9 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 export default defineConfig(({ mode }) => ({
   root,
 
-  // Fast Refresh in dev; and the pages ship without their HTML comments.
-  plugins: [react(), stripHtmlCommentsPlugin()],
+  // Fast Refresh in dev; the home screen's files are named in index.html; and
+  // the pages ship without their HTML comments.
+  plugins: [react(), firstScreenPlugin({ servers: [API_BASE_URL, SUPABASE_URL] }), stripHtmlCommentsPlugin()],
 
   // Relative, not "/" — this app has no fixed deployment domain. A relative
   // base makes every asset URL Vite emits resolve correctly regardless of
@@ -119,6 +122,8 @@ export default defineConfig(({ mode }) => ({
         // folded it into main.js. Pinned here so that cannot happen again.
         manualChunks(id) {
           if (id.includes("/src/i18n/core/") || id.endsWith("/src/i18n/runtime.ts")) return "i18n";
+          // Changes when we update it, not when the app does.
+          if (id.includes("/node_modules/@supabase/")) return "auth";
           return undefined;
         },
       },

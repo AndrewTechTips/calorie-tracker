@@ -358,9 +358,11 @@ test.describe("deleting", () => {
     api.logs = [log("a", "Apple", 9), log("b", "Bread", 14)];
     await openApp(page);
     await expect(dividers(page)).toHaveText(["Afternoon", "Morning"]);
-    const del = card(page, "a").locator('[data-action="swipe-delete"]');
-    await del.dispatchEvent("click");
-    await del.dispatchEvent("click");
+    // Both at once: on a busy computer the card is gone before a second call.
+    await card(page, "a").locator('[data-action="swipe-delete"]').evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
     await page.clock.runFor(1000);
     await expect(card(page, "a")).toHaveCount(0);
     await expect(dividers(page)).toHaveText(["Afternoon"]);

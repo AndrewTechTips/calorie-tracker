@@ -603,12 +603,15 @@ test.describe("Discover → Recipes", () => {
   test("offline, the shelves come from the device's copy; with none, they wait quietly and a later visit tries again", async ({ page, api }) => {
     api.recipes = CATALOG;
     api.failing.add("GET /discover/recipes");
+    const warmedUp = page.waitForRequest(/\/assets\/coachSheet/);
     await openApp(page);
     await recordToasts(page);
     await page.locator('.nav-btn[data-view="discover"]').click();
-    // A failure is never kept, so the warm-up, the visit and Tonight's pick
-    // may each try; how many depends on timing.
-    await expect.poll(() => requestsTo(api, "/discover/recipes").length).toBeGreaterThanOrEqual(2);
+    // A failure is never kept: the warm-up, the visit and Tonight's pick may
+    // each try, or share one attempt. Ollie's files come last in the warm-up,
+    // so once they are asked for nobody is still to try.
+    await warmedUp;
+    await expect.poll(() => requestsTo(api, "/discover/recipes").length).toBeGreaterThanOrEqual(1);
     await page.waitForTimeout(400);
     await expect(page.locator("#discover-recipes-shelves .discover-shelf-skeleton")).toHaveCount(2);
     expect(await toastsShown(page)).toEqual([]);
@@ -903,8 +906,10 @@ test.describe("Discover → Tonight's pick and the rail", () => {
     fitDay(api);
     api.recipes = FIT_CATALOG;
     api.failing.add("GET /discover/recipes");
+    const warmedUp = page.waitForRequest(/\/assets\/coachSheet/); // the last to try
     await openDiscover(page);
-    await expect.poll(() => requestsTo(api, "/discover/recipes").length).toBeGreaterThanOrEqual(2);
+    await warmedUp;
+    await expect.poll(() => requestsTo(api, "/discover/recipes").length).toBeGreaterThanOrEqual(1);
     await expect(page.locator("#discover-pick")).toHaveAttribute("hidden", "");
     await expect(page.locator("#discover-recommended")).toHaveAttribute("hidden", "");
     api.failing.delete("GET /discover/recipes");

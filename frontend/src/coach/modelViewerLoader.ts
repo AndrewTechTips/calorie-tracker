@@ -35,10 +35,9 @@ export function lazyLoadModelViewer(): Promise<void> {
     const script = document.createElement("script");
     script.type = "module";
     script.src = MODEL_VIEWER_SRC;
-    // Same SRI-pinning convention as every other CDN script this app loads
-    // (see index.html's own comment on the Supabase script) — regenerate
-    // with `openssl dgst -sha384 -binary <file> | openssl base64 -A` if
-    // this pinned version is ever bumped.
+    // Pinned to the exact bytes we reviewed: if the CDN ever served anything
+    // else, the browser would refuse to run it. When this version is bumped:
+    // `openssl dgst -sha384 -binary <file> | openssl base64 -A`.
     script.integrity = MODEL_VIEWER_INTEGRITY;
     script.crossOrigin = "anonymous";
     script.onload = () => resolve();

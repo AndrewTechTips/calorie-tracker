@@ -1,11 +1,13 @@
 // Bundle-size budget: fails the build when what every visitor downloads before
-// the app can start grows past it. Lazy chunks are printed, not budgeted.
+// the home screen is drawn grows past it. Lazy chunks are printed, not budgeted.
 //
-// main.js alone is not the whole download: modules it shares with lazy chunks
-// are files of their own, which index.html preloads, and which side of that
-// line one lands on moves as chunks change. Hence a budget for index.html plus
-// everything it references. Lower a budget when the real size drops well under
-// it.
+// main.js alone is not the whole download: index.html names the files beside
+// it that the first screen needs (scripts/first-screen.mjs), React and the
+// fonts among them. Hence a budget for index.html plus everything it names.
+// Until 6.5 it was 170 kB, and left out React, the sign-in library and the
+// fonts: they came later, or from other servers, but nobody saw the ring
+// without them.
+// Lower a budget when the real size drops well under it.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -17,7 +19,7 @@ const BUDGETS_KB = {
   "main.css": 57,
   "main.js": 60,
 };
-const FIRST_LOAD_BUDGET_KB = 170;
+const FIRST_LOAD_BUDGET_KB = 365;
 
 /** @param {string} file */
 const gzKb = (file) => gzipSync(readFileSync(file)).length / 1024;
@@ -49,13 +51,13 @@ for (const name of /** @type {(keyof typeof BUDGETS_KB)[]} */ (Object.keys(BUDGE
   console.log(`${ok ? "✓" : "✗"} ${name.padEnd(11)} ${kb.toFixed(1).padStart(6)} kB gz  (budget ${budget} kB)`);
 }
 const html = readFileSync(join(dist, "index.html"), "utf8");
-const referenced = [...html.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1] ?? "");
+const referenced = [...html.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+\.(?:js|css|woff2))"/g)].map((m) => m[1] ?? "");
 const fetched = [...new Set(referenced)];
 const realKb = gzKb(join(dist, "index.html")) + fetched.reduce((sum, f) => sum + gzKb(join(dist, f)), 0);
 const realOk = realKb <= FIRST_LOAD_BUDGET_KB;
 if (!realOk) failed = true;
 console.log(
-  `${realOk ? "✓" : "✗"} first load  ${realKb.toFixed(1).padStart(6)} kB gz  (budget ${FIRST_LOAD_BUDGET_KB} kB; index.html + ${fetched.length} files it loads)`,
+  `${realOk ? "✓" : "✗"} first screen ${realKb.toFixed(1).padStart(6)} kB gz  (budget ${FIRST_LOAD_BUDGET_KB} kB; index.html + ${fetched.length} files it loads)`,
 );
 const lazy = assets.filter((f) => f.endsWith(".js") && !fetched.includes(`assets/${f}`));
 const lazyKb = lazy.reduce((sum, f) => sum + gzKb(join(dist, "assets", f)), 0);

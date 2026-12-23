@@ -184,16 +184,18 @@ test.describe("the weekly recap", () => {
   });
 
   test("a second open loads the week again, and shows loading, not the last one, first", async ({ page, api }) => {
+    test.slow(); // Ollie in 3D, as in onboarding.spec.ts
     api.recap = recap();
     await openFromPush(page);
     await expect(body(page).locator(".recap-hero-value")).toHaveText("4/6");
     await page.keyboard.press("Escape");
     api.recap = recap({}, { headline: { kind: "streak", value: 9 } });
     let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await page.route("**/coach/weekly-recap*", async (route) => {
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
+      await held;
       await route.fallback();
     });
     await page.locator("#ai-coach-btn").click();
@@ -223,6 +225,7 @@ test.describe("the weekly recap", () => {
   });
 
   test("opens from the AI Coach's recap chip, on top of the coach", async ({ page, api }) => {
+    test.slow(); // Ollie in 3D, as in onboarding.spec.ts
     api.recap = recap();
     await page.goto("/");
     await expect(page.locator("#view-dashboard")).toBeVisible();
