@@ -2009,8 +2009,20 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
       - Kept by tests: the home screen is complete without the second file and nothing on it
         changes when it arrives; a failed download says so and the next tap tries again; no
         screen can be loaded around `styled()`.
-- [ ] **6.7** Avatar, blink and + glow rest after a few seconds. The water never rests while it
-      is on screen, only out of sight or under a sheet.
+- [x] **6.7** What moves by itself comes to rest. Measured with nobody touching the page: the
+      screen was drawn again 60 times a second, always. The processor hardly notices (1%), the
+      drawing does, because the + button's glow sits in the blurred bottom bar.
+      - Ollie's breathing and blink, the + glow, a running fast's dot, and on Progress Ollie and
+        today's cell play for 8 s, then stop between two rounds, where nothing jumps
+        (`src/shell/rest.ts`). Another screen, a closed sheet or coming back to the app wakes them.
+      - Under a sheet everything endless on the page holds still, water included: each frame of
+        it had the sheet's blur computed again.
+      - Drawing time per second at rest (this rig draws in software, so only the ratio counts):
+        under a sheet 976 → 0 ms, Progress 952 → 0, home scrolled down 737 → 190. Home at its
+        top stays near 800: the capsule there lies just above the blurred bar, and the water does
+        not rest while it is on screen. To look at with the new layout (6.8).
+      - Asked for less motion, endless animations froze at a random point and still drew. They
+        now play once and end.
 
 **6B — Home screen.**
 - [ ] **6.8** Layout: same ring; macros in two columns; the water capsule stays, with its drops

@@ -8,12 +8,17 @@
 // It used to be one switch: closing a sheet opened over the logger turned it
 // off, and the page scrolled underneath the logger that was still open.
 
+import { wake } from "./rest";
+
 export type ScrollHolder = "sheets" | "logger" | "diary" | "photo";
 
 const holders = new Set<ScrollHolder>();
 
 function apply(): void {
-  document.getElementById("app")?.classList.toggle("no-scroll", holders.size > 0);
+  const app = document.getElementById("app");
+  const wasHeld = app?.classList.contains("no-scroll");
+  app?.classList.toggle("no-scroll", holders.size > 0);
+  if (wasHeld && holders.size === 0) wake(); // the page is in front again
 }
 
 export function lockAppScroll(holder: ScrollHolder): void {

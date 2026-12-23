@@ -940,7 +940,8 @@ button, input { font-family: inherit; color: inherit; }
 button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* Once, or an endless one goes round for ever, seen at whatever point it is caught. */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
 :focus-visible {
@@ -1331,6 +1332,14 @@ button { cursor: pointer; }
   background: linear-gradient(var(--nav-glass-bg), var(--nav-glass-bg)), color-mix(in srgb, var(--bg) 65%, transparent);
   backdrop-filter: saturate(150%);
 }
+/* …and what never stops moving on it holds still: every frame of it would have
+   the sheet's own blur computed again (6.7). A drop being poured plays on. */
+.app.no-scroll .water-wave:not(.disturbed, .disturbed-strong)::before,
+.app.no-scroll .water-bubble,
+.app.no-scroll .fab-glow,
+.app.no-scroll .fasting-header-btn .fasting-header-live-dot,
+.app.no-scroll .ollie-mascot:not(.waving) svg,
+.app.no-scroll .ollie-mascot .ai-coach-avatar-eyes { animation-play-state: paused; }
 
 /* ---------------------------------------------------------------------------
    Offline banner — persistent (not a toast), see app.js's online/offline
@@ -4847,6 +4856,11 @@ input[type="time"] {
    rather than just sitting there. Class is removed again after it plays so
    it can replay on the next trigger (an animation left in place a second
    time silently no-ops). */
+/* Rested (src/shell/rest.ts). Before the wave, which has to win over it. */
+.ollie-mascot svg[data-rest],
+.ollie-mascot .ai-coach-avatar-eyes[data-rest],
+.fab .fab-glow[data-rest],
+.fasting-header-btn.fast-active .fasting-header-live-dot[data-rest] { animation: none; }
 .ollie-mascot.waving svg { animation: ai-coach-avatar-greet-bob 0.7s var(--ease-bounce); }
 .ollie-mascot.waving .ai-coach-avatar-wing-right { animation: ai-coach-avatar-wave 0.7s ease-in-out; }
 .ollie-mascot.waving .ai-coach-avatar-wing-left { animation: ai-coach-avatar-wing-raise 0.7s var(--ease-bounce); }

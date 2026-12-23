@@ -2825,6 +2825,12 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2.5px); }
 }
+/* Rested, or under a sheet (src/shell/rest.ts and .app.no-scroll in
+   style.css). His one-shot hop and dip are not touched by either. */
+.pulse-ollie[data-rest]:not(.is-reacting, .is-sulking) { animation: none; }
+.momentum-day[data-state="today"][data-rest]::after { animation: none; opacity: 0.55; }
+.app.no-scroll .pulse-ollie:not(.is-reacting, .is-sulking),
+.app.no-scroll .momentum-day[data-state="today"]::after { animation-play-state: paused; }
 /* Expression — default is the open round eyes; the alternates are hidden and
    swapped in per mood / react. */
 .pulse-ollie .po-eyes-happy,
@@ -9684,6 +9690,7 @@
   pointer-events: none;
   animation: damage-control-breathe 4.2s ease-in-out infinite;
 }
+.damage-control-glow[data-rest] { animation: none; opacity: 0.65; } /* as between two breaths */
 @keyframes damage-control-breathe {
   0%, 100% { opacity: 0.65; }
   50% { opacity: 1; }
