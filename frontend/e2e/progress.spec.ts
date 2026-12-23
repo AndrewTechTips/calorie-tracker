@@ -146,6 +146,44 @@ test.describe("Progress → Weight: the weight half", () => {
     await expect(weightList(page)).toHaveClass(/expanded/);
   });
 
+  test("folded, a long history lays out only the three rows it shows", async ({ page, api }) => {
+    api.weights = Array.from({ length: 20 }, (_, i) => weight(`w${20 - i}`, 80 - i / 10, 20 - i));
+    await openWeightSheet(page);
+    const toggle = page.locator("#weight-list-toggle");
+    const laidOut = () => weightList(page).evaluate((list) => [...list.querySelectorAll(".log-item")].filter((row) => (row as HTMLElement).offsetHeight > 0).length);
+    await expect(toggle).toHaveText("Show 17 more");
+    await expect(weightList(page).locator(".log-item")).toHaveCount(20);
+    expect(await laidOut()).toBe(3);
+
+    await toggle.click();
+    expect(await laidOut()).toBe(20);
+    await expect(weightList(page).locator(".log-item").nth(19)).toBeAttached();
+    await page.waitForTimeout(700); // unfolded
+    expect(await laidOut()).toBe(20);
+
+    // Folding: they are there until they have slid out of sight.
+    await toggle.click();
+    expect(await laidOut()).toBe(20);
+    await expect.poll(laidOut).toBe(3);
+    await expect(toggle).toHaveText("Show 17 more");
+
+    // Two quick taps: it ends as the last one left it, with nothing stuck.
+    await toggle.click();
+    await toggle.click();
+    await expect.poll(laidOut).toBe(3);
+    await toggle.click();
+    await expect.poll(laidOut).toBe(20);
+
+    // One more weigh-in, folded: still three, and the newest is the first.
+    await toggle.click();
+    await expect.poll(laidOut).toBe(3);
+    await page.locator("#weight-input").fill("77.7");
+    await page.locator("#weight-form button[type=submit]").click();
+    await expect(weightList(page).locator(".log-item")).toHaveCount(21);
+    expect(await laidOut()).toBe(3);
+    await expect(weightList(page).locator(".log-item").first()).toContainText("77.7 kg");
+  });
+
   test("logging a weigh-in posts it, clears the field, and the history reloads with it", async ({ page, api }) => {
     api.weights = [weight("a", 80, 1)];
     await openWeightSheet(page);

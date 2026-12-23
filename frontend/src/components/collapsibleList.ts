@@ -2,16 +2,15 @@
 // the Progress tab's weight, measurement and history lists show their first
 // few rows, with a toggle under them for the rest. The list's max-height is
 // its real resting state; the toggle animates on top of that with a FLIP
-// (transform and clip-path only, both on the compositor).
+// (transform and clip-path only, both on the compositor). At rest, folded, the
+// rest of the rows are not laid out at all (`.tucked`).
 import { t } from "../i18n/runtime";
 
 const el = (id: string) => document.getElementById(id);
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-const DEFAULT_COLLAPSED_COUNT = 3;
-// The milestones are a grid of 2-4 columns: 3 items can be less than a row.
-const COLLAPSED_COUNT_OVERRIDES: Record<string, number> = { "milestones-list": 6 };
-const collapsedCountFor = (listId: string) => COLLAPSED_COUNT_OVERRIDES[listId] ?? DEFAULT_COLLAPSED_COUNT;
+/** Rows a collapsed list shows. style.css's `.tucked` counts them too. */
+const COLLAPSED_COUNT = 3;
 
 function itemsOf(list: HTMLElement): HTMLElement[] {
   return ([...list.children] as HTMLElement[]).filter((n) => n.tagName === "LI" && !n.classList.contains("empty-state"));
@@ -38,20 +37,21 @@ export function updateCollapsibleList(listId: string, toggleId: string): void {
   const toggle = el(toggleId);
   if (!list || !toggle) return;
   const items = itemsOf(list);
-  const count = collapsedCountFor(listId);
-  if (items.length <= count) {
+  if (items.length <= COLLAPSED_COUNT) {
     toggle.hidden = true;
-    list.classList.remove("collapsible", "expanded");
+    list.classList.remove("collapsible", "expanded", "tucked");
     list.style.maxHeight = "";
     return;
   }
   toggle.hidden = false;
   list.classList.add("collapsible");
   const expanded = list.classList.contains("expanded");
-  list.style.maxHeight = expanded ? `${list.scrollHeight}px` : `${collapsedHeight(list, items, count)}px`;
+  // Folding up: the rows stay until they are out of sight (beginListFlip).
+  list.classList.toggle("tucked", !expanded && !flipping.has(listId));
+  list.style.maxHeight = expanded ? `${list.scrollHeight}px` : `${collapsedHeight(list, items, COLLAPSED_COUNT)}px`;
   toggle.setAttribute("aria-expanded", String(expanded));
   const label = toggle.querySelector(".list-collapse-toggle-label");
-  if (label) label.textContent = expanded ? t("common.showLess") : t("common.showMoreCount", { count: items.length - count });
+  if (label) label.textContent = expanded ? t("common.showLess") : t("common.showMoreCount", { count: items.length - COLLAPSED_COUNT });
 }
 
 const FLIP_MS = 450;
@@ -74,7 +74,10 @@ function beginListFlip(list: HTMLElement, toggle: HTMLElement, expanding: boolea
   // Collapsing keeps the old height open for the duration: clip-path needs
   // room to hide the rows in, and the card's own clip follows it, or its
   // frame stays drawn at the old size.
-  if (!expanding) list.style.maxHeight = firstMaxHeight || `${firstHeight}px`;
+  if (!expanding) {
+    list.classList.remove("tucked");
+    list.style.maxHeight = firstMaxHeight || `${firstHeight}px`;
+  }
   const cardClip = !expanding && card ? (px: number) => `inset(0px 0px ${px}px 0px round var(--radius-lg))` : null;
   if (cardClip && card) card.classList.add("is-toggling");
 
@@ -105,6 +108,7 @@ function beginListFlip(list: HTMLElement, toggle: HTMLElement, expanding: boolea
     finished = true;
     list.removeEventListener("transitionend", onTransitionEnd);
     list.style.maxHeight = finalMaxHeight;
+    list.classList.toggle("tucked", !expanding);
     for (const m of movers) {
       m.style.transition = "";
       m.style.transform = "";

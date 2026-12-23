@@ -1951,11 +1951,20 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
 | Not memory, not the cache | heap 10.7 → 10.9 MB and a constant number of elements over 24 rounds of every screen; the shell cache is capped at 150 files, pictures at 220 |
 | Slow scrolling | NOT reproduced (0–1 slow frames of 109). This rig has no phone graphics chip: needs 6.4 |
 
-- [ ] **6.1** Sheets: their blur stays; the cards and the bar under them stop blurring while one
-      is open. Pixel check in dark, light and AMOLED, opening and closing, stacked sheets.
-- [ ] **6.2** Weight sheet: only the rows in view are drawn, the rest on "show more".
-- [ ] **6.3** Rows that scroll sideways let the page scroll up and down (four rules). Tests with
-      a finger: up, sideways, and slightly slanted (the pull-to-refresh this rule was added for).
+- [x] **6.1** Sheets: their blur stays; the cards and the bar under them stop blurring while
+      anything is open in front of the page (`.app.no-scroll` in style.css). `saturate()` is
+      kept: without it 3–9% of the dark page changed colour as a sheet opened, with it at most
+      1.3%, and the filter's layer is never dropped and rebuilt. The bar gets the page's colour
+      under its tint, or the text it sits on showed through sharper for a moment. Slow frames
+      per opening, 2× CPU: Settings 10–12 of 31 → 0–2 of 35, Calories 18–20 of 24 → 0 of 32,
+      Weight 17–19 of 24 → 0–1 of 32. The small badges on recipe photos were measured too: no
+      difference, left alone.
+- [x] **6.2** Weight sheet: folded, the rows past the third are not laid out (`.tucked`, set by
+      `collapsibleList.ts`; every "show more" list on Progress gets it). While folding they stay
+      until they have slid out of sight.
+- [x] **6.3** Rows that scroll sideways let the page scroll up and down: `touch-action: pan-x
+      pan-y` on the four that had `pan-x` alone. `e2e/sideways.spec.ts` drags a finger over
+      each: up or down, and sideways at a slight slant.
 - [ ] **6.4** The owner's S24 Ultra on a cable: frames while scrolling and opening, before and
       after. It draws up to 120 times a second, so a frame has 8 ms, not 16. What scrolling
       needs is decided from that, not from this rig.

@@ -1258,6 +1258,23 @@ button { cursor: pointer; }
 .app.no-scroll {
   overflow: hidden;
 }
+/* While something is open in front of the page, the page's own surfaces stop
+   blurring (UPGRADE_PLAN.md 6.1). A sheet sliding up blurs what is behind it
+   on every frame, and every card and the bottom bar under it were blurring
+   again each time: 11-18 slow frames of 30 per opening, none without. The
+   sheet's own blur is untouched, and that is the one people see.
+   - saturate() stays: it is what gives the cards their tint, and a filter
+     that only changes keeps its layer, where `none` would drop it and build
+     it again (a flash on some phones, and 3-9% of the dark page off colour).
+   - The cards sit over a smooth gradient, so losing the radius changes nothing
+     (see --glass-blur). The bar sits over text, so the page's colour goes in
+     under its tint, or that text would show through sharper for a moment. */
+.app.no-scroll .glass { backdrop-filter: saturate(140%); }
+.app.no-scroll .glass-strong { backdrop-filter: saturate(150%); }
+.app.no-scroll .bottom-nav::before {
+  background: linear-gradient(var(--nav-glass-bg), var(--nav-glass-bg)), color-mix(in srgb, var(--bg) 65%, transparent);
+  backdrop-filter: saturate(150%);
+}
 
 /* ---------------------------------------------------------------------------
    Offline banner — persistent (not a toast), see app.js's online/offline
@@ -5658,10 +5675,10 @@ input[type="time"] {
 /* Phase 4 — the "rack" is a horizontal shelf now: compact week cards,
    newest leftmost, one flat scroll with a hidden bar + proximity snap. Bleeds
    to the app edge (like .discover-recommended-strip) via --app-h-pad so the
-   last card peeks. touch-action: pan-x is load-bearing — .view sets pan-y, and per
-   spec a child can't re-enable an axis an ancestor disabled without saying
-   so, or the first ~10px of a horizontal swipe gets misread as a vertical
-   pull (pull-to-refresh). */
+   last card peeks. touch-action: BOTH axes, like every row that scrolls
+   sideways here: pan-x because .view allows only pan-y, pan-y because pan-x
+   alone means a finger that lands on the row cannot scroll the page up or
+   down at all (UPGRADE_PLAN.md 6.3, e2e/sideways.spec.ts). */
 .past-weeks-list {
   display: flex;
   gap: 10px;
@@ -5670,7 +5687,7 @@ input[type="time"] {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
+  touch-action: pan-x pan-y;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   margin: 0 calc(-1 * var(--app-h-pad, 18px));
@@ -6587,16 +6604,10 @@ input[type="time"] {
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
   /* Mandatory (not proximity) so every swipe settles fully on a card instead
-     of sometimes resting half-scrolled between two — and touch-action/
-     overscroll-behavior are load-bearing, not decorative: without them a
-     horizontal swipe that starts even slightly off-axis on a touchscreen
-     gets misread as a vertical pull, triggering the browser's pull-to-
-     refresh mid-gesture. touch-action: pan-x tells the browser this element
-     owns horizontal panning so it stops arbitrating axis intent from touch
-     deltas; overscroll-behavior-x: contain stops a scroll that reaches this
-     row's own start/end from chaining into the page scroll behind it (which
-     is what pull-to-refresh actually keys off). */
-  touch-action: pan-x;
+     of sometimes resting half-scrolled between two. touch-action: both axes,
+     see .past-weeks-list. overscroll-behavior-x: contain stops a scroll that
+     reaches this row's own start/end from chaining into what is behind it. */
+  touch-action: pan-x pan-y;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
 }
@@ -6781,8 +6792,7 @@ input[type="time"] {
    proximity snap; bleeds to the milestones card's inner edges (its own 20px
    padding) so the last badge peeks. perspective lives here (not on each
    badge) so every card tilts toward the same vanishing point — see
-   initMilestoneTilt. touch-action: pan-x for the same reason .past-weeks-list
-   restates it (the .view sets pan-y). */
+   initMilestoneTilt. touch-action: both axes, see .past-weeks-list. */
 .milestone-shelf {
   display: flex;
   gap: 10px;
@@ -6791,7 +6801,7 @@ input[type="time"] {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
+  touch-action: pan-x pan-y;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   perspective: 700px;
@@ -7429,6 +7439,11 @@ input[type="time"] {
   -webkit-mask-image: none;
   mask-image: none;
 }
+/* The rows past the third are not laid out until "show more" asks for them
+   (src/components/collapsibleList.ts sets .tucked). The weight history is
+   never trimmed, so opening its sheet laid out every weigh-in of the
+   account's life under a list that shows three (UPGRADE_PLAN.md 6.2). */
+.tucked > :nth-child(n + 4 of li:not(.empty-state)) { display: none; }
 /* CRITICAL: every flex-column list this class is ever applied to (.log-list,
    .day-history-list, .top-foods-list — the milestones grid is exempt, see
    below) MUST give its own row/card class `flex-shrink: 0` (search this file
@@ -9980,14 +9995,11 @@ input[type="time"] {
   white-space: nowrap;
 }
 
-/* touch-action: pan-x is load-bearing — .view sets pan-y, and per spec a
-   child can't re-enable an axis an ancestor disabled without saying so, or
-   the first ~10px of a horizontal swipe gets misread as a vertical pull.
-   overscroll-behavior-x stops a swipe that hits either end from chaining
-   into the page (bounce / browser back-gesture). Both are needed, AND the
-   strip must also be in app.js's TAB_SWIPE_EXCLUDE_SELECTOR or the drag
-   arms the page-level tab swipe — that's the exact trio the Progress
-   shelves had to learn once already (see .past-weeks-list). */
+/* touch-action: both axes, see .past-weeks-list. overscroll-behavior-x stops
+   a swipe that hits either end from chaining into the page (bounce / browser
+   back-gesture). Both are needed, AND the strip must also be in
+   src/shell/tabSwipe.ts's EXCLUDED or the drag arms the page-level tab
+   swipe. */
 .ready-now-strip {
   display: flex;
   gap: 10px;
@@ -10006,7 +10018,7 @@ input[type="time"] {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
+  touch-action: pan-x pan-y;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   /* Without this the snapport starts at the padding EDGE, so the browser
