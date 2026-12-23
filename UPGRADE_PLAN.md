@@ -1922,10 +1922,62 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
 - [ ] A2 ceiling reset · [ ] A3 thinking A/B · [ ] A4 complexity routing · [ ] A6 media
       resolution · [ ] A7 caching check · [ ] A8 vision fallback decision · [ ] A9 composite pool
 
-### Phase 6 — UX and retention (M–L, after the relevant screen is in React)
+### Phase 6 — Speed on phones, the home screen, habits (M–L)
 
-- [ ] Dashboard layout (section 9) · [ ] "Log again" · [ ] Ollie on the dashboard ·
-      [ ] comeback flow · [ ] learned-time reminders · [ ] end-of-day ritual · [ ] labelled nav
+Planned 2026-12-23 from a scan of the built app at 360 and 412 px with a normal day of
+meals, and measurements with the CPU slowed 4×. The ring stays as it is (the owner's call).
+Phases 7 and 8 and Turnstile come after this.
+
+Baseline to beat (4× CPU; load on 1.6 Mb/s with 150 ms latency, no service worker):
+
+| What | Today | Measured with the change |
+|---|---|---|
+| Ring on screen, first ever visit | 3.4 s | 2.9 s with React's chunk preloaded and the heavy prefetches held back. Preloading ALONE made it worse (5.7 s): both or neither |
+| Slow frames (over 25 ms) while the + menu / Settings open | 14–22 / 16–21 of about 43 | 0 / 0–2 of 55 without the blur. Headless paints blur on the CPU, so a real phone gains less; check on one |
+| Main stylesheet used by the home screen | 9% of 308 kB | — |
+| supabase-js used (only sign-in is) | 13% of 203 kB | — |
+| Ollie's model + viewer fetched while the home screen is still loading | 678 kB | — |
+| Tab switches, scrolling | 6–12 ms, no slow frame | nothing to do |
+
+**6A — Speed.**
+- [ ] **6.1** Sheets without a live blur on phones: a solid sheet over a dark scrim. It also
+      stops the page showing through the text of a sheet.
+- [ ] **6.2** First open: hold the 3D model, the viewer and the other tabs back until the home
+      screen is painted; preload React's chunk; only `@supabase/auth-js`, bundled, in place of
+      the whole CDN script; fonts served by the app itself (two fewer servers, works offline,
+      and visitors' addresses no longer go to Google).
+- [ ] **6.3** Styles per screen: the home screen's first, the rest with their own screen.
+- [ ] **6.4** Idle motion (avatar, blink, + glow, water) rests after a few seconds and while
+      out of sight; the display's battery cost is then only what the user causes.
+
+**6B — Home screen.**
+- [ ] **6.5** Layout: same ring; macros in two columns; water as one row; the hourglass in the
+      header only while a fast runs (it moves into the + menu); names under the tab icons.
+      Target: the journal's title and first row in view at 412×860 (today it starts at 892 px).
+- [ ] **6.6** "Log again": up to eight of the user's own foods, ranked by how often and at what
+      time of day they log them (7 days of logs + saved meals + this device's tally). One tap
+      logs, Undo takes it back. No AI. Hidden until there is something to offer.
+- [ ] **6.7** Ollie on the home screen: the 2D one, saying the status line instead of the
+      banner; he reacts to food, water and a goal met; a tap opens the coach. The header's
+      Ollie button goes.
+
+**6C — Habits.** Rules: no guilt, nothing for eating far under target, every reminder can be
+turned off.
+- [ ] **6.8** Streak past 7 days, from `daily_calorie_summary` (kept 90 days; the meals still go
+      after 7). One missed day is bridged by the freeze that exists.
+- [ ] **6.9** End of day: what went well, tomorrow's target, one tap. Comeback after three or
+      more days: "Welcome back", one action, nothing about what was missed.
+- [ ] **6.10** Reminders at the user's own meal times (median per meal, from 7 days of logs),
+      two a day at most (today five kinds can add up on a Sunday); "+250 ml" on the water
+      reminder itself, through a signed single-use link.
+- [ ] **6.11** Long-press shortcuts on the app icon (Scan, Water); sharing a photo from the
+      gallery straight to the scan; the weekly recap as an image to share.
+
+**6D — Ollie, new (later, with the owner).** Blender through an MCP bridge, or a 2D character.
+Whatever is chosen: under 460 kB (today's model), and the clips the code already plays.
+
+Not worth doing now: replacing React with Preact (saves download, risks every screen), the
+React Compiler (renders are not what is slow), leaderboards, taking more hearts away.
 
 ### Phase 7 — Play Store (M)
 
