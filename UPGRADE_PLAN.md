@@ -1937,40 +1937,63 @@ Baseline to beat (4× CPU; load on 1.6 Mb/s with 150 ms latency, no service work
 | Main stylesheet used by the home screen | 9% of 308 kB | — |
 | supabase-js used (only sign-in is) | 13% of 203 kB | — |
 | Ollie's model + viewer fetched while the home screen is still loading | 678 kB | — |
-| Tab switches, scrolling | 6–12 ms, no slow frame | nothing to do |
+| Tab switches | 6–12 ms, no slow frame | nothing to do |
 
-**6A — Speed.**
-- [ ] **6.1** Sheets without a live blur on phones: a solid sheet over a dark scrim. It also
-      stops the page showing through the text of a sheet.
-- [ ] **6.2** First open: hold the 3D model, the viewer and the other tabs back until the home
+**6A — Speed.** Corrected 2026-12-23 after the owner's answer (the blur behind sheets and the
+water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× CPU unless said):
+
+| Finding | Numbers |
+|---|---|
+| What makes a sheet stutter is not its own blur but the page's cards and the bottom bar re-blurring underneath it | Calories tile: 22 slow frames of 27; page blur off while a sheet is open: 0–1 of 43, sheet and scrim blur untouched. Cards alone or bar alone is not enough |
+| Nobody can see that change | behind an open sheet at most 3 of 255 per pixel (dark). Taking the cards' blur off for good IS visible in dark (3–9% of pixels), so that is not the plan |
+| Weight is heavier than its neighbours because every row ever logged is laid out behind a list that shows three | 1,318 elements against 130; style work on opening 242 ms against 55 (6× CPU), 76 with six rows each. The September fix only stopped them being rebuilt |
+| Milestones row: a finger that starts on it cannot scroll the page | 0 of 150 px moved. `touch-action: pan-x`; the same rule is on the past weeks, the analytics stats and Ready now |
+| Not memory, not the cache | heap 10.7 → 10.9 MB and a constant number of elements over 24 rounds of every screen; the shell cache is capped at 150 files, pictures at 220 |
+| Slow scrolling | NOT reproduced (0–1 slow frames of 109). This rig has no phone graphics chip: needs 6.4 |
+
+- [ ] **6.1** Sheets: their blur stays; the cards and the bar under them stop blurring while one
+      is open. Pixel check in dark, light and AMOLED, opening and closing, stacked sheets.
+- [ ] **6.2** Weight sheet: only the rows in view are drawn, the rest on "show more".
+- [ ] **6.3** Rows that scroll sideways let the page scroll up and down (four rules). Tests with
+      a finger: up, sideways, and slightly slanted (the pull-to-refresh this rule was added for).
+- [ ] **6.4** The owner's S24 Ultra on a cable: frames while scrolling and opening, before and
+      after. It draws up to 120 times a second, so a frame has 8 ms, not 16. What scrolling
+      needs is decided from that, not from this rig.
+- [ ] **6.5** First open: hold the 3D model, the viewer and the other tabs back until the home
       screen is painted; preload React's chunk; only `@supabase/auth-js`, bundled, in place of
       the whole CDN script; fonts served by the app itself (two fewer servers, works offline,
       and visitors' addresses no longer go to Google).
-- [ ] **6.3** Styles per screen: the home screen's first, the rest with their own screen.
-- [ ] **6.4** Idle motion (avatar, blink, + glow, water) rests after a few seconds and while
-      out of sight; the display's battery cost is then only what the user causes.
+- [ ] **6.6** Styles per screen: the home screen's first, the rest with their own screen.
+- [ ] **6.7** Avatar, blink and + glow rest after a few seconds. The water never rests while it
+      is on screen, only out of sight or under a sheet.
 
 **6B — Home screen.**
-- [ ] **6.5** Layout: same ring; macros in two columns; water as one row; the hourglass in the
-      header only while a fast runs (it moves into the + menu); names under the tab icons.
-      Target: the journal's title and first row in view at 412×860 (today it starts at 892 px).
-- [ ] **6.6** "Log again": up to eight of the user's own foods, ranked by how often and at what
+- [ ] **6.8** Layout: same ring; macros in two columns; the water capsule stays, with its drops
+      and splashes; the hourglass in the header only while a fast runs (it moves into the +
+      menu). The journal starts at 892 px today at 412×860: as high as it gets with the capsule.
+- [ ] **6.9** Names under the tab icons. Tried in August and taken out after a day: "Descoperă"
+      is 55 px wide in a 53–58 px column on small phones, so it was cut to dots. Now short
+      names only (Acasă, Progres, Rețete, Sală: 41 px at most at 11 px), light type, and never
+      dots: if one does not fit (large system font), all of them hide.
+- [ ] **6.10** "Log again": up to eight of the user's own foods, ranked by how often and at what
       time of day they log them (7 days of logs + saved meals + this device's tally). One tap
       logs, Undo takes it back. No AI. Hidden until there is something to offer.
-- [ ] **6.7** Ollie on the home screen: the 2D one, saying the status line instead of the
+- [ ] **6.11** Ollie on the home screen: the 2D one, saying the status line instead of the
       banner; he reacts to food, water and a goal met; a tap opens the coach. The header's
       Ollie button goes.
+- [ ] **6.12** The water leans when the phone is tilted. Only if 6.4 shows room for it; off
+      with reduced motion.
 
 **6C — Habits.** Rules: no guilt, nothing for eating far under target, every reminder can be
 turned off.
-- [ ] **6.8** Streak past 7 days, from `daily_calorie_summary` (kept 90 days; the meals still go
+- [ ] **6.13** Streak past 7 days, from `daily_calorie_summary` (kept 90 days; the meals still go
       after 7). One missed day is bridged by the freeze that exists.
-- [ ] **6.9** End of day: what went well, tomorrow's target, one tap. Comeback after three or
+- [ ] **6.14** End of day: what went well, tomorrow's target, one tap. Comeback after three or
       more days: "Welcome back", one action, nothing about what was missed.
-- [ ] **6.10** Reminders at the user's own meal times (median per meal, from 7 days of logs),
+- [ ] **6.15** Reminders at the user's own meal times (median per meal, from 7 days of logs),
       two a day at most (today five kinds can add up on a Sunday); "+250 ml" on the water
       reminder itself, through a signed single-use link.
-- [ ] **6.11** Long-press shortcuts on the app icon (Scan, Water); sharing a photo from the
+- [ ] **6.16** Long-press shortcuts on the app icon (Scan, Water); sharing a photo from the
       gallery straight to the scan; the weekly recap as an image to share.
 
 **6D — Ollie, new (later, with the owner).** Blender through an MCP bridge, or a 2D character.
