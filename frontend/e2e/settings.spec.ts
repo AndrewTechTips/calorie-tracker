@@ -275,6 +275,21 @@ test.describe("notifications", () => {
     await expect(notice).toHaveCount(0);
   });
 
+  test("mended right after opening: nothing says afterwards that they are blocked", async ({ page, api }) => {
+    api.notificationPrefs = { ...PUSH_ON, device_count: 0 };
+    await fakePush(page, "granted");
+    await page.clock.install();
+    await openNotifications(page);
+    await page.locator("#push-device-notice").getByRole("button", { name: "Turn on here" }).click();
+    const toast = page.locator("#toast");
+    await expect(toast).toContainText("Notifications are on for this device again.");
+    // When the news from opening was due.
+    for (let i = 0; i < 20; i++) {
+      await page.clock.runFor(200);
+      expect(await toast.textContent()).not.toContain("can't reach you");
+    }
+  });
+
   test("a browser that blocks them says where to allow them, with no button", async ({ page, api }) => {
     api.notificationPrefs = { ...PUSH_ON };
     await fakePush(page, "denied", { initial: "denied" });

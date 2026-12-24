@@ -320,7 +320,7 @@ function announce(): void {
     if (at !== session || !isSignedIn()) return;
     if (deviceState === "needs-action")
       toast(t("reminders.deadPushToast"), { action: { label: t("reminders.reactivateBtn"), onClick: () => void reactivateThisDevice() } });
-    else showToast(t("reminders.deadPushBlockedToast"));
+    else if (deviceState === "blocked") showToast(t("reminders.deadPushBlockedToast"));
   }, ANNOUNCE_DELAY_MS);
 }
 
