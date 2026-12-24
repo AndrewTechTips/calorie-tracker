@@ -17,7 +17,7 @@ const chats = (api: { writes: { key: string; body: unknown }[] }) => api.writes.
 const TODAY = new Date().toISOString().slice(0, 10);
 
 async function openCoach(page: Page) {
-  await page.locator("#ai-coach-btn").click();
+  await page.locator("#status-banner").click();
   await expect(sheet(page)).toBeVisible({ timeout: 10_000 });
 }
 
@@ -299,16 +299,6 @@ test.describe("Ollie's pet HUD", () => {
     await expect(page.locator("#ollie-pet-mood")).toHaveText("Doing alright");
     await expect(page.locator("#ollie-pet-hunger-fill")).toHaveAttribute("style", /width: 50%/);
     await expect(page.locator("#ollie-pet-hydration-fill")).toHaveAttribute("style", /width: 0%/);
-  });
-
-  test("a log while the sheet is closed lights the header's badge; opening the sheet clears it", async ({ page, api: _api }) => {
-    await openApp(page);
-    await openCoach(page);
-    await closeCoach(page);
-    await page.locator("#water-add-btn").click();
-    await expect(page.locator("#ollie-mascot-notify-badge")).toHaveText("1");
-    await openCoach(page);
-    await expect(page.locator("#ollie-mascot-notify-badge")).toHaveText("");
   });
 
   test("a poke recalls the last log, counts for the milestones, and a tap on his bubble dismisses it", async ({ page, api: _api }) => {

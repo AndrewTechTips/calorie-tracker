@@ -572,7 +572,7 @@ test.describe("the header", () => {
     await expect(page.locator("#settings-sheet")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#settings-sheet")).toBeHidden();
-    await page.locator("#ai-coach-btn").click();
+    await page.locator("#status-banner").click();
     await expect(page.locator("#ai-coach-sheet")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#ai-coach-sheet")).toBeHidden();

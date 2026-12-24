@@ -118,20 +118,20 @@ describe("petModel", () => {
     expect(getPet().hearts).toBe(1);
   });
 
-  it("bursts only while the sheet is open, and lights the header dot", async () => {
+  it("bursts only while the sheet is open, and tells the home screen either way", async () => {
     const { PetHud, getPet, endBurst } = await import("../../src/coach/petModel");
     element("ai-coach-sheet").hidden = true;
     PetHud.pulseHydrate(250);
     expect(getPet().bursts).toEqual([]);
-    expect(getPet().unseen).toBe(true);
+    expect(getPet().reaction).toMatchObject({ kind: "hydrate", undo: false });
     element("ai-coach-sheet").hidden = false;
     PetHud.pulseFeed({ food_name: "Eggs" });
     const [burst] = getPet().bursts;
     expect(burst).toMatchObject({ kind: "feed", undo: false });
     endBurst(burst?.id ?? -1);
     expect(getPet().bursts).toEqual([]);
-    PetHud.clearUnseenAction();
-    expect(getPet().unseen).toBe(false);
+    PetHud.heard();
+    expect(getPet().reaction).toBeNull();
   });
 
   it("recalls the last thing logged, then tires of being poked", async () => {
@@ -161,7 +161,7 @@ describe("petModel", () => {
     controller.celebrate.mockClear();
     PetHud.pulseUndo({ kind: "hydrate", amountMl: 250 }, { quiet: true });
     expect(getPet().lastAction).toBeNull();
-    expect(getPet().unseen).toBe(false);
+    expect(getPet().reaction).toBeNull();
     // Quiet: the user is already getting an error toast.
     expect(controller.celebrate).not.toHaveBeenCalled();
   });
@@ -171,7 +171,7 @@ describe("petModel", () => {
     PetHud.setHearts({ hearts: 1, mood: "sick", max_hearts: 5 });
     PetHud.pulseFeed({ food_name: "Private dinner" });
     resetPet();
-    expect(getPet()).toMatchObject({ hearts: 4, maxHearts: 4, mood: "happy", lastAction: null, unseen: false });
+    expect(getPet()).toMatchObject({ hearts: 4, maxHearts: 4, mood: "happy", lastAction: null, reaction: null });
     expect(recallLine()).not.toContain("Private dinner");
   });
 });

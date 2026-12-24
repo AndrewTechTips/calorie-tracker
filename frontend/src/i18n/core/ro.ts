@@ -441,7 +441,6 @@ export const ro: Translation<typeof en> = {
     "retry": "Încearcă din nou"
   },
   "aiCoach": {
-    "avatarAriaLabel": "Ollie",
     "title": "Ollie",
     "chatSuggestionsAriaLabel": "Întrebări sugerate",
     "qCaloriesLeft": "Cât mai pot mânca azi?",
@@ -499,6 +498,7 @@ export const ro: Translation<typeof en> = {
     "petHydrateLine2": "Apă! Nimeni nu-și amintește de apă. Tu da.",
     "petHydrateLine3": "{{amount}} ml băuți. Pene oficial netezite.",
     "petHydrateLine4": "Așa da — {{amount}} ml. Lucru mic, dar se adună.",
+    "petWaterGoalLine": "Gata, toată apa pe azi. Îmi strălucesc penele.",
     "petRecallFeedLine": "Tot la {{food}} mă gândesc, ce să zic.",
     "petRecallHydrateLine": "Cei {{amount}} ml de mai devreme? Încă își fac treaba.",
     "petTrainLine1": "{{sets}} serii, gata. Am obosit doar privind.",

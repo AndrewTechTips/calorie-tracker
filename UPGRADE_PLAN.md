@@ -2086,9 +2086,20 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
       - Its tests found that the first food of the day moved the row by up to 180 px (an empty
         journal is taller than one card), and the second of two quick taps could open the coach.
         `holdStill.ts` keeps what was tapped where it is.
-- [ ] **6.11** Ollie on the home screen: the 2D one, saying the status line instead of the
-      banner; he reacts to food, water and a goal met; a tap opens the coach. The header's
-      Ollie button goes.
+- [x] **6.11** Ollie on the home screen (`src/dashboard/OllieSays.tsx`, `ollie.ts`): the 2D one
+      stands beside a bubble with the status line in it, where the banner was. A tap opens the
+      coach. The header's Ollie button and its dot are gone.
+      - He eats what is logged, drinks the water, hops for a workout, ducks when something is
+        taken back, and cheers for the food or the glass that meets the protein or water goal
+        (only that one, not the next). For a few seconds he says something about it, then the
+        status line is back. What was done on another screen is answered on return, for 5 minutes.
+      - His face follows the status line, never his hearts: nobody opens the app to a sick owl.
+        He sleeps once the day is ended.
+      - What he says gets the room the status line already takes; if it does not fit he says
+        something shorter, or nothing. Nothing under him moves (tested at 412, 360, 320, 280 px).
+      - Nothing about him moves for ever: drawing at rest measured the same as before him
+        (home 65 and 95 ms per second before, 63 and 90 after).
+      - The status line is read out by screen readers now; it was hidden behind "Open Ollie".
 - [ ] **6.12** The water leans when the phone is tilted. Only if 6.4 shows room for it; off
       with reduced motion.
 

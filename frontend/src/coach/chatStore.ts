@@ -7,7 +7,6 @@
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
 import { PetController } from "./ollie3d";
-import { waveOllie } from "./coachInsight";
 import { resetBubble } from "./speechBubble";
 
 /** Ollie's "typing" beat for an on-device answer: a random 0.5-1.5 s, so
@@ -66,7 +65,6 @@ let insightSeeded = false;
 
 function ollieSays(text: string, isError = false) {
   PetController.speak(text, { isError });
-  waveOllie();
 }
 function userSays(text: string) {
   set({ userLine: { text, key: ++lineKey } });

@@ -24,7 +24,6 @@ export interface CoreKeys {
   "aiCoach.aWeightForecast": "direction" | "rate" | "weight";
   "aiCoach.aWeightForecastFlat": never;
   "aiCoach.aWeightForecastNone": never;
-  "aiCoach.avatarAriaLabel": never;
   "aiCoach.chatCappedToday": never;
   "aiCoach.chatError": never;
   "aiCoach.chatHint": never;
@@ -93,6 +92,7 @@ export interface CoreKeys {
   "aiCoach.petUndoFeedLine": "food";
   "aiCoach.petUndoGeneric": never;
   "aiCoach.petUndoHydrateLine": "amount";
+  "aiCoach.petWaterGoalLine": never;
   "aiCoach.qCaloriesLeft": never;
   "aiCoach.qStreak": never;
   "aiCoach.qTopFood": never;

@@ -1212,7 +1212,7 @@ button { cursor: pointer; }
 .icon-btn:active { transform: scale(var(--press-scale)); }
 
 /* Tap flourish for header icon buttons (currently used by #settings-btn,
-   .ai-coach-btn, .fasting-header-btn) — the same "flash + icon spin/bounce +
+   .fasting-header-btn) — the same "flash + icon spin/bounce +
    ring" vocabulary as the FAB (see .fab.pulse above), scaled down for a 44px
    circle and re-triggered via the same classList remove/reflow/add JS idiom
    app.js already uses for the FAB. Reuses the FAB's own fab-flash/
@@ -1223,7 +1223,7 @@ button { cursor: pointer; }
    large 16px-spread shadow area every frame it animated). Every real
    consumer of .icon-btn.pulse had already independently cancelled it via
    `animation: none` on their own higher-specificity ID/class selector (see
-   #settings-btn.pulse, .ai-coach-btn.pulse, .fasting-header-btn.pulse
+   #settings-btn.pulse, .fasting-header-btn.pulse
    below) — each rediscovering the same fix on its own, which meant the
    shared base was a latent trap for the next button to reuse this class:
    silent box-shadow repaint cost by default unless someone remembered to
@@ -1338,8 +1338,8 @@ button { cursor: pointer; }
 .app.no-scroll .water-bubble,
 .app.no-scroll .fab-glow,
 .app.no-scroll .fasting-header-live-dot,
-.app.no-scroll .ollie-mascot:not(.waving) svg,
-.app.no-scroll .ollie-mascot .ai-coach-avatar-eyes { animation-play-state: paused; }
+.app.no-scroll .ollie-home,
+.app.no-scroll .ollie-home * { animation-play-state: paused; }
 
 /* ---------------------------------------------------------------------------
    Offline banner — persistent (not a toast), see app.js's online/offline
@@ -2046,7 +2046,7 @@ input[type="time"] {
 .skeleton-block-60 { width: 60%; }
 .skeleton-block-70 { width: 70%; }
 .skeleton-ring { height: 413px; }
-.skeleton-banner { height: 66px; }
+.skeleton-banner { height: 70px; }
 .skeleton-water { height: 150px; }
 .skeleton-row { height: 62px; border-radius: var(--radius-md); }
 .skeleton-chart { height: 190px; }
@@ -2276,28 +2276,6 @@ input[type="time"] {
 .status-banner-icon svg { width: 100%; height: 100%; }
 .status-banner-text { font-size: 13.5px; line-height: 1.45; color: var(--text-primary); flex: 1; }
 
-/* Only the dashboard instance (index.html) is a real entry point into the AI
-   Coach chat — the End Day sheet reuses the same .status-banner classes for
-   a purely informational summary, so the tappable affordance below is scoped
-   to [role="button"] rather than the bare class, which that one never has. */
-.status-banner[role="button"] { cursor: pointer; }
-.status-banner[role="button"]:active { transform: scale(0.985); }
-@media (hover: hover) {
-  .status-banner[role="button"]:hover { background: rgba(var(--c-water-rgb), 0.06); }
-}
-.status-banner[role="button"]:focus-visible { outline: 2px solid var(--c-water); outline-offset: 2px; }
-.status-banner-cta {
-  flex-shrink: 0;
-  align-self: center;
-  width: 16px;
-  height: 16px;
-  color: var(--text-dim);
-  opacity: 0.6;
-  transition: transform 0.2s var(--ease), opacity 0.2s;
-}
-.status-banner-cta svg { width: 100%; height: 100%; }
-.status-banner[role="button"]:active .status-banner-cta { transform: translateX(2px); opacity: 1; }
-
 .status-banner.tone-success { border-left-color: var(--c-protein); }
 .status-banner.tone-success .status-banner-icon { color: var(--c-protein); }
 .status-banner.tone-info { border-left-color: var(--c-water); }
@@ -2308,13 +2286,139 @@ input[type="time"] {
 .status-banner.tone-danger .status-banner-icon { color: var(--c-danger); }
 
 /* ---------------------------------------------------------------------------
+   Ollie on the home screen (src/dashboard/OllieSays.tsx): he stands beside a
+   bubble with the status line in it. Every movement is transform and opacity,
+   and ends: near the bottom bar an endless one costs its blur on every frame.
+--------------------------------------------------------------------------- */
+.ollie-says {
+  --tone: var(--c-water-rgb);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease);
+}
+.ollie-says[data-tone="success"] { --tone: var(--c-protein-rgb); }
+.ollie-says[data-tone="warning"] { --tone: var(--c-carbs-rgb); }
+.ollie-says[data-tone="danger"] { --tone: var(--c-danger-rgb); }
+.ollie-says:active { transform: scale(0.985); }
+.ollie-says:focus-visible { outline: 2px solid var(--c-water); outline-offset: 4px; border-radius: var(--radius-md); }
+
+.ollie-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  /* Two lines at least: room for what he says when something happens. */
+  min-height: 68px;
+  padding: 13px 15px;
+  /* The corner towards him is the bubble's tail. */
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-md) 5px;
+  border-color: rgba(var(--tone), 0.32);
+  transition: border-color 0.3s var(--ease);
+}
+.ollie-line,
+.ollie-aside { font-size: 13.5px; line-height: 1.45; color: var(--text-primary); transition: opacity 0.22s var(--ease); }
+/* Over the status line, in the room it takes, and hidden from the start: what
+   does not fit is never shown (OllieSays.tsx). */
+.ollie-aside { position: absolute; inset: 13px 15px; overflow: hidden; display: grid; align-content: safe center; opacity: 0; }
+.ollie-bubble[data-aside] .ollie-line { opacity: 0; }
+.ollie-bubble[data-aside] .ollie-aside { opacity: 1; }
+
+.ollie-home {
+  flex-shrink: 0;
+  width: 54px;
+  height: 68px;
+  transform-origin: 50% 97%;
+  /* Two breaths each time the screen comes up, and after each thing he does. */
+  animation: ollie-breathe 4.5s ease-in-out 2;
+}
+.oh-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.oh-wing, .oh-eyes, .oh-bite, .oh-drop { transform-box: view-box; }
+.oh-wing-l { transform-origin: 39px 100px; }
+.oh-wing-r { transform-origin: 81px 100px; }
+.oh-eyes { transform-origin: 60px 55px; }
+.oh-eyes-open { animation: ollie-blink 3s ease-in-out 3; }
+.oh-eyes-happy, .oh-eyes-asleep, .oh-snore { display: none; }
+.oh-snore { fill: none; stroke: var(--text-dim); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.oh-bite, .oh-drop { opacity: 0; }
+.oh-bite { fill: var(--c-carbs); }
+.oh-crumb { fill: rgba(60, 30, 0, 0.45); }
+.oh-drop { fill: var(--c-water); }
+
+.ollie-says[data-face="happy"] .oh-eyes-open,
+.ollie-says[data-face="asleep"] .oh-eyes-open { display: none; }
+.ollie-says[data-face="happy"] .oh-eyes-happy,
+.ollie-says[data-face="asleep"] .oh-eyes-asleep,
+.ollie-says[data-face="asleep"] .oh-snore { display: block; }
+
+.ollie-home:is(.is-eating, .is-drinking, .is-hopping, .is-cheering) .oh-eyes-happy,
+.ollie-home.is-dipping .oh-eyes-asleep { display: block; }
+.ollie-home:is(.is-eating, .is-drinking, .is-hopping, .is-cheering) :is(.oh-eyes-open, .oh-eyes-asleep, .oh-snore),
+.ollie-home.is-dipping :is(.oh-eyes-open, .oh-eyes-happy, .oh-snore) { display: none; }
+
+.ollie-home.is-hopping { animation: ollie-hop 0.64s var(--ease-bounce); }
+.ollie-home:is(.is-eating, .is-drinking) { animation: ollie-hop 0.64s var(--ease-bounce) 0.36s; }
+.ollie-home.is-cheering { animation: ollie-hop 0.56s var(--ease-bounce) 2; }
+.ollie-home.is-dipping { animation: ollie-dip 0.8s ease-out; }
+.ollie-home.is-eating .oh-bite,
+.ollie-home.is-drinking .oh-drop { animation: ollie-gulp 0.44s ease-in; }
+.ollie-home:is(.is-hopping, .is-eating, .is-drinking) .oh-wing-l { animation: ollie-flap-l 0.3s var(--ease) 0.36s 2; }
+.ollie-home:is(.is-hopping, .is-eating, .is-drinking) .oh-wing-r { animation: ollie-flap-r 0.3s var(--ease) 0.36s 2; }
+.ollie-home.is-cheering .oh-wing-l { animation: ollie-flap-l 0.28s var(--ease) 4; }
+.ollie-home.is-cheering .oh-wing-r { animation: ollie-flap-r 0.28s var(--ease) 4; }
+
+@keyframes ollie-breathe { 50% { transform: scale(1.012, 1.028); } }
+@keyframes ollie-blink {
+  0%, 90%, 100% { transform: none; }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes ollie-hop {
+  28% { transform: translateY(-8px) scale(1.05); }
+  55% { transform: translateY(0) scale(1.04, 0.94); }
+  78% { transform: translateY(-2px) scale(1.01); }
+}
+@keyframes ollie-dip {
+  30% { transform: scale(1.05, 0.9); }
+  62% { transform: scale(0.99, 1.01); }
+}
+/* Down to his beak, and gone. */
+@keyframes ollie-gulp {
+  0% { transform: translateY(-74px); opacity: 0; }
+  25% { opacity: 1; }
+  85% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(2px) scale(0.2); opacity: 0; }
+}
+.oh-bite, .oh-drop { transform-origin: 60px 68px; }
+@keyframes ollie-flap-l { 50% { transform: rotate(38deg); } }
+@keyframes ollie-flap-r { 50% { transform: rotate(-38deg); } }
+
+@media (max-width: 360px) {
+  .ollie-says { gap: 8px; }
+  .ollie-home { width: 46px; height: 58px; }
+}
+@media (max-width: 300px) { .ollie-home { width: 38px; height: 48px; } }
+@media (prefers-reduced-motion: reduce) {
+  .ollie-home, .ollie-home * { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------
    Water card — liquid fill capsule
 --------------------------------------------------------------------------- */
 /* Hold each part's place until the dashboard's code has loaded. */
 #hero-root:empty { min-height: 413px; margin-bottom: 14px; }
 @media (max-width: 360px) { #hero-root:empty { min-height: 373px; } }
 #water-root:empty { min-height: 150px; margin-bottom: 14px; }
-#status-root:empty { min-height: 66px; margin-bottom: 22px; }
+#status-root:empty { min-height: 70px; margin-bottom: 22px; }
 #journal-root:empty { min-height: 220px; }
 #end-day-root { display: contents; }
 /* No blur radius on the cards around the water: they lie on the page's smooth
@@ -2324,6 +2428,7 @@ input[type="time"] {
    with the widest blur of all: three times the drawing, on a page nobody was
    touching (UPGRADE_PLAN.md 6.8). saturate() stays: it gives them their tint. */
 .water-card,
+.ollie-bubble,
 #view-dashboard .status-banner { backdrop-filter: saturate(140%); }
 .gauge-cluster { backdrop-filter: saturate(150%); }
 .water-card {
@@ -4915,152 +5020,15 @@ input[type="time"] {
   .sheet { max-width: 480px; max-height: 82vh; border-radius: 28px; }
 }
 
-/* ---------------------------------------------------------------------------
-   AI Coach — header avatar (Ollie, drawn from the shared #ollie-2d symbols)
-   + its sheet (frontend/src/coach/coachInsight.ts). Two halves: a row of tappable preset
-   questions answered instantly from client-side data, and a weekly recap
-   card populated from a (server-cached) Gemini call.
---------------------------------------------------------------------------- */
 .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-#ai-coach-btn svg { width: 32px; height: 32px; }
-.ai-coach-btn:active { transform: scale(var(--press-scale)); }
-/* Tap flourish, fired by src/coach/coachSheet.ts right before #ai-coach-sheet opens —
-   same three-part vocabulary (flash + ring, overriding the shared
-   .icon-btn.pulse vocabulary via this ID/class's higher specificity, same
-   as #settings-btn.pulse and .fasting-header-btn.pulse above) for family
-   resemblance across the whole header row, themed to Ollie's own
-   orange (var(--c-calories-rgb) — the same accent his chat send button
-   already uses) instead of settings' neutral water-blue or fasting's violet.
-   Every animated property below is transform/opacity only, same paint-free
-   reasoning as those two. The generic .icon-btn.pulse svg scale-bounce is
-   deliberately turned off here (unlike fasting, which keeps it): Ollie
-   already gets his own signature wing-wave a beat later, once the sheet
-   actually opens (waveOllie(), see .ollie-mascot.waving below) — layering a
-   second, different bounce on the icon during the press itself would just
-   read as two mascot gestures fighting each other back to back. */
-.ai-coach-btn.pulse { animation: none; }
-.ai-coach-btn.pulse svg { animation: none; }
-.ai-coach-btn.pulse::before {
-  animation: ollie-btn-flash 0.4s ease-out;
-  background: radial-gradient(circle, rgba(var(--c-calories-rgb), 0.85), rgba(var(--c-calories-rgb), 0) 70%);
-}
-@keyframes ollie-btn-flash {
-  0% { opacity: 0.7; }
-  100% { opacity: 0; }
-}
-.ai-coach-btn.pulse::after {
-  animation: ollie-btn-ring 0.6s var(--ease-bounce);
-  border-color: rgba(var(--c-calories-rgb), 0.65);
-}
-@keyframes ollie-btn-ring {
-  0% { opacity: 0.9; transform: scale(0.6); }
-  100% { opacity: 0; transform: scale(1.55); }
-}
-/* ---------------------------------------------------------------------------
-   Ollie's shared "alive" behavior — `.ollie-mascot` marks any container that
-   holds one of his SVGs (the persistent header button, and each mini avatar
-   src/coach/chatStore.ts attaches to a reply/typing indicator) so the exact same
-   idle-breathing/blink/wave language plays everywhere he appears, not a
-   one-off animation reinvented per spot.
---------------------------------------------------------------------------- */
-/* A quiet idle "alive" breathing — small enough not to read as distracting
-   among otherwise-static UI, but enough that Ollie doesn't look like a
-   frozen icon. Paused under prefers-reduced-motion below. */
-.ollie-mascot svg { animation: ai-coach-avatar-idle 4.5s ease-in-out infinite; transform-origin: center; }
-@keyframes ai-coach-avatar-idle {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-1.5px) rotate(-1.5deg); }
-}
-.ai-coach-avatar-eyes { transform-box: fill-box; transform-origin: center; animation: ai-coach-avatar-blink 5.5s ease-in-out infinite; }
-@keyframes ai-coach-avatar-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.12); }
-}
-.ai-coach-avatar-wing { transform-box: fill-box; transform-origin: top center; }
-/* One-shot wave reaction — toggled by src/coach/coachInsight.ts (waveOllie) on every tap of the header
-   avatar (opening the sheet) and by src/coach/coachSheet.ts on the header avatar plus
-   each new reply's own mini avatar, so Ollie reads as reacting to the user
-   rather than just sitting there. Class is removed again after it plays so
-   it can replay on the next trigger (an animation left in place a second
-   time silently no-ops). */
-/* Rested (src/shell/rest.ts). Before the wave, which has to win over it. */
-.ollie-mascot svg[data-rest],
-.ollie-mascot .ai-coach-avatar-eyes[data-rest],
+/* Rested (src/shell/rest.ts). */
 .fab .fab-glow[data-rest],
 .fasting-header-btn .fasting-header-live-dot[data-rest] { animation: none; }
-.ollie-mascot.waving svg { animation: ai-coach-avatar-greet-bob 0.7s var(--ease-bounce); }
-.ollie-mascot.waving .ai-coach-avatar-wing-right { animation: ai-coach-avatar-wave 0.7s ease-in-out; }
-.ollie-mascot.waving .ai-coach-avatar-wing-left { animation: ai-coach-avatar-wing-raise 0.7s var(--ease-bounce); }
-@keyframes ai-coach-avatar-greet-bob {
-  0% { transform: scale(1) rotate(0deg); }
-  30% { transform: scale(1.12) rotate(-4deg); }
-  60% { transform: scale(1.05) rotate(3deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-@keyframes ai-coach-avatar-wave {
-  0%, 100% { transform: rotate(0deg); }
-  20% { transform: rotate(-26deg); }
-  40% { transform: rotate(16deg); }
-  60% { transform: rotate(-18deg); }
-  80% { transform: rotate(10deg); }
-}
-@keyframes ai-coach-avatar-wing-raise {
-  0%, 100% { transform: rotate(0deg); }
-  40% { transform: rotate(-16deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ollie-mascot svg, .ai-coach-avatar-eyes { animation: none; }
-}
 
 /* ---- How a full-screen sheet comes in: cook mode and Ollie ---- */
 @keyframes ollie-immersive-in {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
-}
-
-/* ---- The heart count on Ollie in the header ---- */
-
-/* "New logged action" pip — the collapsed header mascot button's ONLY badge
-   now (see .fasting-header-live-dot above for the identical position:
-   absolute-corner-dot pattern this mirrors). A persistent heart-count badge
-   lived in this same top-right spot before this; it was dropped because a
-   red number on an avatar universally reads as an unread-notification count
-   to users regardless of what it's actually measuring, which is exactly the
-   confusion this pip exists to avoid — Ollie's hearts are now only shown
-   inside the sheet's own Tamagotchi HUD (#ollie-pet-hud). Transient by
-   design (src/coach/petModel.ts's pulseFeed/pulseHydrate show it, clearUnseenAction()
-   empties it) — always either empty or "1", never a real accumulating count.
-   `:empty` collapses it to nothing, so no separate hidden-state bookkeeping
-   is needed. */
-.ollie-mascot-notify-badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  border-radius: 999px;
-  /* var(--c-danger) — the conventional red of a standard unread-notification
-     dot, now that this is the avatar's only badge (it used to be var(--c-water)
-     specifically to stay visually distinct from the hearts badge that lived
-     in this same top-right spot; that badge is gone, so there's nothing left
-     to disambiguate against). */
-  background: var(--c-danger);
-  color: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 15px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--glass-bg);
-  animation: ollieNotifyBadgeIn 0.3s var(--ease-bounce);
-}
-.ollie-mascot-notify-badge:empty { display: none; }
-@keyframes ollieNotifyBadgeIn {
-  from { transform: scale(0); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ollie-mascot-notify-badge { animation: none; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -5105,7 +5073,7 @@ input[type="time"] {
    card that got dropped into a sheet wrapper.
 --------------------------------------------------------------------------- */
 /* The header's own entry point — same 44px .icon-btn.glass circle as
-   #ai-coach-btn/#settings-btn, so it reads as "one more of these", not a
+   #settings-btn, so it reads as "one more of these", not a
    promoted/special control. position:relative (inherited from .icon-btn)
    is what lets the live dot below anchor to its corner. */
 .fasting-header-btn { color: var(--c-fasting); }

@@ -1,10 +1,9 @@
 // The header: who is signed in, the hour's greeting and the day, and the way
-// to Ollie, the fast and Settings (UPGRADE_PLAN.md Phase 3.8g; was static in
+// to the fast and Settings (UPGRADE_PLAN.md Phase 3.8g; was static in
 // index.html). Its <header> is static and this fills it.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { getFasting, subscribeFasting } from "../coach/fastingModel";
-import { getPet, subscribePet } from "../coach/petModel";
 import { useLanguage, useT } from "../i18n";
 import { getHeader, greetingKey, subscribeHeader } from "./whoIsIn";
 import { shellHost } from "./shellHost";
@@ -31,59 +30,6 @@ function useNow(): Date {
     };
   }, []);
   return now;
-}
-
-/** Ollie, as the app's shared drawing of him (index.html's #ollie-2d), with
- *  wings of his own to wave. The same palette: keep to it. */
-function Owl() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 120 152" className="ai-coach-avatar-svg">
-          <ellipse cx="47" cy="143" rx="9" ry="5" fill="#8c837b" />
-          <ellipse cx="73" cy="143" rx="9" ry="5" fill="#8c837b" />
-          
-          <g className="ai-coach-avatar-wing ai-coach-avatar-wing-left">
-            <path d="M27 96 Q14 116 25 140 Q34 119 41 103 Z" fill="#baada3" />
-          </g>
-          <g className="ai-coach-avatar-wing ai-coach-avatar-wing-right">
-            <path d="M93 96 Q106 116 95 140 Q86 119 79 103 Z" fill="#baada3" />
-          </g>
-          <ellipse cx="60" cy="108" rx="35" ry="37" fill="#c7ad96" />
-          <ellipse cx="60" cy="113" rx="19" ry="23" fill="#f2f0e0" />
-          <path d="M33 27 L25 8 L44 20 Z" fill="#8c837b" />
-          <path d="M87 27 L95 8 L76 20 Z" fill="#8c837b" />
-          <circle cx="60" cy="53" r="32" fill="#c7ad96" />
-          <path d="M27 37 Q60 19 93 37" stroke="#ffcc00" strokeWidth="7.5" fill="none" strokeLinecap="round" />
-          <circle cx="60" cy="27" r="4.5" fill="#ffcc00" />
-          <ellipse cx="32" cy="64" rx="5" ry="3.5" fill="#baada3" opacity="0.4" />
-          <ellipse cx="88" cy="64" rx="5" ry="3.5" fill="#baada3" opacity="0.4" />
-          <g className="ai-coach-avatar-eyes">
-            <circle cx="47" cy="55" r="14" fill="#fff" />
-            <circle cx="73" cy="55" r="14" fill="#fff" />
-            <circle cx="47" cy="55" r="14" fill="none" stroke="#1c0f03" strokeWidth="1.4" />
-            <circle cx="73" cy="55" r="14" fill="none" stroke="#1c0f03" strokeWidth="1.4" />
-            <circle cx="49.5" cy="57" r="6.5" fill="#1c0f03" />
-            <circle cx="75.5" cy="57" r="6.5" fill="#1c0f03" />
-            <circle cx="52" cy="54" r="2" fill="#fff" />
-            <circle cx="78" cy="54" r="2" fill="#fff" />
-          </g>
-          <path d="M60 65 L54 73 L66 73 Z" fill="#ffcc00" />
-        </svg>
-  );
-}
-
-function OllieButton() {
-  const t = useT();
-  const { unseen } = useSyncExternalStore(subscribePet, getPet);
-  const press = usePress(PRESS_MS, () => shellHost.openCoach(), 10);
-  return (
-    <button type="button" id="ai-coach-btn" className="icon-btn glass ai-coach-btn ollie-mascot" aria-label={t("aiCoach.avatarAriaLabel")} onClick={press}>
-      <Owl />
-      {/* Something was just logged: one dot, never a count. */}
-      <span className="ollie-mascot-notify-badge" id="ollie-mascot-notify-badge" aria-hidden="true">
-        {unseen ? "1" : ""}
-      </span>
-    </button>
-  );
 }
 
 /** Here only while a fast runs; one is started from the + menu. */
@@ -136,7 +82,6 @@ export function Header() {
         </div>
       </div>
       <div className="header-actions">
-        <OllieButton />
         {fasting ? <FastingButton /> : null}
         <SettingsButton />
       </div>

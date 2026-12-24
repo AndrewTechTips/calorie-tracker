@@ -106,6 +106,16 @@ function randomKey(keys: readonly string[]): string {
 export type BurstKind = "feed" | "hydrate" | "workout";
 export type LastAction = { kind: "feed"; food: string | null } | { kind: "hydrate"; amountMl: number } | { kind: "train"; sets: number } | null;
 
+export interface Reaction {
+  id: number;
+  at: number;
+  kind: BurstKind;
+  undo: boolean;
+  line: string;
+  /** The same without a name in it, for where there is less room. */
+  short?: string;
+}
+
 export interface PetState {
   hearts: number;
   maxHearts: number;
@@ -116,7 +126,8 @@ export interface PetState {
   /** Hearts just lost, for their one-shot animation, keyed per loss. */
   lost: { indices: number[]; key: number };
   bursts: { id: number; kind: BurstKind; undo: boolean }[];
-  unseen: boolean;
+  /** What was just done, for the Ollie on the home screen (ollie.ts). */
+  reaction: Reaction | null;
   lastAction: LastAction;
 }
 
@@ -129,7 +140,7 @@ const initial: PetState = {
   waterPct: null,
   lost: { indices: [], key: 0 },
   bursts: [],
-  unseen: false,
+  reaction: null,
   lastAction: null,
 };
 
@@ -163,8 +174,13 @@ function syncMood(): boolean {
   return true;
 }
 
-function markUnseen() {
-  set({ unseen: true });
+let reactionId = 0;
+/** Both of him answer: the 3D one, if his sheet is open, and the one on the
+ *  home screen, when it is next in front. */
+function react(kind: BurstKind, line: string, { undo = false, short }: { undo?: boolean; short?: string } = {}) {
+  burst(kind, undo);
+  set({ reaction: { id: ++reactionId, at: Date.now(), kind, undo, line, short } });
+  PetController.celebrate(line);
 }
 
 let burstId = 0;
@@ -226,32 +242,27 @@ export const PetHud = {
     return syncMood();
   },
   pulseFeed(log?: { food_name?: string | null } | null): void {
-    burst("feed");
     const food = log?.food_name || null;
     set({ lastAction: { kind: "feed", food } });
-    markUnseen();
-    PetController.celebrate(food ? translate(`aiCoach.${randomKey(FEED_LINE_KEYS)}`, { food }) : translate("aiCoach.petFedGeneric"));
+    const short = translate("aiCoach.petFedGeneric");
+    react("feed", food ? translate(`aiCoach.${randomKey(FEED_LINE_KEYS)}`, { food }) : short, { short });
   },
   pulseRecipe(recipeName?: string | null): void {
-    burst("feed");
     set({ lastAction: { kind: "feed", food: recipeName || null } });
-    markUnseen();
-    PetController.celebrate(recipeName ? translate(`aiCoach.${randomKey(COOK_LINE_KEYS)}`, { dish: recipeName }) : translate("aiCoach.petFedGeneric"));
+    const short = translate("aiCoach.petFedGeneric");
+    react("feed", recipeName ? translate(`aiCoach.${randomKey(COOK_LINE_KEYS)}`, { dish: recipeName }) : short, { short });
   },
   pulseHydrate(amountMl?: number): void {
-    burst("hydrate");
     const amount = Math.round(amountMl || 0);
     set({ lastAction: { kind: "hydrate", amountMl: amount } });
-    markUnseen();
-    PetController.celebrate(translate(`aiCoach.${randomKey(HYDRATE_LINE_KEYS)}`, { amount: amount.toLocaleString() }));
+    react("hydrate", translate(`aiCoach.${randomKey(HYDRATE_LINE_KEYS)}`, { amount: amount.toLocaleString() }));
   },
   /** A reaction, never a reward: hearts are judged on nutrition alone. */
   pulseWorkout(event: { kind?: string; sets?: number; volume?: number; routine?: string; exercise?: string; est?: number } = {}): void {
-    burst("workout");
     set({ lastAction: { kind: "train", sets: Math.round(event.sets || 0) } });
-    markUnseen();
     const key = TRAIN_EVENT_LINES[event.kind || "session"] || randomKey(TRAIN_LINE_KEYS);
-    PetController.celebrate(
+    react(
+      "workout",
       translate(`aiCoach.${key}`, {
         sets: Math.round(event.sets || 0),
         volume: Math.round(event.volume || 0).toLocaleString(),
@@ -272,21 +283,23 @@ export const PetHud = {
       last.kind === kind &&
       (kind === "hydrate" ? Math.round((last as { amountMl: number }).amountMl || 0) === Math.round(amountMl || 0) : ((last as { food: string | null }).food || null) === (food || null));
     if (remembered) {
-      set({ lastAction: null });
-      PetHud.clearUnseenAction();
+      set({ lastAction: null, reaction: null });
     }
     if (quiet) return;
-    burst(kind === "hydrate" ? "hydrate" : "feed", true);
-    PetController.celebrate(
+    const short = translate("aiCoach.petUndoGeneric");
+    react(
+      kind === "hydrate" ? "hydrate" : "feed",
       kind === "hydrate"
         ? translate("aiCoach.petUndoHydrateLine", { amount: Math.round(amountMl || 0).toLocaleString() })
         : food
           ? translate("aiCoach.petUndoFeedLine", { food })
-          : translate("aiCoach.petUndoGeneric"),
+          : short,
+      { undo: true, short },
     );
   },
-  clearUnseenAction(): void {
-    set({ unseen: false });
+  /** In his own sheet he has already answered. */
+  heard(): void {
+    set({ reaction: null });
   },
 };
 

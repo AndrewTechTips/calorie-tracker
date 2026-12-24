@@ -458,7 +458,6 @@ export const en = {
     "retry": "Try again"
   },
   "aiCoach": {
-    "avatarAriaLabel": "Ollie",
     "title": "Ollie",
     "chatSuggestionsAriaLabel": "Suggested questions",
     "qCaloriesLeft": "How much can I still eat today?",
@@ -516,6 +515,7 @@ export const en = {
     "petHydrateLine2": "Water! Nobody ever remembers the water. You did.",
     "petHydrateLine3": "{{amount}} ml down. Feathers officially unruffled.",
     "petHydrateLine4": "There we go — {{amount}} ml. Small thing, adds up.",
+    "petWaterGoalLine": "That's your water for today, all of it. Feathers gleaming.",
     "petRecallFeedLine": "Still thinking about that {{food}}, not gonna lie.",
     "petRecallHydrateLine": "Those {{amount}} ml earlier? Still doing their thing.",
     "petTrainLine1": "{{sets}} sets, done. I felt tired just watching.",

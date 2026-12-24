@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures";
 
-const SMALL = ["ai-coach-avatar-blink", "ai-coach-avatar-idle", "fab-breathe-glow"];
+const SMALL = ["fab-breathe-glow"];
 const WATER = ["bubble-rise", "wave-slosh-back", "wave-slosh-front"];
 
 /** The endless animations playing now, by name. */
@@ -17,14 +17,15 @@ const moving = (page: Page) =>
   ].sort());
 const poured = { id: "w1", amount_ml: 750, logged_at: new Date().toISOString() };
 
-test("Ollie and the + button rest after a while; the water never does", async ({ page, api }) => {
+test("the + button rests after a while, Ollie never starts for good; the water never does", async ({ page, api }) => {
   test.slow();
   api.waterEntries = [poured as (typeof api.waterEntries)[number]];
   await openApp(page);
   await expect.poll(() => moving(page)).toEqual([...SMALL, ...WATER].sort());
   await expect.poll(() => moving(page), { timeout: 25_000 }).toEqual(WATER);
   // At rest he looks as he does between two breaths: eyes open.
-  expect(await page.locator("#ai-coach-btn .ai-coach-avatar-eyes").evaluate((e) => getComputedStyle(e).transform)).toBe("none");
+  expect(await page.locator("#ollie-home .oh-eyes-open").evaluate((e) => getComputedStyle(e).transform)).toBe("none");
+  expect(await page.locator("#ollie-home").evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
   await page.locator('.nav-btn[data-view="train"]').click();
   await expect.poll(() => moving(page)).toEqual(expect.arrayContaining(SMALL));
 });

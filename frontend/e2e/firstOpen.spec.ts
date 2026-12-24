@@ -112,7 +112,7 @@ for (const [line, connection] of [
     await expect.poll(() => asked.some((url) => /coachSheet/.test(url)), { timeout: 10_000 }).toBe(true);
     await page.waitForTimeout(1500);
     expect(asked.filter((url) => /ollie_model|model-viewer/.test(url))).toEqual([]);
-    await page.locator("#ai-coach-btn").click();
+    await page.locator("#status-banner").click();
     await expect.poll(() => asked.some((url) => /model-viewer/.test(url))).toBe(true);
   });
 }

@@ -120,13 +120,3 @@ export const QUESTIONS: QuickQuestion[] = [
     },
   },
 ];
-
-/** The header avatar waves along with Ollie's line. */
-export function waveOllie(): void {
-  const btn = document.getElementById("ai-coach-btn");
-  if (!btn) return;
-  btn.classList.remove("waving");
-  void btn.offsetWidth;
-  btn.classList.add("waving");
-  setTimeout(() => btn.classList.remove("waving"), 700);
-}

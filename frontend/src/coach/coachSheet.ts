@@ -10,7 +10,7 @@ import { couldNotOpen } from "../components/couldNotOpen";
 import { openWeeklyRecapSheet } from "../recap/index";
 import { resetChat, resetConversation, seedInsight } from "./chatStore";
 import { CoachLayerIsland, resizeComposer, setHelpOpen } from "./CoachLayer";
-import { computeInsight, waveOllie } from "./coachInsight";
+import { computeInsight } from "./coachInsight";
 import { PetHud } from "./petModel";
 
 const insight = () => computeInsight();
@@ -23,12 +23,11 @@ export function openCoachSheet(): void {
   // Cancels an armed teardown of the model, or restores it if one ran.
   PetController.remount();
   openSheet("ai-coach-sheet");
-  waveOllie();
   PetController.setState("idle");
   // The flourish, and a recall of what was just logged, from a clean idle.
   PetController.greet();
-  // Opening the sheet is the acknowledgement the header dot asks for.
-  PetHud.clearUnseenAction();
+  // He says it here: not once more on the home screen.
+  PetHud.heard();
   void seedInsight(insight);
   // scrollHeight reads 0 while the sheet was [hidden].
   resizeComposer();
@@ -62,7 +61,7 @@ export function initCoachChat(): void {
       stopVoiceInput();
       PetController.reset();
       PetController.scheduleIdleTeardown();
-      PetHud.clearUnseenAction();
+      PetHud.heard();
       setHelpOpen(false);
     }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   }

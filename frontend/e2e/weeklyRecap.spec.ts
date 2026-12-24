@@ -198,7 +198,7 @@ test.describe("the weekly recap", () => {
       await held;
       await route.fallback();
     });
-    await page.locator("#ai-coach-btn").click();
+    await page.locator("#status-banner").click();
     await expect(page.locator("#ai-coach-sheet")).toBeVisible({ timeout: 10_000 });
     await page.locator(".ai-coach-suggestion-chip-recap").click();
     await expect(sheet(page)).toBeVisible();
@@ -214,7 +214,7 @@ test.describe("the weekly recap", () => {
     // The recap's code is one of several files called mount; the coach's own
     // must still load, so only what is asked for after the tap is refused.
     await page.goto("/");
-    await page.locator("#ai-coach-btn").click();
+    await page.locator("#status-banner").click();
     await expect(page.locator("#ai-coach-sheet")).toBeVisible({ timeout: 10_000 });
     await page.route(/assets\/mount-/, (route) => route.abort());
     await page.locator(".ai-coach-suggestion-chip-recap").click();
@@ -229,7 +229,7 @@ test.describe("the weekly recap", () => {
     api.recap = recap();
     await page.goto("/");
     await expect(page.locator("#view-dashboard")).toBeVisible();
-    await page.locator("#ai-coach-btn").click();
+    await page.locator("#status-banner").click();
     await expect(page.locator("#ai-coach-sheet")).toBeVisible({ timeout: 10_000 });
     await page.locator(".ai-coach-suggestion-chip-recap").click();
     await expect(sheet(page)).toBeVisible();

@@ -1,7 +1,7 @@
 // The top of the dashboard (UPGRADE_PLAN.md Phase 3.8c): the calorie ring
 // and the macros, Ollie's status line, and End day with its recap. What they
 // show is day.ts.
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { computeDailyTotals, computeMacroContributions } from "../lib/nutritionMath";
 import { animateNumber } from "../components/motion";
@@ -26,6 +26,7 @@ import {
   ringFor,
   subscribeDay,
 } from "./day";
+import { OllieSays } from "./OllieSays";
 import { StatusIcon } from "./StatusIcon";
 import { getWater, subscribeWater } from "./water";
 
@@ -93,13 +94,6 @@ function CalorieRing({ calories, target }: { calories: number; target: number })
 
 // ---------------------------------------------------------------- the macros
 const DETAIL_ROWS = 6;
-
-/** Enter and Space on a role="button", as on a real one. */
-const onPress = (act: () => void) => (event: KeyboardEvent) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
-  event.preventDefault();
-  act();
-};
 
 /** The four in two columns, one of them open at a time: its foods take the
  *  whole width under its pair (style.css places them). */
@@ -197,32 +191,7 @@ function StatusLine({ day, totals }: { day: Day; totals: DayTotals }) {
     day.ended || !day.targets
       ? { tone: "info", icon: "info", text: day.ended ? t("day.endedBanner") : "" }
       : getCalorieStatus(totals, day.targets);
-  const open = () => dayHost.openCoach();
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: shares its layout with the static banners in style.css
-    <div
-      className={`status-banner glass tone-${status.tone}`}
-      id="status-banner"
-      data-tone={status.tone}
-      role="button"
-      tabIndex={0}
-      aria-label={t("dashboard.statusBannerAriaLabel")}
-      onClick={open}
-      onKeyDown={onPress(open)}
-    >
-      <span className="status-banner-icon" id="status-banner-icon" aria-hidden="true">
-        <StatusIcon name={status.icon} />
-      </span>
-      <p className="status-banner-text" id="status-banner-text">
-        {status.text}
-      </p>
-      <span className="status-banner-cta" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-    </div>
-  );
+  return <OllieSays day={day} status={status} />;
 }
 
 // ------------------------------------------------------------------- End day

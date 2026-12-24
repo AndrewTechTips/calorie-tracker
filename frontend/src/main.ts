@@ -21,6 +21,7 @@ import { isBackdropTap } from "./components/backdrop";
 import { closeSheet, initSheetDragToDismiss, initSheetEscape, openSheet } from "./components/sheets";
 import { showToast } from "./components/toast";
 import { initDay } from "./dashboard/day";
+import { initOllie } from "./dashboard/ollie";
 import { cardKey, initJournal, leaveCard } from "./dashboard/journal";
 import { initLogAgain } from "./dashboard/logAgain";
 import { initWater } from "./dashboard/water";
@@ -98,6 +99,7 @@ async function changeDay(request: () => Promise<DayState>): Promise<void> {
   setDayState(day);
   render();
 }
+initOllie();
 initDay({
   openCoach: () => shellHost.openCoach(),
   endDay: () => changeDay(api.endDay),

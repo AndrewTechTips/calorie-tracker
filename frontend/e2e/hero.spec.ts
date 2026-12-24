@@ -195,11 +195,10 @@ test.describe("the status line", () => {
     test(`its tone: ${name}`, async ({ page, api }) => {
       api.logs = [...logs];
       await openApp(page);
-      await expect(banner(page)).toHaveClass(`status-banner glass tone-${tone}`);
       await expect(banner(page)).toHaveAttribute("data-tone", tone);
       await expect(page.locator("#status-banner-text")).toHaveText(/\d/);
-      await expect(page.locator("#status-banner-icon svg")).toHaveCount(1);
-      await expect(banner(page)).toHaveAttribute("role", "button");
+      // Read out, with where it leads: it used to be only "Open Ollie".
+      await expect(banner(page)).toHaveAccessibleName(/\d.* Open Ollie$/);
     });
 
   test("a tap opens Ollie", async ({ page, api: _api }) => {
@@ -242,7 +241,8 @@ test.describe("End day", () => {
     await expect(sheet(page)).toBeHidden();
     await expect(toast(page)).toContainText("Day ended");
     await expect(page.locator("#status-banner-text")).toContainText("Day ended — you can still edit");
-    await expect(banner(page)).toHaveClass(/tone-info/);
+    await expect(banner(page)).toHaveAttribute("data-tone", "info");
+    await expect(banner(page)).toHaveAttribute("data-face", "asleep");
     await expect(page.locator("#end-day-btn")).toBeHidden();
     await expect(page.locator("#reopen-day-btn")).toHaveText("Reopen day");
     await expect(page.locator("#reopen-day-btn")).toHaveClass(/pop-in/);
@@ -330,7 +330,7 @@ test.describe("a usual phone", () => {
     // Nearer than this, every frame of the water has the bar's blur computed
     // again; and a card that blurs beside it would pass it on.
     expect(await bottom("#water-capsule")).toBeLessThanOrEqual(bar - 110);
-    const blurring = () => page.evaluate(() => [".gauge-cluster", ".water-card", "#status-banner"].filter((s) => /blur/.test(getComputedStyle(document.querySelector(s) as Element).backdropFilter)));
+    const blurring = () => page.evaluate(() => [".gauge-cluster", ".water-card", ".ollie-bubble"].filter((s) => /blur/.test(getComputedStyle(document.querySelector(s) as Element).backdropFilter)));
     expect(await blurring()).toEqual([]);
   });
 });
