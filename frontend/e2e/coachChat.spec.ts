@@ -26,6 +26,14 @@ async function closeCoach(page: Page) {
   await expect(sheet(page)).toBeHidden();
 }
 
+/** He is there, and is poked: what he says then is up from now. On a slow
+ *  machine his opening line can be over before his model is drawn. */
+async function poke(page: Page) {
+  const model = page.locator("#ollie-3d-model");
+  await expect.poll(() => model.evaluate((e) => (e as unknown as { loaded?: boolean }).loaded === true), { timeout: 40_000 }).toBe(true);
+  await model.dispatchEvent("pointerdown");
+}
+
 /** Today's opening insight lands after Ollie's short "typing" beat. */
 async function settled(page: Page) {
   await expect(ollieSays(page)).not.toBeEmpty({ timeout: 10_000 });
@@ -308,18 +316,16 @@ test.describe("Ollie's pet HUD", () => {
     await openApp(page);
     await page.locator("#water-add-btn").click();
     await openCoach(page);
-    await settled(page);
+    // The model's src is set on the first open (it starts released).
+    await expect(page.locator("#ollie-3d-model")).toHaveAttribute("src", "assets/ollie_model.glb");
+    await poke(page);
+    await expect(ollieSays(page)).toContainText("ml earlier? Still doing their thing.", { timeout: 15_000 });
     const bubble = page.locator("#ollie-speech-bubble");
     await expect(bubble).toBeVisible();
     // model-viewer moves the hotspot every frame, so it is never "stable"
     // enough for a real click.
     await bubble.dispatchEvent("click");
     await expect(bubble).toBeHidden();
-    // The model's src is set on the first open (it starts released).
-    await expect(page.locator("#ollie-3d-model")).toHaveAttribute("src", "assets/ollie_model.glb");
-    await page.locator("#ollie-3d-model").dispatchEvent("pointerdown");
-    await expect(bubble).toBeVisible();
-    await expect(ollieSays(page)).toContainText("ml earlier? Still doing their thing.");
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `ollieTapCount:${USER_ID}`)).toBe("1");
   });
 
@@ -329,13 +335,15 @@ test.describe("Ollie's pet HUD", () => {
     await page.setViewportSize({ width: 1280, height: 623 });
     await openApp(page);
     await openCoach(page);
-    await expect(ollieSays(page)).not.toBeEmpty({ timeout: 30_000 });
-    await expect(page.locator("#ollie-speech-bubble")).toBeVisible({ timeout: 30_000 });
-    const gap = await page.evaluate(() => {
-      const box = (selector: string) => (document.querySelector(selector) as Element).getBoundingClientRect();
-      return box("#ollie-speech-bubble").left - box(".ollie-pet-hud").right;
-    });
-    expect(gap).toBeGreaterThan(0);
+    await poke(page);
+    await expect(page.locator("#ollie-speech-bubble")).toBeVisible({ timeout: 15_000 });
+    // (Hung on him a frame after it is there.)
+    const gap = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => (document.querySelector(selector) as Element).getBoundingClientRect();
+        return box("#ollie-speech-bubble").left - box(".ollie-pet-hud").right;
+      });
+    await expect.poll(gap).toBeGreaterThan(0);
   });
 
   test("his mood dims the 3D stage", async ({ page, api }) => {

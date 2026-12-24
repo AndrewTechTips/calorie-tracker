@@ -1,37 +1,18 @@
 // The header: who is signed in, the hour's greeting and the day, and the way
 // to the fast and Settings (UPGRADE_PLAN.md Phase 3.8g; was static in
 // index.html). Its <header> is static and this fills it.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { getFasting, subscribeFasting } from "../coach/fastingModel";
 import { useLanguage, useT } from "../i18n";
 import { playOneShot } from "../dashboard/oneShot";
 import { getHeader, greetingKey, subscribeHeader } from "./whoIsIn";
 import { shellHost } from "./shellHost";
+import { useNow } from "./useNow";
 import { usePress } from "./usePress";
 
 /** A button's flourish, seen before its sheet covers it. */
 const PRESS_MS = 220;
-const CLOCK_MS = 20_000;
-
-/** The hour and the day, as they pass. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const tick = () =>
-      setNow((was) => {
-        const is = new Date();
-        return is.getHours() === was.getHours() && is.toDateString() === was.toDateString() ? was : is;
-      });
-    const timer = setInterval(tick, CLOCK_MS);
-    document.addEventListener("visibilitychange", tick); // the phone was away
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
-  return now;
-}
 
 /** Here only while a fast runs; one is started from the + menu. */
 function FastingButton() {

@@ -4,11 +4,14 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { computeDailyTotals, computeMacroContributions } from "../lib/nutritionMath";
+import { useNow } from "../shell/useNow";
+import { getHeader } from "../shell/whoIsIn";
 import { animateNumber } from "../components/motion";
 import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { type CalorieStatus, getCalorieStatus } from "./calorieStatus";
+import { type Good, todayDone, tomorrow } from "./closing";
 import {
   BONUS_MACROS,
   type Day,
@@ -187,14 +190,17 @@ function MacroDetail({ macro, logs }: { macro: Macro; logs: Day["logs"] }) {
 // ----------------------------------------------------------- the status line
 function StatusLine({ day, totals }: { day: Day; totals: DayTotals }) {
   const t = useT();
-  const status: CalorieStatus =
-    day.ended || !day.targets
-      ? { tone: "info", icon: "info", text: day.ended ? t("day.endedBanner") : "" }
-      : getCalorieStatus(totals, day.targets);
+  const next = day.ended ? tomorrow() : null;
+  let status: CalorieStatus = { tone: "info", icon: "info", text: next ? t("day.endedBanner", figures(next)) : "" };
+  if (day.targets && !day.ended) status = day.comeback ? { tone: "success", icon: "leaf", text: t("day.comeback") } : getCalorieStatus(totals, day.targets);
   return <OllieSays day={day} status={status} />;
 }
+const figures = ({ calories, protein }: { calories: number; protein: number }) => ({ calories: calories.toLocaleString(), protein });
 
 // ------------------------------------------------------------------- End day
+/** From this hour the button stands out: the day is about done. */
+const EVENING_HOUR = 20;
+
 function EndDay({ day, totals }: { day: Day; totals: DayTotals }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -218,6 +224,7 @@ function EndDay({ day, totals }: { day: Day; totals: DayTotals }) {
   };
 
   const targets = day.targets;
+  const evening = useNow().getHours() >= EVENING_HOUR && day.logs.length > 0;
   const pop = swapped.current ? " pop-in" : "";
   return (
     <>
@@ -234,7 +241,7 @@ function EndDay({ day, totals }: { day: Day; totals: DayTotals }) {
           {t("endDay.reopenButton")}
         </button>
       ) : (
-        <button key="end" id="end-day-btn" type="button" className={`section-action-btn${pop}`} onClick={() => targets && setOpen(true)}>
+        <button key="end" id="end-day-btn" type="button" className={`section-action-btn${evening ? " is-evening" : ""}${pop}`} onClick={() => targets && setOpen(true)}>
           {t("endDay.button")}
         </button>
       )}
@@ -258,11 +265,28 @@ function EndDay({ day, totals }: { day: Day; totals: DayTotals }) {
 function Recap({ totals, targets }: { totals: DayTotals; targets: DayTargets }) {
   const t = useT();
   const water = useSyncExternalStore(subscribeWater, getWater);
-  // The same verdict as the status line has shown all day.
-  const status = getCalorieStatus(totals, targets);
+  const good = todayDone(targets.daily_calories);
+  const next = tomorrow();
   const whole = (n: number) => Math.round(n).toLocaleString();
   return (
     <>
+      {good.length ? (
+        <section className="end-day-good" aria-labelledby="end-day-good-title">
+          <h3 id="end-day-good-title">{t("endDay.wellTitle")}</h3>
+          <ul id="end-day-good">
+            {good.map((what) => (
+              <li key={what}>
+                <GoodIcon />
+                {t(GOOD[what], { days: getHeader().streak })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <p className="end-day-quiet" id="end-day-quiet">
+          {t("endDay.quiet")}
+        </p>
+      )}
       <div className="end-day-stat-grid">
         <Stat id="calories" label={t("field.calories")} value={`${whole(totals.calories)} / ${whole(targets.daily_calories)}`} />
         {MACROS.map((macro) => (
@@ -273,23 +297,36 @@ function Recap({ totals, targets }: { totals: DayTotals; targets: DayTargets }) 
             value={`${Math.round(totals[macro])} / ${Math.round(targets[`daily_${macro}`])}g`}
           />
         ))}
-        <Stat wide id="water" label={t("dashboard.water")} value={`${whole(water.total_ml)} / ${whole(water.target_ml)} ml`} />
+        <Stat id="water" label={t("dashboard.water")} value={`${whole(water.total_ml)} / ${whole(water.target_ml)} ml`} />
       </div>
-      <div className={`status-banner tone-${status.tone}`} id="end-day-message-wrap" data-tone={status.tone}>
-        <span className="status-banner-icon" id="end-day-message-icon" aria-hidden="true">
-          <StatusIcon name={status.icon} />
-        </span>
-        <p className="status-banner-text" id="end-day-message">
-          {status.text}
+      {next ? (
+        <p className="end-day-tomorrow" id="end-day-tomorrow">
+          <span>{t("endDay.tomorrow")}</span>
+          <strong>{t("endDay.tomorrowTarget", figures(next))}</strong>
         </p>
-      </div>
+      ) : null}
     </>
   );
 }
 
-function Stat({ id, label, value, wide }: { id: string; label: string; value: string; wide?: boolean }) {
+const GOOD = {
+  target: "endDay.wellTarget",
+  streak: "endDay.wellStreak",
+  protein: "endDay.wellProtein",
+  trained: "endDay.wellTrained",
+  water: "endDay.wellWater",
+  fiber: "endDay.wellFiber",
+  logged: "endDay.wellLogged",
+} as const satisfies Record<Good, string>;
+const GoodIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+function Stat({ id, label, value }: { id: string; label: string; value: string }) {
   return (
-    <div className={wide ? "end-day-stat end-day-stat-wide" : "end-day-stat"}>
+    <div className="end-day-stat">
       <span className="end-day-stat-label">{label}</span>
       <span className="end-day-stat-value mono" id={`end-day-${id}`}>
         {value}

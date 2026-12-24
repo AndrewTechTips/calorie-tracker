@@ -3,6 +3,7 @@
 import { PetHud } from "../coach/petModel";
 import { fadeOutSkeleton } from "../components/skeleton";
 import { biggest, weekAdherence } from "../dashboard/adherence";
+import { openedBefore, wasAway } from "../dashboard/comeback";
 import { showDay } from "../dashboard/day";
 import { showJournal } from "../dashboard/journal";
 import { paintLogAgain } from "../dashboard/logAgain";
@@ -23,7 +24,15 @@ export type Changed = "logs" | "water" | "targets" | "savedMeals";
 /** The ring and the macros. */
 export function paintDay(): void {
   const targets = state.targets && { ...state.targets, daily_calories: calorieTarget() };
-  showDay({ targets, logs: todaysLogs(), ended: !!state.dayState?.ended });
+  showDay({ targets, logs: todaysLogs(), ended: !!state.dayState?.ended, comeback: isComeback() });
+}
+function isComeback(): boolean {
+  const { targets, logs } = state;
+  const opened = openedBefore(todayDate());
+  // A server from before 6.13 does not say which days have food in them.
+  if (!targets?.recent_days) return false;
+  const food = [...targets.recent_days.map((day) => day.date), ...logs.map((log) => log.log_date)].reduce((last, date) => (date > last ? date : last), "");
+  return wasAway({ food: food || null, opened, joined: targets.created_at?.slice(0, 10) ?? null }, todayDate());
 }
 export function paintJournal(highlight?: string): void {
   showJournal(todaysLogs(), highlight);

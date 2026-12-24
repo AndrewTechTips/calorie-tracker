@@ -2,13 +2,15 @@
 // 6.11; was a banner here and a button in the header). A tap opens the coach.
 //
 // His face follows his words, not his hearts: nobody is met by a sick owl on
-// opening the app. How he is doing is in his own sheet.
+// opening the app. How he is doing is in his own sheet. Back after a few days
+// (6.14), he offers the + menu, and a tap opens that instead.
 //
 // What moves is played on him by playOneShot: className is constant here, so
 // a render never cuts a movement short. Nothing about him moves for ever: he
 // is next to the bottom bar, whose blur would be computed again every frame.
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
+import { setAddOpen } from "../shell/shellHost";
 import type { CalorieStatus } from "./calorieStatus";
 import { type Day, dayHost } from "./day";
 import { type Beat, getSaying, sayShorter, subscribeSaying } from "./ollie";
@@ -60,13 +62,18 @@ export function OllieSays({ day, status }: { day: Day; status: CalorieStatus }) 
     playOneShot(node, BEATS[beat]);
   }, [id, beat]);
 
+  const welcome = !!day.comeback && !day.ended;
+  useLayoutEffect(() => {
+    if (welcome && owl.current && !reducedMotion()) playOneShot(owl.current, BEATS.cheer);
+  }, [welcome]);
+
   // His line has the room the status line takes, and never more: what is
   // under him must not move because he spoke. Before anything is painted.
   // biome-ignore lint/correctness/useExhaustiveDependencies: measured for each line
   useLayoutEffect(() => {
     const node = aside.current;
     if (node && node.scrollHeight > node.clientHeight + 1) sayShorter();
-  }, [line, status.text]);
+  }, [line, status.text, welcome]);
 
   return (
     <button
@@ -76,7 +83,7 @@ export function OllieSays({ day, status }: { day: Day; status: CalorieStatus }) 
       data-tone={status.tone}
       data-face={faceFor(day, status)}
       aria-labelledby="status-banner-text status-banner-open"
-      onClick={() => dayHost.openCoach()}
+      onClick={() => (welcome ? setAddOpen(true) : dayHost.openCoach())}
     >
       <span className="ollie-home" id="ollie-home" ref={owl} aria-hidden="true">
         <Owl />
@@ -84,6 +91,7 @@ export function OllieSays({ day, status }: { day: Day; status: CalorieStatus }) 
       <span className="ollie-bubble glass" data-aside={line ? "" : undefined}>
         <span className="ollie-line" id="status-banner-text">
           {status.text}
+          {welcome ? <span className="ollie-next">{t("day.comebackAction")}</span> : null}
         </span>
         {/* A toast has said the same to a screen reader. */}
         <span className="ollie-aside" id="ollie-aside" ref={aside} aria-hidden="true">
@@ -91,7 +99,7 @@ export function OllieSays({ day, status }: { day: Day; status: CalorieStatus }) 
         </span>
       </span>
       <span id="status-banner-open" hidden>
-        {t("dashboard.statusBannerAriaLabel")}
+        {welcome ? "" : t("dashboard.statusBannerAriaLabel")}
       </span>
     </button>
   );

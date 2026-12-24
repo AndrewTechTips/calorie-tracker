@@ -74,10 +74,10 @@ test.describe("the ring", () => {
     await openApp(page);
     await expect(page.locator("#cal-remaining")).toHaveText("100");
     await expect(page.locator("#cal-consumed-of-target")).toHaveText("2100 / 2000 kcal");
-    const said = await page.locator("#status-banner-text").textContent();
     await page.locator("#end-day-btn").click();
     await expect(page.locator("#end-day-calories")).toHaveText("2,100 / 2,000");
-    await expect(page.locator("#end-day-message")).toHaveText(said as string);
+    // Tomorrow is back to the daily one.
+    await expect(page.locator("#end-day-tomorrow")).toHaveText("Tomorrow2,200 kcal, 150 g protein");
   });
 
   test("the tick shows where an even day would be by now, from 7 to 23", async ({ page, api: _api }) => {
@@ -222,11 +222,9 @@ test.describe("End day", () => {
     await openApp(page);
     await page.locator("#end-day-btn").click();
     await expect(sheet(page)).toBeVisible();
-    await expect(sheet(page).getByRole("heading")).toHaveText("Today's summary");
+    await expect(sheet(page).getByRole("heading", { level: 2 })).toHaveText("Today's summary");
     for (const [id, value] of [["calories", "1,300 / 2,200"], ["protein", "100 / 150g"], ["carbs", "120 / 240g"], ["fats", "30 / 70g"], ["fiber", "8 / 30g"], ["water", "1,250 / 2,500 ml"]]) await expect(page.locator(`#end-day-${id}`)).toHaveText(value as string);
     await expect(sheet(page).locator(".end-day-stat-label")).toHaveText(["Calories", "Protein", "Carbs", "Fats", "Fiber", "Water"]);
-    await expect(page.locator("#end-day-message-wrap")).toHaveClass("status-banner tone-info");
-    await expect(page.locator("#end-day-message")).toHaveText((await page.locator("#status-banner-text").textContent()) as string);
     await sheet(page).getByRole("button", { name: "Cancel" }).click();
     await expect(sheet(page)).toBeHidden();
     expect(api.calls).not.toContain("POST /day/end");
@@ -240,7 +238,7 @@ test.describe("End day", () => {
     await page.locator("#end-day-done-btn").click();
     await expect(sheet(page)).toBeHidden();
     await expect(toast(page)).toContainText("Day ended");
-    await expect(page.locator("#status-banner-text")).toContainText("Day ended — you can still edit");
+    await expect(page.locator("#status-banner-text")).toHaveText("That's today done. Tomorrow: 2,200 kcal and 150 g of protein.");
     await expect(banner(page)).toHaveAttribute("data-tone", "info");
     await expect(banner(page)).toHaveAttribute("data-face", "asleep");
     await expect(page.locator("#end-day-btn")).toBeHidden();
@@ -251,7 +249,7 @@ test.describe("End day", () => {
     await expect(toast(page)).toContainText("Day reopened");
     await expect(page.locator("#reopen-day-btn")).toBeHidden();
     await expect(page.locator("#end-day-btn")).toHaveClass(/pop-in/);
-    await expect(page.locator("#status-banner-text")).not.toContainText("Day ended");
+    await expect(page.locator("#status-banner-text")).not.toContainText("today done");
     expect(api.calls.filter((c) => c.startsWith("POST /day"))).toEqual(["POST /day/end", "POST /day/reopen"]);
   });
 
@@ -296,7 +294,7 @@ test.describe("in Romanian", () => {
     await expect(page.locator(".macro-name")).toHaveText(["Proteine", "Carbohidrați", "Grăsimi", "Fibre"]);
     await expect(page.locator("#protein-warning")).toHaveAccessibleName("30g peste obiectiv");
     await page.locator("#end-day-btn").click();
-    await expect(sheet(page).getByRole("heading")).toHaveText("Rezumatul zilei");
+    await expect(sheet(page).getByRole("heading", { level: 2 })).toHaveText("Rezumatul zilei");
     await expect(page.locator("#end-day-done-btn")).toHaveText("Gata — pe mâine");
   });
 });

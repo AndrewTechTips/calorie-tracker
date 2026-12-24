@@ -55,7 +55,7 @@ export const ro: Translation<typeof en> = {
     "consentPrivacyLink": "Politica de confidențialitate"
   },
   "header": {
-    "streak": "{{days}} zile la rând",
+    "streak": "Zile la rând: {{days}}",
     "settingsAriaLabel": "Setări",
     "greetingMorning": "Bună dimineața",
     "greetingAfternoon": "Bună ziua",
@@ -105,6 +105,17 @@ export const ro: Translation<typeof en> = {
     "button": "Încheie ziua",
     "reopenButton": "Redeschide ziua",
     "title": "Rezumatul zilei",
+    "wellTitle": "Ce a mers bine",
+    "wellTarget": "Foarte aproape de ținta de calorii",
+    "wellStreak": "Zile la rând pe țintă: {{days}}",
+    "wellProtein": "Ținta de proteine, atinsă",
+    "wellTrained": "Te-ai antrenat azi",
+    "wellWater": "Ținta de apă, atinsă",
+    "wellFiber": "Ținta de fibre, atinsă",
+    "wellLogged": "Ai notat ce ai mâncat",
+    "quiet": "O zi liniștită. Mâine începe una nouă.",
+    "tomorrow": "Mâine",
+    "tomorrowTarget": "{{calories}} kcal, {{protein}} g proteine",
     "doneBtn": "Gata — pe mâine",
     "startedToast": "Ziua s-a încheiat — înregistrarea reia la miezul nopții",
     "couldNotEnd": "Nu am putut încheia ziua — încearcă din nou",
@@ -112,7 +123,9 @@ export const ro: Translation<typeof en> = {
     "couldNotReopen": "Nu am putut redeschide ziua — încearcă din nou"
   },
   "day": {
-    "endedBanner": "Ziua s-a încheiat — poți edita sau șterge înregistrări existente, dar înregistrarea de conținut nou reia la miezul nopții.",
+    "endedBanner": "Gata pe azi. Mâine: {{calories}} kcal și {{protein}} g de proteine.",
+    "comeback": "Bine ai revenit! Mă bucur să te văd.",
+    "comebackAction": "Adaugă o masă",
     "loggingLockedToast": "Jurnalul de azi este deja închis — poți relua înregistrarea la miezul nopții.",
     "addBlockedToast": "Ziua este încheiată. Redeschide ziua pentru a adăuga alimente."
   },

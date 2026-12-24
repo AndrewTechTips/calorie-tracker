@@ -2350,6 +2350,19 @@ input[type="time"] {
 .ollie-bubble[data-aside] .ollie-line { opacity: 0; }
 .ollie-bubble[data-aside] .ollie-aside { opacity: 1; }
 
+/* The one thing he offers someone who is back after a few days. */
+.ollie-next {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(var(--tone), 0.18);
+}
+
 .ollie-home {
   flex-shrink: 0;
   width: 54px;
@@ -3017,7 +3030,6 @@ input[type="time"] {
   border-radius: var(--radius-sm);
   padding: 12px 14px;
 }
-.end-day-stat-wide { grid-column: 1 / -1; }
 .end-day-stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
 /* This is the tightest of the nowrap figures above — a 2-column grid cell
    even on the narrowest phones, showing a comma-formatted value that can run
@@ -3035,7 +3047,42 @@ input[type="time"] {
   text-overflow: ellipsis;
 }
 
-#end-day-message-wrap { margin-bottom: 20px; }
+/* The summary's: a line each, name and figure. Two to a row were cut on a
+   narrow phone. */
+#end-day-sheet .end-day-stat-grid { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4px 14px; border-radius: var(--radius-sm); background: var(--glass-bg); border: 1px solid var(--glass-border); }
+#end-day-sheet .end-day-stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 0; border: none; border-radius: 0; background: none; }
+#end-day-sheet .end-day-stat + .end-day-stat { border-top: 1px solid var(--glass-border); }
+#end-day-sheet .end-day-stat-value { font-size: 14.5px; }
+/* What went well first, tomorrow last, right above the button. */
+.end-day-good { margin-bottom: 16px; }
+.end-day-good h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: var(--text-muted); }
+.end-day-good ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.end-day-good li { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; line-height: 1.35; animation: end-day-good-in 0.4s var(--ease) both; }
+.end-day-good li:nth-child(1) { animation-delay: 0.16s; }
+.end-day-good li:nth-child(2) { animation-delay: 0.26s; }
+.end-day-good li:nth-child(3) { animation-delay: 0.36s; }
+.end-day-good svg {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 50%;
+  color: var(--c-protein);
+  background: rgba(var(--c-protein-rgb), 0.14);
+}
+@keyframes end-day-good-in { from { opacity: 0; transform: translateX(-8px); } }
+@media (prefers-reduced-motion: reduce) { .end-day-good li { animation: none; } }
+.end-day-quiet { margin: 0 0 16px; font-size: 15px; line-height: 1.45; }
+.end-day-tomorrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.end-day-tomorrow strong { color: var(--text-primary); font-weight: 600; }
 
 /* ---------------------------------------------------------------------------
    Log again: a row of the user's own foods (src/dashboard/LogAgainRow.tsx).
@@ -3159,6 +3206,8 @@ input[type="time"] {
   border-radius: 999px;
   transition: background-color 0.2s, border-color 0.2s, transform 0.15s var(--ease);
 }
+/* End day, from the evening on. */
+.section-action-btn.is-evening { border-color: rgba(var(--c-calories-rgb), 0.5); background: rgba(var(--c-calories-rgb), 0.14); }
 .section-action-btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .section-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 /* Reopen day — the secondary/ghost counterpart to .section-action-btn's

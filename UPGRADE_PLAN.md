@@ -2125,8 +2125,20 @@ turned off.
       - Open: a streak cannot pass 90 days (decide with 4.5). A day eaten to a "Trim tomorrow"
         target can count as missed, because the table keeps the daily one (a migration). The
         reminders' "keep our streak alive" is guilt: rewrite in 6.15.
-- [ ] **6.14** End of day: what went well, tomorrow's target, one tap. Comeback after three or
+- [x] **6.14** End of day: what went well, tomorrow's target, one tap. Comeback after three or
       more days: "Welcome back", one action, nothing about what was missed.
+      - The summary opens with up to three things that went well (`src/dashboard/closing.ts`),
+        then the day's figures, then tomorrow's target ("Trim tomorrow" included), above the
+        button. It used to repeat the status line, which told someone over on a cut off on the way
+        to bed, and someone far under that there was "plenty of room". What did not go well is
+        only in the figures; eating far under is never praised.
+      - After it, Ollie says tomorrow's target instead of explaining the lock. The button stands
+        out from 20:00, once there is food in the day.
+      - Back after three days without food (`comeback.ts`): Ollie's line, and a tap on it opens the
+        + menu until something is logged. Not for someone who has opened the app meanwhile: they
+        would be welcomed back every day. That is noted per account on the device.
+      - Found on the way: the summary's figures ran out of the sheet at 320 px and under; they are
+        a line each now. Three browser tests depended on how slow the machine was.
 - [ ] **6.15** Reminders at the user's own meal times (median per meal, from 7 days of logs),
       two a day at most (today five kinds can add up on a Sunday); "+250 ml" on the water
       reminder itself, through a signed single-use link.

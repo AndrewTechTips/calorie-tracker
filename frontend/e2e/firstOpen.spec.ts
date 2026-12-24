@@ -173,6 +173,7 @@ for (const theme of ["dark", "light", "amoled"]) {
       await expect(page.locator("#journal-root li").first()).toBeVisible();
       await page.locator("#fab-add").click();
       await expect(page.locator("#opt-manual")).toBeVisible();
+      await page.mouse.move(0, 0); // the menu slides up under it, and what it is over changes colour
       await expect.poll(() => asked).toBe(true);
       await page.waitForTimeout(600);
       expect((await looks(page)).count).toBeGreaterThan(200);

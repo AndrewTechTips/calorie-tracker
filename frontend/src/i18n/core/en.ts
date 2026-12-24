@@ -104,6 +104,17 @@ export const en = {
     "button": "End day",
     "reopenButton": "Reopen day",
     "title": "Today's summary",
+    "wellTitle": "What went well",
+    "wellTarget": "Right around your calorie target",
+    "wellStreak": "{{days}} days in a row on target",
+    "wellProtein": "Protein goal reached",
+    "wellTrained": "You trained today",
+    "wellWater": "Water goal reached",
+    "wellFiber": "Fiber goal reached",
+    "wellLogged": "You kept track of what you ate",
+    "quiet": "A quiet day. Tomorrow is a new one.",
+    "tomorrow": "Tomorrow",
+    "tomorrowTarget": "{{calories}} kcal, {{protein}} g protein",
     "doneBtn": "Done — see you tomorrow",
     "startedToast": "Day ended — logging resumes at midnight",
     "couldNotEnd": "Could not end the day — try again",
@@ -111,7 +122,9 @@ export const en = {
     "couldNotReopen": "Could not reopen the day — try again"
   },
   "day": {
-    "endedBanner": "Day ended — you can still edit or delete entries, but new logging resumes at midnight.",
+    "endedBanner": "That's today done. Tomorrow: {{calories}} kcal and {{protein}} g of protein.",
+    "comeback": "Welcome back! Good to see you.",
+    "comebackAction": "Add a meal",
     "loggingLockedToast": "Today's log is already closed — new entries resume at midnight.",
     "addBlockedToast": "Day is ended — reopen it to add food."
   },

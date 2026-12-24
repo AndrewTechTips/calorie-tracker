@@ -27,6 +27,8 @@ export interface Day {
   logs: readonly DayLog[];
   /** "End day" was pressed: nothing new can be logged until midnight. */
   ended: boolean;
+  /** Back after a few days, and nothing logged since (comeback.ts). */
+  comeback?: boolean;
 }
 
 export const MACROS = ["protein", "carbs", "fats", "fiber"] as const;
