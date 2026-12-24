@@ -166,6 +166,16 @@ test.describe("rows that scroll sideways", () => {
   });
 });
 
+test("Home: from Log again the page scrolls, and sideways only the row does", async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator(".log-again-card")).toHaveCount(8);
+  await page.waitForTimeout(500);
+  await lettingThePageScroll(page, ".log-again-strip");
+  await expect(page.locator("#view-dashboard")).toBeVisible();
+  await expect(page.locator("#view-progress")).toBeHidden();
+  await expect(page.locator(".log-again-card.is-done"), "a drag is not a tap").toHaveCount(0);
+});
+
 test.describe("Today's Journal", () => {
   const LIST = "#log-list";
   const eaten = (n: number) =>

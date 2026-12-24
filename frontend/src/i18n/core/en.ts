@@ -74,6 +74,8 @@ export const en = {
     "water": "Water",
     "waterCustom": "Custom",
     "todaysLog": "Today's Journal",
+    "logAgain": "Log again",
+    "logAgainItem": "Log {{name}} again, {{calories}} kcal",
     "caloriesWord": "calories",
     "swipeSave": "Save",
     "emptyLineMorning": "A fresh page",

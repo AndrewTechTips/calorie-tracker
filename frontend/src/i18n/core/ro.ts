@@ -75,6 +75,8 @@ export const ro: Translation<typeof en> = {
     "water": "Apă",
     "waterCustom": "Personalizat",
     "todaysLog": "Jurnalul de azi",
+    "logAgain": "Adaugă din nou",
+    "logAgainItem": "Adaugă din nou {{name}}, {{calories}} kcal",
     "caloriesWord": "calorii",
     "swipeSave": "Salvează",
     "emptyLineMorning": "O pagină nouă",

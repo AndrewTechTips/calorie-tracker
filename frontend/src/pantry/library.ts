@@ -4,6 +4,7 @@
 import { api } from "../api/api";
 import { pantry, readyNowContext } from "../app/lazy";
 import { deleteWithUndo } from "../components/deleteWithUndo";
+import { paintLogAgain } from "../dashboard/logAgain";
 import { animateItemRemoval } from "../components/motion";
 import { showToast } from "../components/toast";
 import { thisVisit } from "../data/accountStorage";
@@ -39,14 +40,19 @@ export function resetReadyNow(): void {
 /** What the cards read as they are drawn (how often each was used, its
  *  photo) is kept in IndexedDB: read once, then drawn again. */
 export function loadPantryMemory(): void {
-  loadSavedMealStats().then(renderPantry);
-  refreshSavedMealPhotos().then(renderPantry);
+  const drawn = () => {
+    renderPantry();
+    if (state.targets) paintLogAgain({ reorder: true });
+  };
+  loadSavedMealStats().then(drawn);
+  refreshSavedMealPhotos().then(drawn);
 }
 
 // ----------------------------------------------------------------- saved meals
 function setSavedMeals(meals: SavedMeal[]): void {
   state.savedMeals = meals;
   renderPantry();
+  paintLogAgain();
   feedReadyNow();
 }
 

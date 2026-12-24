@@ -8,7 +8,7 @@ import { getScanThumbnailUrl } from "../log/scanThumbs";
 import { MacroMark } from "../pantry/MacroMark";
 import { useRowEntrance } from "../progress/useRowEntrance";
 import { getDay, subscribeDay } from "./day";
-import { cardKey, dayPart, getJournal, type JournalLog, journalHost, journalRows, reveal, subscribeJournal } from "./journal";
+import { cardKey, dayPart, getJournal, type JournalLog, journalHost, journalRows, landsQuietly, reveal, subscribeJournal } from "./journal";
 import { BADGE_ICONS, CameraIcon, DeleteIcon, FlameIcon, MACRO_ICONS, SaveIcon } from "./journalIcons";
 import { place, wireSwipe } from "./journalSwipe";
 
@@ -45,7 +45,7 @@ export function JournalList() {
   // `paint`, not the id: the same entry edited twice scrolls twice.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   useEffect(() => {
-    if (journal.highlight != null) list.current?.querySelector(".journal-card-new")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (journal.highlight != null && !landsQuietly(journal.highlight)) list.current?.querySelector(".journal-card-new")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [journal.paint]);
 
   const swipe = useRef<ReturnType<typeof wireSwipe> | null>(null);

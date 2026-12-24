@@ -2073,9 +2073,19 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
         by Supabase signs out. The first opening of each day no longer waits for the renewal
         before the home screen appears, connection or not.
       - A request waits at most 8 s for a renewal, and not at all when the phone is offline.
-- [ ] **6.10** "Log again": up to eight of the user's own foods, ranked by how often and at what
-      time of day they log them (7 days of logs + saved meals + this device's tally). One tap
-      logs, Undo takes it back. No AI. Hidden until there is something to offer.
+- [x] **6.10** "Log again" (`src/dashboard/logAgain.ts`, `LogAgainRow.tsx`): up to eight of the
+      user's own foods in a row above the journal, with their photo if there is one. One tap logs,
+      Undo takes it back. No AI, no request before the tap, works offline.
+      - Ranked by how often and at what hour (7 days of logs, the saved meals, this device's
+        count of their uses); what was eaten in the last three hours goes last. A food logged for
+        the first time today is not offered yet. Not there with nothing to offer, or once the
+        day is ended.
+      - The order changes only while nobody is reaching for it: behind another screen, or when
+        the app comes back.
+      - Names are cut after two lines at a word, never with dots.
+      - Its tests found that the first food of the day moved the row by up to 180 px (an empty
+        journal is taller than one card), and the second of two quick taps could open the coach.
+        `holdStill.ts` keeps what was tapped where it is.
 - [ ] **6.11** Ollie on the home screen: the 2D one, saying the status line instead of the
       banner; he reacts to food, water and a goal met; a tap opens the coach. The header's
       Ollie button goes.

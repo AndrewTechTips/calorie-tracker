@@ -22,6 +22,7 @@ import { closeSheet, initSheetDragToDismiss, initSheetEscape, openSheet } from "
 import { showToast } from "./components/toast";
 import { initDay } from "./dashboard/day";
 import { cardKey, initJournal, leaveCard } from "./dashboard/journal";
+import { initLogAgain } from "./dashboard/logAgain";
 import { initWater } from "./dashboard/water";
 import { thisVisit } from "./data/accountStorage";
 import { type DayState, setDayState, state, todayDate } from "./data/appState";
@@ -34,7 +35,7 @@ import { initNumericInputGuards } from "./lib/numberInputs";
 import { initDayDetail, openDay } from "./log/dayDetail";
 import { deleteLog, type FoodLog, initFoodLogs } from "./log/foodLogs";
 import { loadCachedFoodNames } from "./log/foodNames";
-import { announceLoggedFood, blockIfDayLocked, logMealSuggestion, logNow, logSavedItem, submitNewLog } from "./log/logging";
+import { announceLoggedFood, blockIfDayLocked, logEntryAgain, logMealSuggestion, logNow, logSavedItem, submitNewLog } from "./log/logging";
 import { initManualSheet, openManualSheet, returnToEdit, withIngredients } from "./log/manualSheet";
 import { openPhoto } from "./log/photoViewerStore";
 import { askHowToSave, initSaveMeal } from "./log/saveMeal";
@@ -115,6 +116,7 @@ initJournal({
   openPhoto,
   scan: openScan,
 });
+initLogAgain({ log: ({ meal, log }) => (meal ? logSavedItem(meal) !== null : logEntryAgain(log)) });
 initDayDetail({
   logs: () => state.logs,
   savedMeals: () => state.savedMeals,

@@ -20,10 +20,10 @@ interface RecentScan {
 // the Journal reads, filled only here.
 let objectUrls: string[] = [];
 let thumbnailsByLogId = new Map<string, string>();
-let onChanged: (() => void) | undefined;
+const onChanged = new Set<() => void>();
 /** The photos have new addresses: whoever shows one draws again. */
 export function onThumbnailsChanged(fn: () => void): void {
-  onChanged = fn;
+  onChanged.add(fn);
 }
 
 /** Re-reads the store (at boot, and after every confirmed scan). Cheap: a
@@ -41,7 +41,7 @@ export async function refreshThumbnailCache(): Promise<void> {
     next.set(scan.logId, url);
   }
   thumbnailsByLogId = next;
-  onChanged?.();
+  for (const fn of onChanged) fn();
 }
 
 /** A Journal card's photo, synchronously; undefined for none. */

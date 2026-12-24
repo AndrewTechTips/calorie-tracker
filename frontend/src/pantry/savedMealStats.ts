@@ -122,6 +122,12 @@ export function logCountFor(mealId: string): number {
   return cache.get(mealId)?.count || 0;
 }
 
+/** How often, and how often in this part of the day. */
+export function usesOf(mealId: string, now = new Date()): { count: number; atThisTime: number } {
+  const stat = cache.get(mealId);
+  return { count: stat?.count || 0, atThisTime: Number(stat?.parts?.[dayPartIndex(now)]) || 0 };
+}
+
 // The single write. Updates the mirror optimistically so the very next render
 // already shows the incremented count, then persists; a failed write leaves
 // the mirror ahead by one until the next reload, which is a better failure

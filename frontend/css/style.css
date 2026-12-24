@@ -2917,6 +2917,98 @@ input[type="time"] {
 #end-day-message-wrap { margin-bottom: 20px; }
 
 /* ---------------------------------------------------------------------------
+   Log again: a row of the user's own foods (src/dashboard/LogAgainRow.tsx).
+   No backdrop-filter: the water moves within its reach (6.8).
+--------------------------------------------------------------------------- */
+.log-again { margin-bottom: 8px; }
+.log-again .section-heading { margin-bottom: 10px; }
+.log-again-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  list-style: none;
+  /* To the edge of the screen, where a cut card says there are more. The room
+     below is for the cards' shadow. */
+  margin: 0 calc(-1 * var(--app-h-pad, 18px));
+  padding: 2px var(--app-h-pad, 18px) 14px;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: var(--app-h-pad, 18px);
+}
+.log-again-strip::-webkit-scrollbar { display: none; }
+.log-again-strip > li { flex: 0 0 auto; scroll-snap-align: start; }
+.log-again-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 206px;
+  height: 68px;
+  padding: 0 11px 0 9px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--card-border);
+  background: var(--card-bg-strong);
+  box-shadow: var(--row-shadow);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  text-align: left;
+  transition: transform 0.15s var(--ease), border-color 0.25s;
+}
+.log-again-card:active { transform: scale(var(--press-scale)); }
+.log-again-card.is-done { border-color: rgba(var(--c-protein-rgb), 0.55); }
+.log-again-media {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--glass-bg);
+}
+.log-again-media img { width: 100%; height: 100%; object-fit: cover; }
+.log-again-text { flex: 1; min-width: 0; }
+.log-again-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  /* Two lines of whole words, and no dots after them. */
+  max-height: calc(2 * 1.25em);
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+.log-again-cal {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+/* Beside the calories, so the name has the whole width. */
+.log-again-add {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  color: var(--c-calories);
+  background: rgba(var(--c-calories-rgb), 0.13);
+  transition: color 0.2s, background-color 0.2s;
+}
+.log-again-add svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.log-again-plus { transform-origin: 50% 50%; transition: transform 0.25s var(--ease), opacity 0.2s; }
+.log-again-check { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.3s var(--ease) 0.08s, opacity 0.1s; }
+.is-done .log-again-add { color: #fff; background: var(--c-protein); }
+.is-done .log-again-plus { transform: rotate(90deg) scale(0.4); opacity: 0; }
+.is-done .log-again-check { stroke-dashoffset: 0; opacity: 1; }
+
+/* ---------------------------------------------------------------------------
    Log list
 --------------------------------------------------------------------------- */
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }

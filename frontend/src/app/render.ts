@@ -5,6 +5,7 @@ import { fadeOutSkeleton } from "../components/skeleton";
 import { biggest, simpleStreak, weekAdherence } from "../dashboard/adherence";
 import { showDay } from "../dashboard/day";
 import { showJournal } from "../dashboard/journal";
+import { paintLogAgain } from "../dashboard/logAgain";
 import { showWater } from "../dashboard/water";
 import { calorieTarget, state, todayDate, todaysLogs, todaysTotals } from "../data/appState";
 import { publishState } from "../data/cacheBridge";
@@ -47,6 +48,7 @@ export function render(highlight?: string, changed?: readonly Changed[]): void {
     renderPantry();
     syncFoodNames();
   }
+  if (touched("logs", "savedMeals")) paintLogAgain();
   showHeader(state.targets);
   tellOthers(touched("logs", "targets", "savedMeals"));
 }

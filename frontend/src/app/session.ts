@@ -9,6 +9,7 @@ import { resetPet } from "../coach/petModel";
 import { dropPendingDeletes } from "../components/deleteWithUndo";
 import { closeAllSheets, openSheet } from "../components/sheets";
 import { showToast } from "../components/toast";
+import { resetLogAgain } from "../dashboard/logAgain";
 import { showWater } from "../dashboard/water";
 import { setAccount, thisVisit } from "../data/accountStorage";
 import { resetState, state } from "../data/appState";
@@ -104,6 +105,7 @@ export function onSignedOut(): void {
   void showQueue();
   paintDay();
   paintJournal();
+  resetLogAgain();
   showWater(state.water);
   showHeader(null);
   setAddOpen(false);

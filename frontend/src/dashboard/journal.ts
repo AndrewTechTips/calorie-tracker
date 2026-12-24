@@ -57,6 +57,14 @@ export function showJournal(today: readonly JournalLog[], highlight: string | nu
   set({ logs, highlight, revealed, leaving, paint: journal.paint + 1 });
 }
 
+/** Entries logged with one tap on this screen. The page does not scroll to
+ *  show them: the next card to tap would move from under the finger. */
+const quiet = new Set<string>();
+export function landQuietly(log: JournalLog): void {
+  quiet.add(cardKey(log));
+}
+export const landsQuietly = (id: string): boolean => journal.logs.some((log) => log.id === id && quiet.has(cardKey(log)));
+
 export function reveal(key: string | null): void {
   if (key !== journal.revealed) set({ revealed: key });
 }

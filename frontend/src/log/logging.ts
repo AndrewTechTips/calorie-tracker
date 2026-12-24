@@ -4,6 +4,7 @@
 import { api } from "../api/api";
 import { maybeTriggerDamageControl } from "../coach/damageModel";
 import { showToast } from "../components/toast";
+import { landQuietly } from "../dashboard/journal";
 import { thisVisit } from "../data/accountStorage";
 import { calorieTarget, isDayLocked, type SavedMeal, state, todayDate, todaysTotals } from "../data/appState";
 import { t } from "../i18n";
@@ -123,14 +124,30 @@ export function logSavedItem(meal: SavedMeal): number | null {
   const entry = { ...oneServing(meal), saved_meal_id: meal.id };
   // Before it is logged, which draws the Pantry again.
   recordSavedMealUse(meal.id, new Date());
-  const message = loggedMessage(entry);
   // The server logs a saved meal whole: a recipe's one portion is sent as an
   // ordinary entry.
-  const { log } = logNow(entry, servingsIn(meal) > 1 ? undefined : () => api.logSavedMeal(meal.id));
+  logWithUndo(entry, servingsIn(meal) > 1 ? undefined : () => api.logSavedMeal(meal.id));
+  return Math.round(entry.calories);
+}
+
+function logWithUndo(entry: NewLog, send?: Parameters<typeof logFood>[1]): void {
+  const message = loggedMessage(entry);
+  const { log } = logNow(entry, send);
+  landQuietly(log);
   showToast(message, "success", {
     // Not common.undo, which in Romanian undoes a deletion.
     label: t("common.undoAction"),
     onClick: () => void unlog(log),
   });
-  return Math.round(entry.calories);
+}
+
+/** An entry of the past week, now: the same food and portion. What was only
+ *  true of that one stays behind (its day, "before training", the recipe it
+ *  counted as cooked for the week's challenge). False if the day takes no more. */
+export function logEntryAgain(log: FoodLog): boolean {
+  if (blockIfDayLocked()) return false;
+  const { food_name, weight_g, calories, protein, carbs, fats, fiber, sugar, sodium, ingredients } = log;
+  const source = log.source === "ai" ? "ai" : "manual";
+  logWithUndo({ food_name, weight_g, calories, protein, carbs, fats, fiber, sugar, sodium, ingredients: ingredients ?? undefined, source });
+  return true;
 }

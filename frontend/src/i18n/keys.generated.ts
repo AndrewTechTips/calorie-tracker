@@ -304,6 +304,8 @@ export interface CoreKeys {
   "dashboard.fiberBonusLabel": "amount";
   "dashboard.kcalLeft": never;
   "dashboard.kcalOver": never;
+  "dashboard.logAgain": never;
+  "dashboard.logAgainItem": "calories" | "name";
   "dashboard.macroAbbrCalories": never;
   "dashboard.macroAbbrCarbs": never;
   "dashboard.macroAbbrFats": never;
