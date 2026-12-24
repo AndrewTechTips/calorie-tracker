@@ -2105,8 +2105,26 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
 
 **6C — Habits.** Rules: no guilt, nothing for eating far under target, every reminder can be
 turned off.
-- [ ] **6.13** Streak past 7 days, from `daily_calorie_summary` (kept 90 days; the meals still go
-      after 7). One missed day is bridged by the freeze that exists.
+- [x] **6.13** Streak past 7 days, from `daily_calorie_summary` (kept 90 days; the meals still go
+      after 7). One rule, in `backend/services/streak_service.py` and
+      `frontend/src/dashboard/streak.ts`, held together by the parity fixture.
+      - There were four, and they disagreed: Progress and the weekly recap on the server, Ollie and
+        Settings in the app, and Progress in the app with a freeze kept on the device. Two of them
+        showed 0 from breakfast until the evening.
+      - Today counts once it is on target and never breaks anything before it is over. One missed
+        day is bridged (not counted) if the last one was at least a week away. It is worked out
+        from the days, so nothing is stored and every device agrees; the device's freeze is gone.
+      - A past day is judged by the target it had, in the streak, on Progress and in the recap: a
+        new target no longer turns last week into misses.
+      - Shown beside the date on the home screen from three days on. One that ended is not
+        mentioned. It works offline and moves with the meal.
+      - Badges go by the longest one in 90 days, so a missed day takes none back. New: 14 and 30
+        days. The two old ones said "log food"; they need the calorie target, and say so now.
+      - Found on the way: the week's spoken summary called a day under the target "over target";
+        at 280 px the consistency score ran under the ⓘ.
+      - Open: a streak cannot pass 90 days (decide with 4.5). A day eaten to a "Trim tomorrow"
+        target can count as missed, because the table keeps the daily one (a migration). The
+        reminders' "keep our streak alive" is guilt: rewrite in 6.15.
 - [ ] **6.14** End of day: what went well, tomorrow's target, one tap. Comeback after three or
       more days: "Welcome back", one action, nothing about what was missed.
 - [ ] **6.15** Reminders at the user's own meal times (median per meal, from 7 days of logs),

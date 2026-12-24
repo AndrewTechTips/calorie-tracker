@@ -91,13 +91,16 @@ describe("the header", () => {
     const heard = vi.fn();
     const stop = subscribeHeader(heard);
     showHeader({ display_name: "Ana", email: "a@b.c", avatar_url: "x.png" });
-    expect(getHeader()).toEqual({ name: "Ana", avatar: "x.png" });
+    expect(getHeader()).toEqual({ name: "Ana", avatar: "x.png", streak: 0 });
     showHeader({ display_name: "Ana", email: "a@b.c", avatar_url: "x.png" });
     expect(heard).toHaveBeenCalledTimes(1);
+    showHeader({ display_name: "Ana", email: "a@b.c", avatar_url: "x.png" }, 4);
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(getHeader().streak).toBe(4);
     showHeader({ display_name: "", email: "a@b.c" });
     expect(getHeader().name).toBeNull();
     showHeader(null);
-    expect(getHeader()).toEqual({ name: null, avatar: null });
+    expect(getHeader()).toEqual({ name: null, avatar: null, streak: 0 });
     stop();
   });
 });

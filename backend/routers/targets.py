@@ -21,22 +21,19 @@ async def _decorate(row: dict, user) -> dict:
     services/effective_targets.py). daily_calories itself is untouched: it's
     still the persistent goal the Settings form edits.
 
-    Also days_logged — a single indexed COUNT against daily_calorie_summary
-    (user_id is part of its primary key, so this is cheap), see
-    TargetsResponse's own comment for why this isn't a true lifetime total.
-    head=True/count="exact" fetches only the count, never the matching rows
-    themselves. Async now (this one field needs a real query, unlike every
-    other field here which is pure computation over already-fetched data) —
-    every call site below already awaits this."""
+    Also the days logged in the last 90 (daily_calorie_summary), for the
+    streak the app keeps up to date by itself as the user logs
+    (frontend/src/dashboard/streak.ts), and how many they are."""
     today = local_today(row.get("timezone") or "UTC")
     supabase = get_supabase()
-    count_result = await run_in_threadpool(
-        lambda: supabase.table("daily_calorie_summary").select("date", count="exact", head=True).eq("user_id", user.id).execute()
+    days = await run_in_threadpool(
+        lambda: supabase.table("daily_calorie_summary").select("date,calories,target").eq("user_id", user.id).order("date").execute()
     )
     return {
         **row,
         "effective_daily_calories": effective_calorie_target(row, today),
-        "days_logged": count_result.count or 0,
+        "days_logged": len(days.data or []),
+        "recent_days": days.data or [],
     }
 
 

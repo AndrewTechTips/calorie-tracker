@@ -25,9 +25,11 @@ this app that isn't an error message.
 from __future__ import annotations
 
 import statistics
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
-from services.trends_service import ADHERENCE_TOLERANCE, parse_date
+from services.streak_service import current_streak, days_from_summary, on_target
+from services.trends_service import parse_date
 
 WEEKEND_WEEKDAYS = {5, 6}  # Saturday, Sunday (date.weekday(): Mon=0 … Sun=6)
 
@@ -43,7 +45,7 @@ def _empty_day() -> dict:
     return {"calories": 0.0, "protein": 0.0, "carbs": 0.0, "fats": 0.0, "fiber": 0.0, "sugar": 0.0}
 
 
-def _aggregate_week(log_rows: list[dict], water_rows: list[dict], *, week_dates: list[date], target_calories: float):
+def _aggregate_week(log_rows: list[dict], water_rows: list[dict], *, week_dates: list[date], target_on: Callable[[date], float]):
     by_date: dict[str, dict] = {}
     for row in log_rows:
         d = row["log_date"]
@@ -60,7 +62,7 @@ def _aggregate_week(log_rows: list[dict], water_rows: list[dict], *, week_dates:
         ds = d.isoformat()
         totals = by_date.get(ds, _empty_day())
         logged = ds in by_date
-        adherent = logged and abs(totals["calories"] - target_calories) <= target_calories * ADHERENCE_TOLERANCE
+        adherent = on_target(totals["calories"], target_on(d))
         days.append(
             {
                 "date": ds,
@@ -72,22 +74,6 @@ def _aggregate_week(log_rows: list[dict], water_rows: list[dict], *, week_dates:
             }
         )
     return days
-
-
-def _current_streak(days: list[dict], today: date) -> int:
-    """Consecutive adherent days ending at the most recent real day. Today is
-    skipped (not judged) while it still has no logs — mirrors
-    trends_service.compute_trends exactly, so the recap and Progress never
-    disagree on the streak."""
-    today_str = today.isoformat()
-    streak = 0
-    for day in reversed(days):
-        if day["date"] == today_str and not day["logged"]:
-            continue
-        if not day["adherent"]:
-            break
-        streak += 1
-    return streak
 
 
 def _mean(values) -> float | None:
@@ -375,11 +361,18 @@ def compute_recap(
     week_dates = [today - timedelta(days=i) for i in range(retention_days - 1, -1, -1)]
     week_start, week_end = week_dates[0], week_dates[-1]
 
-    days = _aggregate_week(log_rows, water_rows, week_dates=week_dates, target_calories=target_calories)
+    # Each day against the target it had, as on Progress (trends_service).
+    summary = days_from_summary(summary_rows)
+
+    def target_on(day: date) -> float:
+        return summary[day][1] if day in summary and day != today else target_calories
+
+    days = _aggregate_week(log_rows, water_rows, week_dates=week_dates, target_on=target_on)
     logged_days = [d for d in days if d["logged"]]
     logged_count = len(logged_days)
     adherent_count = sum(1 for d in days if d["adherent"])
-    streak = _current_streak(days, today)
+    week = {d: (day["calories"], target_on(d)) for d, day in zip(week_dates, days)}
+    streak = current_streak({**summary, **week}, today).days
 
     avg_calories = _mean(d["calories"] for d in logged_days) or 0.0
     avg_protein = _mean(d["protein"] for d in logged_days) or 0.0

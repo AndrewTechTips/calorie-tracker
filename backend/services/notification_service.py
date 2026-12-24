@@ -24,7 +24,7 @@ DISCOVER_PICK_MIN_REMAINING_CALORIES = 300
 RECAP_WEEKDAY = 6
 RECAP_HOUR = 18
 
-# Matches trends_service.ADHERENCE_TOLERANCE / app.js's WEEK_ADHERENCE_TOLERANCE
+# Matches streak_service.ADHERENCE_TOLERANCE / app.js's WEEK_ADHERENCE_TOLERANCE
 # exactly — "on target" means the same ±10% everywhere in the app.
 WEEK_ADHERENCE_TOLERANCE = 0.10
 

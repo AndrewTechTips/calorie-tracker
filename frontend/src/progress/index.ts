@@ -19,6 +19,7 @@ import { vibrate } from "../lib/haptics";
 import { runOrDeferDuringSwipe } from "../shell/swipeState";
 import { readAccountItem } from "../data/accountStorage";
 import { cacheSessionUser } from "../data/persist";
+import { localDateStr } from "../lib/dates";
 import { OLLIE_TAP_COUNT_KEY } from "../coach/ollieTaps";
 import { getCachedSessions, loadWorkoutSessions } from "../train/index";
 import { renderAnalyticsInsights, resetAnalytics } from "./analytics";
@@ -28,12 +29,12 @@ import { getDetail, openDetail, resetDetail, setDetailOpenedHook } from "./detai
 import { consistencyScore, milestoneStats } from "./milestonesMath";
 import { resetMilestones, setMilestoneStats } from "./milestonesStore";
 import { resetPulse, setPulseMood } from "./pulse";
-import { TARGET_TOLERANCE, type TrendDay, type TrendLog, type TrendTargets } from "./trendsMath";
-import { computeStreakWithFreeze } from "./streakFreeze";
+import { bestStreak, type DayTotal, dayTotals, onTarget, streakOn } from "../dashboard/streak";
+import type { TrendDay, TrendLog, TrendTargets } from "./trendsMath";
 import { remeasureTrendCharts, resetTrends, setTrends, setTrendsHooks } from "./trendsStore";
 import { maybeSnapshotWeek, setWeekHistoryOwner } from "./weekHistory";
 
-type Targets = (TrendTargets & { daily_water_ml?: number | null }) | null;
+type Targets = (TrendTargets & { daily_water_ml?: number | null; recent_days?: readonly DayTotal[] }) | null;
 interface Trends {
   days: TrendDay[];
 }
@@ -107,6 +108,9 @@ function initDetailSheet() {
 // Painting
 // ---------------------------------------------------------------------------
 
+/** The days behind, with the target each had (src/app/render.ts's too). */
+const pastDays = (today: string) => (currentTargets?.recent_days ?? []).filter((day) => day.date < today);
+
 function renderFromCache() {
   if (!lastTrends) return;
   if (islandsReady) fadeOutSkeleton("progress-skeleton");
@@ -114,7 +118,14 @@ function renderFromCache() {
   // The streak is still computed (milestones, the consistency score, the
   // history's frozen day); Momentum is a separate, more forgiving read of the
   // same days.
-  const { streak, freezeAppliedDate } = computeStreakWithFreeze(days);
+  const today = days[days.length - 1]?.date ?? localDateStr();
+  const totals = dayTotals(
+    pastDays(today),
+    days.map((d) => ({ log_date: d.date, calories: d.calories })),
+    currentTargets?.daily_calories || 0,
+    today,
+  );
+  const { days: streak, bridged } = streakOn(totals, today);
   // Record the week if a new one has begun (a no-op except once a week).
   setWeekHistoryOwner(cacheSessionUser());
   maybeSnapshotWeek(days, currentTargets);
@@ -124,7 +135,7 @@ function renderFromCache() {
       days,
       targets: currentTargets,
       logs: lastLogs,
-      streak,
+      bestStreak: bestStreak(totals, today),
       weighInsCount: body.weights?.length || 0,
       measurementsCount: body.measurements?.length || 0,
       savedMealsCount: lastSavedMeals?.length || 0,
@@ -136,7 +147,7 @@ function renderFromCache() {
   // The hero, the Calories and Macros sections and the retention note read
   // these. The store copies the days (syncLiveTotals patches them in place)
   // and ignores a paint that changes nothing.
-  setTrends({ days, targets: currentTargets, logs: lastLogs, frozenDate: freezeAppliedDate });
+  setTrends({ days, targets: currentTargets, logs: lastLogs, frozenDate: bridged[0] ?? null });
   const openKey = detailSheetOpenKey();
   if (openKey) renderDetailSection(openKey);
 }
@@ -149,6 +160,7 @@ export function syncLiveTotals(logs: TrendLog[]): void {
   lastLogs = logs;
   if (!lastTrends) return;
   const targetCalories = currentTargets?.daily_calories || 0;
+  const had = new Map(pastDays(lastTrends.days[lastTrends.days.length - 1]?.date ?? localDateStr()).map((day) => [day.date, day.target]));
   const byDate = new Map<string, { calories: number; protein: number; carbs: number; fats: number }>();
   for (const log of logs) {
     const acc = byDate.get(log.log_date) || { calories: 0, protein: 0, carbs: 0, fats: 0 };
@@ -164,7 +176,7 @@ export function syncLiveTotals(logs: TrendLog[]): void {
     day.protein = acc?.protein || 0;
     day.carbs = acc?.carbs || 0;
     day.fats = acc?.fats || 0;
-    day.adherent = byDate.has(day.date) && Math.abs(day.calories - targetCalories) <= targetCalories * TARGET_TOLERANCE;
+    day.adherent = onTarget(day.calories, had.get(day.date) ?? targetCalories);
   }
   renderFromCache();
 }

@@ -59,7 +59,7 @@ async def _build_user_stats(user_id: str) -> dict:
     supabase = get_supabase()
     cutoff = (datetime.now(timezone.utc) - timedelta(days=retention_days)).isoformat()
 
-    day, profile, logs, water, weight = await asyncio.gather(
+    day, profile, logs, water, weight, summary = await asyncio.gather(
         get_day_context(supabase, user_id),
         run_in_threadpool(
             lambda: supabase.table("profiles")
@@ -89,6 +89,12 @@ async def _build_user_stats(user_id: str) -> dict:
             .gte("logged_at", cutoff)
             .execute()
         ),
+        run_in_threadpool(
+            lambda: supabase.table("daily_calorie_summary")
+            .select("date,calories,target")
+            .eq("user_id", user_id)
+            .execute()
+        ),
     )
     # maybe_single() returns None outright (not .data=None) on no match.
     profile_row = (profile.data if profile else None) or {}
@@ -107,6 +113,7 @@ async def _build_user_stats(user_id: str) -> dict:
         target_calories=target_calories,
         today=day["date"],
         timezone_name=day["timezone"],
+        summary_rows=summary.data or [],
     )
 
     logged_days = [d for d in trends.days if d.calories > 0 or d.protein > 0 or d.carbs > 0 or d.fats > 0]
@@ -195,15 +202,12 @@ async def _recap_inputs(user_id: str):
     """The reads behind GET /weekly-recap — the recap week (daily_logs /
     water_logs / weight_logs over the retention window, same rows GET /trends
     uses so the numbers match Progress) PLUS a longitudinal calorie history
-    from daily_calorie_summary for the "vs your recent norm" baseline."""
+    from daily_calorie_summary for the "vs your recent norm"
+    baseline and the streak."""
     settings = get_settings()
     supabase = get_supabase()
     retention_days = settings.retention_days
     win_cutoff = (datetime.now(timezone.utc) - timedelta(days=retention_days)).isoformat()
-    # baseline reads a few weeks past the recap week itself
-    summary_cutoff = (
-        datetime.now(timezone.utc).date() - timedelta(days=retention_days + recap_service.BASELINE_DAYS + 2)
-    ).isoformat()
 
     day, profile, logs, water, weight, summary = await asyncio.gather(
         get_day_context(supabase, user_id),
@@ -239,7 +243,6 @@ async def _recap_inputs(user_id: str):
             lambda: supabase.table("daily_calorie_summary")
             .select("date,calories,target")
             .eq("user_id", user_id)
-            .gte("date", summary_cutoff)
             .execute()
         ),
     )

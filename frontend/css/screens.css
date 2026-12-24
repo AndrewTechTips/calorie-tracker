@@ -3551,6 +3551,11 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
+/* The narrowest there is: the pill had run under the ⓘ. The star, which says
+   nothing the title does not, gives it the room. */
+@media (max-width: 300px) {
+  .section-heading:has(.progress-card-stat-pill) > .card-icon-badge { display: none; }
+}
 .progress-card.expanded .accordion-chevron { transform: rotate(180deg); }
 
 /* Progressive-disclosure "About this card" info icon — see

@@ -19,10 +19,9 @@ router = APIRouter(prefix="/trends", tags=["trends"])
 async def get_trends(user=Depends(get_current_user)):
     """Aggregates the retained window (daily_logs/water_logs,
     settings.retention_days) into one row per calendar date (in the user's
-    own timezone — see routers/day.py), plus the current adherence streak.
-    Deliberately computed at read time from the same rows the dashboard
-    already stores — no separate summary table, so this adds zero extra
-    storage (see sql/schema.sql / the retention decision). The actual
+    own timezone — see routers/day.py), plus the current adherence streak,
+    which reaches past the window through daily_calorie_summary
+    (services/streak_service.py). The actual
     aggregation math lives in services/trends_service.py so it can be
     unit-tested without a Supabase connection."""
     settings = get_settings()
@@ -35,7 +34,7 @@ async def get_trends(user=Depends(get_current_user)):
     # (each still off the event loop via run_in_threadpool, since supabase-py's
     # client is synchronous) instead of sequential round-trips to Supabase —
     # this is the single most request-heavy endpoint in the app.
-    day, profile, logs, water, weight, workouts = await asyncio.gather(
+    day, profile, logs, water, weight, summary, workouts = await asyncio.gather(
         get_day_context(supabase, user.id),
         run_in_threadpool(
             lambda: supabase.table("profiles").select("daily_calories").eq("id", user.id).maybe_single().execute()
@@ -59,6 +58,13 @@ async def get_trends(user=Depends(get_current_user)):
             .select("weight_kg,logged_at")
             .eq("user_id", user.id)
             .gte("logged_at", cutoff)
+            .execute()
+        ),
+        # The streak past the window, and the target each day had.
+        run_in_threadpool(
+            lambda: supabase.table("daily_calorie_summary")
+            .select("date,calories,target")
+            .eq("user_id", user.id)
             .execute()
         ),
         # workout_sessions is kept indefinitely (not part of the retention
@@ -89,4 +95,5 @@ async def get_trends(user=Depends(get_current_user)):
         target_calories=target_calories,
         today=day["date"],
         timezone_name=day["timezone"],
+        summary_rows=summary.data or [],
     )

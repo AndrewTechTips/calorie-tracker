@@ -46,8 +46,8 @@ export const food = (
   logged_at: `${dateAgo(daysAgo)}T12:00:00Z`,
 });
 
-/** Six days back to today: nothing 6 days ago, an over day, a short day the
- *  streak freeze bridges, three days on target, and nothing yet today. */
+/** Six days back to today: nothing 6 days ago, an over day, a short day,
+ *  three days on target, and nothing yet today. */
 export function weekLogs() {
   return [
     food("Pizza", 5, 2600, 90, 300, 110, 5),

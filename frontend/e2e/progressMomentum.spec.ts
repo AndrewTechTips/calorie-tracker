@@ -109,13 +109,13 @@ test.describe("Progress → the Momentum hero", () => {
     await expect(page.locator("#momentum-tier")).not.toBeEmpty();
     await expect(page.locator("#momentum-sub")).toHaveText(`${m.onTrackDays} of ${m.judgedDays} days on track`);
     await expect(cells(page)).toHaveCount(7);
-    // nothing, over, the short day the freeze bridged, three on target, today
+    // nothing, over, short, three on target, today
     await expect
       .poll(() => cells(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-state"))))
-      .toEqual(["none", "off", "grace", "on", "on", "on", "today"]);
+      .toEqual(["none", "off", "off", "on", "on", "on", "today"]);
     await expect(page.locator("#momentum-week")).toHaveAttribute(
       "aria-label",
-      "This week: 3 days on track, 1 over target, 1 not logged. Today is 0% toward your calorie goal.",
+      "This week: 3 days on track, 2 off target, 1 not logged. Today is 0% toward your calorie goal.",
     );
     await expect(page.locator("#momentum-insight-text")).not.toBeEmpty();
     // The arc agrees with the number.

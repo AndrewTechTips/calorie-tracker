@@ -136,7 +136,7 @@ export function dayHasLogs(day: TrendDay): boolean {
   return day.calories > 0 || day.protein > 0 || day.carbs > 0 || day.fats > 0;
 }
 
-/** A missed day the streak freeze bridged reads as frozen, whatever it holds. */
+/** A missed day the streak was carried over reads as frozen, whatever it holds. */
 export function dayStatus(day: TrendDay, frozenDate: string | null | undefined): DayStatus {
   if (day.date === frozenDate) return "frozen";
   if (!dayHasLogs(day)) return "none";

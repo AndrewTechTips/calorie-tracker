@@ -96,6 +96,14 @@ class TargetsUpdate(BaseModel):
     locked_macro: Optional[Literal["protein", "carbs", "fats"]] = None
 
 
+class DayTotal(BaseModel):
+    """A day's calories and the target it had."""
+
+    date: date
+    calories: float
+    target: float
+
+
 class TargetsResponse(TargetsUpdate):
     id: str
     email: Optional[str] = None
@@ -126,10 +134,11 @@ class TargetsResponse(TargetsUpdate):
     # — for any user younger than that window it IS their real lifetime
     # total, and for an older account it's "days logged in roughly the last
     # 90 days", which is why the frontend copy says "Days logged", never
-    # "Lifetime". Stitched on in routers/targets.py::_decorate the same way
-    # created_at is, off a cheap indexed COUNT (user_id is part of that
-    # table's primary key).
+    # "Lifetime".
     days_logged: int = 0
+    # Those days, oldest first: the streak is worked out from them, here
+    # (services/streak_service.py) and in the app alike.
+    recent_days: list[DayTotal] = []
     # When this account finished the first-run onboarding. None both for "not
     # yet" and for a project that has not run that migration; the frontend tells
     # the two apart with days_logged and its own per-device record.

@@ -2,14 +2,14 @@
 // of js/progress.js). Pure: no DOM, no i18n, no storage.
 //
 // Every badge is built only from data the app can honestly compute; there is
-// no "earned at" table. Streak tiers stop at 7 because the streak is capped
-// at the retention window (backend/services/trends_service.py). Weigh-ins,
+// no "earned at" table. The streak badges go by the longest one in the last 90
+// days (src/dashboard/streak.ts), so a missed day takes none back. Weigh-ins,
 // measurements and workouts are kept indefinitely, so their counts are
 // lifetime totals.
 import { FIBER_TOLERANCE, TARGET_TOLERANCE, type TrendDay, type TrendLog, type TrendTargets } from "./trendsMath";
 
 export interface MilestoneStats {
-  streak: number;
+  bestStreak: number;
   /** Logs in the retention window, with no accuracy condition: firstLog
    *  must unlock on a first snack, which the ±10% streak never would. */
   logsCount: number;
@@ -39,8 +39,10 @@ export interface MilestoneDefinition {
 
 export const MILESTONE_DEFINITIONS: readonly MilestoneDefinition[] = [
   { key: "firstLog", icon: "🌱", tier: "bronze", value: (s) => s.logsCount, target: 1 },
-  { key: "streak3", icon: "🔥", tier: "bronze", value: (s) => s.streak, target: 3 },
-  { key: "streak7", icon: "🏆", tier: "silver", value: (s) => s.streak, target: 7 },
+  { key: "streak3", icon: "🔥", tier: "bronze", value: (s) => s.bestStreak, target: 3 },
+  { key: "streak7", icon: "🏆", tier: "silver", value: (s) => s.bestStreak, target: 7 },
+  { key: "streak14", icon: "🌙", tier: "gold", value: (s) => s.bestStreak, target: 14 },
+  { key: "streak30", icon: "☀️", tier: "platinum", value: (s) => s.bestStreak, target: 30 },
   { key: "firstWeighIn", icon: "⚖️", tier: "bronze", value: (s) => s.weighInsCount, target: 1 },
   { key: "trackingPro", icon: "📈", tier: "silver", value: (s) => s.weighInsCount, target: 20 },
   { key: "weightVeteran", icon: "🎯", tier: "gold", value: (s) => s.weighInsCount, target: 50 },
@@ -58,7 +60,7 @@ export const MILESTONE_DEFINITIONS: readonly MilestoneDefinition[] = [
     key: "wellRounded",
     icon: "🌟",
     tier: "platinum",
-    value: (s) => [s.streak >= 3, s.weighInsCount >= 1, s.measurementsCount >= 1, s.workoutsCount >= 1].filter(Boolean).length,
+    value: (s) => [s.bestStreak >= 3, s.weighInsCount >= 1, s.measurementsCount >= 1, s.workoutsCount >= 1].filter(Boolean).length,
     target: 4,
   },
   // Days with the protein target hit and fats still in check (coach.js's
@@ -154,7 +156,7 @@ export interface MilestoneInput {
   days: readonly TrendDay[];
   targets: (TrendTargets & { daily_water_ml?: number | null }) | null;
   logs: readonly TrendLog[] | null;
-  streak: number;
+  bestStreak: number;
   weighInsCount: number;
   measurementsCount: number;
   savedMealsCount: number;
@@ -165,7 +167,7 @@ export interface MilestoneInput {
 export function milestoneStats(input: MilestoneInput): MilestoneStats {
   const { days, targets, logs } = input;
   return {
-    streak: input.streak,
+    bestStreak: input.bestStreak,
     logsCount: logs?.length || 0,
     weighInsCount: input.weighInsCount,
     measurementsCount: input.measurementsCount,

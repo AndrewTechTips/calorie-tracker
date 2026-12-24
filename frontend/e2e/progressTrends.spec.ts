@@ -88,7 +88,7 @@ test.describe("Progress → Calories", () => {
     await expect(page.locator("#calorie-avg-stat")).toHaveText("");
   });
 
-  test("the daily history: newest first, a glyph per status, the frozen day, the macros", async ({ page, api }) => {
+  test("the daily history: newest first, a glyph per status, the macros", async ({ page, api }) => {
     seed(api);
     await openProgress(page);
     await openDetail(page, "calories", "Calories vs target");
@@ -97,11 +97,10 @@ test.describe("Progress → Calories", () => {
     await expect(rows.locator(".log-item-name")).toHaveText(["Today", ...[1, 2, 3, 4, 5, 6].map((n) => shortDate(dateAgo(n)))]);
     const statuses = await rows.evaluateAll((els) => els.map((el) => el.querySelector(".day-history-status-icon")?.className));
     expect(statuses).toEqual(
-      ["none", "adherent", "adherent", "adherent", "frozen", "off", "none"].map((s) => `log-item-icon day-history-status-icon status-${s}`),
+      ["none", "adherent", "adherent", "adherent", "off", "off", "none"].map((s) => `log-item-icon day-history-status-icon status-${s}`),
     );
     await expect(rows.nth(0)).toHaveClass("log-item day-history-item today");
     await expect(rows.nth(1)).toHaveClass(/^log-item day-history-item status-adherent( is-inserted)?$/);
-    await expect(rows.nth(4)).toHaveClass(/status-frozen/);
     await expect(rows.nth(5)).toHaveClass(/status-off/);
     await expect(rows.nth(6)).not.toHaveClass(/status-/);
     await expect(rows.nth(0).locator(".log-item-meta")).toHaveText(`${shortDate(TODAY)} · No logs`);
@@ -112,7 +111,7 @@ test.describe("Progress → Calories", () => {
     await expect(rows.nth(5).locator(".day-history-cal-value")).toHaveText("2,600");
     // Each status has its own glyph, never colour alone.
     const glyphs = await rows.evaluateAll((els) => els.map((el) => el.querySelector("svg")?.innerHTML));
-    expect(new Set(glyphs).size).toBe(4);
+    expect(new Set(glyphs).size).toBe(3);
     await expect(page.locator("#day-history-list-toggle")).toBeVisible();
     await expectThreeRowsShown(page, "day-history-list");
     await expect(page.locator("#day-history-list-toggle")).toHaveText("Show 4 more");

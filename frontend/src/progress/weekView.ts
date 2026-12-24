@@ -9,7 +9,7 @@ export const MOMENTUM_DEFAULT_TARGET = 2000;
 
 export type DayState = "today" | "grace" | "on" | "off" | "none";
 
-/** A live cell: today is always "today"; the day the streak freeze bridged
+/** A live cell: today is always "today"; a missed day the streak was carried over
  *  is "grace"; otherwise on target, logged off target, or not logged. */
 export function dayState(day: Pick<TrendDay, "date" | "adherent" | "calories">, isToday: boolean, frozenDate: string | null): DayState {
   if (isToday) return "today";

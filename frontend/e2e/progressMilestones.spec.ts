@@ -75,7 +75,7 @@ test.describe("Progress → the milestone shelf", () => {
     mixed(api);
     await watchCelebrations(page, 1);
     await openProgress(page);
-    await expect(shelf(page).locator(".milestone-badge")).toHaveCount(22);
+    await expect(shelf(page).locator(".milestone-badge")).toHaveCount(24);
     const order = await shelf(page)
       .locator(":scope > *")
       .evaluateAll((els) => els.map((el) => (el.classList.contains("milestone-shelf-divider") ? "|" : (el as HTMLElement).dataset.key)));
@@ -119,14 +119,26 @@ test.describe("Progress → the milestone shelf", () => {
   test("the consistency score counts the streak", async ({ page, api }) => {
     seed(api);
     await openProgress(page);
-    // Streak 3 (today is not over; three days on target; the freeze bridges
-    // the short day, the over day ends it), 3 of 7 days adherent, 5 logged.
+    // Streak 3 (today is not over; three days on target; two misses in a
+    // row end it), 3 of 7 days adherent, 5 logged.
     await expect(page.locator("#consistency-score-stat")).toHaveText("Consistency 52/100");
+  });
+
+  test("the score and the ⓘ do not run into each other at 280 px", async ({ page, api }) => {
+    await page.setViewportSize({ width: 280, height: 653 });
+    seed(api);
+    await openProgress(page);
+    const gap = await page.locator("#consistency-score-stat").evaluate((pill) => {
+      pill.textContent = "Consecvență 100/100"; // the longest it gets
+      const info = document.querySelector('.card-info-btn[data-info-key="achievements"]') as HTMLElement;
+      return info.getBoundingClientRect().left - pill.getBoundingClientRect().right;
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
   });
 
   test("nothing at all: every badge locked, no closest row, no divider", async ({ page, api: _api }) => {
     await openProgress(page);
-    await expect(shelf(page).locator(".milestone-badge")).toHaveCount(22);
+    await expect(shelf(page).locator(".milestone-badge")).toHaveCount(24);
     await expect(shelf(page).locator(".earned, .is-closest, .milestone-shelf-divider")).toHaveCount(0);
     await expect(shelf(page).locator(".milestone-badge").first()).toHaveAttribute("data-key", "firstLog");
     await expect(page.locator("#consistency-score-stat")).toHaveText("Consistency 0/100");

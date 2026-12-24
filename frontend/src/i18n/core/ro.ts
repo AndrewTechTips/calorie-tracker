@@ -55,6 +55,7 @@ export const ro: Translation<typeof en> = {
     "consentPrivacyLink": "Politica de confidențialitate"
   },
   "header": {
+    "streak": "{{days}} zile la rând",
     "settingsAriaLabel": "Setări",
     "greetingMorning": "Bună dimineața",
     "greetingAfternoon": "Bună ziua",

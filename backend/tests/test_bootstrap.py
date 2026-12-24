@@ -95,7 +95,7 @@ def _db():
             "carbs": 50, "fats": 6, "weight_g": 80, "created_at": _now(),
         })
         tables["pet_state"].append({"user_id": user_id, "hearts": 3, "last_evaluated_date": None})
-        tables["daily_calorie_summary"].append({"user_id": user_id, "date": _today()})
+        tables["daily_calorie_summary"].append({"user_id": user_id, "date": _today(), "calories": 1900, "target": 2000})
         tables["workout_routines"].append({
             "id": f"{user_id}-r", "user_id": user_id, "name": "Push", "exercises": [],
             "created_at": _now(), "updated_at": _now(),
@@ -131,6 +131,7 @@ def test_only_this_users_rows_are_served(client, db):
     assert [meal["id"] for meal in body["saved_meals"]] == ["user-1-meal"]
     assert [day["routine_id"] for day in body["weekly_plan"]] == ["user-1-r"]
     assert body["targets"]["days_logged"] == 1
+    assert body["targets"]["recent_days"] == [{"date": _today(), "calories": 1900, "target": 2000}]
 
 
 def _stub_handlers(monkeypatch, overrides):

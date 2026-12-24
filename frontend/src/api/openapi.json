@@ -1352,6 +1352,31 @@
         "title": "DayStateResponse",
         "type": "object"
       },
+      "DayTotal": {
+        "description": "A day's calories and the target it had.",
+        "properties": {
+          "calories": {
+            "title": "Calories",
+            "type": "number"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "calories",
+          "target"
+        ],
+        "title": "DayTotal",
+        "type": "object"
+      },
       "DayTrend": {
         "properties": {
           "adherent": {
@@ -3369,6 +3394,14 @@
               }
             ],
             "title": "Profile Banner"
+          },
+          "recent_days": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DayTotal"
+            },
+            "title": "Recent Days",
+            "type": "array"
           },
           "temp_calorie_override": {
             "anyOf": [
@@ -7928,7 +7961,7 @@
     },
     "/trends": {
       "get": {
-        "description": "Aggregates the retained window (daily_logs/water_logs,\nsettings.retention_days) into one row per calendar date (in the user's\nown timezone — see routers/day.py), plus the current adherence streak.\nDeliberately computed at read time from the same rows the dashboard\nalready stores — no separate summary table, so this adds zero extra\nstorage (see sql/schema.sql / the retention decision). The actual\naggregation math lives in services/trends_service.py so it can be\nunit-tested without a Supabase connection.",
+        "description": "Aggregates the retained window (daily_logs/water_logs,\nsettings.retention_days) into one row per calendar date (in the user's\nown timezone — see routers/day.py), plus the current adherence streak,\nwhich reaches past the window through daily_calorie_summary\n(services/streak_service.py). The actual\naggregation math lives in services/trends_service.py so it can be\nunit-tested without a Supabase connection.",
         "operationId": "get_trends_trends_get",
         "parameters": [
           {

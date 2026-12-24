@@ -1,10 +1,11 @@
 // The header: who is signed in, the hour's greeting and the day, and the way
 // to the fast and Settings (UPGRADE_PLAN.md Phase 3.8g; was static in
 // index.html). Its <header> is static and this fills it.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { getFasting, subscribeFasting } from "../coach/fastingModel";
 import { useLanguage, useT } from "../i18n";
+import { playOneShot } from "../dashboard/oneShot";
 import { getHeader, greetingKey, subscribeHeader } from "./whoIsIn";
 import { shellHost } from "./shellHost";
 import { usePress } from "./usePress";
@@ -60,10 +61,30 @@ function SettingsButton() {
   );
 }
 
+/** From here on a streak is worth showing. One that ended is not mentioned. */
+const STREAK_MIN = 3;
+
+function StreakFlame({ days }: { days: number }) {
+  const t = useT();
+  const flame = useRef<HTMLSpanElement>(null);
+  const was = useRef(days);
+  // The day that has just been added to it.
+  useEffect(() => {
+    if (days > was.current && flame.current) playOneShot(flame.current, "is-growing");
+    was.current = days;
+  }, [days]);
+  return (
+    <span className="greeting-streak" id="greeting-streak" ref={flame} role="img" aria-label={t("header.streak", { days })}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12.5 2c.6 3.4-1 5.2-2.7 7.1C8.2 10.9 6 13 6 16a6.2 6.2 0 0012.4 0c0-2.3-1-4.3-2.2-5.7-.2 1.5-.9 2.4-1.9 2.9C14.9 9.5 15 5.2 12.5 2z" fill="currentColor" /></svg>
+      {days}
+    </span>
+  );
+}
+
 export function Header() {
   const t = useT();
   useLanguage();
-  const { name, avatar } = useSyncExternalStore(subscribeHeader, getHeader);
+  const { name, avatar, streak } = useSyncExternalStore(subscribeHeader, getHeader);
   const fasting = useSyncExternalStore(subscribeFasting, getFasting).phase === "fasting";
   const now = useNow();
   const greeting = t(greetingKey(now.getHours()));
@@ -76,9 +97,12 @@ export function Header() {
         </div>
         <div className="header-greeting">
           <h1 className="greeting">{name ? `${greeting}, ${name}` : greeting}</h1>
-          <p className="greeting-date" id="greeting-date">
-            {now.toLocaleDateString(getLocale(), { weekday: "long", month: "short", day: "numeric" })}
-          </p>
+          <div className="greeting-day">
+            <p className="greeting-date" id="greeting-date">
+              {now.toLocaleDateString(getLocale(), { weekday: "long", month: "short", day: "numeric" })}
+            </p>
+            {streak >= STREAK_MIN ? <StreakFlame days={streak} /> : null}
+          </div>
         </div>
       </div>
       <div className="header-actions">

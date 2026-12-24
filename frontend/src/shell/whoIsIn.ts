@@ -11,8 +11,9 @@ interface Account {
 export interface HeaderState {
   name: string | null;
   avatar: string | null;
+  streak: number;
 }
-const NOBODY: HeaderState = { name: null, avatar: null };
+const NOBODY: HeaderState = { name: null, avatar: null, streak: 0 };
 let state = NOBODY;
 const listeners = new Set<() => void>();
 export const getHeader = (): HeaderState => state;
@@ -24,11 +25,11 @@ export function subscribeHeader(fn: () => void): () => void {
 }
 
 /** The account's targets; null when signed out. */
-export function showHeader(account: Account | null): void {
+export function showHeader(account: Account | null, streak = 0): void {
   const next = account
-    ? { name: account.display_name || null, avatar: resolveAvatarUrl({ avatar_url: account.avatar_url, email: account.email, display_name: account.display_name }) as string }
+    ? { name: account.display_name || null, avatar: resolveAvatarUrl({ avatar_url: account.avatar_url, email: account.email, display_name: account.display_name }) as string, streak }
     : NOBODY;
-  if (next.name === state.name && next.avatar === state.avatar) return;
+  if (next.name === state.name && next.avatar === state.avatar && next.streak === state.streak) return;
   state = next;
   for (const fn of listeners) fn();
 }

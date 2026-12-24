@@ -1,9 +1,10 @@
 // The JavaScript half of backend/tests/test_frontend_parity.py: the cardio
-// estimator and the target calculator must give the numbers the backend
+// estimator, the day streak and the target calculator must give the numbers the backend
 // gives for the same inputs. The fixture is generated from the backend; see
 // that file for how to regenerate it after a deliberate change.
 import { describe, expect, test } from "vitest";
 import fixture from "../../../backend/tests/data/frontend_parity.json";
+import { streakOn } from "../../src/dashboard/streak";
 import { calculateTargets } from "../../src/lib/nutritionMath";
 import { estimateCardio } from "../../src/train/cardioMath";
 
@@ -30,5 +31,11 @@ describe("cardio estimate matches cardio_service.estimate_cardio", () => {
 describe("Settings target calculator matches the backend's Mifflin-St Jeor constants", () => {
   test.each(fixture.targets)("$input.sex $input.weightKg kg, $input.activityLevel, $input.goal", ({ input, expected }) => {
     expect(calculateTargets(input)).toEqual(expected);
+  });
+});
+
+describe("the day streak matches streak_service.current_streak", () => {
+  test.each(fixture.streaks)("$case", ({ days, today, expected }) => {
+    expect(streakOn(new Map(days.map((day) => [day.date, day])), today)).toEqual(expected);
   });
 });

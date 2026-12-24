@@ -1243,10 +1243,9 @@ export interface paths {
          * Get Trends
          * @description Aggregates the retained window (daily_logs/water_logs,
          *     settings.retention_days) into one row per calendar date (in the user's
-         *     own timezone — see routers/day.py), plus the current adherence streak.
-         *     Deliberately computed at read time from the same rows the dashboard
-         *     already stores — no separate summary table, so this adds zero extra
-         *     storage (see sql/schema.sql / the retention decision). The actual
+         *     own timezone — see routers/day.py), plus the current adherence streak,
+         *     which reaches past the window through daily_calorie_summary
+         *     (services/streak_service.py). The actual
          *     aggregation math lives in services/trends_service.py so it can be
          *     unit-tested without a Supabase connection.
          */
@@ -2135,6 +2134,21 @@ export interface components {
             /** Ended */
             ended: boolean;
         };
+        /**
+         * DayTotal
+         * @description A day's calories and the target it had.
+         */
+        DayTotal: {
+            /** Calories */
+            calories: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Target */
+            target: number;
+        };
         /** DayTrend */
         DayTrend: {
             /** Adherent */
@@ -2941,6 +2955,11 @@ export interface components {
             onboarding_completed_at?: string | null;
             /** Profile Banner */
             profile_banner?: string | null;
+            /**
+             * Recent Days
+             * @default []
+             */
+            recent_days: components["schemas"]["DayTotal"][];
             /** Temp Calorie Override */
             temp_calorie_override?: number | null;
             /** Temp Override Date */

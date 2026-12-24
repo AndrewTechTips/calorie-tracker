@@ -94,7 +94,7 @@ export function CalorieChartBlock() {
 
 // One glyph per status, so none of them is told apart by colour alone: a
 // check for a day on target, a caution for a miss, an empty calendar for a
-// day with nothing logged, a snowflake for the day the streak freeze bridged.
+// day with nothing logged, a snowflake for a missed day the streak was carried over.
 const DAY_STATUS_ICONS: Record<DayStatus, ReactNode> = {
   adherent: (
     <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />

@@ -67,17 +67,6 @@ def test_streak_counts_consecutive_adherent_days_ending_today():
     assert result.streak == 3
 
 
-def test_streak_breaks_on_a_non_adherent_past_day():
-    logs = [
-        _log("2026-07-20", 2000),
-        _log("2026-07-21", 5000),  # blown day
-        _log("2026-07-22", 2000),
-        _log("2026-07-23", 2000),
-    ]
-    result = compute_trends(logs, [], [], retention_days=7, target_calories=2000, today=TODAY)
-    assert result.streak == 2  # only 07-22 and 07-23
-
-
 def test_today_with_no_logs_yet_does_not_zero_an_intact_streak():
     """Today isn't over yet — 'nothing logged so far' must never read as a
     broken streak, only a bad day *already logged* should."""
@@ -90,14 +79,19 @@ def test_today_with_no_logs_yet_does_not_zero_an_intact_streak():
     assert result.streak == 2
 
 
-def test_today_with_a_bad_log_does_break_the_streak():
-    logs = [
-        _log("2026-07-21", 2000),
-        _log("2026-07-22", 2000),
-        _log("2026-07-23", 9000),  # today, already blown
-    ]
-    result = compute_trends(logs, [], [], retention_days=7, target_calories=2000, today=TODAY)
-    assert result.streak == 0
+def test_the_streak_reaches_past_the_window_through_the_summary():
+    logs = [_log(f"2026-07-{d}", 2000) for d in range(17, 23)]
+    summary = [{"date": f"2026-07-{d:02}", "calories": 1500, "target": 1500} for d in range(1, 17)]
+    result = compute_trends(logs, [], [], retention_days=7, target_calories=2000, today=TODAY, summary_rows=summary)
+    assert result.streak == 22
+
+
+def test_a_past_day_keeps_the_target_it_had_and_today_has_the_new_one():
+    logs = [_log("2026-07-22", 2000), _log("2026-07-23", 2000)]
+    summary = [{"date": d, "calories": 2000, "target": 2000} for d in ("2026-07-22", "2026-07-23")]
+    result = compute_trends(logs, [], [], retention_days=7, target_calories=2600, today=TODAY, summary_rows=summary)
+    assert [d.adherent for d in result.days[-2:]] == [True, False]
+    assert result.streak == 1
 
 
 def test_water_is_grouped_per_calendar_date():

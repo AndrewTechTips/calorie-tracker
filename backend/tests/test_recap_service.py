@@ -101,6 +101,19 @@ def test_streak_insight_needs_at_least_three_and_skips_unlogged_today():
     assert out["metrics"]["headline"] == {"kind": "streak", "value": 6}
 
 
+def test_the_recap_counts_the_same_streak_and_days_as_progress():
+    from services.trends_service import compute_trends
+
+    # A target raised since; one missed day; a history past the week.
+    logs = [_log(d, 2000) for i, d in enumerate(WEEK[:-1]) if i != 3]
+    summary = [{"date": (WEEK[0] - timedelta(days=n)).isoformat(), "calories": 2000, "target": 2000} for n in range(1, 11)]
+    summary += [{"date": d.isoformat(), "calories": 2000, "target": 2000} for i, d in enumerate(WEEK[:-1]) if i != 3]
+    out = _run(logs, summary=summary, cal=2600)
+    trends = compute_trends(logs, [], [], retention_days=7, target_calories=2600, today=TODAY, summary_rows=summary)
+    assert out["metrics"]["streak"] == trends.streak == 15
+    assert out["metrics"]["days_adherent"] == sum(d.adherent for d in trends.days) == 5
+
+
 def test_weekend_effect_fires_on_a_big_weekend_swing():
     logs = [_log(d, 3400 if d.weekday() in (5, 6) else 2050) for d in WEEK]
     out = _run(logs)

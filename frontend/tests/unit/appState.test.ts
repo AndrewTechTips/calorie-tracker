@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("../../src/api/api", () => ({ api: {} }));
 
 import { once, relay } from "../../src/app/lazy";
-import { biggest, simpleStreak, weekAdherence } from "../../src/dashboard/adherence";
+import { biggest, weekAdherence } from "../../src/dashboard/adherence";
 import { setAccount, thisVisit } from "../../src/data/accountStorage";
 import { calorieTarget, isDayLocked, resetState, setDayState, state, type Targets, todayDate, todaysLogs, turnPage } from "../../src/data/appState";
 import type { FoodLog } from "../../src/log/foodLogs";
@@ -111,13 +111,9 @@ describe("against the target", () => {
     expect(weekAdherence(logs, 0)).toEqual({ adherentDays: 0, loggedDays: 0 });
   });
 
-  test("the streak: back from today, over a today not begun, to the first miss", () => {
-    const logs = [...day("2026-12-18", 2000), ...day("2026-12-20", 2000), ...day("2026-12-21", 2000)];
-    expect(simpleStreak(logs, 2000, "2026-12-22")).toBe(2);
-    expect(simpleStreak([...logs, ...day("2026-12-22", 1900)], 2000, "2026-12-22")).toBe(3);
-    expect(simpleStreak([...logs, ...day("2026-12-22", 500)], 2000, "2026-12-22")).toBe(0);
-    expect(simpleStreak(logs, 0, "2026-12-22")).toBe(0);
-    expect(simpleStreak([], 2000, "2026-12-22")).toBe(0);
+  test("a day keeps the target it had", () => {
+    const logs = [...day("2026-12-20", 1500), ...day("2026-12-21", 2000)];
+    expect(weekAdherence(logs, 2000, [{ date: "2026-12-20", target: 1500 }])).toEqual({ adherentDays: 2, loggedDays: 2 });
   });
 
   test("the biggest entry is one with calories", () => {

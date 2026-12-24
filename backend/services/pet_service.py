@@ -1,6 +1,6 @@
 from fastapi.concurrency import run_in_threadpool
 
-from services.trends_service import ADHERENCE_TOLERANCE
+from services.streak_service import ADHERENCE_TOLERANCE
 
 # Server-derived caption for the frontend HUD — kept here (not duplicated in
 # JS) so there's exactly one place that maps hearts -> mood. Five tiers for

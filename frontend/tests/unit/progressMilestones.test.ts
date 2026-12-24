@@ -37,7 +37,7 @@ const days = (...rows: [number, Partial<TrendDay>?][]) =>
 const log = (log_date: string, fiber: number): TrendLog => ({ food_name: "x", calories: 100, protein: 0, carbs: 0, fats: 0, fiber, log_date });
 
 const zero: MilestoneStats = {
-  streak: 0,
+  bestStreak: 0,
   logsCount: 0,
   weighInsCount: 0,
   measurementsCount: 0,
@@ -140,7 +140,7 @@ describe("milestoneStats", () => {
       days: d,
       targets,
       logs: [log("2026-12-06", 20), log("2026-12-07", 16)],
-      streak: 2,
+      bestStreak: 2,
       weighInsCount: 3,
       measurementsCount: 4,
       savedMealsCount: 5,
@@ -148,7 +148,7 @@ describe("milestoneStats", () => {
       ollieTapCount: 7,
     });
     expect(s).toEqual({
-      streak: 2,
+      bestStreak: 2,
       logsCount: 2,
       weighInsCount: 3,
       measurementsCount: 4,
@@ -167,7 +167,7 @@ describe("milestoneStats", () => {
       days: days([0]),
       targets: null,
       logs: null,
-      streak: 0,
+      bestStreak: 0,
       weighInsCount: 0,
       measurementsCount: 0,
       savedMealsCount: 0,
@@ -179,11 +179,11 @@ describe("milestoneStats", () => {
 });
 
 describe("evaluateMilestones and the shelf", () => {
-  test("22 badges, in the legacy definition order, with unique keys", () => {
-    expect(MILESTONE_DEFINITIONS).toHaveLength(22);
-    expect(new Set(MILESTONE_DEFINITIONS.map((d) => d.key)).size).toBe(22);
+  test("24 badges, in the legacy definition order, with unique keys", () => {
+    expect(MILESTONE_DEFINITIONS).toHaveLength(24);
+    expect(new Set(MILESTONE_DEFINITIONS.map((d) => d.key)).size).toBe(24);
     expect(MILESTONE_DEFINITIONS[0]?.key).toBe("firstLog");
-    expect(MILESTONE_DEFINITIONS[21]?.key).toBe("olliePerfectCaretaker");
+    expect(MILESTONE_DEFINITIONS[23]?.key).toBe("olliePerfectCaretaker");
   });
   test("earned at the target, a fraction below it, the shown value capped", () => {
     const s = stats({ weighInsCount: 63, ollieTapCount: 10, totalVolumeKg: 9999.6 });
@@ -195,9 +195,9 @@ describe("evaluateMilestones and the shelf", () => {
     expect(milestoneFor(s, "nope")).toBeNull();
   });
   test("wellRounded counts the four areas in use", () => {
-    expect(milestoneFor(stats({ streak: 3, weighInsCount: 1, measurementsCount: 1 }), "wellRounded")).toMatchObject({ value: 3, earned: false });
-    expect(milestoneFor(stats({ streak: 3, weighInsCount: 1, measurementsCount: 1, workoutsCount: 1 }), "wellRounded")?.earned).toBe(true);
-    expect(milestoneFor(stats({ streak: 2, weighInsCount: 1, measurementsCount: 1, workoutsCount: 1 }), "wellRounded")?.value).toBe(3);
+    expect(milestoneFor(stats({ bestStreak: 3, weighInsCount: 1, measurementsCount: 1 }), "wellRounded")).toMatchObject({ value: 3, earned: false });
+    expect(milestoneFor(stats({ bestStreak: 3, weighInsCount: 1, measurementsCount: 1, workoutsCount: 1 }), "wellRounded")?.earned).toBe(true);
+    expect(milestoneFor(stats({ bestStreak: 2, weighInsCount: 1, measurementsCount: 1, workoutsCount: 1 }), "wellRounded")?.value).toBe(3);
   });
   test("closest: the three most progressed unearned; then earned in order; then the rest by progress", () => {
     const s = stats({ logsCount: 1, weighInsCount: 10, measurementsCount: 4, savedMealsCount: 1, workoutsCount: 2, ollieTapCount: 1 });
@@ -209,7 +209,7 @@ describe("evaluateMilestones and the shelf", () => {
     expect(order.rest.slice(0, 4).map((m) => m.def.key)).toEqual(["weightVeteran", "precisionTracker", "mealPrepper", "consistentLifter"]);
     const fracs = order.rest.map((m) => m.frac);
     expect(fracs).toEqual([...fracs].sort((a, b) => b - a));
-    expect(order.closest.length + order.earned.length + order.rest.length).toBe(22);
+    expect(order.closest.length + order.earned.length + order.rest.length).toBe(24);
   });
   test("a badge with no progress is never 'closest'", () => {
     const order = shelfOrder(evaluateMilestones(stats({ ollieTapCount: 1 })));

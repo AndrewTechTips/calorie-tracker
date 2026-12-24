@@ -369,6 +369,7 @@ export interface CoreKeys {
   "header.greetingEvening": never;
   "header.greetingMorning": never;
   "header.settingsAriaLabel": never;
+  "header.streak": "days";
   "ingredients.addBtn": never;
   "ingredients.duplicateAriaLabel": never;
   "ingredients.namePlaceholder": never;
@@ -1359,7 +1360,11 @@ export interface Chunk_progress {
   "milestones.precisionTrackerDesc": never;
   "milestones.sectionInfoAria": never;
   "milestones.sectionMicro": never;
+  "milestones.streak14": never;
+  "milestones.streak14Desc": never;
   "milestones.streak3": never;
+  "milestones.streak30": never;
+  "milestones.streak30Desc": never;
   "milestones.streak3Desc": never;
   "milestones.streak7": never;
   "milestones.streak7Desc": never;
@@ -1447,12 +1452,6 @@ export interface Chunk_progress {
   "progress.pastWeekStripAria": "none" | "off" | "on";
   "progress.pastWeeksLabel": never;
   "progress.retentionNote": "days";
-  "progress.streakFreezeActive": never;
-  "progress.streakFreezeCooldown": "days";
-  "progress.streakFreezeReady": never;
-  "progress.streakInfoAria": never;
-  "progress.streakLabel": never;
-  "progress.streakNone": never;
   "progress.sundayCheckinDismiss": never;
   "progress.sundayCheckinEyebrow": never;
   "progress.targetReviewDismiss": never;
@@ -1470,7 +1469,6 @@ export interface Chunk_progress {
   "progress.topFoodsTitle": never;
   "progress.trendSectionTitle": never;
   "progress.vsLast": never;
-  "progress.waterStreakLabel": "days";
   "progress.weekHeadlineFresh": never;
   "progress.weekHeadlineOnTrack": "count";
   "progress.weekHeadlineOnTrackOne": never;

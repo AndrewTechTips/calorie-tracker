@@ -17,7 +17,7 @@ export interface TrendsState {
   targets: TrendTargets | null;
   /** The retention window's food logs, src/data/appState.ts's state.logs. */
   logs: TrendLog[] | null;
-  /** The day the streak freeze bridged, drawn as frozen in the history. */
+  /** The missed day the streak was carried over, drawn as frozen in the history. */
   frozenDate: string | null;
   /** Bumped each time the Calories or Macros sheet opens: the chart and
    *  the two collapsible lists measure themselves again once the sheet is

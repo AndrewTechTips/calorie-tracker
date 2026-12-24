@@ -1781,6 +1781,22 @@ input[type="time"] {
   text-overflow: ellipsis;
 }
 
+/* The date and, from three days on, the streak. One line: where there is no
+   room for the flame it wraps out of sight, and nothing ends in dots. */
+.greeting-day { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; height: 16px; overflow: hidden; }
+.greeting-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.greeting-streak svg { width: 13px; height: 13px; color: var(--c-calories); }
+.greeting-streak.is-growing svg { animation: streak-grow 0.6s var(--ease-bounce); }
+@keyframes streak-grow { 40% { transform: scale(1.45) rotate(-8deg); } }
+
 /* Cold-boot entrance only — deliberately NOT a bare `.view` selector.
    Verified empirically (Chrome, 2026): once an element's `animation-name`
    has already resolved to `view-in` before a later `[hidden]` toggle, that

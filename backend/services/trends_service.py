@@ -3,12 +3,7 @@ from datetime import date, datetime, timedelta
 
 from models import DayTrend, TrendsResponse
 from services.daytime_service import local_today
-
-# A day counts as "adherent" for the streak if it has at least one log (so an
-# empty/unused day never silently counts as a win) and its total calories
-# land within this fraction of the daily target — same ±10% tolerance the
-# dashboard's own status banner logic (frontend/js/coach.js) is built around.
-ADHERENCE_TOLERANCE = 0.10
+from services.streak_service import current_streak, days_from_summary, on_target
 
 
 def parse_date(iso_string: str, tz_name: str = "UTC") -> str:
@@ -41,6 +36,7 @@ def compute_trends(
     target_calories: float,
     today: date,
     timezone_name: str = "UTC",
+    summary_rows: list[dict] | None = None,
 ) -> TrendsResponse:
     """Pure aggregation: groups raw daily_logs/water_logs rows into one entry
     per calendar date (each row's own `log_date` — a real date in the user's
@@ -66,6 +62,10 @@ def compute_trends(
     above (see CLAUDE.md's Workout Diary section on why burned calories
     don't touch the daily adherence/ring math).
 
+    summary_rows (daily_calorie_summary) carry the streak past the window, and
+    each past day's own target: `target_calories` judges today, and days the
+    table does not know.
+
     Kept side-effect-free and Supabase-independent on purpose so it's
     trivially unit-testable — see backend/tests/test_trends_service.py."""
     totals: dict[str, dict] = defaultdict(lambda: {"calories": 0.0, "protein": 0.0, "carbs": 0.0, "fats": 0.0})
@@ -89,6 +89,12 @@ def compute_trends(
     for row in workout_session_rows or []:
         calories_burned_totals[row["session_date"]] += row.get("calories_burned") or 0
 
+    summary = days_from_summary(summary_rows or [])
+
+    def target_on(day: str) -> float:
+        known = summary.get(date.fromisoformat(day))
+        return known[1] if known and day != today.isoformat() else target_calories
+
     first_day = today - timedelta(days=retention_days - 1)
 
     days: list[DayTrend] = []
@@ -96,8 +102,6 @@ def compute_trends(
         day_date = first_day + timedelta(days=offset)
         day_date_str = day_date.isoformat()
         day_totals = totals.get(day_date_str, {"calories": 0.0, "protein": 0.0, "carbs": 0.0, "fats": 0.0})
-        has_logs = day_date_str in totals
-        adherent = has_logs and abs(day_totals["calories"] - target_calories) <= target_calories * ADHERENCE_TOLERANCE
         days.append(
             DayTrend(
                 date=day_date_str,
@@ -108,22 +112,12 @@ def compute_trends(
                 water_ml=water_totals.get(day_date_str, 0),
                 weight_kg=weight_by_date.get(day_date_str),
                 calories_burned=calories_burned_totals.get(day_date_str, 0.0),
-                adherent=adherent,
+                adherent=on_target(day_totals["calories"], target_on(day_date_str)),
             )
         )
 
-    # Counts consecutive adherent days ending at the most recent, real day
-    # (today). Today is skipped rather than judged while it has zero logs
-    # yet — it isn't over, so "nothing logged so far" must never zero out an
-    # otherwise-intact streak. If it already has logs, it's judged normally
-    # (a bad day logged so far legitimately breaks it).
-    today_str = today.isoformat()
-    streak = 0
-    for day in reversed(days):  # most recent first
-        if day.date == today_str and day.date not in totals:
-            continue
-        if not day.adherent:
-            break
-        streak += 1
+    # The window's days as logged now, over the history that outlives them.
+    history = {**summary, **{date.fromisoformat(d.date): (d.calories, target_on(d.date)) for d in days}}
+    streak = current_streak(history, today).days
 
     return TrendsResponse(days=days, streak=streak)

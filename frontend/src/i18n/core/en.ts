@@ -54,6 +54,7 @@ export const en = {
     "consentPrivacyLink": "Privacy Policy"
   },
   "header": {
+    "streak": "{{days}}-day streak",
     "settingsAriaLabel": "Settings",
     "greetingMorning": "Morning",
     "greetingAfternoon": "Afternoon",

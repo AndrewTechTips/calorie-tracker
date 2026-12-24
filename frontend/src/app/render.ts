@@ -2,10 +2,11 @@
 // shows (was js/app.js's render). Every change to the state ends here.
 import { PetHud } from "../coach/petModel";
 import { fadeOutSkeleton } from "../components/skeleton";
-import { biggest, simpleStreak, weekAdherence } from "../dashboard/adherence";
+import { biggest, weekAdherence } from "../dashboard/adherence";
 import { showDay } from "../dashboard/day";
 import { showJournal } from "../dashboard/journal";
 import { paintLogAgain } from "../dashboard/logAgain";
+import { dayTotals, streakOn } from "../dashboard/streak";
 import { showWater } from "../dashboard/water";
 import { calorieTarget, state, todayDate, todaysLogs, todaysTotals } from "../data/appState";
 import { publishState } from "../data/cacheBridge";
@@ -49,7 +50,7 @@ export function render(highlight?: string, changed?: readonly Changed[]): void {
     syncFoodNames();
   }
   if (touched("logs", "savedMeals")) paintLogAgain();
-  showHeader(state.targets);
+  showHeader(state.targets, currentStreak());
   tellOthers(touched("logs", "targets", "savedMeals"));
 }
 
@@ -66,7 +67,7 @@ function tellOthers(foodChanged: boolean): void {
     carbs: (targets.daily_carbs || 0) - eaten.carbs,
     fats: (targets.daily_fats || 0) - eaten.fats,
   };
-  const week = weekAdherence(state.logs, targets.daily_calories);
+  const week = weekAdherence(state.logs, targets.daily_calories, pastDays());
   const top = biggest(logs);
 
   // Ollie. Past the target is only full; with no target there is nothing to
@@ -104,5 +105,11 @@ function tellOthers(foodChanged: boolean): void {
   suggesterDayLock.push(!!dayState?.ended);
 }
 
-/** The day streak: Ollie's, and the one in Settings. */
-export const currentStreak = (): number => simpleStreak(state.logs, state.targets?.daily_calories ?? 0, todayDate());
+/** The days behind, but not today: it is judged by the target it has now. */
+const pastDays = () => (state.targets?.recent_days ?? []).filter((day) => day.date < todayDate());
+
+/** The day streak: Ollie's, the header's and the one in Settings. */
+export function currentStreak(): number {
+  const today = todayDate();
+  return streakOn(dayTotals(pastDays(), state.logs, state.targets?.daily_calories ?? 0, today), today).days;
+}
