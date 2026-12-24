@@ -2,10 +2,17 @@
 // network and the clock are stand-ins.
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ token: "tok" as string | undefined, signOut: vi.fn(async () => {}) }));
+const h = vi.hoisted(() => ({ token: "tok" as string | undefined, remembered: false, renewing: null as Promise<void> | null, signOut: vi.fn(async () => {}) }));
 vi.mock("../../src/auth/supabaseClient", () => ({
-  auth: { getSession: async () => ({ data: { session: h.token ? { access_token: h.token } : null } }), signOut: h.signOut },
+  auth: {
+    getSession: async () => {
+      await h.renewing;
+      return { data: { session: h.token ? { access_token: h.token } : null } };
+    },
+    signOut: h.signOut,
+  },
 }));
+vi.mock("../../src/auth/remembered", () => ({ rememberedSession: () => (h.remembered ? {} : null) }));
 vi.mock("../../src/i18n/runtime", () => ({ getLanguage: () => "ro", translate: (key: string) => key }));
 vi.mock("../../src/i18n", () => ({ t: (key: string) => key }));
 
@@ -25,6 +32,8 @@ const fails = async (p: Promise<unknown>): Promise<RequestError> => {
 
 beforeEach(() => {
   h.token = "tok";
+  h.remembered = false;
+  h.renewing = null;
   h.signOut.mockClear();
   net.mockReset();
   vi.stubGlobal("fetch", net);
@@ -186,6 +195,34 @@ test("a backend that takes the call and says nothing is not waited for longer th
   const up = warmBackend();
   await vi.advanceTimersByTimeAsync(12_000);
   expect(await up).toBe(false);
+});
+
+test("a session that could not be renewed is the connection's fault, not a sign-out", async () => {
+  h.token = undefined;
+  expect((await fails(api.getTargets())).message).toBe("api.notSignedIn");
+  h.remembered = true;
+  expect(await fails(api.getTargets())).toMatchObject({ message: "api.unreachable" });
+});
+
+test("a renewal that does not come is waited for eight seconds; with no network, not at all", async () => {
+  vi.useFakeTimers();
+  h.remembered = true;
+  h.renewing = new Promise(() => {});
+  let failed: RequestError | undefined;
+  void fails(api.getTargets()).then((err) => {
+    failed = err;
+  });
+  await vi.advanceTimersByTimeAsync(7_900);
+  expect(failed).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(failed?.message).toBe("api.unreachable");
+  expect(isConnectivityError(failed)).toBe(true); // so what was logged waits in the queue
+
+  vi.stubGlobal("navigator", { onLine: false });
+  const offline = fails(api.getTargets());
+  await vi.advanceTimersByTimeAsync(1);
+  expect((await offline).message).toBe("api.unreachable");
+  expect(net).not.toHaveBeenCalled();
 });
 
 test("with no network at all it does not wait", async () => {

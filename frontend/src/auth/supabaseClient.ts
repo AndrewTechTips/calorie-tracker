@@ -6,10 +6,10 @@
 import "./arrival";
 import { AuthClient } from "@supabase/auth-js";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../config";
+import { STORAGE_KEY } from "./remembered";
 
 export const auth = new AuthClient({
   url: `${SUPABASE_URL}/auth/v1`,
   headers: { Authorization: `Bearer ${SUPABASE_ANON_KEY}`, apikey: SUPABASE_ANON_KEY },
-  // supabase-js's own name for it. Under another, everyone would be signed out.
-  storageKey: `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`,
+  storageKey: STORAGE_KEY,
 });

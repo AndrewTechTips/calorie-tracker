@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import { arrival } from "./arrival";
 import { freshForms, setAuthView } from "./authStore";
 import { fillProfile, type SignedInUser } from "./profileFill";
+import { rememberedSession } from "./remembered";
 
 export interface Session {
   access_token: string;
@@ -174,6 +175,11 @@ export function onAuthEvent(event: string, session: Session | null): void {
     return;
   }
 
+  // "Nobody", from a library that could not reach Supabase to renew the
+  // session: it is still here. Believed, it put someone with no connection in
+  // front of the sign-in screen and deleted their copy from the phone.
+  if (!session && event === "INITIAL_SESSION") session = rememberedSession();
+
   if (!session) {
     recovering = false;
     recoveryToken = null;
@@ -199,19 +205,19 @@ export function onAuthEvent(event: string, session: Session | null): void {
   enter(session);
 }
 
-/** No account is remembered on this device (read before the library answers). */
-function looksSignedOut(): boolean {
-  try {
-    return !Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)) && !/access_token|[?&]code=/.test(window.location.href);
-  } catch {
-    return false;
-  }
-}
+/** Opened from a link that signs in by itself: only the library knows who. */
+const signingIn = (): boolean => /access_token|[?&]code=/.test(window.location.href);
 
 export function initAuth(sessionHost: SessionHost): void {
   host = sessionHost;
-  // Started now rather than when the library says so: the wait is shorter.
-  if (looksSignedOut()) loadScreen().catch(() => {});
+  // Now rather than when the library says so. It first renews a session older
+  // than an hour, for which the first opening of every day waited, and with no
+  // connection it tries for half a minute.
+  if (!signingIn() && !arrival.recoveryToken) {
+    const remembered = rememberedSession();
+    if (remembered) enter(remembered);
+    else loadScreen().catch(() => {});
+  }
   auth.onAuthStateChange(onAuthEvent);
   // Kept at hand for a sign-out with no connection.
   const later = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback : (fn: () => void) => window.setTimeout(fn, 4000);

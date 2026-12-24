@@ -3,6 +3,7 @@
 // renamed there fails the typecheck here rather than on someone's screen.
 import { API_BASE_URL } from "../config";
 import { getLanguage } from "../i18n/runtime";
+import { rememberedSession } from "../auth/remembered";
 import { auth } from "../auth/supabaseClient";
 import { t } from "../i18n";
 import { errorText } from "./errorText";
@@ -48,9 +49,22 @@ async function accessToken(): Promise<string | undefined> {
   return data?.session?.access_token;
 }
 
+/** A session that ran out is renewed first. With no connection the library
+ *  tries for half a minute: nobody should wait that long to see their day. */
+const RENEWAL_WAIT_MS = 8000;
+async function tokenToSend(): Promise<string> {
+  let timer: number | ReturnType<typeof setTimeout> = 0;
+  const waited = new Promise<undefined>((resolve) => {
+    timer = setTimeout(resolve, navigator.onLine ? RENEWAL_WAIT_MS : 0);
+  });
+  const token = await Promise.race([accessToken(), waited]).finally(() => clearTimeout(timer));
+  if (token) return token;
+  // Signed in, and not renewed: that is the connection's doing.
+  throw new Error(t(rememberedSession() ? "api.unreachable" : "api.notSignedIn"));
+}
+
 async function request<T = null>(path: string, { method = "GET", json, formData, timeoutMs = DEFAULT_TIMEOUT_MS, signal }: RequestOptions = {}): Promise<T> {
-  const token = await accessToken();
-  if (!token) throw new Error(t("api.notSignedIn"));
+  const token = await tokenToSend();
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   let body: BodyInit | undefined;
   if (formData) {

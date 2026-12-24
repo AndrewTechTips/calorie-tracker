@@ -2063,6 +2063,16 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
       - The old names in the tips, a notification and a challenge now match the tabs.
       - The page's text seen sharp through the bar in our test pictures is the test browser's own
         (it draws without a graphics card). Drawn by one, the blur melts it completely.
+- [x] **6.9b** Found while testing 6.9: opened with no connection more than an hour after the last
+      use, the app turned a spinner for up to half a minute, then showed the sign-in screen and
+      deleted the copy of the day, the saved meals' photos and their order from the phone. A
+      Supabase session runs out after an hour, and the library says "nobody is signed in" both
+      when that is so and when it could not ask. Nothing logged offline was lost (the queue is
+      kept per account). Our tests used a session of a day, which hid it; now it is an hour.
+      - Whoever the phone remembers is let in at once (`src/auth/remembered.ts`); only a refusal
+        by Supabase signs out. The first opening of each day no longer waits for the renewal
+        before the home screen appears, connection or not.
+      - A request waits at most 8 s for a renewal, and not at all when the phone is offline.
 - [ ] **6.10** "Log again": up to eight of the user's own foods, ranked by how often and at what
       time of day they log them (7 days of logs + saved meals + this device's tally). One tap
       logs, Undo takes it back. No AI. Hidden until there is something to offer.

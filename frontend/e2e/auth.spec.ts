@@ -2,7 +2,7 @@
 // way in and the way out, and what it must not leave behind.
 import type { Page } from "@playwright/test";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../src/config";
-import { expect, type MockApi, test, USER_ID } from "./fixtures";
+import { expect, type MockApi, openApp, test, USER_ID } from "./fixtures";
 
 const REF = new URL(SUPABASE_URL).hostname.split(".")[0];
 const TOKEN_KEY = `sb-${REF}-auth-token`;
@@ -236,6 +236,46 @@ test.describe("staying logged in", () => {
     expect(await page.evaluate((key) => Object.keys(JSON.parse(localStorage.getItem(key) ?? "{}")).sort(), TOKEN_KEY)).toEqual(
       ["access_token", "expires_at", "expires_in", "refresh_token", "token_type", "user"],
     );
+  });
+
+  test("opened hours later with no connection: the day from last time, not the sign-in screen", async ({ page, api }) => {
+    test.setTimeout(60_000);
+    const at = new Date().toISOString();
+    api.logs = [{ id: "a", food_name: "Toast", calories: 300, protein: 10, carbs: 40, fats: 9, fiber: 3, weight_g: 100, log_date: at.slice(0, 10), logged_at: at, workout_tag: "regular", ingredients: null }] as unknown as MockApi["logs"];
+    await openApp(page);
+    await expect(page.locator("#log-list")).toContainText("Toast");
+    await page.waitForTimeout(1500); // the copy is written once a second
+
+    await hoursLater(page);
+    api.down = true;
+    // What the phone itself says, until "online" below.
+    await page.addInitScript(() => {
+      let online = false;
+      window.addEventListener("online", () => { online = true; }, { capture: true });
+      Object.defineProperty(navigator, "onLine", { get: () => online });
+    });
+    await page.clock.install();
+    await page.reload();
+    await page.clock.runFor(1000); // at once, for someone waiting
+    await expect(page.locator("#log-list")).toContainText("Toast");
+    await expect(page.locator("#auth-screen")).toBeHidden();
+    await page.locator("#water-add-btn").click();
+
+    // The library gives up asking after half a minute, and says nobody is
+    // signed in. It only could not ask.
+    for (let i = 0; i < 12; i++) await page.clock.runFor(5000);
+    await expect(page.locator("#log-list")).toContainText("Toast");
+    await expect(page.locator("#auth-screen")).toBeHidden();
+    expect(api.waterEntries).toEqual([]);
+
+    // Back online, without reopening: the water goes out.
+    api.down = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    const sent = async () => {
+      await page.clock.runFor(1000);
+      return api.waterEntries.length;
+    };
+    await expect.poll(sent, { timeout: 30_000, intervals: [50] }).toBe(1);
   });
 
   test("one that Supabase no longer renews leads to the sign-in screen", async ({ page, api: _api }) => {

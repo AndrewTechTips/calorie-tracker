@@ -827,13 +827,23 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     user_metadata: {},
     created_at: NOW,
   };
-  await page.route((url) => url.origin === new URL(SUPABASE_URL).origin, (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fakeUser) }),
-  );
+  await page.route((url) => url.origin === new URL(SUPABASE_URL).origin, (route) => {
+    if (api.down) return route.abort("connectionrefused");
+    const renewal = new URL(route.request().url()).pathname.endsWith("/token");
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version" },
+      body: JSON.stringify(renewal ? { ...session, expires_at: undefined } : fakeUser),
+    });
+  });
 
   const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
+  // An hour, as the real one: with a day, what happens to an older one went
+  // unseen (e2e/auth.spec.ts, "staying logged in").
+  const HOUR = 3600;
+  const expiresAt = Math.floor(Date.now() / 1000) + HOUR;
   const claims = Buffer.from(
     JSON.stringify({ sub: USER_ID, aud: "authenticated", role: "authenticated", exp: expiresAt }),
   ).toString("base64url");
@@ -841,7 +851,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     access_token: `${header}.${claims}.signature`,
     refresh_token: "fake-refresh-token",
     token_type: "bearer",
-    expires_in: 24 * 3600,
+    expires_in: HOUR,
     expires_at: expiresAt,
     user: fakeUser,
   };

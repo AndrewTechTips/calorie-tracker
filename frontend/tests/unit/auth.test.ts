@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { readArrival } from "../../src/auth/arrival";
 import { missingFromProfile } from "../../src/auth/profileFill";
+import { STORAGE_KEY } from "../../src/auth/remembered";
 
 vi.mock("../../src/components/deleteWithUndo", () => ({ commitPendingDeletes: async () => {} }));
 vi.mock("../../src/auth/supabaseClient", () => ({ auth: { onAuthStateChange: () => {}, signOut: async () => {} } }));
@@ -54,6 +55,7 @@ describe("the session", () => {
     onSignedOut.mockClear();
     document.body.innerHTML = '<div id="boot-loader"></div><section id="auth-screen" hidden></section><div id="app" hidden></div>';
     window.location.hash = "";
+    localStorage.clear();
     vi.doMock("../../src/auth/mountAuth", () => ({ mountAuth: async () => {}, playIntro: () => {}, finishIntro: () => {}, celebrate: () => {}, leave: () => {}, reset: () => {} }));
   });
   async function start(hash = "") {
@@ -72,6 +74,42 @@ describe("the session", () => {
     expect(onSignedIn).toHaveBeenCalledTimes(1);
     mod.onAuthEvent("SIGNED_IN", s("b"));
     expect(onSignedIn).toHaveBeenCalledTimes(2);
+  });
+
+  const remember = (id: string) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...s(id), refresh_token: "r", expires_at: 1 }));
+
+  test("a remembered account is let in before the library answers, once", async () => {
+    remember("a");
+    await start();
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    mod.onAuthEvent("SIGNED_IN", s("a", "renewed"));
+    mod.onAuthEvent("INITIAL_SESSION", s("a", "renewed"));
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+
+  test("a library that could not ask is not a sign-out; a session refused is", async () => {
+    remember("a");
+    await start();
+    mod.onAuthEvent("INITIAL_SESSION", null);
+    expect(onSignedOut).not.toHaveBeenCalled();
+    expect(mod.isSignedIn()).toBe(true);
+    localStorage.clear(); // the library's own doing, once Supabase refuses
+    mod.onAuthEvent("SIGNED_OUT", null);
+    mod.onAuthEvent("INITIAL_SESSION", null);
+    expect(onSignedOut).toHaveBeenCalled();
+    expect(mod.isSignedIn()).toBe(false);
+  });
+
+  test("a reset link never opens the app of the account remembered here", async () => {
+    remember("a");
+    await start("#access_token=reset&type=recovery");
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  test("half a session is nobody", async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ access_token: "t", user: { id: "a" } }));
+    await start();
+    expect(onSignedIn).not.toHaveBeenCalled();
   });
 
   test("isSignedIn follows the session", async () => {
