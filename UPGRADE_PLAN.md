@@ -2049,10 +2049,20 @@ water capsule stay) and a second round of measurements (412×915 at 3.5×, 2× C
       - Tried and dropped: holding the water still when it is scrolled out of sight. On a phone
         the page is too short for that to happen.
       - Worth measuring at 6.4: the other screens' cards blur too, over the same gradient.
-- [ ] **6.9** Names under the tab icons. Tried in August and taken out after a day: "Descoperă"
-      is 55 px wide in a 53–58 px column on small phones, so it was cut to dots. Now short
-      names only (Acasă, Progres, Rețete, Sală: 41 px at most at 11 px), light type, and never
-      dots: if one does not fit (large system font), all of them hide.
+- [x] **6.9** Names under the tab icons: Acasă, Progres, Rețete, Sală (Home, Progress, Recipes,
+      Train). Tried in August and taken out after a day: "Descoperă" is 55 px wide in a 53–58 px
+      column on small phones, so it was cut to dots.
+      - Now they are measured on the phone itself (`src/shell/tabNames.ts`): all of them whole, or
+        none. It is measured again when the font arrives, the language changes or the text size
+        does, and hidden names leave the bar exactly as it was.
+      - 11 px, medium weight. Romanian fits from 280 px up (a folded phone's outer screen), and at
+        320 px still with text 15% larger. English fits from 320 px; at 280 "Progress" does not,
+        so none show.
+      - Found on the way at 280 px: "Carbohidrați", the greeting and four-digit macros were cut to
+        dots. Fixed for screens up to 300 px.
+      - The old names in the tips, a notification and a challenge now match the tabs.
+      - The page's text seen sharp through the bar in our test pictures is the test browser's own
+        (it draws without a graphics card). Drawn by one, the blur melts it completely.
 - [ ] **6.10** "Log again": up to eight of the user's own foods, ranked by how often and at what
       time of day they log them (7 days of logs + saved meals + this device's tally). One tap
       logs, Undo takes it back. No AI. Hidden until there is something to offer.

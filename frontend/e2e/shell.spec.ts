@@ -105,6 +105,58 @@ test.describe("the bottom bar", () => {
     await expect(page.locator("h1.greeting")).toContainText("Bună");
   });
 
+  for (const lang of ["ro", "en"] as const)
+    test.describe(`the names under the icons (${lang})`, () => {
+      test.use({ lang });
+      const names = lang === "ro" ? ["Acasă", "Progres", "Rețete", "Sală"] : ["Home", "Progress", "Recipes", "Train"];
+      /** Each name's own box, its column's, and whether it shows. */
+      const measure = (page: Page) =>
+        page.locator(".nav-btn").evaluateAll((all) =>
+          all.map((button) => {
+            const span = button.querySelector("span") as HTMLElement;
+            const [name, column, bar, fab] = [span, button, button.parentElement as Element, document.getElementById("fab-add") as Element].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect, DOMRect];
+            return {
+              text: span.textContent,
+              shown: getComputedStyle(span).opacity === "1",
+              whole: span.scrollWidth <= span.clientWidth + 1 && name.left >= column.left && name.right <= column.right && name.top > bar.top && name.bottom < bar.bottom,
+              clear: name.right <= fab.left || name.left >= fab.right || name.top >= fab.bottom,
+              dots: getComputedStyle(span).textOverflow,
+            };
+          }),
+        );
+      const shown = async (page: Page) => {
+        const all = await measure(page);
+        expect(all.map((n) => n.text)).toEqual(names);
+        expect(new Set(all.map((n) => n.shown)).size, "all of them or none").toBe(1);
+        for (const n of all) expect(n.dots).toBe("clip");
+        if (all[0]?.shown) for (const n of all) expect(n).toMatchObject({ whole: true, clear: true });
+        return all[0]?.shown;
+      };
+
+      test("whole on every phone, or none of them; never dots", async ({ page, api: _api }) => {
+        await ready(page);
+        for (const width of [412, 360, 320, 280]) {
+          await page.setViewportSize({ width, height: 640 });
+          // At 280 px, narrower than any ordinary phone, "Progress" has no room.
+          await expect.poll(() => shown(page), `${width} px`).toBe(width > 280 || lang === "ro");
+          await expectPillUnder(page, "dashboard");
+        }
+      });
+
+      test("larger text hides them all, and they come back", async ({ page, api: _api }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await ready(page);
+        expect(await shown(page)).toBe(true);
+        const large = await page.addStyleTag({ content: ".nav-btn span { font-size: 15px !important; line-height: 18px !important; }" });
+        await expect.poll(() => shown(page)).toBe(false);
+        await expect(tab(page, "progress")).toHaveAccessibleName(names[1] as string);
+        await expectPillUnder(page, "dashboard");
+        await large.evaluate((style: Element) => style.remove());
+        await expect.poll(() => shown(page)).toBe(true);
+        await expectPillUnder(page, "dashboard");
+      });
+    });
+
   test("a screen still loading does not take over one opened after it", async ({ page, api: _api }) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {

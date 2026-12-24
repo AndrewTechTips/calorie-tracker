@@ -8,6 +8,7 @@ import type { View } from "../router/routes";
 import { drawBar, placePill } from "./navGeometry";
 import { setAddOpen } from "./shellHost";
 import { isSwiping } from "./swipeState";
+import { fitNames } from "./tabNames";
 import { usePress } from "./usePress";
 import { getView, subscribeView, switchView } from "./views";
 
@@ -101,15 +102,18 @@ function AddButton() {
 export function BottomNav() {
   const view = useSyncExternalStore(subscribeView, getView);
 
-  // When the bar appears (signing in) and whenever it changes width.
+  // When the bar appears (signing in), whenever it changes width, and whenever
+  // a name does (the font arriving, the language, the phone's text size).
   useEffect(() => {
     const nav = document.getElementById("nav-root");
     if (!nav) return;
     const observer = new ResizeObserver(() => {
+      fitNames(nav);
       drawBar();
       if (!isSwiping()) placePill(getView());
     });
     observer.observe(nav);
+    for (const name of nav.querySelectorAll(".nav-btn span")) observer.observe(name);
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => placePill(view), [view]);

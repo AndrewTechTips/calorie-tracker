@@ -163,7 +163,7 @@ export const ro: Translation<typeof en> = {
   },
   "saved": {
     "heading": "Cămara ta",
-    "backAria": "Înapoi la panou",
+    "backAria": "Înapoi la Acasă",
     "newBtn": "+ Nou",
     "newRecipeBtn": "+ Rețetă",
     "infoAria": "Despre cămara ta",
@@ -357,10 +357,10 @@ export const ro: Translation<typeof en> = {
     "hint": "Cât de greu a fost setul? (opțional)",
   },
   "nav": {
-    "dashboard": "Panou",
+    "dashboard": "Acasă",
     "progress": "Progres",
-    "discover": "Descoperă",
-    "train": "Antrenament",
+    "discover": "Rețete",
+    "train": "Sală",
     "addFoodAriaLabel": "Adaugă o masă"
   },
   "train": {
@@ -390,7 +390,7 @@ export const ro: Translation<typeof en> = {
     "sessionMeta": "{{sets}} serii · {{kcal}} kcal",
     "sessionMetaNoCal": "{{sets}} serii",
     "weekTrainedAria": "antrenat",
-    "openTrainBtn": "Deschide Antrenament"
+    "openTrainBtn": "Deschide Sala"
   },
   "muscleMap": {
     "label": "Acoperirea săptămânii",
@@ -677,9 +677,9 @@ export const ro: Translation<typeof en> = {
   },
   "tips": {
     "settingsTitle": "Sfaturi",
-    "settingsHint": "Ollie îți explică din nou Progres, Descoperă și Antrenament data viitoare când le deschizi.",
+    "settingsHint": "Ollie îți explică din nou Progres, Rețete și Sală data viitoare când le deschizi.",
     "showAgain": "Arată din nou sfaturile",
-    "resetToast": "Sfaturile vor apărea din nou la Progres, Descoperă și Antrenament.",
+    "resetToast": "Sfaturile vor apărea din nou la Progres, Rețete și Sală.",
     "firstStepsHidden": "Primii pași au fost ascunși",
     "targetsUpdated": "Noile ținte sunt setate"
   },

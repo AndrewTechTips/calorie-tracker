@@ -629,7 +629,7 @@ test.describe("tab tips", () => {
     await page.locator("#accordion-app-btn").click();
     await shot(page, "tip-settings");
     await page.locator("#tips-reset-btn").click();
-    await expect(page.getByText("Tips will show again on Progress, Discover and Train.")).toBeVisible();
+    await expect(page.getByText("Tips will show again on Progress, Recipes and Train.")).toBeVisible();
     await page.locator('#settings-sheet [data-close="settings-sheet"]').first().click();
     await page.locator('.nav-btn[data-view="discover"]').click();
     await expect(tip).toContainText("Ideas for what's left of your day");

@@ -3340,8 +3340,8 @@ DISCOVER_CHALLENGES = [
         "key": "try-three",
         "name": {"en": "Try Three", "ro": "Trei rețete noi"},
         "description": {
-            "en": "Cook 3 different Discover recipes this week.",
-            "ro": "Gătește 3 rețete diferite din Discover în această săptămână.",
+            "en": "Cook 3 different recipes this week.",
+            "ro": "Gătește 3 rețete diferite în această săptămână.",
         },
         "target": 3,
         "rule": {"type": "any"},

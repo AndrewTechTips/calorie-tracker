@@ -130,7 +130,7 @@ test.describe("the Pantry", () => {
   test("empty: the heading, its buttons, the chips off, and the empty line", async ({ page, api: _api }) => {
     await openPantry(page);
     await expect(page.locator("#view-saved h2")).toHaveText("Your Pantry");
-    await expect(page.locator("#pantry-back-btn")).toHaveAccessibleName("Back to dashboard");
+    await expect(page.locator("#pantry-back-btn")).toHaveAccessibleName("Back to Home");
     await expect(page.locator("#pantry-info-btn")).toHaveAccessibleName("About your Pantry");
     await expect(page.locator("#new-recipe-btn")).toHaveText("+ Recipe");
     await expect(page.locator("#new-saved-meal-btn")).toHaveText("+ New");

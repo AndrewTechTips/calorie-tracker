@@ -170,7 +170,7 @@ export const en = {
     "heading": "Your Pantry",
     // The back arrow beside the heading — this screen has no nav button to
     // show where you are, so it needs an explicit way out.
-    "backAria": "Back to dashboard",
+    "backAria": "Back to Home",
     "newBtn": "+ New",
     "newRecipeBtn": "+ Recipe",
     // The ⓘ beside the heading (#pantry-info-btn) and the sheet it opens.
@@ -373,9 +373,10 @@ export const en = {
     "hint": "How hard did that set feel? (optional)",
   },
   "nav": {
-    "dashboard": "Dashboard",
+    // Short on purpose: they stand under the icons (src/shell/tabNames.ts).
+    "dashboard": "Home",
     "progress": "Progress",
-    "discover": "Discover",
+    "discover": "Recipes",
     "train": "Train",
     "addFoodAriaLabel": "Log a meal"
   },
@@ -693,9 +694,9 @@ export const en = {
   },
   "tips": {
     "settingsTitle": "Tips",
-    "settingsHint": "Ollie explains Progress, Discover and Train again the next time you open each one.",
+    "settingsHint": "Ollie explains Progress, Recipes and Train again the next time you open each one.",
     "showAgain": "Show tips again",
-    "resetToast": "Tips will show again on Progress, Discover and Train.",
+    "resetToast": "Tips will show again on Progress, Recipes and Train.",
     "firstStepsHidden": "First steps hidden",
     "targetsUpdated": "Your new targets are set"
   },

@@ -37,7 +37,7 @@ _COPY = {
         "discover_pick": [
             ("Ollie", "Still room for dinner tonight — want me to pick something that fits your macros?"),
             ("Ollie", "Cook what fits tonight: I've lined up a recipe for the calories you have left."),
-            ("Ollie", "Dinner sorted? If not, there's a macro-matched recipe waiting for you in Discover."),
+            ("Ollie", "Dinner sorted? If not, there's a macro-matched recipe waiting for you in Recipes."),
         ],
         "weekly_recap_with_logs": [
             ("Ollie's Weekly Recap", "On target {adherent}/{logged} days this week — solid work. Open Iron Log for the full picture."),
@@ -70,7 +70,7 @@ _COPY = {
         "discover_pick": [
             ("Ollie", "Mai e loc de cină în seara asta — vrei să aleg ceva care se încadrează în macros?"),
             ("Ollie", "Gătește ce se potrivește diseară: ți-am pregătit o rețetă pentru caloriile rămase."),
-            ("Ollie", "Ai rezolvat cina? Dacă nu, te așteaptă o rețetă potrivită pe macros în Descoperă."),
+            ("Ollie", "Ai rezolvat cina? Dacă nu, te așteaptă o rețetă potrivită pe macros la Rețete."),
         ],
         "weekly_recap_with_logs": [
             ("Recapitularea lui Ollie", "În limita țintei {adherent}/{logged} zile săptămâna aceasta — treabă solidă. Deschide Iron Log pentru imaginea completă."),

@@ -301,7 +301,7 @@ test.describe("in Romanian", () => {
   });
 });
 
-for (const [lang, width, height] of [["ro", 412, 860], ["en", 412, 860], ["ro", 360, 800], ["ro", 320, 640]] as const)
+for (const [lang, width, height] of [["ro", 412, 860], ["en", 412, 860], ["ro", 360, 800], ["ro", 320, 640], ["ro", 280, 653]] as const)
   test.describe(`${lang} at ${width}`, () => {
     test.use({ lang, viewport: { width, height } });
     test("no macro is cut, whatever its figures, and the ring is as it was", async ({ page, api }) => {
