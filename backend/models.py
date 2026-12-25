@@ -941,6 +941,17 @@ class WaterLogCreate(BaseModel):
     log_date: Optional[date] = None
 
 
+class WaterQuickAdd(BaseModel):
+    """A tap on the water reminder's "+250 ml" (services/water_link.py)."""
+
+    token: str = Field(min_length=1, max_length=512)
+
+
+class WaterQuickResponse(BaseModel):
+    total_ml: int
+    target_ml: int
+
+
 class WaterLogResponse(BaseModel):
     id: str
     amount_ml: int

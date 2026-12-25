@@ -2139,9 +2139,32 @@ turned off.
         would be welcomed back every day. That is noted per account on the device.
       - Found on the way: the summary's figures ran out of the sheet at 320 px and under; they are
         a line each now. Three browser tests depended on how slow the machine was.
-- [ ] **6.15** Reminders at the user's own meal times (median per meal, from 7 days of logs),
-      two a day at most (today five kinds can add up on a Sunday); "+250 ml" on the water
-      reminder itself, through a signed single-use link.
+- [x] **6.15** Reminders at the user's own meal times (median per meal, from 7 days of logs),
+      two a day at most (five kinds could add up on a Sunday); "+250 ml" on the water reminder
+      itself, through a signed single-use link. No migration.
+      - Usual times come from three parts of the day, each needing 3 of the last 7 days, half an
+        hour of grace, moved before the quiet hours if need be. Real use is often the whole day
+        written down at once, at nine or ten in the evening: they are not asked about lunch. With
+        no habit yet: 14:00, if the day is empty.
+      - The daily reminder and the recap come when the user said and are counted first; Ollie has
+        what is left of two. Someone who asked for one every hour still gets it.
+      - Nothing after "End day"; nothing about water to those who do not count it, or are at half
+        by 15:00; no dinner idea before something is logged, or once dinner is; none of it to
+        someone who has logged nothing all week.
+      - The copy no longer speaks of streaks to lose or being behind, and is true whether or not
+        the user has logged (the daily one said "I haven't seen today's meals" to those who had).
+      - The recap judges each day by the target it had (6.13), says the count only when it is a
+        good one, and is not sent for an empty week.
+      - "+250 ml": `backend/services/water_link.py`. The link is an HMAC keyed from the push
+        private key, good for 12 hours; the glass's id is in it, so the primary key makes it
+        single-use. The one route that writes without a session: `POST /water/quick`.
+      - Found on the way: a reminder the database could not note was sent again every two minutes;
+        "had lunch?" could arrive the next morning on a phone that had been off.
+      - Also: the first run promised "one reminder, nothing else" while the smart ones and the
+        recap came on with it; it now says so. In Settings the clock in the time fields was black
+        on dark, and under 340 px "22:00" was cut to "22".
+      - Checked: 1,222 backend tests, 964 unit, 890 in the browser; the real worker in Chrome (a
+        push delivered, the button tapped); a day rehearsed on production data, read-only.
 - [ ] **6.16** Long-press shortcuts on the app icon (Scan, Water); sharing a photo from the
       gallery straight to the scan; the weekly recap as an image to share.
 

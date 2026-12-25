@@ -217,6 +217,9 @@ worker.addEventListener("message", (event) => {
 // ---------------------------------------------------------------------------
 const VAPID_PUBLIC_KEY = "BFbV2J3sROL72uMVz-PDXM2Q2YCyhUmm-fj5jE2Bo0QulS65NuSJI8toe7l47i0qQVPD6ZAcExqccC8y-QJBDFo";
 
+// The same goes for this one: where "+250 ml" on the water reminder is sent.
+const API_BASE_URL = "https://162.55.170.103.nip.io";
+
 /** @param {string} base64String */
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -228,10 +231,15 @@ function urlBase64ToUint8Array(base64String) {
 // The `push` event only ever fires while the browser/OS has woken this
 // worker specifically to handle an incoming push message — there's no DOM,
 // no access to any open tab's state, so the entire notification's visible
-// content has to travel inside the push payload itself (see
-// backend/services/push_service.py, which always sends {title, body, url}).
+// content has to travel inside the push payload itself (made in
+// backend/services/notification_scheduler.py's _send).
+/**
+ * @typedef {{ token: string, added: string, failed: string }} Water
+ * @typedef {{ action: string, title: string }} Action
+ * @typedef {{ title: string, body: string, tag?: string, url?: string, actions?: Action[], water?: Water }} Push
+ */
 worker.addEventListener("push", (event) => {
-  /** @type {{ title: string, body: string, tag?: string, url?: string }} */
+  /** @type {Push} */
   let payload = { title: "Iron Log", body: "" };
   try {
     if (event.data) payload = { ...payload, ...event.data.json() };
@@ -240,6 +248,11 @@ worker.addEventListener("push", (event) => {
     // rather than silently showing nothing — falls back to the bare
     // title/empty body above instead of throwing out of this handler.
   }
+  event.waitUntil(show(payload));
+});
+
+/** @param {Push} payload @param {{ quietly?: boolean }} [how] */
+function show(payload, { quietly = false } = {}) {
   // `tag` (backend/services/notification_scheduler.py sends the
   // notification "kind" — daily_reminder/food_nudge/water_nudge/
   // weekly_recap*/test — as this) collapses same-kind notifications into
@@ -251,28 +264,62 @@ worker.addEventListener("push", (event) => {
   // alert/vibration at all, which would defeat the entire point of a
   // repeating reminder (each one would fire, but only the very first would
   // actually be noticed).
-  event.waitUntil(
-    worker.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: "icons/icon-192.png",
-      // Android's status bar renders `badge` as alpha-mask-only (fills every
-      // opaque pixel with a flat color, ignoring RGB) — icon-192.png is a
-      // fully opaque RGB PNG with no transparency, so using it here made
-      // Android fill the ENTIRE square, producing the broken solid-white-
-      // square status bar icon. icon-badge-96.png is a dedicated white-on-
-      // transparent silhouette (generated from the brand mark) that Android
-      // can mask correctly; `icon` above stays full-color since that one IS
-      // shown as-is in the expanded notification body on both platforms.
-      badge: "icons/icon-badge-96.png",
-      tag: payload.tag || "ironlog",
-      // @ts-expect-error: real, but missing from TypeScript's own list
-      renotify: true,
-      vibrate: [120, 60, 120],
-      data: { url: payload.url || "/" },
-      actions: [{ action: "open", title: "Open Iron Log" }],
-    })
-  );
-});
+  // By name: `renotify`, `vibrate` and `actions` are real, but missing from
+  // TypeScript's own list, and it says so only of a literal.
+  const options = {
+    body: payload.body,
+    icon: "icons/icon-192.png",
+    // Android's status bar renders `badge` as alpha-mask-only (fills every
+    // opaque pixel with a flat color, ignoring RGB) — icon-192.png is a
+    // fully opaque RGB PNG with no transparency, so using it here made
+    // Android fill the ENTIRE square, producing the broken solid-white-
+    // square status bar icon. icon-badge-96.png is a dedicated white-on-
+    // transparent silhouette (generated from the brand mark) that Android
+    // can mask correctly; `icon` above stays full-color since that one IS
+    // shown as-is in the expanded notification body on both platforms.
+    badge: "icons/icon-badge-96.png",
+    tag: payload.tag || "ironlog",
+    renotify: !quietly,
+    // A silent one may not ask for a vibration too: the browser refuses it.
+    ...(quietly ? { silent: true } : { vibrate: [120, 60, 120] }),
+    data: { url: payload.url || "/", push: payload },
+    actions: payload.actions ?? [{ action: "open", title: "Open Iron Log" }],
+  };
+  return worker.registration.showNotification(payload.title, options);
+}
+
+// "+250 ml" on the water reminder. There is no session here to sign a request
+// with; the reminder brought a link good for one glass (backend/services/
+// water_link.py), so a second tap adds nothing. The answer takes the
+// reminder's place, without a sound.
+/** @param {Push & { water: Water }} push */
+async function addWater(push) {
+  const { water, ...plain } = push;
+  let answered = false;
+  try {
+    const answer = await fetch(`${API_BASE_URL}/water/quick`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: water.token }),
+    });
+    answered = true;
+    if (!answer.ok) throw new Error(String(answer.status));
+    const { total_ml, target_ml } = await answer.json();
+    for (const tab of await appTabs()) tab.postMessage({ type: "ironlog:water-added" });
+    const body = water.added.replace("{total}", String(total_ml)).replace("{target}", String(target_ml));
+    await show({ ...plain, body, actions: [] }, { quietly: true });
+  } catch {
+    // With no connection the button stays, to be tapped again.
+    await show({ ...(answered ? { ...plain, actions: [] } : push), body: water.failed }, { quietly: true });
+  }
+}
+
+// By scope, not by origin: on GitHub Pages every project of the account
+// shares one origin, and another one's tab is not this app.
+async function appTabs() {
+  const all = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return all.filter((tab) => tab.url.startsWith(worker.registration.scope));
+}
 
 // Focuses an already-open tab instead of always opening a fresh one — a user
 // who gets a reminder while the app is already open in a background tab
@@ -292,6 +339,11 @@ worker.addEventListener("push", (event) => {
 //     on — an acceptable degradation, and it can't happen in practice
 //     because a SW update reloads every controlled tab with fresh JS.
 worker.addEventListener("notificationclick", (event) => {
+  const push = event.notification.data?.push;
+  if (event.action === "water" && push?.water) {
+    event.waitUntil(addWater(push));
+    return;
+  }
   event.notification.close();
   const rawUrl = event.notification.data?.url || "/";
   let view = null;
@@ -302,10 +354,7 @@ worker.addEventListener("notificationclick", (event) => {
   }
   event.waitUntil(
     (async () => {
-      const allClients = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
-      // By scope, not by origin: on GitHub Pages every project of the account
-      // shares one origin, and another one's tab is not this app.
-      const existing = allClients.find((client) => client.url.startsWith(worker.registration.scope));
+      const [existing] = await appTabs();
       if (existing) {
         await existing.focus();
         if (view) existing.postMessage({ type: "ironlog:notification-navigate", view });
@@ -346,14 +395,12 @@ worker.addEventListener("pushsubscriptionchange", (event) => {
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
         }));
-      const allClients = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
-      allClients.forEach((client) =>
-        client.postMessage({
+      for (const tab of await appTabs())
+        tab.postMessage({
           type: "ironlog:push-subscription-changed",
           subscription: newSubscription.toJSON(),
           oldEndpoint,
-        })
-      );
+        });
     })()
   );
 });

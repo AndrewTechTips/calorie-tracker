@@ -1,15 +1,15 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
+
+import pytest
 
 from services.notification_service import (
-    DISCOVER_PICK_MIN_REMAINING_CALORIES,
-    compute_week_adherence,
     in_quiet_hours,
+    left_for_ollie,
+    meal_due,
     parse_hhmm,
     should_send_daily_reminder,
-    should_send_discover_pick,
-    should_send_food_nudge,
-    should_send_water_nudge,
     should_send_weekly_recap,
+    usual_meals,
 )
 
 # A Wednesday, deliberately not the recap's own Sunday — weekly-recap tests
@@ -106,107 +106,89 @@ def test_daily_reminder_disabled_never_fires_regardless_of_mode():
     assert _daily_reminder(enabled=False, mode="interval", last_sent_at=None) is False
 
 
-def test_food_nudge_skips_if_already_logged():
-    assert (
-        should_send_food_nudge(
-            enabled=True,
-            now=WEDNESDAY_EVENING,
-            quiet_start=time(22, 0),
-            quiet_end=time(8, 0),
-            already_sent_today=False,
-            has_logged_food_today=True,
-        )
-        is False
-    )
+TODAY = date(2026, 7, 22)
+QUIET = (time(22, 0), time(8, 0))
 
 
-def test_food_nudge_fires_within_window_when_nothing_logged():
-    assert (
-        should_send_food_nudge(
-            enabled=True,
-            now=WEDNESDAY_EVENING,
-            quiet_start=time(22, 0),
-            quiet_end=time(8, 0),
-            already_sent_today=False,
-            has_logged_food_today=False,
-        )
-        is True
-    )
+def _week(*times, calories=500):
+    """The same meals on each of the last days: one list of "HH:MM" a day."""
+    return [
+        (datetime.combine(TODAY - timedelta(days=n), time.fromisoformat(at)), TODAY - timedelta(days=n), calories)
+        for n, day in enumerate(times, 1)
+        for at in day
+    ]
 
 
-def test_food_nudge_outside_window_never_fires():
-    morning = WEDNESDAY_EVENING.replace(hour=9)
-    assert (
-        should_send_food_nudge(
-            enabled=True, now=morning, quiet_start=time(22, 0), quiet_end=time(8, 0), already_sent_today=False, has_logged_food_today=False
-        )
-        is False
-    )
+def _at(clock):
+    return datetime.combine(TODAY, time.fromisoformat(clock))
 
 
-def test_water_nudge_skips_once_target_reached():
-    assert (
-        should_send_water_nudge(
-            enabled=True,
-            now=WEDNESDAY_EVENING,
-            quiet_start=time(22, 0),
-            quiet_end=time(8, 0),
-            already_sent_today=False,
-            water_ml=3000,
-            water_target_ml=3000,
-        )
-        is False
-    )
+def test_a_usual_meal_is_the_median_of_its_times():
+    meals = usual_meals(_week(["08:00", "13:00"], ["08:20", "12:40"], ["08:10", "13:30"]))
+    assert [(m.kind, m.due) for m in meals] == [("food_morning", 8 * 60 + 40), ("food_midday", 13 * 60 + 30)]
 
 
-def test_water_nudge_fires_when_behind_target():
-    assert (
-        should_send_water_nudge(
-            enabled=True,
-            now=WEDNESDAY_EVENING,
-            quiet_start=time(22, 0),
-            quiet_end=time(8, 0),
-            already_sent_today=False,
-            water_ml=500,
-            water_target_ml=3000,
-        )
-        is True
-    )
+def test_whoever_writes_the_day_down_in_the_evening_is_not_asked_about_lunch():
+    """Taken from real use: everything at once, between eight and eleven."""
+    meals = usual_meals(_week(["21:32", "21:33"], ["13:35"], ["22:51", "22:53"], ["19:57", "19:59"], ["21:43", "21:55"], ["14:03"]))
+    assert [m.kind for m in meals] == ["food_evening"]
+    assert meal_due(meals, _at("14:30"), *QUIET, None) is None
+    due = meal_due(meals, _at("21:45"), *QUIET, None)  # before the quiet hours, not in them
+    assert due and due.since <= 19 * 60 + 57
 
 
-def _discover_pick(**overrides):
-    args = dict(
-        enabled=True,
-        now=WEDNESDAY_EVENING,  # 20:00, inside [17, 22) and clear of quiet hours
-        quiet_start=time(22, 0),
-        quiet_end=time(8, 0),
-        already_sent_today=False,
-        calories_remaining=DISCOVER_PICK_MIN_REMAINING_CALORIES + 200,
-    )
-    args.update(overrides)
-    return should_send_discover_pick(**args)
+def test_a_time_needs_three_days():
+    assert usual_meals(_week(["13:00"], ["13:00"])) == []
 
 
-def test_discover_pick_fires_in_the_evening_window_with_budget_left():
-    assert _discover_pick() is True
+def test_a_snack_does_not_pass_for_the_meal():
+    dinner = _week(["20:00"], ["20:00"], ["20:00"], calories=700)
+    snack = _week(["16:30"], ["16:30"], ["16:30"], calories=100)
+    assert usual_meals(snack + dinner)[0].due == 20 * 60 + 30
 
 
-def test_discover_pick_skips_when_barely_any_calories_left():
-    assert _discover_pick(calories_remaining=DISCOVER_PICK_MIN_REMAINING_CALORIES - 1) is False
+def test_what_was_written_down_a_day_late_says_nothing_about_when():
+    late = [(at + timedelta(days=1), day, calories) for at, day, calories in _week(["09:00"], ["09:00"], ["09:00"])]
+    assert usual_meals(late) == []
 
 
-def test_discover_pick_only_once_per_day():
-    assert _discover_pick(already_sent_today=True) is False
+@pytest.mark.parametrize("clock, asked", [("13:29", False), ("13:30", True), ("14:59", True), ("15:00", False)])
+def test_a_meal_is_asked_about_half_an_hour_late_and_not_for_long(clock, asked):
+    meals = usual_meals(_week(["13:00"], ["13:00"], ["13:00"]))
+    assert bool(meal_due(meals, _at(clock), *QUIET, None)) is asked
 
 
-def test_discover_pick_outside_evening_window_never_fires():
-    assert _discover_pick(now=WEDNESDAY_EVENING.replace(hour=13)) is False  # before DISCOVER_PICK_HOUR
-    assert _discover_pick(now=WEDNESDAY_EVENING.replace(hour=22, minute=30)) is False  # past the cutoff
+def test_a_meal_next_to_the_users_own_reminder_is_left_to_it():
+    meals = usual_meals(_week(["19:00"], ["19:00"], ["19:00"]))
+    assert meal_due(meals, _at("19:30"), *QUIET, time(21, 0)) is None
+    assert meal_due(meals, _at("19:30"), *QUIET, time(9, 0))
 
 
-def test_discover_pick_respects_quiet_hours_and_master_toggle():
-    assert _discover_pick(now=WEDNESDAY_EVENING.replace(hour=21), quiet_start=time(20, 0), quiet_end=time(8, 0)) is False
-    assert _discover_pick(enabled=False) is False
+@pytest.mark.parametrize(
+    "usual, quiet, asked_at",
+    [
+        ("22:50", ("22:00", "08:00"), "21:45"),
+        ("07:15", ("22:00", "08:00"), "08:00"),  # when they end
+        ("05:00", ("22:00", "08:00"), None),
+        ("23:50", ("00:00", "08:00"), "23:45"),
+        ("23:50", ("00:00", "00:00"), "23:45"),  # none set
+        ("23:50", ("01:00", "09:00"), "23:45"),
+        ("20:45", ("21:00", "09:00"), "20:45"),
+    ],
+)
+def test_the_quiet_hours_move_a_meal_or_drop_it(usual, quiet, asked_at):
+    meals = usual_meals(_week([usual], [usual], [usual]))
+    start, end = (time.fromisoformat(t) for t in quiet)
+    asked = [m for m in range(1440) if meal_due(meals, _at("00:00") + timedelta(minutes=m), start, end, None)]
+    assert (f"{asked[0] // 60:02}:{asked[0] % 60:02}" if asked else None) == asked_at
+    assert not [m for m in asked if in_quiet_hours(time(m // 60, m % 60), start, end)]
+
+
+def test_ollie_has_what_the_users_own_reminders_leave():
+    assert left_for_ollie(own_reminder=False, recap=False, sent=0) == 2
+    assert left_for_ollie(own_reminder=True, recap=False, sent=0) == 1
+    assert left_for_ollie(own_reminder=True, recap=False, sent=1) == 0
+    assert left_for_ollie(own_reminder=True, recap=True, sent=2) == 0
 
 
 def test_weekly_recap_only_fires_sunday_evening():
@@ -237,28 +219,3 @@ def test_weekly_recap_respects_disabled_and_already_sent():
         )
         is False
     )
-
-
-def test_compute_week_adherence_matches_tolerance():
-    logs = [
-        {"log_date": "2026-07-20", "calories": 2050},  # within ±10% of 2000
-        {"log_date": "2026-07-21", "calories": 2050},
-        {"log_date": "2026-07-22", "calories": 3000},  # way over
-    ]
-    adherent_days, logged_days = compute_week_adherence(logs, target_calories=2000)
-    assert logged_days == 3
-    assert adherent_days == 2
-
-
-def test_compute_week_adherence_no_target_is_zero():
-    assert compute_week_adherence([{"log_date": "2026-07-20", "calories": 500}], target_calories=0) == (0, 0)
-
-
-def test_compute_week_adherence_sums_multiple_entries_same_day():
-    logs = [
-        {"log_date": "2026-07-20", "calories": 1000},
-        {"log_date": "2026-07-20", "calories": 1000},  # same day, two logs -> 2000 total
-    ]
-    adherent_days, logged_days = compute_week_adherence(logs, target_calories=2000)
-    assert logged_days == 1
-    assert adherent_days == 1

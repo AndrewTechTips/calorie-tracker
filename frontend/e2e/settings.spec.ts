@@ -236,6 +236,8 @@ test.describe("notifications", () => {
       quiet_hours_start: "23:30",
     });
 
+    // Nor is there anything to explain about the smart ones.
+    await expect(page.locator("#smart-nudge-hint")).toBeHidden();
     // Turning the daily reminder off hides its detail group entirely.
     await page.locator("#reminder-toggle").uncheck();
     await expect(page.locator(".reminder-detail-group")).toBeHidden();

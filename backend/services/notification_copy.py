@@ -1,15 +1,14 @@
 import random
 
 # Push notification body copy — English + Romanian, matching
-# frontend/js/i18n.js's exact two-language scope (see that file's own
+# the app's two-language scope (see that file's own
 # comment on why this app deliberately doesn't try to scale beyond en/ro).
 # Kept as its own small module rather than folded into
 # notification_scheduler.py so the "what does each notification actually
 # say" question has one obvious place to answer, independent of the
 # scheduling/eligibility logic around it.
 #
-# Voiced as Ollie, the app's 3D companion (see frontend/js/ollie3d.js /
-# petHud.js), first person — this is the one place the backend talks
+# Voiced as Ollie, the app's 3D companion (frontend/src/coach), first person — this is the one place the backend talks
 # directly to a user in a moment they didn't ask for, so it reads like a
 # companion who noticed something, not a system alert: warm and premium,
 # never cheesy or emoji-heavy. Each key holds a short list of phrasings
@@ -17,74 +16,110 @@ import random
 # every time it fires (particularly interval-mode reminders, which can
 # repeat several times a day) — notification_text() below picks one at
 # random per send.
+#
+# Nothing here says what was missed, what is about to be lost, or that anyone
+# is behind (UPGRADE_PLAN.md 6C): that gets notifications turned off, and it is
+# no way to talk to someone about their food. Each line must be true whatever
+# the day looks like: the daily reminder comes whether or not they have logged.
 _COPY = {
     "en": {
         "daily_reminder": [
-            ("Ollie", "I haven't seen today's meals yet — let's log them and stay on track together."),
-            ("Ollie", "Quick check-in: how did today's meals go? Log them when you get a moment."),
-            ("Ollie", "Haven't heard from you today. I'll be here whenever you're ready to log."),
+            ("Ollie", "How is today going? If a meal isn't written down yet, now is a good moment."),
+            ("Ollie", "Your reminder: a minute for today's meals, and that's it."),
+            ("Ollie", "Quick check-in. Anything to add to today?"),
         ],
-        "food_nudge": [
-            ("Ollie", "Still waiting on today's first meal — a quick log keeps our streak alive."),
-            ("Ollie", "No food logged yet today. Let's not lose the streak we've built."),
-            ("Ollie", "I noticed today's still empty — log something now and we're back on track."),
+        "food_morning": [
+            ("Ollie", "Good morning! Had breakfast? Write it down while you still remember it."),
+            ("Ollie", "If you've had breakfast, it takes a few seconds to add it."),
+        ],
+        "food_midday": [
+            ("Ollie", "Had lunch? A photo of the plate is enough."),
+            ("Ollie", "When you have a minute, tell me what you ate. I'll do the maths."),
+        ],
+        "food_evening": [
+            ("Ollie", "How was today? A minute is enough to write it down."),
+            ("Ollie", "If you'd like to add today's meals, I'm here."),
         ],
         "water_nudge": [
-            ("Ollie", "I'm getting a bit thirsty — let's log some water."),
-            ("Ollie", "You're behind on water today. A glass now helps us catch up."),
-            ("Ollie", "Water's lagging today. Even a small glass logged now makes a difference."),
+            ("Ollie", "Time for a glass of water?"),
+            ("Ollie", "I'm having a glass of water. Join me?"),
         ],
         "discover_pick": [
-            ("Ollie", "Still room for dinner tonight — want me to pick something that fits your macros?"),
-            ("Ollie", "Cook what fits tonight: I've lined up a recipe for the calories you have left."),
-            ("Ollie", "Dinner sorted? If not, there's a macro-matched recipe waiting for you in Recipes."),
+            ("Ollie", "Thinking about dinner? I have a recipe that fits what's left of today."),
+            ("Ollie", "If you're cooking tonight, there's a recipe that fits your day in Recipes."),
         ],
-        "weekly_recap_with_logs": [
-            ("Ollie's Weekly Recap", "On target {adherent}/{logged} days this week — solid work. Open Iron Log for the full picture."),
-            ("Ollie's Weekly Recap", "{adherent} of {logged} days on target this week. I'm proud of the progress — let's keep it going."),
+        "weekly_recap_good": [
+            ("Your week with Ollie", "Days on target: {adherent} of {logged}. Lovely week. See the whole of it."),
+            ("Your week with Ollie", "{adherent} of {logged} days on target. I'm proud of us. Here's your recap."),
         ],
-        "weekly_recap_no_logs": [
-            ("Ollie's Weekly Recap", "No meals logged this week. I missed you — let's start fresh tomorrow."),
-            ("Ollie's Weekly Recap", "A quiet week with no logs. A new one starts tomorrow, and I'll be here."),
+        "weekly_recap": [
+            ("Your week with Ollie", "Your week is ready: what you ate, what went well."),
+            ("Your week with Ollie", "I've put your week together. Have a look when you have a minute."),
         ],
         "test": [
-            ("Iron Log", "Test notification — push is working correctly."),
+            ("Iron Log", "It works! This is how my reminders will look."),
         ],
     },
     "ro": {
         "daily_reminder": [
-            ("Ollie", "Încă n-am văzut mesele de azi — hai să le notăm și să rămânem pe drumul cel bun."),
-            ("Ollie", "O verificare rapidă: cum au fost mesele de azi? Notează-le când ai un moment."),
-            ("Ollie", "N-am nicio veste de la tine azi. Sunt aici oricând ești gata să notezi."),
+            ("Ollie", "Cum merge ziua? Dacă mai ai o masă de notat, acum e un moment bun."),
+            ("Ollie", "Mementoul tău: un minut pentru mesele de azi și gata."),
+            ("Ollie", "Trec să te întreb: mai e ceva de adăugat azi?"),
         ],
-        "food_nudge": [
-            ("Ollie", "Încă aștept prima masă de azi — o notare rapidă ne ține ritmul viu."),
-            ("Ollie", "Nicio masă înregistrată azi încă. Să nu pierdem ritmul pe care l-am construit."),
-            ("Ollie", "Am observat că azi e încă gol — notează ceva acum și revenim pe drum."),
+        "food_morning": [
+            ("Ollie", "Bună dimineața! Ai luat micul dejun? Notează-l cât îl ai în minte."),
+            ("Ollie", "Dacă ai mâncat de dimineață, îl adaugi în câteva secunde."),
+        ],
+        "food_midday": [
+            ("Ollie", "Ai luat prânzul? Ajunge o poză cu farfuria."),
+            ("Ollie", "Când ai un minut, spune-mi ce ai mâncat. Socotelile le fac eu."),
+        ],
+        "food_evening": [
+            ("Ollie", "Cum a fost azi? Un minut ajunge ca să notezi."),
+            ("Ollie", "Dacă vrei să adaugi mesele de azi, sunt aici."),
         ],
         "water_nudge": [
-            ("Ollie", "Mi-e cam sete — hai să notăm puțină apă."),
-            ("Ollie", "Ești în urmă cu hidratarea azi. Un pahar acum ne ajută să recuperăm."),
-            ("Ollie", "Hidratarea e în urmă azi. Chiar și un pahar mic notat acum contează."),
+            ("Ollie", "Facem o pauză pentru un pahar cu apă?"),
+            ("Ollie", "Eu beau un pahar cu apă. Vii și tu?"),
         ],
         "discover_pick": [
-            ("Ollie", "Mai e loc de cină în seara asta — vrei să aleg ceva care se încadrează în macros?"),
-            ("Ollie", "Gătește ce se potrivește diseară: ți-am pregătit o rețetă pentru caloriile rămase."),
-            ("Ollie", "Ai rezolvat cina? Dacă nu, te așteaptă o rețetă potrivită pe macros la Rețete."),
+            ("Ollie", "Te gândești la cină? Am o rețetă care se potrivește cu ce ți-a rămas azi."),
+            ("Ollie", "Dacă gătești diseară, te așteaptă la Rețete una potrivită cu ziua ta."),
         ],
-        "weekly_recap_with_logs": [
-            ("Recapitularea lui Ollie", "În limita țintei {adherent}/{logged} zile săptămâna aceasta — treabă solidă. Deschide Iron Log pentru imaginea completă."),
-            ("Recapitularea lui Ollie", "{adherent} din {logged} zile în limita țintei săptămâna aceasta. Sunt mândru de progres — să continuăm așa."),
+        "weekly_recap_good": [
+            ("Săptămâna ta cu Ollie", "Zile pe țintă: {adherent} din {logged}. Frumoasă săptămână! Vezi cum a fost."),
+            ("Săptămâna ta cu Ollie", "Pe țintă: {adherent} din {logged}. Sunt mândru de noi. Uite cum a fost săptămâna."),
         ],
-        "weekly_recap_no_logs": [
-            ("Recapitularea lui Ollie", "Nicio masă înregistrată săptămâna aceasta. Mi-a fost dor de tine — hai să începem cu dreptul mâine."),
-            ("Recapitularea lui Ollie", "O săptămână liniștită, fără notări. Una nouă începe mâine, și voi fi aici."),
+        "weekly_recap": [
+            ("Săptămâna ta cu Ollie", "Săptămâna ta e gata: ce ai mâncat și ce a mers bine."),
+            ("Săptămâna ta cu Ollie", "Ți-am pus săptămâna cap la cap. Aruncă o privire când ai un minut."),
         ],
         "test": [
-            ("Iron Log", "Notificare de test — notificările push funcționează corect."),
+            ("Iron Log", "Merge! Așa vor arăta mementourile mele."),
         ],
     },
 }
+
+# What is on a notification besides its text. {total} and {target} are filled
+# in by the service worker (frontend/public/sw.js), from the server's answer.
+_LABELS = {
+    "en": {
+        "open": "Open",
+        "add_water": "+{ml} ml",
+        "water_added": "Done, {ml} ml added. Today: {total} of {target} ml.",
+        "water_failed": "I couldn't add it. Tap to open the app and add it there.",
+    },
+    "ro": {
+        "open": "Deschide",
+        "add_water": "+{ml} ml",
+        "water_added": "Gata, am adăugat {ml} ml. Azi: {total} din {target} ml.",
+        "water_failed": "Nu am putut adăuga. Atinge ca să deschizi aplicația și adaugă de acolo.",
+    },
+}
+
+
+def label(language: str, key: str) -> str:
+    return _LABELS.get(language, _LABELS["en"])[key]
 
 
 def notification_text(language: str, key: str, **format_args) -> tuple[str, str]:

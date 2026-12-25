@@ -4,10 +4,19 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, test, vi } from "vitest";
-import { VAPID_PUBLIC_KEY } from "../../src/config";
+import { API_BASE_URL, VAPID_PUBLIC_KEY } from "../../src/config";
 
 const SCOPE = "https://example.github.io/calorie-tracker/";
 const source = readFileSync("public/sw.js", "utf8");
+
+interface Shown {
+  body: string;
+  tag: string;
+  silent?: boolean;
+  vibrate?: number[];
+  actions: { action: string; title: string }[];
+  data: { url: string };
+}
 
 function fakeCaches(initial: Record<string, Record<string, string>> = {}) {
   const stores = new Map(Object.entries(initial).map(([name, entries]) => [name, new Map(Object.entries(entries))]));
@@ -34,7 +43,7 @@ function worker({ tabs = [], caches = fakeCaches(), fetch = vi.fn() }: { tabs?: 
   const handlers = new Map<string, (event: object) => void>();
   const windows = tabs.map((url) => ({ url, focus: vi.fn(async () => {}), postMessage: vi.fn() }));
   const clients = { matchAll: async () => windows, openWindow: vi.fn(async (_url: string) => {}), claim: async () => {} };
-  const registration = { scope: SCOPE, showNotification: vi.fn(async () => {}) };
+  const registration = { scope: SCOPE, showNotification: vi.fn(async (_title: string, _options: Shown) => {}) };
   const self = {
     addEventListener: (type: string, fn: (event: object) => void) => void handlers.set(type, fn),
     location: new URL(`${SCOPE}sw.js`),
@@ -79,6 +88,60 @@ describe("a tapped notification", () => {
     const w = worker({ tabs: ["https://example.github.io/other/"] });
     await w.send("notificationclick", tap("/"));
     expect(w.windows[0]?.focus).not.toHaveBeenCalled();
+    expect(w.clients.openWindow).toHaveBeenCalledExactlyOnceWith(SCOPE);
+  });
+});
+
+describe("the glass of water on its reminder", () => {
+  const actions = [
+    { action: "water", title: "+250 ml" },
+    { action: "open", title: "Deschide" },
+  ];
+  const push = { title: "Ollie", body: "Un pahar?", tag: "water_nudge", url: "/", actions, water: { token: "a.b", added: "Azi: {total} din {target} ml.", failed: "Nu am putut." } };
+  /** The reminder arrives, and its button is tapped. */
+  async function drink(fetch: ReturnType<typeof vi.fn>, tabs: string[] = []) {
+    const w = worker({ fetch, tabs });
+    await w.send("push", { data: { json: () => push } });
+    const arrived = w.registration.showNotification.mock.calls[0]?.[1] as Shown;
+    await w.send("notificationclick", { action: "water", notification: { close: vi.fn(), data: arrived.data } });
+    return { w, arrived, after: w.registration.showNotification.mock.calls[1]?.[1] as Shown };
+  }
+  const ok = () => vi.fn(async () => Response.json({ total_ml: 1250, target_ml: 2500 }));
+
+  test("is added without opening the app, and said so without a sound", async () => {
+    const fetch = ok();
+    const { w, arrived, after } = await drink(fetch);
+    expect(arrived.actions).toEqual(actions);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`${API_BASE_URL}/water/quick`, expect.objectContaining({ method: "POST", body: '{"token":"a.b"}' }));
+    expect(after).toMatchObject({ body: "Azi: 1250 din 2500 ml.", tag: "water_nudge", silent: true, actions: [] });
+    expect(after.vibrate).toBeUndefined(); // a silent one that vibrates is refused
+    expect(w.clients.openWindow).not.toHaveBeenCalled();
+  });
+
+  test("shows in the app, if it is open", async () => {
+    const { w } = await drink(ok(), [SCOPE, "https://example.github.io/other/"]);
+    expect(w.windows[0]?.postMessage).toHaveBeenCalledExactlyOnceWith({ type: "ironlog:water-added" });
+    expect(w.windows[1]?.postMessage).not.toHaveBeenCalled();
+  });
+
+  test("refused: says so, and the button goes", async () => {
+    const { w, after } = await drink(vi.fn(async () => new Response("", { status: 403 })), [SCOPE]);
+    expect(after).toMatchObject({ body: "Nu am putut.", actions: [] });
+    expect(w.windows[0]?.postMessage).not.toHaveBeenCalled();
+  });
+
+  test("with no connection the button stays, and works the next time", async () => {
+    const fetch = vi.fn(async () => Response.json({ total_ml: 250, target_ml: 2500 }));
+    fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { w, after } = await drink(fetch);
+    expect(after).toMatchObject({ body: "Nu am putut.", actions });
+    await w.send("notificationclick", { action: "water", notification: { close: vi.fn(), data: after.data } });
+    expect(w.registration.showNotification.mock.calls[2]?.[1]).toMatchObject({ body: "Azi: 250 din 2500 ml." });
+  });
+
+  test("a tap beside the button opens the app", async () => {
+    const w = worker();
+    await w.send("notificationclick", { action: "", notification: { close: vi.fn(), data: { url: "/", push } } });
     expect(w.clients.openWindow).toHaveBeenCalledExactlyOnceWith(SCOPE);
   });
 });
@@ -128,4 +191,8 @@ describe("offline", () => {
 
 test("push is renewed with the key the app subscribes with", () => {
   expect(source).toContain(`const VAPID_PUBLIC_KEY = "${VAPID_PUBLIC_KEY}";`);
+});
+
+test("the glass of water goes to the app's own server", () => {
+  expect(source).toContain(`const API_BASE_URL = "${API_BASE_URL}";`);
 });

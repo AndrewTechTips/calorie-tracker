@@ -1,6 +1,7 @@
 // Where the app was asked to open (Phase 2.3, src/router/routes.ts):
 // `#/progress` from a reload, `?view=…` from a notification.
 import { closeAllSheets } from "../components/sheets";
+import { refreshWater } from "../dashboard/water";
 import { state } from "../data/appState";
 import { type Destination, destinationFromParam, takeBootDestination } from "../router/routes";
 import { switchView } from "../shell/views";
@@ -23,12 +24,14 @@ export function goTo(destination: Destination): void {
 }
 
 /** Boot. A notification tapped with the app open does not reload it: sw.js
- *  brings it to the front and says where to go. */
+ *  brings it to the front and says where to go; or, for the glass of water on
+ *  the reminder, that there is one more. */
 export function followNotifications(): void {
   if (!("serviceWorker" in navigator)) return;
   navigator.serviceWorker.addEventListener("message", (event) => {
-    if (event.data?.type !== "ironlog:notification-navigate") return;
     if (!state.targets) return; // nobody is signed in
+    if (event.data?.type === "ironlog:water-added") void refreshWater();
+    if (event.data?.type !== "ironlog:notification-navigate") return;
     const destination = destinationFromParam(event.data.view);
     if (!destination) return;
     if (destination.kind === "view") closeAllSheets(); // not under one

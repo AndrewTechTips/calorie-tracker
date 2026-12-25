@@ -1,14 +1,17 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from postgrest.exceptions import APIError
 
 from auth import get_current_user
 from config import get_settings
 from database import get_supabase
 from errors import ApiError
-from models import WaterLogCreate, WaterLogResponse, WaterSummaryResponse
+from models import WaterLogCreate, WaterLogResponse, WaterQuickAdd, WaterQuickResponse, WaterSummaryResponse
+from rate_limit import limiter
 from routers.day import get_day_context
+from services import water_link
 
 router = APIRouter(prefix="/water", tags=["water"])
 
@@ -86,15 +89,22 @@ async def add_water(payload: WaterLogCreate, user=Depends(get_current_user)):
     if target_date == day["date"] and day["ended"]:
         raise ApiError(409, "day_ended", "Today has been ended — logging resumes at midnight")
 
-    existing = await run_in_threadpool(
-        lambda: supabase.table("water_logs")
-        .select("amount_ml")
-        .eq("user_id", user.id)
-        .eq("log_date", target_date.isoformat())
-        .execute()
+    existing = await _day_entries(supabase, user.id, target_date)
+    _refuse_a_flood(sum(e["amount_ml"] for e in existing) + payload.amount_ml)
+    row = {"user_id": user.id, "amount_ml": payload.amount_ml, "log_date": target_date.isoformat()}
+    result = await run_in_threadpool(lambda: supabase.table("water_logs").insert(row).execute())
+    return result.data[0]
+
+
+async def _day_entries(supabase, user_id: str, day: date) -> list[dict]:
+    result = await run_in_threadpool(
+        lambda: supabase.table("water_logs").select("id,amount_ml").eq("user_id", user_id).eq("log_date", day.isoformat()).execute()
     )
-    day_total = sum(e["amount_ml"] for e in existing.data)
-    if day_total + payload.amount_ml > MAX_DAILY_WATER_ML:
+    return result.data
+
+
+def _refuse_a_flood(total_ml: int) -> None:
+    if total_ml > MAX_DAILY_WATER_ML:
         raise ApiError(
             409,
             "water_limit",
@@ -102,9 +112,41 @@ async def add_water(payload: WaterLogCreate, user=Depends(get_current_user)):
             values={"max": MAX_DAILY_WATER_ML / 1000},
         )
 
-    row = {"user_id": user.id, "amount_ml": payload.amount_ml, "log_date": target_date.isoformat()}
-    result = await run_in_threadpool(lambda: supabase.table("water_logs").insert(row).execute())
-    return result.data[0]
+
+@router.post("/quick", response_model=WaterQuickResponse)
+@limiter.limit("10/minute;3/10 seconds")
+async def add_water_from_reminder(request: Request, response: Response, payload: WaterQuickAdd):
+    """The "+250 ml" on the water reminder. The one route that writes without a
+    session: what it was sent is the permission, for one glass
+    (services/water_link.py). It counts for the day it is tapped in. Sent twice,
+    it answers the same and adds nothing."""
+    glass = water_link.read(payload.token)
+    if glass is None:
+        raise ApiError(403, "invalid_request", "This link is not valid, or no longer is")
+    supabase = get_supabase()
+    user_id = glass.user_id
+    day = await get_day_context(supabase, user_id)
+    entries = await _day_entries(supabase, user_id, day["date"])
+    total = sum(e["amount_ml"] for e in entries)
+    if all(e["id"] != glass.entry_id for e in entries):
+        if day["ended"]:
+            raise ApiError(409, "day_ended", "Today has been ended — logging resumes at midnight")
+        _refuse_a_flood(total + glass.amount_ml)
+        row = {"id": glass.entry_id, "user_id": user_id, "amount_ml": glass.amount_ml, "log_date": day["date"].isoformat()}
+        try:
+            await run_in_threadpool(lambda: supabase.table("water_logs").insert(row).execute())
+            total += glass.amount_ml
+        except APIError as err:
+            if err.code == "23503":  # the account is gone
+                raise ApiError(403, "invalid_request", "This link is no longer valid") from err
+            if err.code != "23505":  # there already: two taps at once, or it was yesterday's
+                raise
+            total = sum(e["amount_ml"] for e in await _day_entries(supabase, user_id, day["date"]))
+    profile = await run_in_threadpool(
+        lambda: supabase.table("profiles").select("daily_water_ml").eq("id", user_id).maybe_single().execute()
+    )
+    target = ((profile.data if profile else None) or {}).get("daily_water_ml", 3000)
+    return {"total_ml": total, "target_ml": target}
 
 
 @router.delete("/{entry_id}", status_code=204)

@@ -1659,6 +1659,11 @@
 .quiet-hours-group { display: flex; flex-direction: column; gap: 8px; }
 .quiet-hours-group .reminder-time-row { margin-top: 0; }
 .quiet-hours-group .settings-hint { margin-top: 0; }
+/* The smallest phones: side by side, "22:00" was cut to "22". */
+@media (max-width: 340px) {
+  .quiet-hours-group .field-row { flex-direction: column; }
+  .reminder-detail-group .field select { padding-inline: 8px; font-size: 14px; }
+}
 
 /* "Send test notification" — was a bare .btn-ghost-sm, which reads as loose
    text sitting in the flow rather than something tappable. Reuses the same

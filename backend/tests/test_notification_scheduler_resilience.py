@@ -14,7 +14,7 @@ kind's failure never withholds that user's other kinds. The classifier those
 rest on is tested in test_db_tolerance.py.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import httpx
@@ -28,7 +28,7 @@ from tests.fake_supabase import GATEWAY_TIMEOUT_BODY, FakeSupabase, validation_e
 # 22:00) and not the recap's Sunday, so one fixed `now` exercises several
 # independent kinds at once. Quiet hours are switched off per-user below
 # (start == end), so this is stable whatever time the suite runs at.
-FIXED_NOW = datetime(2026, 7, 22, 15, 30)
+FIXED_NOW = datetime(2026, 7, 22, 15, 30, tzinfo=timezone.utc)
 
 
 def _prefs(user_id="user-1", **overrides):
@@ -42,6 +42,9 @@ def _prefs(user_id="user-1", **overrides):
         "last_daily_reminder_sent_at": None,
         "smart_nudges_enabled": True,
         "weekly_recap_enabled": True,
+        "last_food_nudge_sent": None,
+        "last_water_nudge_sent": None,
+        "last_discover_pick_sent": None,
     }
     prefs.update(overrides)
     return prefs
@@ -63,7 +66,7 @@ def _client(prefs_rows, failures=None, profile_overrides=None):
                 for user_id in user_ids
             ],
             "daily_logs": [],
-            "water_logs": [],
+            "water_logs": [{"amount_ml": 100, "log_date": FIXED_NOW.date().isoformat()}],
         },
         failures=failures,
     )
@@ -82,9 +85,9 @@ def sweep(monkeypatch):
             raise ValueError("unknown timezone")
         return FIXED_NOW
 
-    monkeypatch.setattr(sched, "get_settings", lambda: SimpleNamespace(vapid_configured=True, retention_days=7))
+    monkeypatch.setattr(sched, "get_settings", lambda: SimpleNamespace(vapid_configured=True))
     monkeypatch.setattr(sched, "local_now", _local_now)
-    monkeypatch.setattr(sched, "send_to_user", lambda user_id, payload: sent.append((user_id, payload["tag"])) or 1)
+    monkeypatch.setattr(sched, "send_to_user", lambda user_id, payload, ttl=0: sent.append((user_id, payload["tag"])) or 1)
 
     def run(client):
         monkeypatch.setattr(sched, "get_supabase", lambda: client)
@@ -168,30 +171,25 @@ def test_a_transient_failure_on_the_batched_reads_skips_the_tick_quietly(sweep, 
 
 def test_one_kinds_timeout_does_not_withhold_the_users_other_kinds(sweep, caplog):
     run, sent = sweep
-    # water_logs is only read by the water nudge; the daily reminder (no
-    # query at all) and the food nudge (daily_logs) must still go out.
-    client = _client([_prefs()], failures={"water_logs": [validation_error_like_postgrest()]})
+    # The meal reminder needs daily_logs; the water one does not.
+    client = _client([_prefs(daily_reminder_enabled=False)], failures={"daily_logs": [validation_error_like_postgrest()]})
 
     with caplog.at_level("WARNING", logger="notification_scheduler"):
         run(client)
 
-    kinds = {kind for _user_id, kind in sent}
-    assert "daily_reminder" in kinds
-    assert "food_nudge" in kinds
-    assert "water_nudge" not in kinds
+    assert sent == [("user-1", "water_nudge")]
     assert [record.levelname for record in caplog.records] == ["WARNING"]
 
 
-def test_a_send_that_fails_to_be_recorded_does_not_abort_the_rest(sweep, caplog):
+def test_a_reminder_that_could_not_be_noted_is_not_sent_every_two_minutes(sweep, caplog):
     run, sent = sweep
-    # _mark_sent writes back to notification_preferences. Let the initial
-    # select through, then fail the daily reminder's own UPDATE.
-    client = _client(
-        [_prefs()],
-        failures={"notification_preferences": [None, validation_error_like_postgrest()]},
-    )
+    # _mark_sent writes back to notification_preferences. Let the select
+    # through, then fail the first user's UPDATE.
+    prefs = [_prefs("user-1"), _prefs("user-2")]
+    client = _client(prefs, failures={"notification_preferences": [None, validation_error_like_postgrest()]})
 
     with caplog.at_level("WARNING", logger="notification_scheduler"):
         run(client)
-
-    assert "food_nudge" in {kind for _user_id, kind in sent}
+        assert sent == [("user-1", "daily_reminder"), ("user-2", "daily_reminder")]
+        run(client)  # the rows still say "never sent"
+    assert len(sent) == 2

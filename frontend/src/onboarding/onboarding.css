@@ -1066,18 +1066,6 @@ html.ob-open body {
 .ob-time .ob-input input {
   font-size: 22px;
 }
-/* The native picker's own icon and popup follow color-scheme. */
-.ob .ob-time .ob-input input {
-  color-scheme: dark;
-}
-:root[data-theme="light"] .ob .ob-time .ob-input input {
-  color-scheme: light;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]):not([data-theme="amoled"]) .ob .ob-time .ob-input input {
-    color-scheme: light;
-  }
-}
 .ob-time .ob-input input::-webkit-calendar-picker-indicator {
   opacity: 0.55;
   cursor: pointer;

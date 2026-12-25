@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -7,10 +7,13 @@ from apscheduler.triggers.cron import CronTrigger
 from config import get_settings
 from database import get_supabase
 from services import notification_service as ns
+from services import water_link
 from services.daytime_service import local_now
 from services.db_tolerance import describe_db_error, is_transient_db_error, sweep_guard
-from services.notification_copy import notification_text
+from services.effective_targets import effective_calorie_target
+from services.notification_copy import label, notification_text
 from services.push_service import send_to_user
+from services.streak_service import days_from_summary, on_target
 
 logger = logging.getLogger("notification_scheduler")
 
@@ -45,10 +48,14 @@ _DEFAULT_INTERVAL_HOURS = 4
 # handler (so it's correct for both a root and a project-subpath GH Pages
 # deploy), and read as a `?view=` query param by app.js on boot. Any kind not
 # listed falls through to "/" (the dashboard) — unchanged behaviour.
-_DEEP_LINK_BY_KIND = {
-    "weekly_recap_with_logs": "?view=weekly_recap",
-    "weekly_recap_no_logs": "?view=weekly_recap",
-}
+_DEEP_LINK_BY_KIND = {"weekly_recap": "?view=weekly_recap"}
+
+# How long each is worth delivering to a phone that was off (push_service).
+_HOURS = 3600
+_TTL_BY_KIND = {"daily_reminder": 4 * _HOURS, "food_nudge": 2 * _HOURS, "water_nudge": 2 * _HOURS, "discover_pick": 2 * _HOURS}
+
+# When each of Ollie's own was last sent: one of each a day.
+_OLLIES = {"food_nudge": "last_food_nudge_sent", "water_nudge": "last_water_nudge_sent", "discover_pick": "last_discover_pick_sent"}
 
 
 # Transient-vs-real error classification is shared with pet_scheduler (and
@@ -69,14 +76,9 @@ _DEEP_LINK_BY_KIND = {
 #   1. Users with no push_subscriptions row are skipped before anything else
 #      is read. Nothing can reach them, so nothing about them matters.
 #   2. Profiles are read in ONE query for every remaining user, not one each.
-#   3. Each conditional nudge first asks its eligibility function the
-#      most-permissive question — "could this fire even if the user had
-#      logged nothing at all?" — and only queries daily_logs / water_logs
-#      when the answer is yes. That is exact, not a heuristic: logging food
-#      or water can only ever make a nudge LESS eligible, so if the
-#      most-permissive answer is no, the real one is too. Outside the
-#      afternoon/evening windows (and once a nudge is sent) this skips the
-#      query entirely.
+#   3. Each of Ollie's own first asks whether it could be sent at all now (the
+#      hour, how many went out today); only then are the day's rows read. When
+#      this person usually eats is read once a day (_USUAL).
 #   4. A query answer that settles a nudge for the rest of the day (food was
 #      logged, the water target was met, too little budget left for dinner)
 #      is remembered for that local day — see _SETTLED_TODAY.
@@ -96,13 +98,25 @@ _DEEP_LINK_BY_KIND = {
 # in exchange for not re-reading the same rows every 2 minutes all evening.
 _SETTLED_TODAY: dict[tuple[str, str], str] = {}
 
-# (user_id, kind) -> UTC time before which a failed send is not retried.
+# (user_id, kind) -> UTC time before which a failed send is not retried (or, for
+# dinner, an empty day not looked at again).
 # Without this a failure (all of a user's endpoints erroring, or the device
 # row vanishing between the sweep's check and the send) was retried on every
 # tick until the nudge window closed — one subscription read plus one call
 # to the push service every 2 minutes, for hours.
 _RETRY_AFTER: dict[tuple[str, str], datetime] = {}
 _SEND_RETRY_BACKOFF = timedelta(minutes=30)
+
+
+# user_id -> (local date, their usual meals; None: nothing written down all week).
+_USUAL: dict[str, tuple[str, list[ns.Meal] | None]] = {}
+
+# user_id -> when something was last sent to them (UTC), to keep them apart.
+_LAST_SENT: dict[str, datetime] = {}
+
+# user_id -> when their own reminder was. The database has it too; but if it
+# could not take the note, the reminder would come again every two minutes.
+_OWN_SENT: dict[str, datetime] = {}
 
 
 def _is_settled(user_id: str, kind: str, today_str: str) -> bool:
@@ -118,11 +132,12 @@ def _backing_off(user_id: str, kind: str) -> bool:
     return retry_after is not None and datetime.now(timezone.utc) < retry_after
 
 
-def _send_and_track(user_id: str, language: str, kind: str, **format_args) -> bool:
+def _send_and_track(user_id: str, language: str, kind: str, text: str | None = None, **format_args) -> bool:
     """_send, plus the retry bookkeeping: a failure arms the backoff for this
     (user, kind), a success clears it. Returns whether it was delivered."""
-    if _send(user_id, language, kind, **format_args):
+    if _send(user_id, language, kind, text or kind, **format_args):
         _RETRY_AFTER.pop((user_id, kind), None)
+        _LAST_SENT[user_id] = datetime.now(timezone.utc)
         return True
     _RETRY_AFTER[(user_id, kind)] = datetime.now(timezone.utc) + _SEND_RETRY_BACKOFF
     logger.info("Push %s for user %s was not delivered; next attempt in %s", kind, user_id, _SEND_RETRY_BACKOFF)
@@ -133,6 +148,9 @@ def _reset_sweep_memory() -> None:
     """Tests only: forget settled nudges and retry backoffs."""
     _SETTLED_TODAY.clear()
     _RETRY_AFTER.clear()
+    _USUAL.clear()
+    _LAST_SENT.clear()
+    _OWN_SENT.clear()
 
 
 def _guard(user_id: str, what: str):
@@ -146,18 +164,28 @@ def _guard(user_id: str, what: str):
     return sweep_guard(logger, what, user_id)
 
 
-def _send(user_id: str, language: str, kind: str, **format_args) -> bool:
-    """Sends notification_copy's localized (title, body) for `kind` once per
-    device this user has subscribed on. Delegates the fan-out to
-    push_service.send_to_user — the single path that de-duplicates a user's
-    subscription rows to one target per device (guarding against a duplicate
-    push when the table briefly holds a rotation orphan). `kind` doubles as
-    the push payload's `tag` (see frontend/sw.js's showNotification call) —
-    same-kind notifications replace each other in the OS notification tray
-    instead of stacking, so a user who was offline for a few interval cycles
-    gets one fresh reminder on reconnect, not a pile of identical ones."""
-    title, body = notification_text(language, kind, **format_args)
-    payload = {"title": title, "body": body, "url": _DEEP_LINK_BY_KIND.get(kind, "/"), "tag": kind}
+def _send(user_id: str, language: str, kind: str, text: str, **format_args) -> bool:
+    """One notification, once per device (push_service.send_to_user). `kind` is
+    also its tag: a new one takes the place of the last of its kind on the
+    phone (frontend/public/sw.js). `text` is which of notification_copy's."""
+    title, body = notification_text(language, text, **format_args)
+    payload = {
+        "title": title,
+        "body": body,
+        "url": _DEEP_LINK_BY_KIND.get(kind, "/"),
+        "tag": kind,
+        "actions": [{"action": "open", "title": label(language, "open")}],
+    }
+    if kind == "water_nudge":
+        glass = water_link.GLASS_ML
+        payload["actions"].insert(0, {"action": "water", "title": label(language, "add_water").format(ml=glass)})
+        payload["water"] = {
+            "token": water_link.make(user_id),
+            "added": label(language, "water_added").replace("{ml}", str(glass)),
+            "failed": label(language, "water_failed"),
+        }
+    if kind in _TTL_BY_KIND:
+        return send_to_user(user_id, payload, ttl=_TTL_BY_KIND[kind]) > 0
     return send_to_user(user_id, payload) > 0
 
 
@@ -180,167 +208,199 @@ def _parse_sent_at(value: str | None, local_tz) -> datetime | None:
         return None
 
 
-def _process_user(supabase, prefs: dict, profile: dict, retention_days: int) -> None:
-    """Runs every notification kind's eligibility check for one user.
+def _local(value: str, tz) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(tz)
 
-    `profile` (timezone + targets) is read for every user at once by the
-    caller. Each kind is wrapped in its own `_guard` (see above) rather than
-    sharing one try/except for the whole user: the kinds are independent, so
-    a Supabase hiccup on one kind's query must not withhold the others.
 
-    Every conditional kind asks its eligibility function first with the
-    most-permissive stand-in for the data it would otherwise query (see the
-    module comment above "Keeping the sweep cheap"), and reads the database
-    only if that could still fire.
-    """
+def _usual_meals(supabase, user_id: str, now: datetime) -> list[ns.Meal] | None:
+    """Read once a day. None: nothing written down all week, and somebody who
+    has stopped is not to be asked about lunch every day."""
+    today = now.date()
+    known = _USUAL.get(user_id)
+    if known and known[0] == today.isoformat():
+        return known[1]
+    rows = (
+        supabase.table("daily_logs")
+        .select("logged_at,log_date,calories")
+        .eq("user_id", user_id)
+        .gte("log_date", (today - timedelta(days=7)).isoformat())
+        .execute()
+        .data
+        or []
+    )
+    logs = [(_local(row["logged_at"], now.tzinfo), date.fromisoformat(row["log_date"]), row["calories"]) for row in rows]
+    # Not today's: it is not over.
+    meals = ns.usual_meals(log for log in logs if log[1] < today) or [ns.ANY_MEAL] if rows else None
+    _USUAL[user_id] = (today.isoformat(), meals)
+    return meals
+
+
+def _todays_logs(supabase, user_id: str, now: datetime) -> list[dict]:
+    rows = (
+        supabase.table("daily_logs")
+        .select("logged_at,calories")
+        .eq("user_id", user_id)
+        .eq("log_date", now.date().isoformat())
+        .execute()
+        .data
+        or []
+    )
+    return [{"at": _local(row["logged_at"], now.tzinfo), "calories": row["calories"]} for row in rows]
+
+
+def _process_user(supabase, prefs: dict, profile: dict) -> None:
+    """Everything one user may be sent now. `profile` was read for everyone at
+    once by the caller. Each kind has its own `_guard`: a hiccup on one's query
+    must not withhold the others."""
     user_id = prefs["user_id"]
-    tz_name = profile.get("timezone") or "UTC"
-    now = local_now(tz_name)
+    now = local_now(profile.get("timezone") or "UTC")
     today_str = now.date().isoformat()
     language = prefs.get("language") or "en"
+    quiet = (
+        ns.parse_hhmm(prefs.get("quiet_hours_start"), _DEFAULT_QUIET_START),
+        ns.parse_hhmm(prefs.get("quiet_hours_end"), _DEFAULT_QUIET_END),
+    )
+    # "End day": nothing can be written down until midnight.
+    day_over = str(profile.get("day_ended_date") or "")[:10] == today_str
 
-    quiet_start = ns.parse_hhmm(prefs.get("quiet_hours_start"), _DEFAULT_QUIET_START)
-    quiet_end = ns.parse_hhmm(prefs.get("quiet_hours_end"), _DEFAULT_QUIET_END)
-
-    # --- Daily reminder (fixed time OR repeating interval — see
-    # notification_service.should_send_daily_reminder's own docstring). No
-    # query: everything it needs is already in `prefs`. ----------------------
+    # --- What the user set ------------------------------------------------
+    own = prefs.get("daily_reminder_enabled", True)
+    repeats = prefs.get("reminder_mode") == "interval"
+    own_time = ns.parse_hhmm(prefs.get("daily_reminder_time"), _DEFAULT_REMINDER_TIME)
+    own_sent = [at for at in (_parse_sent_at(prefs.get("last_daily_reminder_sent_at"), now.tzinfo), _OWN_SENT.get(user_id)) if at]
+    own_sent_at = max(own_sent).astimezone(now.tzinfo) if own_sent else None
     with _guard(user_id, "daily reminder"):
-        if not _backing_off(user_id, "daily_reminder") and ns.should_send_daily_reminder(
-            enabled=prefs.get("daily_reminder_enabled", True),
-            mode=prefs.get("reminder_mode") or "fixed",
-            reminder_time=ns.parse_hhmm(prefs.get("daily_reminder_time"), _DEFAULT_REMINDER_TIME),
-            interval_hours=prefs.get("reminder_interval_hours") or _DEFAULT_INTERVAL_HOURS,
-            now=now,
-            quiet_start=quiet_start,
-            quiet_end=quiet_end,
-            last_sent_at=_parse_sent_at(prefs.get("last_daily_reminder_sent_at"), now.tzinfo),
+        if (
+            not day_over
+            and not _backing_off(user_id, "daily_reminder")
+            and ns.should_send_daily_reminder(
+                enabled=own,
+                mode="interval" if repeats else "fixed",
+                reminder_time=own_time,
+                interval_hours=prefs.get("reminder_interval_hours") or _DEFAULT_INTERVAL_HOURS,
+                now=now,
+                quiet_start=quiet[0],
+                quiet_end=quiet[1],
+                last_sent_at=own_sent_at,
+            )
+            and _send_and_track(user_id, language, "daily_reminder")
         ):
-            if _send_and_track(user_id, language, "daily_reminder"):
-                _mark_sent(user_id, "last_daily_reminder_sent_at", datetime.now(timezone.utc).isoformat())
+            _OWN_SENT[user_id] = datetime.now(timezone.utc)
+            _mark_sent(user_id, "last_daily_reminder_sent_at", datetime.now(timezone.utc).isoformat())
 
-    # --- Smart nudges (food / water / Discover) — only considered if the
-    # master smart-nudge toggle is on. ---------------------------------------
-    if prefs.get("smart_nudges_enabled", True):
-        with _guard(user_id, "food nudge"):
-            food_args = dict(
-                enabled=True,
-                now=now,
-                quiet_start=quiet_start,
-                quiet_end=quiet_end,
-                already_sent_today=prefs.get("last_food_nudge_sent") == today_str,
-            )
-            # Most permissive: "nothing logged yet". Only then is it worth
-            # asking whether something has been.
-            if (
-                not _is_settled(user_id, "food_nudge", today_str)
-                and not _backing_off(user_id, "food_nudge")
-                and ns.should_send_food_nudge(**food_args, has_logged_food_today=False)
-            ):
-                has_logged_food_today = bool(
-                    supabase.table("daily_logs").select("id").eq("user_id", user_id).eq("log_date", today_str).limit(1).execute().data
-                )
-                if has_logged_food_today:
-                    _settle(user_id, "food_nudge", today_str)
-                elif _send_and_track(user_id, language, "food_nudge"):
-                    _mark_sent(user_id, "last_food_nudge_sent", today_str)
-
-        with _guard(user_id, "water nudge"):
-            water_target_ml = profile.get("daily_water_ml") or 3000
-            water_args = dict(
-                enabled=True,
-                now=now,
-                quiet_start=quiet_start,
-                quiet_end=quiet_end,
-                already_sent_today=prefs.get("last_water_nudge_sent") == today_str,
-                water_target_ml=water_target_ml,
-            )
-            # Most permissive: no water logged yet (amounts are never negative).
-            if (
-                not _is_settled(user_id, "water_nudge", today_str)
-                and not _backing_off(user_id, "water_nudge")
-                and ns.should_send_water_nudge(**water_args, water_ml=0.0)
-            ):
-                water_rows = (
-                    supabase.table("water_logs").select("amount_ml").eq("user_id", user_id).eq("log_date", today_str).execute().data
-                    or []
-                )
-                water_ml = sum(row["amount_ml"] for row in water_rows)
-                if ns.should_send_water_nudge(**water_args, water_ml=water_ml):
-                    if _send_and_track(user_id, language, "water_nudge"):
-                        _mark_sent(user_id, "last_water_nudge_sent", today_str)
-                elif water_ml >= water_target_ml:
-                    _settle(user_id, "water_nudge", today_str)
-
-        # --- Discover "cook what fits tonight" nudge (Phase 2) --------------
-        # Gated on the marker column existing: select("*") simply omits
-        # last_discover_pick_sent on a project that hasn't run the
-        # sql/schema.sql migration yet, so `in prefs` is a zero-cost feature
-        # flag that flips on by itself once it has — and never sends a kind
-        # it can't record having sent.
-        if "last_discover_pick_sent" in prefs:
-            with _guard(user_id, "discover pick"):
-                target_calories = profile.get("daily_calories") or 0
-                pick_args = dict(
-                    enabled=True,
-                    now=now,
-                    quiet_start=quiet_start,
-                    quiet_end=quiet_end,
-                    already_sent_today=prefs.get("last_discover_pick_sent") == today_str,
-                )
-                # Most permissive: nothing eaten yet, so the whole target is
-                # still "remaining".
-                if (
-                    not _is_settled(user_id, "discover_pick", today_str)
-                    and not _backing_off(user_id, "discover_pick")
-                    and ns.should_send_discover_pick(**pick_args, calories_remaining=target_calories)
-                ):
-                    calorie_rows = (
-                        supabase.table("daily_logs")
-                        .select("calories")
-                        .eq("user_id", user_id)
-                        .eq("log_date", today_str)
-                        .execute()
-                        .data
-                        or []
-                    )
-                    calories_remaining = target_calories - sum(row["calories"] for row in calorie_rows)
-                    if ns.should_send_discover_pick(**pick_args, calories_remaining=calories_remaining):
-                        if _send_and_track(user_id, language, "discover_pick"):
-                            _mark_sent(user_id, "last_discover_pick_sent", today_str)
-                    elif calories_remaining < ns.DISCOVER_PICK_MIN_REMAINING_CALORIES:
-                        _settle(user_id, "discover_pick", today_str)
-
-    # --- Weekly recap — its eligibility needs no data, so the week's logs are
-    # only read once it is actually going out. ---------------------------------
+    recap = prefs.get("weekly_recap_enabled", True)
     with _guard(user_id, "weekly recap"):
-        if not _backing_off(user_id, "weekly_recap") and ns.should_send_weekly_recap(
-            enabled=prefs.get("weekly_recap_enabled", True),
-            now=now,
-            quiet_start=quiet_start,
-            quiet_end=quiet_end,
-            already_sent_today=prefs.get("last_weekly_recap_sent") == today_str,
+        if (
+            not _is_settled(user_id, "weekly_recap", today_str)
+            and not _backing_off(user_id, "weekly_recap")
+            and ns.should_send_weekly_recap(
+                enabled=recap,
+                now=now,
+                quiet_start=quiet[0],
+                quiet_end=quiet[1],
+                already_sent_today=prefs.get("last_weekly_recap_sent") == today_str,
+            )
         ):
-            target_calories = profile.get("daily_calories") or 0
-            first_day = (now.date() - timedelta(days=retention_days - 1)).isoformat()
-            log_rows = (
-                supabase.table("daily_logs")
-                .select("calories,log_date")
+            _send_recap(supabase, user_id, language, now)
+
+    # --- What Ollie adds --------------------------------------------------
+    if day_over or not prefs.get("smart_nudges_enabled", True):
+        return
+    room = ns.left_for_ollie(
+        own_reminder=own and (repeats or not ns.in_quiet_hours(own_time, *quiet)),
+        recap=recap and now.weekday() == ns.RECAP_WEEKDAY,
+        sent=sum(prefs.get(column) == today_str or _is_settled(user_id, f"{kind} sent", today_str) for kind, column in _OLLIES.items()),
+    )
+    last_sent = _LAST_SENT.get(user_id)
+    if not room or (last_sent and datetime.now(timezone.utc) - last_sent < ns.APART) or (own_sent_at and now - own_sent_at < ns.APART):
+        return
+
+    def may(kind: str) -> bool:
+        # A project without the column cannot note that it was sent.
+        column = _OLLIES[kind]
+        return (
+            column in prefs
+            and prefs[column] != today_str
+            and not _is_settled(user_id, kind, today_str)
+            and not _is_settled(user_id, f"{kind} sent", today_str)
+            and not _backing_off(user_id, kind)
+        )
+
+    def send(kind: str, text: str | None = None) -> bool:
+        if not _send_and_track(user_id, language, kind, text):
+            return False
+        # Here too: if the database does not take the note below, it must not
+        # be sent again in two minutes.
+        _settle(user_id, f"{kind} sent", today_str)
+        _mark_sent(user_id, _OLLIES[kind], today_str)
+        return True
+
+    # One at a time: they are kept apart (APART).
+    with _guard(user_id, "food nudge"):
+        # A reminder every few hours is about food already.
+        if may("food_nudge") and not (own and repeats) and not ns.in_quiet_hours(now.time(), *quiet):
+            meals = _usual_meals(supabase, user_id, now)
+            meal = ns.meal_due(meals or [], now, *quiet, own_time if own else None)
+            if meal and not _is_settled(user_id, meal.kind, today_str):
+                since = meal.since
+                if any(log["at"].hour * 60 + log["at"].minute >= since for log in _todays_logs(supabase, user_id, now)):
+                    _settle(user_id, meal.kind, today_str)
+                elif send("food_nudge", meal.kind):
+                    return
+
+    with _guard(user_id, "water nudge"):
+        if may("water_nudge") and ns.water_due(now, *quiet):
+            rows = (
+                supabase.table("water_logs")
+                .select("amount_ml,log_date")
                 .eq("user_id", user_id)
-                .gte("log_date", first_day)
+                .gte("log_date", (now.date() - timedelta(days=6)).isoformat())
                 .execute()
                 .data
                 or []
             )
-            adherent_days, logged_days = ns.compute_week_adherence(log_rows, target_calories)
-            kind = "weekly_recap_with_logs" if logged_days > 0 else "weekly_recap_no_logs"
-            # Backoff is keyed "weekly_recap" whichever variant was chosen,
-            # since it is one notification as far as the user is concerned.
-            if _send(user_id, language, kind, adherent=adherent_days, logged=logged_days):
-                _RETRY_AFTER.pop((user_id, "weekly_recap"), None)
-                _mark_sent(user_id, "last_weekly_recap_sent", today_str)
+            today_ml = sum(row["amount_ml"] for row in rows if row["log_date"] == today_str)
+            # Only for those who count their water, and are not on pace.
+            if not rows or today_ml >= (profile.get("daily_water_ml") or 3000) * ns.WATER_ON_PACE:
+                _settle(user_id, "water_nudge", today_str)
+            elif send("water_nudge"):
+                return
+
+    with _guard(user_id, "discover pick"):
+        if may("discover_pick") and ns.dinner_due(now, *quiet):
+            logs = _todays_logs(supabase, user_id, now)
+            left = effective_calorie_target(profile, now.date()) - sum(log["calories"] for log in logs)
+            # What is left is only known once the day has something in it. And
+            # from four on, it may well be dinner that was written down.
+            if any(log["at"].hour >= ns.DINNER_LOGGED_FROM_HOUR for log in logs) or (logs and left < ns.DINNER_MIN_CALORIES):
+                _settle(user_id, "discover_pick", today_str)
+            elif logs:
+                send("discover_pick")
             else:
-                _RETRY_AFTER[(user_id, "weekly_recap")] = datetime.now(timezone.utc) + _SEND_RETRY_BACKOFF
+                _RETRY_AFTER[(user_id, "discover_pick")] = datetime.now(timezone.utc) + _SEND_RETRY_BACKOFF
+
+
+def _send_recap(supabase, user_id: str, language: str, now: datetime) -> None:
+    """Each day is judged by the target it had, as everywhere (streak_service)."""
+    today_str = now.date().isoformat()
+    rows = (
+        supabase.table("daily_calorie_summary")
+        .select("date,calories,target")
+        .eq("user_id", user_id)
+        .gte("date", (now.date() - timedelta(days=6)).isoformat())
+        .execute()
+        .data
+        or []
+    )
+    days = [day for day in days_from_summary(rows).values() if day[0] > 0]
+    if not days:
+        _settle(user_id, "weekly_recap", today_str)  # nothing to look back on
+        return
+    good = sum(on_target(*day) for day in days)
+    text = "weekly_recap_good" if len(days) >= 3 and good * 2 >= len(days) else "weekly_recap"
+    if _send_and_track(user_id, language, "weekly_recap", text, adherent=good, logged=len(days)):
+        _settle(user_id, "weekly_recap", today_str)
+        _mark_sent(user_id, "last_weekly_recap_sent", today_str)
 
 
 def check_and_send_notifications() -> None:
@@ -406,7 +466,7 @@ def check_and_send_notifications() -> None:
             row["id"]: row
             for row in (
                 supabase.table("profiles")
-                .select("id,timezone,daily_calories,daily_water_ml")
+                .select("id,timezone,daily_calories,daily_water_ml,temp_calorie_override,temp_override_date,day_ended_date")
                 .in_("id", [prefs["user_id"] for prefs in prefs_rows])
                 .execute()
                 .data
@@ -422,7 +482,7 @@ def check_and_send_notifications() -> None:
 
     for prefs in prefs_rows:
         try:
-            _process_user(supabase, prefs, profiles_by_id.get(prefs["user_id"], {}), settings.retention_days)
+            _process_user(supabase, prefs, profiles_by_id.get(prefs["user_id"], {}))
         except Exception as exc:
             if is_transient_db_error(exc):
                 logger.warning("Skipping user %s this sweep: %s", prefs.get("user_id"), describe_db_error(exc))

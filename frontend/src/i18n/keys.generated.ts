@@ -557,6 +557,7 @@ export interface CoreKeys {
   "reminders.saveFailedToast": never;
   "reminders.savedIndicator": never;
   "reminders.sectionTitle": never;
+  "reminders.smartNudgeHint": never;
   "reminders.smartNudgeLabel": never;
   "reminders.subscribeFailedToast": never;
   "reminders.testButton": never;

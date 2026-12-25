@@ -214,6 +214,9 @@ export function NotificationSettings() {
           checked={p.smart_nudges_enabled}
           onChange={(on) => set({ smart_nudges_enabled: on })}
         />
+        <p className="settings-hint" id="smart-nudge-hint" hidden={!p.smart_nudges_enabled}>
+          {t("reminders.smartNudgeHint")}
+        </p>
         <Toggle
           id="weekly-recap-toggle"
           icon={

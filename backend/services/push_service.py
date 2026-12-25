@@ -50,10 +50,9 @@ def dedupe_subscriptions(subscriptions: list[dict]) -> list[dict]:
     kept_endpoints = {sub["endpoint"] for sub in by_device.values()}
     return list(by_device.values()) + [sub for endpoint, sub in no_device.items() if endpoint not in kept_endpoints]
 
-# TTL (seconds) a push service will hold a notification for an offline
-# device before giving up — a day is generous for "come back and log" copy
-# (nothing here is time-critical to the minute) without holding truly stale
-# reminders indefinitely.
+# How long (seconds) a push service holds a notification for a phone that is
+# off. What is about an hour of the day passes its own: "had lunch?" is no use
+# the next morning.
 _PUSH_TTL_SECONDS = 86400
 
 
@@ -61,7 +60,7 @@ def _vapid_claims() -> dict:
     return {"sub": get_settings().vapid_admin_email}
 
 
-def send_to_subscription(subscription: dict, payload: dict) -> bool:
+def send_to_subscription(subscription: dict, payload: dict, ttl: int = _PUSH_TTL_SECONDS) -> bool:
     """Sends one Web Push message to one subscription row (a dict with at
     least endpoint/p256dh/auth_key/id/user_id — see the push_subscriptions
     table). Returns True on success, False on any failure.
@@ -87,7 +86,7 @@ def send_to_subscription(subscription: dict, payload: dict) -> bool:
             data=json.dumps(payload),
             vapid_private_key=settings.vapid_private_key,
             vapid_claims=_vapid_claims(),
-            ttl=_PUSH_TTL_SECONDS,
+            ttl=ttl,
         )
         get_supabase().table("push_subscriptions").update({"last_seen_at": "now()"}).eq(
             "id", subscription["id"]
@@ -106,7 +105,7 @@ def send_to_subscription(subscription: dict, payload: dict) -> bool:
         return False
 
 
-def send_to_user(user_id: str, payload: dict) -> int:
+def send_to_user(user_id: str, payload: dict, ttl: int = _PUSH_TTL_SECONDS) -> int:
     """Sends `payload` once per device this user has subscribed on (a user
     can have several — phone, laptop, ...). Returns how many sends
     succeeded; a partial failure (one dead device among several) is normal
@@ -119,4 +118,4 @@ def send_to_user(user_id: str, payload: dict) -> int:
     subscriptions = (
         get_supabase().table("push_subscriptions").select("*").eq("user_id", user_id).execute().data or []
     )
-    return sum(1 for sub in dedupe_subscriptions(subscriptions) if send_to_subscription(sub, payload))
+    return sum(1 for sub in dedupe_subscriptions(subscriptions) if send_to_subscription(sub, payload, ttl))

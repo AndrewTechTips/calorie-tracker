@@ -349,10 +349,13 @@ cooked, and completing it heals one of Ollie's hearts.
 ### 🔔 Web Push
 Standards-based VAPID push (RFC 8030/8291/8292), sent straight to each browser's own push service.
 No Firebase, no OneSignal, and it fires with the app fully closed:
-- A background sweep every 10 minutes evaluates each user's **own local time** — daily reminders
-  (fixed time or repeating interval), food and water nudges, quiet hours, and a Sunday recap.
-- Warm, bilingual, deliberately non-alarming copy — this is the one place the backend talks to you
-  in a moment you didn't ask for.
+- A background sweep every 2 minutes evaluates each user's **own local time**: the daily reminder
+  they set, a Sunday recap, and smart reminders around the times they usually log (learned from the
+  last seven days). Two a day at most, never in quiet hours, and none when there is nothing to add.
+- The water reminder adds a glass **from the notification itself**, through a signed link that works
+  once, with the app closed.
+- Warm, bilingual copy that never mentions what was missed — this is the one place the backend talks
+  to you in a moment you didn't ask for.
 - Keyed per device, self-healing across silent subscription rotation, and dead endpoints are
   cleaned up inline the moment a push is rejected.
 - Entirely optional: with no VAPID keys set, the whole system is inert and everything else works.
@@ -527,7 +530,7 @@ calorie-tracker/
 │   │   ├── cardio_service.py           ACSM metabolic equations — pure, no I/O, 48 unit tests
 │   │   ├── pet_service.py / pet_scheduler.py         Ollie's daily hearts evaluation
 │   │   ├── discover_challenge_service.py             weekly challenge rotation + scoring
-│   │   ├── push_service.py / notification_*.py       Web Push, 10-min sweep, bilingual copy
+│   │   ├── push_service.py / notification_*.py       Web Push, 2-min sweep, bilingual copy
 │   │   ├── trends_service.py / daytime_service.py    pure aggregation + timezone boundaries
 │   │   └── cleanup_service.py                        scheduled retention enforcement
 │   ├── routers/                      one file per resource (20 of them)

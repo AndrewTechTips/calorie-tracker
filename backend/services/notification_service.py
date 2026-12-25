@@ -1,32 +1,45 @@
-from datetime import datetime, time, timedelta
+"""When a reminder is due: the rules alone, with no database and no clock of
+their own. services/notification_scheduler.py runs them every two minutes.
 
-# Mirrors frontend/js/reminders.js's own constants exactly (FOOD_NUDGE_HOUR/
-# WATER_NUDGE_HOUR/NUDGE_WINDOW_END_HOUR/RECAP_HOUR) — that file used to be
-# the sole source of "when is a nudge due", firing from an open tab's own
-# setInterval. Real Web Push moves the authoritative firing decision here
-# (services/notification_scheduler.py), so these constants moved with it;
-# reminders.js itself no longer contains this logic (see that file's own
-# comment on why local-only firing was removed rather than left to
-# potentially double-fire alongside a server push for the same event).
-FOOD_NUDGE_HOUR = 14
-WATER_NUDGE_HOUR = 15
-NUDGE_WINDOW_END_HOUR = 22
-# Phase 2 "closing the loop": the Discover "cook what fits tonight" nudge.
-# 17:00 local is early enough to still be a dinner-planning prompt, late
-# enough that the day's remaining-calorie budget is a real dinner slot
-# rather than "the whole day". Shares NUDGE_WINDOW_END_HOUR as its cutoff.
-DISCOVER_PICK_HOUR = 17
-# Only nudge if there's a genuine dinner-sized budget left — never tell
-# someone who's already at their target to go cook more.
-DISCOVER_PICK_MIN_REMAINING_CALORIES = 300
-# Python's date.weekday(): Monday=0 ... Sunday=6 — unlike JS's
-# Date.getDay() (Sunday=0), which is what the constant this mirrors used.
-RECAP_WEEKDAY = 6
+What the user set (the daily reminder, the Sunday recap) comes when they said.
+What Ollie adds on his own (a meal, water, dinner) comes only when there is
+something to be reminded of, and only while the day has fewer than MOST_A_DAY,
+counting theirs. Nobody is told what they missed.
+"""
+from collections.abc import Iterable
+from datetime import date, datetime, time, timedelta
+from statistics import median
+from typing import NamedTuple
+
+MOST_A_DAY = 2
+# Ollie waits this long after anything else that was sent.
+APART = timedelta(minutes=45)
+
+# A meal is missed this long after the time it is usually written down.
+MEAL_GRACE = 30
+# And it is this much too late to say so.
+MEAL_WINDOW = 90
+# A meal written down this much before its usual time is still that meal.
+MEAL_EARLY = 120
+# A usual time needs this many of the last seven days.
+USUAL_MIN_DAYS = 3
+# Until there is one: early afternoon, if the day is still empty.
+FIRST_MEAL = 14 * 60
+# Nothing about food this close to the user's own reminder, which is about it.
+NEAR_OWN = 120
+
+# Half the day's water by three o'clock is on pace; nobody is sent to drink
+# two glasses before bed.
+WATER_FROM_HOUR, WATER_TO_HOUR = 15, 20
+WATER_ON_PACE = 0.5
+
+# Early enough to plan dinner, late enough to know what is left for it.
+DINNER_FROM_HOUR, DINNER_TO_HOUR = 17, 20
+DINNER_MIN_CALORIES = 300
+DINNER_LOGGED_FROM_HOUR = 16
+
+RECAP_WEEKDAY = 6  # Sunday, as date.weekday() counts
 RECAP_HOUR = 18
-
-# Matches streak_service.ADHERENCE_TOLERANCE / app.js's WEEK_ADHERENCE_TOLERANCE
-# exactly — "on target" means the same ±10% everywhere in the app.
-WEEK_ADHERENCE_TOLERANCE = 0.10
 
 
 def parse_hhmm(value: str, default: time) -> time:
@@ -68,11 +81,7 @@ def should_send_daily_reminder(
     quiet_end: time,
     last_sent_at: datetime | None,
 ) -> bool:
-    """Unconditional (no "already logged?" check) — matches the old
-    frontend-only reminder's own behavior (frontend/js/reminders.js's
-    maybeFireReminder never checked hasLoggedFoodToday either): this is the
-    user's own explicitly-chosen check-in cadence, not a conditional smart
-    nudge.
+    """The user's own: it comes when they said, whatever is written down.
 
     Two modes (notification_preferences.reminder_mode):
       - "fixed": once a day, at `reminder_time` local, same as the original
@@ -101,65 +110,84 @@ def should_send_daily_reminder(
     return last_sent_at is None or last_sent_at.date() != now.date()
 
 
-def should_send_food_nudge(
-    *,
-    enabled: bool,
-    now: datetime,
-    quiet_start: time,
-    quiet_end: time,
-    already_sent_today: bool,
-    has_logged_food_today: bool,
-) -> bool:
-    if not enabled or already_sent_today or has_logged_food_today:
-        return False
-    if not (FOOD_NUDGE_HOUR <= now.hour < NUDGE_WINDOW_END_HOUR):
-        return False
-    return not in_quiet_hours(now.time(), quiet_start, quiet_end)
+def _minutes(at: time) -> int:
+    return at.hour * 60 + at.minute
 
 
-def should_send_water_nudge(
-    *,
-    enabled: bool,
-    now: datetime,
-    quiet_start: time,
-    quiet_end: time,
-    already_sent_today: bool,
-    water_ml: float,
-    water_target_ml: float,
-) -> bool:
-    if not enabled or already_sent_today or water_ml >= water_target_ml:
-        return False
-    if not (WATER_NUDGE_HOUR <= now.hour < NUDGE_WINDOW_END_HOUR):
-        return False
-    return not in_quiet_hours(now.time(), quiet_start, quiet_end)
+def _clock(minutes: float) -> time:
+    return time(int(minutes) // 60, int(minutes) % 60)
 
 
-def should_send_discover_pick(
-    *,
-    enabled: bool,
-    now: datetime,
-    quiet_start: time,
-    quiet_end: time,
-    already_sent_today: bool,
-    calories_remaining: float,
-) -> bool:
-    """The Discover "cook what fits tonight" nudge (kind "discover_pick").
-    Conditional, like the food/water nudges (not an unconditional check-in
-    like the daily reminder): it only makes sense when there's still a
-    dinner-sized calorie budget to fill.
+class Meal(NamedTuple):
+    """One a day can be reminded of. Minutes since midnight."""
 
-    Fires at most once per local day, inside
-    [DISCOVER_PICK_HOUR, NUDGE_WINDOW_END_HOUR), outside quiet hours, when
-    `calories_remaining` (target minus everything logged today) is at least
-    DISCOVER_PICK_MIN_REMAINING_CALORIES. `enabled` is the caller's
-    smart-nudges master toggle — this nudge has no toggle of its own."""
-    if not enabled or already_sent_today:
-        return False
-    if not (DISCOVER_PICK_HOUR <= now.hour < NUDGE_WINDOW_END_HOUR):
-        return False
-    if calories_remaining < DISCOVER_PICK_MIN_REMAINING_CALORIES:
-        return False
-    return not in_quiet_hours(now.time(), quiet_start, quiet_end)
+    kind: str  # notification_copy's: when in the day it is
+    due: int
+    since: int  # anything written down from here on is this meal
+
+
+# Where one meal ends and the next begins. Before four in the morning belongs
+# to none of them.
+_PARTS = (("food_morning", 4 * 60, 11 * 60), ("food_midday", 11 * 60, 16 * 60), ("food_evening", 16 * 60, 24 * 60))
+ANY_MEAL = Meal("food_midday", FIRST_MEAL, 0)
+
+
+def usual_meals(logs: Iterable[tuple[datetime, date, float]]) -> list[Meal]:
+    """When this person writes their meals down: (when, for which day,
+    calories), when in their own time. Many write the whole day down at once,
+    in the evening; they have one time, and are not asked about lunch.
+
+    A day's time for a part of it is that of its biggest entry, so that a snack
+    does not pass for the meal. One written down on a later day says nothing."""
+    days: dict[str, dict[date, tuple[float, int]]] = {kind: {} for kind, _, _ in _PARTS}
+    for at, day, calories in logs:
+        if at.date() != day:
+            continue
+        minutes = _minutes(at.time())
+        for kind, start, end in _PARTS:
+            if start <= minutes < end:
+                days[kind][day] = max(days[kind].get(day, (-1.0, 0)), (calories, minutes))
+    meals = []
+    for kind, _, _ in _PARTS:
+        times = [minutes for _, minutes in days[kind].values()]
+        if len(times) >= USUAL_MIN_DAYS:
+            usual = int(median(times))
+            meals.append(Meal(kind, usual + MEAL_GRACE, max(min(*times, usual - MEAL_EARLY), 0)))
+    return meals
+
+
+def meal_due(meals: list[Meal], now: datetime, quiet_start: time, quiet_end: time, own_reminder: time | None) -> Meal | None:
+    """The meal to ask about now, should nothing be written down for it."""
+    if in_quiet_hours(now.time(), quiet_start, quiet_end):
+        return None
+    minute = _minutes(now.time())
+    for meal in reversed(meals):
+        due = meal.due
+        # One due in the quiet hours is asked about just before they start.
+        # If they started long before, it waits for them to end, or is not.
+        before_quiet = (_minutes(quiet_start) or 1440) - 15
+        if in_quiet_hours(_clock(due % 1440), quiet_start, quiet_end) and 0 <= due - before_quiet <= MEAL_WINDOW + MEAL_GRACE:
+            due = before_quiet
+        due = min(due, 1440 - 15)
+        if own_reminder and abs(due - _minutes(own_reminder)) < NEAR_OWN:
+            continue
+        if due <= minute < due + MEAL_WINDOW:
+            return meal._replace(due=due)
+    return None
+
+
+def water_due(now: datetime, quiet_start: time, quiet_end: time) -> bool:
+    return WATER_FROM_HOUR <= now.hour < WATER_TO_HOUR and not in_quiet_hours(now.time(), quiet_start, quiet_end)
+
+
+def dinner_due(now: datetime, quiet_start: time, quiet_end: time) -> bool:
+    return DINNER_FROM_HOUR <= now.hour < DINNER_TO_HOUR and not in_quiet_hours(now.time(), quiet_start, quiet_end)
+
+
+def left_for_ollie(*, own_reminder: bool, recap: bool, sent: int) -> int:
+    """How many more he may send today. The user's own reminder counts once,
+    however often they asked for it, and before it has come."""
+    return max(MOST_A_DAY - own_reminder - recap - sent, 0)
 
 
 def should_send_weekly_recap(
@@ -170,25 +198,3 @@ def should_send_weekly_recap(
     if now.weekday() != RECAP_WEEKDAY or now.hour < RECAP_HOUR:
         return False
     return not in_quiet_hours(now.time(), quiet_start, quiet_end)
-
-
-def compute_week_adherence(log_rows: list[dict], target_calories: float) -> tuple[int, int]:
-    """(adherent_days, logged_days) over whatever window `log_rows` spans —
-    a direct Python port of frontend/js/app.js's computeWeekAdherence, kept
-    logically identical (same grouping-by-log_date, same ±10% tolerance) so
-    the server-pushed weekly recap text always matches what the in-app
-    Progress tab would show for the same data. Named "week" for the same
-    reason app.js's version is: in practice it's always called with the full
-    retention-window log set (7 days by default), not a literal calendar
-    week."""
-    if not target_calories:
-        return 0, 0
-    calories_by_date: dict[str, float] = {}
-    for row in log_rows:
-        calories_by_date[row["log_date"]] = calories_by_date.get(row["log_date"], 0.0) + row["calories"]
-    adherent_days = sum(
-        1
-        for calories in calories_by_date.values()
-        if abs(calories - target_calories) <= target_calories * WEEK_ADHERENCE_TOLERANCE
-    )
-    return adherent_days, len(calories_by_date)

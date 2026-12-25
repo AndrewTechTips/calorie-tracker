@@ -3756,6 +3756,40 @@
         "title": "WaterLogResponse",
         "type": "object"
       },
+      "WaterQuickAdd": {
+        "description": "A tap on the water reminder's \"+250 ml\" (services/water_link.py).",
+        "properties": {
+          "token": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "WaterQuickAdd",
+        "type": "object"
+      },
+      "WaterQuickResponse": {
+        "properties": {
+          "target_ml": {
+            "title": "Target Ml",
+            "type": "integer"
+          },
+          "total_ml": {
+            "title": "Total Ml",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_ml",
+          "target_ml"
+        ],
+        "title": "WaterQuickResponse",
+        "type": "object"
+      },
       "WaterSummaryResponse": {
         "properties": {
           "entries": {
@@ -8135,6 +8169,48 @@
           }
         },
         "summary": "List Water History",
+        "tags": [
+          "water"
+        ]
+      }
+    },
+    "/water/quick": {
+      "post": {
+        "description": "The \"+250 ml\" on the water reminder. The one route that writes without a\nsession: what it was sent is the permission, for one glass\n(services/water_link.py). It counts for the day it is tapped in. Sent twice,\nit answers the same and adds nothing.",
+        "operationId": "add_water_from_reminder_water_quick_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaterQuickAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaterQuickResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Water From Reminder",
         "tags": [
           "water"
         ]

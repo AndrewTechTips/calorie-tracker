@@ -305,3 +305,11 @@ test("signed out, nothing of it stays", async ({ page, api }) => {
   await expect(page.locator("#auth-screen")).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
 });
+
+test("a glass added from the reminder shows without a reload", async ({ page, api }) => {
+  await openApp(page);
+  await expect(page.locator("#water-current")).toHaveText("0");
+  api.waterEntries = [{ id: "from-the-reminder", amount_ml: 250, log_date: "2026-01-01", logged_at: new Date().toISOString() }];
+  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "ironlog:water-added" } })));
+  await expect(page.locator("#water-current")).toHaveText("250");
+});

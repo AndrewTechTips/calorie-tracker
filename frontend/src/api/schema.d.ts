@@ -1301,6 +1301,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/water/quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Water From Reminder
+         * @description The "+250 ml" on the water reminder. The one route that writes without a
+         *     session: what it was sent is the permission, for one glass
+         *     (services/water_link.py). It counts for the day it is tapped in. Sent twice,
+         *     it answers the same and adds nothing.
+         */
+        post: operations["add_water_from_reminder_water_quick_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/water/today": {
         parameters: {
             query?: never;
@@ -3072,6 +3095,21 @@ export interface components {
              * Format: date-time
              */
             logged_at: string;
+        };
+        /**
+         * WaterQuickAdd
+         * @description A tap on the water reminder's "+250 ml" (services/water_link.py).
+         */
+        WaterQuickAdd: {
+            /** Token */
+            token: string;
+        };
+        /** WaterQuickResponse */
+        WaterQuickResponse: {
+            /** Target Ml */
+            target_ml: number;
+            /** Total Ml */
+            total_ml: number;
         };
         /** WaterSummaryResponse */
         WaterSummaryResponse: {
@@ -5366,6 +5404,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaterLogResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_water_from_reminder_water_quick_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaterQuickAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterQuickResponse"];
                 };
             };
             /** @description Validation Error */
