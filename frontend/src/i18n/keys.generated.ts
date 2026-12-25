@@ -517,6 +517,10 @@ export interface CoreKeys {
   "recap.metrics.weighIns": never;
   "recap.metrics.weightDelta": "delta";
   "recap.retry": never;
+  "recap.share": never;
+  "recap.shareFailed": never;
+  "recap.shareSaved": never;
+  "recap.shareTitle": never;
   "recap.spark.caption": never;
   "recipe.couldNotSave": never;
   "recipe.hint": never;
@@ -714,6 +718,7 @@ export interface CoreKeys {
   "scan.provenanceSingle": "count" | "total";
   "scan.restoredInProgress": never;
   "scan.saveFavorite": never;
+  "scan.sharedPhotoMissing": never;
   "scan.tabBarcode": never;
   "scan.tabDescribe": never;
   "scan.tabPhoto": never;

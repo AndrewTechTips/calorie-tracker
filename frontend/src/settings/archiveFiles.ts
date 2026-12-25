@@ -9,6 +9,7 @@
 // between the tap and share() can use it up (reliably so in an installed
 // Android PWA). So the file is read on pointerdown, before the click, and
 // the click usually awaits an already-settled promise.
+import { saveFile, shareOrSave } from "../lib/shareFile";
 import { getArchivedReportFile } from "./pdfArchive";
 import type { ArchiveEntry } from "./archiveStore";
 
@@ -36,18 +37,6 @@ export function forgetPrefetch(id?: string): void {
   else prefetched.clear();
 }
 
-export function saveFile(file: Blob, name: string): void {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // Safari may still be reading it for a while after the click.
-  setTimeout(() => URL.revokeObjectURL(url), 40_000);
-}
-
 /** False when the report can no longer be read. */
 export async function downloadReport(entry: ArchiveEntry): Promise<boolean> {
   const file: Blob | null = await getArchivedReportFile(entry.id);
@@ -63,13 +52,6 @@ export async function shareReport(entry: ArchiveEntry): Promise<boolean> {
   prefetched.delete(entry.id);
   const file = pending ? await pending : shareableFile(entry, await getArchivedReportFile(entry.id));
   if (!file) return false;
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: entry.filename });
-      return true;
-    }
-  } catch (error) {
-    if ((error as { name?: string })?.name === "AbortError") return true; // the user closed the share sheet
-  }
-  return downloadReport(entry);
+  await shareOrSave(file, entry.filename);
+  return true;
 }

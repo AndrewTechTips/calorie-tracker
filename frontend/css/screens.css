@@ -9962,6 +9962,8 @@
 .recap-metric-value { font-family: var(--font-display); font-size: 21px; font-weight: 800; color: var(--text-primary); }
 .recap-metric-sub { font-size: 11px; font-weight: 600; color: var(--text-muted); }
 
+.recap-share-btn { width: 100%; }
+
 .recap-loading { display: flex; flex-direction: column; gap: 14px; padding: 24px 0; }
 .recap-skeleton-row {
   height: 46px;

@@ -10,5 +10,29 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "Scan a meal",
+      "name_localized": { "ro": "Scanează masa" },
+      "short_name": "Scan",
+      "short_name_localized": { "ro": "Scanează" },
+      "url": "./index.html?view=scan",
+      "icons": [{ "src": "icons/shortcut-scan.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Add water",
+      "name_localized": { "ro": "Adaugă apă" },
+      "short_name": "Water",
+      "short_name_localized": { "ro": "Apă" },
+      "url": "./index.html?view=water",
+      "icons": [{ "src": "icons/shortcut-water.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "photo", "accept": ["image/*"] }] }
+  }
 }

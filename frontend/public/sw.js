@@ -418,7 +418,7 @@ worker.addEventListener("activate", (event) => {
       // So is what is not ours: Cache Storage belongs to the origin, which
       // other projects share.
       .then((keys) =>
-        Promise.all(keys.filter((key) => key.startsWith("ironlog-") && key !== CACHE_NAME && key !== MEDIA_CACHE_NAME).map((key) => caches.delete(key))),
+        Promise.all(keys.filter((key) => key.startsWith("ironlog-") && key !== CACHE_NAME && key !== MEDIA_CACHE_NAME && key !== SHARED_CACHE_NAME).map((key) => caches.delete(key))),
       )
       .then(() => worker.clients.claim())
   );
@@ -601,8 +601,33 @@ async function handleStableStatic(request) {
   return cached || network;
 }
 
+// A photo shared to the app from the gallery (manifest.json's share_target).
+// The phone POSTs it to an address no page or server is behind: it is kept
+// here for the app, which is then opened and takes it (src/log/sharedPhoto.ts
+// has both names too). A later one takes its place, so there is never more
+// than one.
+const SHARED_CACHE_NAME = "ironlog-shared-v1";
+/** @param {Request} request */
+async function handleShare(request) {
+  try {
+    const photo = (await request.formData()).get("photo");
+    const cache = await caches.open(SHARED_CACHE_NAME);
+    const key = new URL("shared-photo", worker.registration.scope).href;
+    await cache.delete(key); // an older one, if this one cannot be kept
+    if (photo instanceof File) await cache.put(key, new Response(photo, { headers: { "Content-Type": photo.type } }));
+  } catch {
+    // Unreadable, or no room: the app says that there is no photo.
+  }
+  return Response.redirect(new URL("index.html?view=shared_photo", worker.registration.scope).href, 303);
+}
+
 worker.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+
+  if (event.request.method === "POST" && url.href === new URL("share", worker.registration.scope).href) {
+    event.respondWith(handleShare(event.request));
+    return;
+  }
 
   if (event.request.method === "GET" && isMediaRequest(url)) {
     event.respondWith(handleMediaRequest(event.request));

@@ -5,11 +5,15 @@
 // stable kind/variant keys, never prose; every line is localized here from
 // the recap.* strings. The one AI-written part is the optional caption, and
 // the sheet reads fine without it.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { getLocale, translate } from "../i18n/runtime";
 import { Sheet } from "../components/Sheet";
+import { showToast } from "../components/toast";
 import { useLanguage, useT } from "../i18n";
+import { shareOrSave } from "../lib/shareFile";
 import { closeRecap, loadRecap, type Recap, useRecap } from "./recapStore";
+import { type ShareCard, shareCard } from "./shareCard";
+import { drawShareImage } from "./shareImage";
 
 const SHEET_ID = "weekly-recap-sheet";
 
@@ -147,8 +151,35 @@ function metricCards(m: Metrics, t: ReturnType<typeof useT>) {
   return cards.slice(0, 4);
 }
 
+const weekDates = (recap: Recap) => `${fmtDate(recap.week_start)} – ${fmtDate(recap.week_end)}`;
+
+function ShareButton({ card, dates }: { card: ShareCard; dates: string }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const share = async () => {
+    setBusy(true);
+    try {
+      const how = await shareOrSave(await drawShareImage(card, dates), t("recap.shareTitle"));
+      if (how === "saved") showToast(t("recap.shareSaved"), "success");
+    } catch {
+      showToast(t("recap.shareFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" className="btn btn-feature recap-share-btn" id="recap-share-btn" disabled={busy} onClick={share}>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 15V4m0 0L8 8m4-4l4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span>{t("recap.share")}</span>
+    </button>
+  );
+}
+
 function RecapBody({ recap }: { recap: Recap }) {
   const t = useT();
+  const card = shareCard(recap);
   const cards = metricCards(recap.metrics, t);
   const sections: { key: string; className: string; content: ReactNode }[] = [
     {
@@ -157,7 +188,7 @@ function RecapBody({ recap }: { recap: Recap }) {
       content: (
         <>
           <span className="recap-eyebrow">{t("recap.eyebrow")}</span>
-          <span className="recap-daterange">{`${fmtDate(recap.week_start)} – ${fmtDate(recap.week_end)}`}</span>
+          <span className="recap-daterange">{weekDates(recap)}</span>
         </>
       ),
     },
@@ -184,6 +215,7 @@ function RecapBody({ recap }: { recap: Recap }) {
       content: cards.map((c) => <MetricCard key={c.key} label={c.label} value={c.value} sub={c.sub} />),
     });
   }
+  if (card) sections.push({ key: "share", className: "recap-share", content: <ShareButton card={card} dates={weekDates(recap)} /> });
   // One staggered reveal, top to bottom, as each recap lands.
   const reveal = !reducedMotion();
   return (

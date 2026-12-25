@@ -51,7 +51,7 @@ function worker({ tabs = [], caches = fakeCaches(), fetch = vi.fn() }: { tabs?: 
     registration,
     clients,
   };
-  runInNewContext(source, { self, clients, caches: caches.api, fetch, URL, URLSearchParams, Response, Request, Set, atob, Uint8Array });
+  runInNewContext(source, { self, clients, caches: caches.api, fetch, URL, URLSearchParams, Response, Request, Set, File, atob, Uint8Array });
   const send = async (type: string, event: object = {}): Promise<unknown> => {
     let work: Promise<unknown> | undefined;
     handlers.get(type)?.({ ...event, waitUntil: (p: Promise<unknown>) => (work = p), respondWith: (p: Promise<unknown>) => (work = p) });
@@ -89,6 +89,41 @@ describe("a tapped notification", () => {
     await w.send("notificationclick", tap("/"));
     expect(w.windows[0]?.focus).not.toHaveBeenCalled();
     expect(w.clients.openWindow).toHaveBeenCalledExactlyOnceWith(SCOPE);
+  });
+});
+
+describe("a photo shared from the gallery", () => {
+  const share = (...photos: File[]) => {
+    const body = new FormData();
+    for (const photo of photos) body.append("photo", photo);
+    return { request: new Request(`${SCOPE}share`, { method: "POST", body }) };
+  };
+  const kept = (caches: ReturnType<typeof fakeCaches>) => Object.fromEntries(caches.stores.get("ironlog-shared-v1") ?? []);
+  const photo = (words: string) => new File([words], "IMG_1.jpg", { type: "image/jpeg" });
+
+  test("is kept for the app, which is opened on it", async () => {
+    const caches = fakeCaches();
+    const fetch = vi.fn();
+    const w = worker({ caches, fetch });
+    const answer = (await w.send("fetch", share(photo("one"), photo("two")))) as Response;
+    expect([answer.status, answer.headers.get("Location")]).toEqual([303, `${SCOPE}index.html?view=shared_photo`]);
+    expect(kept(caches)).toEqual({ [`${SCOPE}shared-photo`]: "one" });
+    expect(fetch).not.toHaveBeenCalled(); // it goes nowhere else
+    await w.send("fetch", share(photo("three")));
+    expect(kept(caches)).toEqual({ [`${SCOPE}shared-photo`]: "three" });
+  });
+
+  test("without one, the app opens all the same, and not with an older one", async () => {
+    const caches = fakeCaches({ "ironlog-shared-v1": { [`${SCOPE}shared-photo`]: "older" } });
+    const answer = (await worker({ caches }).send("fetch", share())) as Response;
+    expect(answer.status).toBe(303);
+    expect(kept(caches)).toEqual({});
+  });
+
+  test("a new version of the app does not throw it away", async () => {
+    const caches = fakeCaches({ "ironlog-shared-v1": { [`${SCOPE}shared-photo`]: "one" }, "ironlog-old": {} });
+    await worker({ caches }).send("activate");
+    expect([...caches.stores.keys()]).toEqual(["ironlog-shared-v1"]);
   });
 });
 

@@ -5,7 +5,7 @@ import { api } from "../api/api";
 import { calorieTarget, todayDate } from "../data/appState";
 import { thisVisit } from "../data/accountStorage";
 import { type Lang, t } from "../i18n/runtime";
-import { saveFile } from "./archiveFiles";
+import { saveFile } from "../lib/shareFile";
 import { refreshArchiveUsage } from "./archiveStore";
 import { archivePdfReport } from "./pdfArchive";
 

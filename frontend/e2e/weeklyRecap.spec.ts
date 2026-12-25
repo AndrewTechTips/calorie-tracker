@@ -254,3 +254,48 @@ test.describe("the weekly recap in Romanian", () => {
     expect(api.requests.filter((r) => r.startsWith("GET /coach/weekly-recap"))).toEqual(["GET /coach/weekly-recap?language=ro"]);
   });
 });
+
+test.describe("the week as a picture", () => {
+  const canShare = (page: Page, outcome: "ok" | "AbortError" | "NotAllowedError") =>
+    page.addInitScript((how) => {
+      const w = window as unknown as { __shared: unknown[] };
+      w.__shared = [];
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", {
+        value: async ({ files, title }: { files: File[]; title: string }) => {
+          const image = await createImageBitmap(files[0] as File);
+          w.__shared.push([files[0]?.name, files[0]?.type, image.width, image.height, title]);
+          if (how !== "ok") throw new DOMException("no", how);
+        },
+      });
+    }, outcome);
+  const shared = (page: Page) => page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared);
+
+  test("goes to the phone's share sheet; closing that says nothing", async ({ page, api, consoleErrors }) => {
+    api.recap = recap({}, { streak: 3 });
+    await canShare(page, "AbortError");
+    await openFromPush(page);
+    await page.locator("#recap-share-btn").click();
+    await expect.poll(() => shared(page)).toEqual([["iron-log.png", "image/png", 1080, 1920, "My week"]]);
+    await expect(page.locator("#recap-share-btn")).toBeEnabled();
+    await expect(page.locator("#toast")).toBeHidden();
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("is saved where there is nothing to share with, or it refuses", async ({ page, api }) => {
+    api.recap = recap();
+    await canShare(page, "NotAllowedError");
+    await openFromPush(page);
+    const download = page.waitForEvent("download");
+    await page.locator("#recap-share-btn").click();
+    expect((await download).suggestedFilename()).toBe("iron-log.png");
+    await expect(page.locator("#toast")).toContainText("Image saved.");
+  });
+
+  test("a quiet week has none", async ({ page, api }) => {
+    api.recap = recap({}, { headline: { kind: "quiet", value: 1, of: 7 } });
+    await openFromPush(page);
+    await expect(body(page).locator(".recap-hero-value")).toBeVisible();
+    await expect(page.locator("#recap-share-btn")).toHaveCount(0);
+  });
+});

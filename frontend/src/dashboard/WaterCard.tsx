@@ -4,7 +4,7 @@
 // The classes that make the glass move (bump, pour, disturbed…) are water.ts's
 // alone: every className here is constant, and has-water/at-target are set by
 // hand, so a re-render can never cut an animation short.
-import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { animateNumber } from "../components/motion";
 import { showToast } from "../components/toast";
@@ -15,10 +15,12 @@ import {
   addWater,
   deleteWater,
   getWater,
+  isWaterSheetOpen,
   glassFor,
   MAX_WATER_ENTRY_ML,
   QUICK_AMOUNTS,
   refreshWater,
+  setWaterSheet,
   subscribeWater,
   WATER_GLASS_ML,
 } from "./water";
@@ -80,7 +82,7 @@ function Glass() {
 export function WaterCard() {
   const t = useT();
   const { total_ml, target_ml } = useWater();
-  const [open, setOpen] = useState(false);
+  const open = useSyncExternalStore(subscribeWater, isWaterSheetOpen);
   // Counts up to the new total; its text is animateNumber's from then on.
   useEffect(() => animateNumber("water-current", total_ml), [total_ml]);
 
@@ -105,7 +107,7 @@ export function WaterCard() {
               id="water-manage-btn"
               className="btn btn-water btn-water-ghost"
               onClick={() => {
-                setOpen(true);
+                setWaterSheet(true);
                 void refreshWater();
               }}
             >
@@ -117,7 +119,7 @@ export function WaterCard() {
           </div>
         </div>
       </section>
-      <Sheet id="water-sheet" open={open} onClose={() => setOpen(false)} title={t("water.title")}>
+      <Sheet id="water-sheet" open={open} onClose={() => setWaterSheet(false)} title={t("water.title")}>
         <CustomAmount />
         <div className="quick-amounts" id="water-quick-amounts">
           {QUICK_AMOUNTS.map((ml) => (

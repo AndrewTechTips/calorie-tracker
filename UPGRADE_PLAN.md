@@ -2165,8 +2165,18 @@ turned off.
         on dark, and under 340 px "22:00" was cut to "22".
       - Checked: 1,222 backend tests, 964 unit, 890 in the browser; the real worker in Chrome (a
         push delivered, the button tapped); a day rehearsed on production data, read-only.
-- [ ] **6.16** Long-press shortcuts on the app icon (Scan, Water); sharing a photo from the
+- [x] **6.16** Long-press shortcuts on the app icon (Scan, Water); sharing a photo from the
       gallery straight to the scan; the weekly recap as an image to share.
+      - `public/manifest.json`: two shortcuts (`?view=scan`, `?view=water`), named in Romanian on
+        Chrome 148+ (`name_localized`). Water opens the amounts: an address that wrote by itself
+        could be a link in a message. Pictures: `design/shortcuts/`.
+      - `share_target`: the service worker takes the photo (`handleShare`), the app picks it up
+        once (`src/log/sharedPhoto.ts`) and waits for "Analyze": it is one of the day's scans.
+        Shared while signed out, it is there after signing in; signing out deletes it.
+      - The picture (`src/recap/shareCard.ts`, `shareImage.ts`): 1080x1920, only what went well,
+        never calories, weight or a name. None for a quiet week.
+      - An installed app takes up the new manifest by itself, a day or two after the update.
+      - Android and desktop Chrome only: iOS has neither shortcuts nor share targets for web apps.
 
 **6D — Ollie, new (later, with the owner).** Blender through an MCP bridge, or a 2D character.
 Whatever is chosen: under 460 kB (today's model), and the clips the code already plays.

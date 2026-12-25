@@ -360,6 +360,12 @@ No Firebase, no OneSignal, and it fires with the app fully closed:
   cleaned up inline the moment a push is rejected.
 - Entirely optional: with no VAPID keys set, the whole system is inert and everything else works.
 
+### 📲 At home on the phone
+- Long-press the installed app's icon for **Scan** and **Water** (Android).
+- Share a photo from the gallery straight to the scan: the service worker receives it, and nothing
+  is sent anywhere until you tap Analyze.
+- The week as a picture to send: only what went well, never calories, weight or a name.
+
 ### Data, privacy & control
 - **📄 Bilingual PDF export with an on-device archive** — a multi-section report persisted locally
   (OPFS, IndexedDB fallback) so a report you generated once stays available without regenerating.

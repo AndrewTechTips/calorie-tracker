@@ -11,7 +11,7 @@ import { closeAllSheets, openSheet } from "../components/sheets";
 import { showToast } from "../components/toast";
 import { resetLogAgain } from "../dashboard/logAgain";
 import { showWater } from "../dashboard/water";
-import { setAccount, thisVisit } from "../data/accountStorage";
+import { currentAccount, setAccount, thisVisit } from "../data/accountStorage";
 import { resetState, state } from "../data/appState";
 import { resetBridge } from "../data/cacheBridge";
 import { clearAiResponses, clearDashboardSnapshot, clearWorkoutSessionsCache, setQueueOwner } from "../data/db";
@@ -25,6 +25,7 @@ import { resetManualSheet } from "../log/manualSheet";
 import { resetPhotoViewer } from "../log/photoViewerStore";
 import { closeSaveChoice } from "../log/saveMeal";
 import { clearDraft as clearScanDraft, openScanSheetFresh, wasScanSheetOpenBeforeReload } from "../log/scan";
+import { forgetSharedPhoto } from "../log/sharedPhoto";
 import { resetCustomFood } from "../pantry/customFood";
 import { resetReadyNow } from "../pantry/library";
 import { clearAllSavedMealPhotos } from "../pantry/savedMealPhotos";
@@ -68,8 +69,9 @@ export function onSignedIn(session: { user: { id: string } }): Promise<unknown> 
     else void showQueue();
   });
   // The phone closed the app behind the camera, or another app, in the middle
-  // of a scan: it goes on where it was.
-  if (wasScanning && openScanSheetFresh()) {
+  // of a scan: it goes on where it was. Unless they have asked for something
+  // else since.
+  if (wasScanning && destination?.kind !== "sheet" && openScanSheetFresh()) {
     openSheet("scan-sheet");
     showToast(t("scan.restoredInProgress"), "default");
   }
@@ -77,6 +79,9 @@ export function onSignedIn(session: { user: { id: string } }): Promise<unknown> 
 }
 
 export function onSignedOut(): void {
+  // This runs at start-up too, with nobody signed in: a photo shared just now
+  // is then for whoever signs in next.
+  if (currentAccount()) void forgetSharedPhoto();
   // Whose device it is, first: whatever is still waiting for an answer then
   // finds that it is no longer wanted.
   dropPendingDeletes();

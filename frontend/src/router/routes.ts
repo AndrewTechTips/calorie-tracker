@@ -28,7 +28,9 @@
 //   - the hash, on a reload or a shared link (`#/train`);
 //   - `?view=<id>` on a notification's URL (backend
 //     notification_scheduler.py's _DEEP_LINK_BY_KIND, read by sw.js too).
-//     It accepts a screen as well as the one sheet that has a deep link.
+//     It accepts a screen as well as the sheets below. The shortcuts on the
+//     app's icon and a photo shared to it come this way too
+//     (public/manifest.json, sw.js).
 
 export const VIEWS = ["dashboard", "progress", "saved", "discover", "train"] as const;
 export type View = (typeof VIEWS)[number];
@@ -44,7 +46,7 @@ const SLUG: Record<View, string> = {
 };
 
 /** Sheets reachable by a deep link. Each needs a handler in src/app/destination.ts. */
-export const DEEP_LINK_SHEETS = ["weekly_recap"] as const;
+export const DEEP_LINK_SHEETS = ["weekly_recap", "scan", "shared_photo", "water"] as const;
 export type DeepLinkSheet = (typeof DEEP_LINK_SHEETS)[number];
 
 export type Destination = { kind: "view"; view: View } | { kind: "sheet"; sheet: DeepLinkSheet };

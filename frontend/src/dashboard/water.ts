@@ -62,6 +62,14 @@ export function showWater(water: Water): void {
   for (const fn of listeners) fn();
 }
 
+/** The sheet with the day's glasses and the other amounts. */
+let sheetOpen = false;
+export const isWaterSheetOpen = () => sheetOpen;
+export function setWaterSheet(open: boolean): void {
+  sheetOpen = open;
+  for (const fn of listeners) fn();
+}
+
 export interface Glass {
   fill: number;
   surfaceY: number;

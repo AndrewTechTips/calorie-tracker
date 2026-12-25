@@ -686,3 +686,26 @@ test.describe("the room", () => {
     await expect(page.locator("#auth-screen")).not.toHaveAttribute("data-focused", "1");
   });
 });
+
+test("a photo shared to a signed-out app is there after signing in, and gone after signing out", async ({ page, api: _api }) => {
+  const putPhoto = () =>
+    page.evaluate(async () => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 40, height: 30 });
+      const photo = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+      await (await caches.open("ironlog-shared-v1")).put("/shared-photo", new Response(photo, { headers: { "Content-Type": "image/png" } }));
+    });
+  await signedOut(page, "/privacy.html", { always: true });
+  await putPhoto();
+  await page.goto("/index.html?view=shared_photo");
+  await typeLogin(page);
+  await password(page).press("Enter");
+  await expect(page.locator("#scan-sheet img[src^='blob:']").first()).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#scan-sheet")).toBeHidden();
+  await putPhoto();
+  await page.locator("#settings-btn").click();
+  await page.locator("#logout-btn").click();
+  await expect(page.locator("#auth-screen")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => caches.has("ironlog-shared-v1"))).toBe(false);
+});

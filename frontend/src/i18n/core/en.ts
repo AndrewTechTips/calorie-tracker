@@ -597,6 +597,10 @@ export const en = {
     "deleteFailedToast": "Could not delete report, please try again"
   },
   "recap": {
+    "share": "Share as an image",
+    "shareTitle": "My week",
+    "shareSaved": "Image saved.",
+    "shareFailed": "Couldn't make the image.",
     "close": "Close",
     "eyebrow": "YOUR WEEK",
     "loading": "Putting your week together…",
@@ -743,6 +747,7 @@ export const en = {
     "loadingStageMacros": "Calculating macros…",
     "restoredInProgress": "Picked up where you left off — your scan is still here.",
     "errorGeneric": "Could not analyze that photo. Try again.",
+    "sharedPhotoMissing": "The photo didn't arrive. Pick it here.",
     "errorGenericDescribe": "Couldn't process that description right now. Give it another try.",
     "aiRetryPhoto": "The AI didn't finish analyzing that photo this time. It didn't count against your scans — please try again.",
     "aiRetryDescribe": "The AI didn't finish estimating that meal this time. It didn't count against your scans — please try again.",

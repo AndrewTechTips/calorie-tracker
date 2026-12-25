@@ -491,6 +491,23 @@ export function openScanSheetFresh(mode: ScanMode | null = null, date: string | 
   return true;
 }
 
+/** The shortcut on the app's icon: as the + button does. */
+export function openScan(): void {
+  if (openScanSheetFresh()) openSheet("scan-sheet");
+}
+
+/** With a photo shared to the app. Looked at only once they say so: there may
+ *  be something to add about it, and it is one of the day's scans. */
+export async function openScanWithPhoto(photo: Promise<File | null>): Promise<void> {
+  if (!openScanSheetFresh("photo")) return;
+  openSheet("scan-sheet");
+  const mine = run;
+  const file = await photo;
+  if (mine !== run) return;
+  if (file?.type.startsWith("image/")) await selectFile(file);
+  else setScan({ error: t("scan.sharedPhotoMissing") });
+}
+
 /** Straight to the review with a product found by search (Discover). */
 export function openProductResult(result: ScanResultLike): void {
   mountScanSheet();

@@ -1,9 +1,11 @@
 // Where the app was asked to open (Phase 2.3, src/router/routes.ts):
 // `#/progress` from a reload, `?view=…` from a notification.
 import { closeAllSheets } from "../components/sheets";
-import { refreshWater } from "../dashboard/water";
+import { refreshWater, setWaterSheet } from "../dashboard/water";
 import { state } from "../data/appState";
-import { type Destination, destinationFromParam, takeBootDestination } from "../router/routes";
+import { openScan, openScanWithPhoto } from "../log/scan";
+import { takeSharedPhoto } from "../log/sharedPhoto";
+import { type DeepLinkSheet, type Destination, destinationFromParam, takeBootDestination } from "../router/routes";
 import { switchView } from "../shell/views";
 import { openWeeklyRecap } from "./lazy";
 
@@ -18,9 +20,16 @@ export function takeDestination(): Destination | null {
   return mine;
 }
 
+const OPEN: Record<DeepLinkSheet, () => void> = {
+  weekly_recap: openWeeklyRecap,
+  scan: openScan,
+  shared_photo: () => void openScanWithPhoto(takeSharedPhoto()),
+  water: () => setWaterSheet(true),
+};
+
 export function goTo(destination: Destination): void {
   if (destination.kind === "view") switchView(destination.view);
-  else openWeeklyRecap();
+  else OPEN[destination.sheet]();
 }
 
 /** Boot. A notification tapped with the app open does not reload it: sw.js

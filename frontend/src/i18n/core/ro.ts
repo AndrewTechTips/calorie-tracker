@@ -580,6 +580,10 @@ export const ro: Translation<typeof en> = {
     "deleteFailedToast": "Nu am putut șterge raportul, încearcă din nou"
   },
   "recap": {
+    "share": "Trimite ca imagine",
+    "shareTitle": "Săptămâna mea",
+    "shareSaved": "Imaginea a fost salvată.",
+    "shareFailed": "Nu am putut face imaginea.",
     "close": "Închide",
     "eyebrow": "SĂPTĂMÂNA TA",
     "loading": "Îți pregătesc săptămâna…",
@@ -726,6 +730,7 @@ export const ro: Translation<typeof en> = {
     "loadingStageMacros": "Calculez macronutrienții…",
     "restoredInProgress": "Am continuat de unde ai rămas — scanarea ta e tot aici.",
     "errorGeneric": "Nu am putut analiza poza. Încearcă din nou.",
+    "sharedPhotoMissing": "Poza nu a ajuns. Alege-o de aici.",
     "errorGenericDescribe": "Nu am putut procesa acea descriere momentan. Mai încearcă o dată.",
     "aiRetryPhoto": "AI-ul nu a terminat analiza pozei de data asta. Nu ți s-a consumat nicio scanare — încearcă din nou.",
     "aiRetryDescribe": "AI-ul nu a terminat estimarea mesei de data asta. Nu ți s-a consumat nicio scanare — încearcă din nou.",
