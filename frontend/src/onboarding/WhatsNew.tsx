@@ -1,5 +1,5 @@
-// The one card an account that predates the onboarding sees instead of it
-// (UPGRADE_PLAN.md Phase 2.6). It offers what the onboarding added and
+// The one card an account that predates the onboarding sees instead of it.
+// It offers what the onboarding added and
 // assumes nothing: recalculating opens the onboarding's flow on a
 // side-by-side that saves only if the user picks the new numbers, and the
 // tips are switched on only if asked. Gone once both are done or it is

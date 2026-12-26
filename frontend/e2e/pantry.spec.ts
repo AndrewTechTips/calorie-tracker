@@ -1,4 +1,4 @@
-// The Pantry (UPGRADE_PLAN.md Phase 3.5): the saved-meals library, its
+// The Pantry: the saved-meals library, its
 // filter chips, tap-to-log with undo, the per-item sheet and the info sheet.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";

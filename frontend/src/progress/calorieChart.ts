@@ -1,4 +1,4 @@
-// The Calories sheet's bar chart (UPGRADE_PLAN.md Phase 3.4b; was
+// The Calories sheet's bar chart (was
 // progress.js's renderCalorieChart). Inline SVG, deliberately not a charting
 // library: the app's CSP stays untouched.
 //

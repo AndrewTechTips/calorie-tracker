@@ -18,7 +18,7 @@ import random
 # random per send.
 #
 # Nothing here says what was missed, what is about to be lost, or that anyone
-# is behind (UPGRADE_PLAN.md 6C): that gets notifications turned off, and it is
+# is behind: that gets notifications turned off, and it is
 # no way to talk to someone about their food. Each line must be true whatever
 # the day looks like: the daily reminder comes whether or not they have logged.
 _COPY = {

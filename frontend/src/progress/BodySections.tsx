@@ -1,4 +1,4 @@
-// The Weight detail sheet's two React halves (UPGRADE_PLAN.md Phase 3.4a; was
+// The Weight detail sheet's two React halves (was
 // the body half of js/progress.js): the weight block (current weight, the
 // log form, the trend chart, the history) and the body-measurements block
 // (the filter, a chart for one name, the history), plus the add/edit

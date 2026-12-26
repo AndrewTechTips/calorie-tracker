@@ -1,4 +1,4 @@
-// Ways into the app from the phone itself (UPGRADE_PLAN.md 6.16): the
+// Ways into the app from the phone itself: the
 // shortcuts on its icon, and a photo shared from the gallery.
 import type { Page } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures";

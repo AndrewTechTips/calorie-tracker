@@ -1,4 +1,4 @@
-"""GET /bootstrap (UPGRADE_PLAN.md 2.5): the seven boot reads in one request.
+"""GET /bootstrap: the seven boot reads in one request.
 
 Two halves. Against a filtering in-memory database, every slice must be
 byte-for-byte what its own route returns, and must only ever contain this

@@ -1,4 +1,4 @@
-// The 3D Ollie (UPGRADE_PLAN.md Phase 3.6d; was js/ollie3d.js): the
+// The 3D Ollie (was js/ollie3d.js): the
 // <model-viewer> rendering assets/ollie_model.glb, his animation state
 // machine, the tap-to-poke reaction, the camera snap-back, the backdrop
 // parallax and the idle teardown. No React import: the chat (chatStore.ts),

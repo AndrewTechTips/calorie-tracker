@@ -373,7 +373,7 @@ def _attach_embedding(row: dict, key: str) -> None:
     "piept de pui la gratar"). The exact-name path below does not need it;
     this is purely what makes the fuzzy second chance possible.
 
-    Silently does nothing when the column does not exist yet (the Phase 1
+    Silently does nothing when the column does not exist yet (the corpus
     migration has not been applied) or when embedding fails — a missing
     embedding costs this row its fuzzy matching, nothing more, and must never
     turn a successful log correction into an error. Same best-effort contract

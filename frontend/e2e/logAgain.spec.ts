@@ -1,4 +1,4 @@
-// "Log again" on the home screen (UPGRADE_PLAN.md 6.10): one tap logs one of
+// "Log again" on the home screen: one tap logs one of
 // the user's own foods. Which, and in what order: tests/unit/logAgain.test.ts.
 import type { Page } from "@playwright/test";
 import { expect, type MockApi, openApp, test } from "./fixtures";

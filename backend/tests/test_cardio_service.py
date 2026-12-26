@@ -1,4 +1,4 @@
-"""Phase 3.1 — the cardio math, pinned before any UI exists.
+"""The cardio math, pinned before any UI exists.
 
 Two kinds of assertion here, deliberately:
 

@@ -1,4 +1,4 @@
-// Back after a few days (UPGRADE_PLAN.md 6.14): Ollie says he is glad, and
+// Back after a few days: Ollie says he is glad, and
 // offers one thing to do. How long it was, and what was missed, is not said.
 // No React; the view is OllieSays.tsx.
 import { readAccountItem, writeAccountItem } from "../data/accountStorage";

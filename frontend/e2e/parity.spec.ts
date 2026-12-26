@@ -1,5 +1,5 @@
 // Each React primitive must look exactly like the legacy element it will
-// replace, in every theme (UPGRADE_PLAN.md Phase 2.2). The harness page
+// replace, in every theme. The harness page
 // (e2e/harness/) places the real legacy element from the built index.html
 // and the React primitive in identical surroundings; this compares the
 // computed styles of the two subtrees, node by node.

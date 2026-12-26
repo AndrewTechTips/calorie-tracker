@@ -1,5 +1,4 @@
-// Correcting a saved food (the Pantry's "My Foods"; UPGRADE_PLAN.md Phase
-// 3.8f, was in js/app.js). No React; the view is CustomFoodSheet.tsx.
+// Correcting a saved food (the Pantry's "My Foods"). No React; the view is CustomFoodSheet.tsx.
 //
 // The values are kept per 100 g, and the form is the ingredient editor with
 // one row of 100 g: the same thing. So a label that gives its values per

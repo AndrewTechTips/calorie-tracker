@@ -1,4 +1,4 @@
-// Ollie's scene in the AI Coach sheet (UPGRADE_PLAN.md Phase 3.6d; was
+// Ollie's scene in the AI Coach sheet (was
 // static markup in index.html driven by js/ollie3d.js): the moonlit grove
 // behind him, the <model-viewer>, and his speech bubble. Rendered once and
 // never re-rendered except for the mood and the bubble: everything that

@@ -1,5 +1,5 @@
 // Whether the Workout Diary (the month calendar and the selected day) is on
-// screen, and which month it shows (UPGRADE_PLAN.md Phase 3.2b). No React
+// screen, and which month it shows. No React
 // import: src/train/logger.ts reads it from the first-load bundle, because
 // starting a session starts it on the selected day.
 import { todayIso } from "./sessionModel";

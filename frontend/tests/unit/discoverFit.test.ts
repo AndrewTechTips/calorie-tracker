@@ -1,5 +1,5 @@
 // The macro-fit engine behind Tonight's pick and the "More that fit" rail
-// (src/discover/fit.ts, UPGRADE_PLAN.md Phase 3.3c): which recipes are
+// (src/discover/fit.ts): which recipes are
 // candidates at all, how each part of the score moves, the ranking's
 // tie-breaks, when a dessert may headline, and which "why" line wins.
 import { describe, expect, test } from "vitest";

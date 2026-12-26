@@ -1,4 +1,4 @@
-// What Discover's React parts show (UPGRADE_PLAN.md Phase 3.3a-c): which type
+// What Discover's React parts show: which type
 // tab is active, whether the Discover tab has been opened yet, what is left
 // of the user's day (the fit context src/app/render.ts pushes on every render), and
 // which plan, exercise or recipe sheet is open, and cook mode.

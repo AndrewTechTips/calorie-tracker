@@ -1,4 +1,4 @@
-// The one QueryClient the whole app shares (UPGRADE_PLAN.md Phase 2.1).
+// The one QueryClient the whole app shares.
 //
 // Built on @tanstack/query-core, not the React package, on purpose: the
 // app's own state (appState.ts) reads and writes this cache before any React

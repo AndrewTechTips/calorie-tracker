@@ -1,5 +1,4 @@
-"""Phase 3 hardening — the failsafe-JSON-parsing half of the AI-output
-redesign (see CLAUDE.md's own "From Ledger to Bento" proposal thread).
+"""The failsafe half of parsing what a model answers.
 Covers the two new rungs added to gemini_service.py's parsing pipeline:
 
 1. _parse_json_response's repair pass for common near-misses (a trailing

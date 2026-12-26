@@ -1,5 +1,5 @@
-// Discover's recipe catalog rules (src/discover/recipes.ts, UPGRADE_PLAN.md
-// Phase 3.3b): which shelves show and in what order, one serving scaled, the
+// Discover's recipe catalog rules (src/discover/recipes.ts):
+// which shelves show and in what order, one serving scaled, the
 // shared catalog request and its offline fallback, and what a recipe log
 // sends.
 import { beforeEach, describe, expect, test, vi } from "vitest";

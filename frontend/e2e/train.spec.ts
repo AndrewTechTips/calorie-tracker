@@ -1,5 +1,5 @@
-// The Train tab, ported to React one part at a time (UPGRADE_PLAN.md Phase
-// 3.2), end to end on the production build against the mocked API. Each test
+// The Train tab, ported to React one part at a time,
+// end to end on the production build against the mocked API. Each test
 // pins a row of that part's parity checklist.
 import type { Page } from "@playwright/test";
 import { expect, type MockApi, openApp, planned, routine, test, workoutSession } from "./fixtures";
@@ -221,7 +221,7 @@ test.describe("muscle map in Romanian", () => {
   });
 });
 
-// --- 3.2b: the Workout Diary -------------------------------------------------
+// --- The Workout Diary -------------------------------------------------
 
 /** Local YYYY-MM-DD, `daysAgo` days before today. */
 function isoDaysAgo(daysAgo: number) {
@@ -384,7 +384,7 @@ test.describe("workout diary in Romanian", () => {
   });
 });
 
-// --- 3.2c: cardio -----------------------------------------------------------
+// --- Cardio -----------------------------------------------------------
 
 const cardioSheet = (page: Page) => page.locator("#cardio-sheet");
 const field = (page: Page, label: string, nth = 0) =>
@@ -659,7 +659,7 @@ test.describe("cardio in Romanian", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The weekly plan (Phase 3.2d)
+// The weekly plan
 // ---------------------------------------------------------------------------
 const TODAY_WD = (new Date().getDay() + 6) % 7;
 const OTHER_WD = (TODAY_WD + 3) % 7;
@@ -1067,7 +1067,7 @@ test.describe("weekly plan in Romanian", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The session logger (Phase 3.2e)
+// The session logger
 // ---------------------------------------------------------------------------
 const logger = (page: Page) => page.locator("#workout-session-view");
 const searchInput = (page: Page) => page.locator("#wd-exercise-search-input");
@@ -1597,7 +1597,7 @@ test.describe("session logger in Romanian", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Phase 3.2f: the tab itself (TrainTab.tsx), the Progress card
+// The tab itself (TrainTab.tsx), the Progress card
 // (now src/progress/DetailSheet.tsx's TrainingBlock), and the sessions in the per-account query cache.
 // ---------------------------------------------------------------------------
 const longToday = (locale: string) => new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });

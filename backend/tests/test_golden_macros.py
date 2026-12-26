@@ -339,7 +339,7 @@ GOLDEN_SET: list[GoldenCase] = [
     ),
 
     # -----------------------------------------------------------------------
-    # ADDED 2026-09-10, Phase 0. The 18 cases above were weighted toward
+    # ADDED 2026-09-10. The 18 cases above were weighted toward
     # single generic ingredients and form/state traps — the things the
     # matcher already handles. These 14 target the two categories the
     # offline retrieval eval (tests/test_retrieval_eval.py) shows the

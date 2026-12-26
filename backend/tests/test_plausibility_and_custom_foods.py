@@ -308,7 +308,7 @@ async def test_custom_food_matches_on_search_name_too(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_pricing_never_queries_custom_foods_per_ingredient(monkeypatch):
-    """Phase 3.1's whole point: after the single prefetch, per-ingredient
+    """The whole point of the prefetch: after the single prefetch, per-ingredient
     custom lookups are pure dict hits. A regression that reintroduces a
     query inside _resolve_ingredient is an N+1 that only shows up under a
     multi-ingredient meal, which is exactly when it hurts most."""
@@ -445,7 +445,7 @@ def test_correction_response_carries_the_custom_food_signal():
 
 
 # ---------------------------------------------------------------------------
-# Phase 3.1 — the bulk primitive itself
+# The bulk primitive itself
 # ---------------------------------------------------------------------------
 class _RecordingSupabase:
     """Captures the .in_() key lists a lookup actually issues, so a test can
@@ -560,7 +560,7 @@ def test_lookup_in_normalizes_so_callers_cannot_forget_to(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Phase 3.2 — the management routes' service layer
+# The management routes' service layer
 # ---------------------------------------------------------------------------
 class _CrudSupabase:
     """Records the filters a write actually applied, so a test can prove

@@ -1,4 +1,4 @@
-"""Phase 0.1 — POST /workouts/sessions/{id}/sets must not re-read what it just wrote.
+"""POST /workouts/sessions/{id}/sets must not re-read what it just wrote.
 
 Logging a set is the hottest write path in this app: one call per set, several
 per rest period, dozens per session, from a phone on gym wifi. Every Supabase
@@ -109,7 +109,7 @@ class FakeSupabase:
         self.session = dict(session)
         self.sets = [dict(s) for s in sets]
         self.cardio = [dict(c) for c in (cardio or [])]
-        # Phase 5.2: the resting subtraction reads the user's biometrics.
+        # The resting subtraction reads the user's biometrics.
         # `None` models a user who has never opened the target calculator,
         # which is calculate_bmr's weight-only branch.
         self.profile = dict(profile) if profile else None
@@ -221,7 +221,7 @@ def make_set(n, exercise="Barbell Bench Press", category="Chest", reps=8, weight
 def expected_session_kcal(sets, weight_kg, *, started_at, ended_at=None, cardio=(), profile=None):
     """What routers/workouts.py must persist, re-derived here from
     workout_service/analytics_service's own public functions rather than from a
-    literal — the discipline this file has always used, now covering Phase 5's
+    literal — the discipline this file has always used, now covering the
     three corrections as well as the MET table it already tracked.
 
     It is deliberately a RE-DERIVATION, not a copy of the router: what it pins
@@ -295,7 +295,7 @@ def post_set(client, fake, body=None):
 # The count itself
 # ---------------------------------------------------------------------------
 def test_add_set_waits_three_times(client):
-    """Phase 3 added a fourth read — the cardio already logged against this
+    """There is a fourth read — the cardio already logged against this
     session, without which a set change would erase it from the cached total.
     Query count went 5 -> 6; the number of times the request WAITS, which is the
     only part a user feels, stayed at three:
@@ -305,7 +305,7 @@ def test_add_set_waits_three_times(client):
         wait 3: update the session's calories
 
     This asserts the waits, not the count, because the count is an
-    implementation detail and the waits are the thing Phase 0.1 bought."""
+    implementation detail and the waits are what the user feels."""
     fake = FakeSupabase(session=make_session(), sets=[make_set(1), make_set(2)])
     resp = post_set(client, fake)
     assert resp.status_code == 201, resp.text
@@ -314,7 +314,7 @@ def test_add_set_waits_three_times(client):
     first_write = next(i for i, op in enumerate(ops) if op != "select")
     reads_up_front, rest = ops[:first_write], ops[first_write:]
     assert set(reads_up_front) == {"select"}, fake.calls
-    # Five since Phase 5: the profile the resting subtraction needs joined the
+    # Five: the profile the resting subtraction needs joined the
     # gather. The number that matters is unchanged — they are still CONCURRENT,
     # so the request still waits three times, which is the only thing a user
     # can feel. A sixth read appearing here is fine; a read appearing AFTER the
@@ -512,7 +512,7 @@ def test_recompute_still_fetches_both_when_handed_neither(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Phase 3.3 — the cardio routes
+# The cardio routes
 # ---------------------------------------------------------------------------
 CARDIO_BODY = {
     "segments": [{"machine": "treadmill", "params": {"speed_kmh": 6.0, "incline_percent": 8.0}, "duration_minutes": 32}],
@@ -571,7 +571,7 @@ def test_a_session_with_both_sums_strength_and_cardio(client):
         all_sets, BODYWEIGHT_KG, started_at="2026-09-28T09:00:00+00:00", cardio=existing_cardio
     )
     assert resp.json()["calories_burned"] == pytest.approx(expected)
-    # The cardio is still counted in full: it was stored net (Phase 5), so it
+    # The cardio is still counted in full: it was stored net, so it
     # folds into a net session total unchanged.
     assert expected > 180.0
     # ...and the cardio is still attached, not dropped by the set write.
@@ -701,12 +701,12 @@ def test_deleting_a_cardio_entry_that_is_not_yours_is_404(client):
 
 
 # ---------------------------------------------------------------------------
-# Phase 3.6 — Damage Control's "Move it" must keep working, unchanged
+# Damage Control's "Move it" must keep working, unchanged
 # ---------------------------------------------------------------------------
 def test_move_it_still_creates_a_priced_session_from_free_text(client):
     """js/damageControl.js posts an activity NAME and a duration, with no
     machine and no console readings — there is nothing to apply an equation to.
-    That path is deliberately untouched by Phase 3: it still goes through
+    That path is deliberately left alone: it still goes through
     workout_service's flat MET table, which is the right tool when the only
     information available is the word."""
     fake = FakeSupabase(session=make_session(), sets=[], weight_rows=[{"weight_kg": 70.0}])
@@ -715,8 +715,8 @@ def test_move_it_still_creates_a_priced_session_from_free_text(client):
     assert resp.status_code == 201, resp.text
 
     gross = workout_service.estimate_cardio_calories("brisk walk", 25, 70.0)
-    # Phase 5.2: stored NET, like every other burn figure — still priced from
-    # workout_service's flat MET table, which is Phase 3.6's own guarantee.
+    # Stored NET, like every other burn figure — still priced from
+    # workout_service's flat MET table.
     expected = round(
         gross - workout_service.resting_kcal(analytics_service.calculate_bmr(70.0), 25 / 60.0), 1
     )
@@ -730,7 +730,7 @@ def test_move_it_still_creates_a_priced_session_from_free_text(client):
 
 
 # ---------------------------------------------------------------------------
-# Phase 5 — the honest-numbers corrections, at the route level
+# The honest-numbers corrections, at the route level
 # ---------------------------------------------------------------------------
 def _cardio_row(**over):
     row = {
@@ -744,7 +744,7 @@ def _cardio_row(**over):
 
 
 def test_the_stored_figure_is_net_and_is_smaller_than_the_old_gross_one(client):
-    """Phase 5.2's user-visible consequence, asserted rather than implied: the
+    """The user-visible consequence, asserted rather than implied: the
     number this app stores today is strictly below the number it stored
     yesterday for the identical session. Anyone reading this test after a user
     asks why their burn dropped is in the right place — the magnitude is in
@@ -799,7 +799,7 @@ def test_a_cardio_finisher_does_not_bill_its_minutes_twice(client):
 def test_a_gross_cardio_row_is_converted_before_it_joins_a_net_total(client):
     """The session total has exactly one basis. A row stored gross carries its
     own resting, and folding it in unconverted would quietly re-inflate the
-    figure Phase 5.2 just corrected."""
+    figure that was corrected."""
     net_row = FakeSupabase(session=make_session(), sets=[make_set(1)], cardio=[_cardio_row(basis="net")])
     gross_row = FakeSupabase(session=make_session(), sets=[make_set(1)], cardio=[_cardio_row(basis="gross")])
     as_net = post_set(client, net_row).json()["calories_burned"]
@@ -811,7 +811,7 @@ def test_a_gross_cardio_row_is_converted_before_it_joins_a_net_total(client):
 
 
 def test_a_cardio_row_with_no_basis_at_all_is_read_as_net(client):
-    """Every row written before the Phase 5 column existed, and every row on a
+    """Every row written before the column existed, and every row on a
     project that has not applied it yet. js/workouts/cardio.js has always
     hardcoded net, so this is not a guess."""
     legacy = _cardio_row()

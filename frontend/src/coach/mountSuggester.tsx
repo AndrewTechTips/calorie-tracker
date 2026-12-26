@@ -1,4 +1,4 @@
-// Mounts the meal suggester's island (UPGRADE_PLAN.md Phase 3.6b). The sheet
+// Mounts the meal suggester's island. The sheet
 // portals to <body>; the host only anchors the root.
 import { mountIsland } from "../react/island";
 import { MealSuggesterSheet } from "./MealSuggesterSheet";

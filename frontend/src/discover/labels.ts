@@ -1,5 +1,5 @@
-// Discover's display labels and small text helpers (UPGRADE_PLAN.md Phase
-// 3.3a). No React: unit-tested on their own.
+// Discover's display labels and small text helpers.
+// No React: unit-tested on their own.
 import { translate } from "../i18n/runtime";
 
 /** Tags and levels are fixed English filter keys (discover_data.py), so

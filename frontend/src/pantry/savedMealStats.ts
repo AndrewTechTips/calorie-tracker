@@ -1,4 +1,4 @@
-// The Pantry's use tally — Phase 3 of the Pantry redesign.
+// The Pantry's use tally.
 //
 // One record per saved meal: how many times it has actually been logged, when
 // it was last logged, and a histogram over the day-parts it tends to be logged
@@ -69,7 +69,7 @@ const WEAR_TIER_2_AT = 10;
 const WEAR_TIER_3_AT = 25;
 
 // ---------------------------------------------------------------------------
-// The monthly rotation card (Phase 5) summarises the PREVIOUS COMPLETE month,
+// The monthly rotation card summarises the PREVIOUS COMPLETE month,
 // never the one in progress. Past tense is what makes it a moment rather than
 // a scoreboard: a settled month can be reflected on, whereas a running total
 // that ticks up as you log is just another live stat, and a live stat that

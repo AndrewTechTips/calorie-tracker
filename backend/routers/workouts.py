@@ -29,8 +29,8 @@ _NOT_MIGRATED_DETAIL = (
     "The Workout Diary needs a one-time database update that hasn't been applied to this "
     "project yet. Ask your administrator to run the files in sql/ against Supabase, in order."
 )
-# Cardio is a LATER migration than the diary itself (Phase 3 for the table,
-# Phase 5 for its `basis` column), so a project can have a perfectly working
+# Cardio is a LATER migration than the diary itself (the table, then its `basis`
+# column), so a project can have a perfectly working
 # Workout Diary and no cardio_sessions at all. Found in E2E testing: logging
 # cardio against such a project returned the message above, which tells the user
 # the Workout Diary needs updating while the Workout Diary is visibly working in
@@ -104,8 +104,8 @@ async def _fetch_cardio(supabase, user_id: str, session_ids: list[str]) -> dict[
     """Cardio for a set of sessions, grouped by session_id.
 
     read_tolerant rather than the router's own 503: cardio_sessions is a table
-    a project can legitimately not have yet (Phase 3 ships the migration for the
-    user to apply by hand), and a session's SETS must keep loading regardless.
+    a project can legitimately not have yet (the migration is
+    applied by hand), and a session's SETS must keep loading regardless.
     The whole diary going dark because the newest optional feature has not been
     migrated would be a worse failure than cardio simply not appearing — which
     is the same judgement routers/trends.py already makes about workout data."""
@@ -156,7 +156,7 @@ async def _fetch_bmr_profile(supabase, user_id: str) -> dict:
 
 
 def _bmr_from(profile: dict, weight_kg: float) -> float:
-    """Phase 5.2's resting term. Mifflin-St Jeor when the user has filled in the
+    """The resting term. Mifflin-St Jeor when the user has filled in the
     target calculator, ~22 kcal/kg/day otherwise — calculate_bmr owns that
     choice, this just hands it what it needs."""
     return analytics_service.calculate_bmr(
@@ -176,8 +176,8 @@ def _cardio_net_kcal(row: dict, bmr_kcal_per_day: float) -> float:
     total has exactly one basis rather than quietly summing two.
 
     A row with NO basis at all is read as net: that is every row written before
-    the Phase 5 column existed, and every one of them was net (see
-    js/workouts/cardio.js, which hardcodes it)."""
+    the column existed, and every one of them was net (the
+    cardio sheet hardcodes it)."""
     kcal = float(row.get("calories_burned") or 0)
     if (row.get("basis") or "net") == "net":
         return kcal
@@ -376,12 +376,12 @@ async def create_session(payload: WorkoutSessionCreate, user=Depends(get_current
             _get_latest_weight_kg(supabase, user.id),
             _fetch_bmr_profile(supabase, user.id),
         )
-        # Phase 5.2: NET, like every other figure this app now stores. It is
+        # NET, like every other figure this app now stores. It is
         # still priced from workout_service's flat MET table — that is the right
         # tool when the only information available is the word "walk", and
-        # Phase 3.6 deliberately left this path on it — but reporting it gross
+        # this path stays on it on purpose — but reporting it gross
         # while the session beside it reports net would reintroduce exactly the
-        # mixed-basis problem Phase 5 exists to remove.
+        # mixed-basis problem the net figures exist to remove.
         gross = workout_service.estimate_cardio_calories(
             payload.activity, payload.duration_minutes, weight_kg
         )
@@ -470,14 +470,14 @@ async def add_set(request: Request, response: Response, session_id: str, payload
         _fetch_session_or_404(supabase, session_id, user.id),
         _fetch_sets(supabase, user.id, session_id),
         _get_latest_weight_kg(supabase, user.id),
-        # Phase 3: the session's cached burn is strength PLUS cardio, so a set
+        # The session's cached burn is strength PLUS cardio, so a set
         # change has to know the cardio already logged against the same session
         # or it would silently erase it. Gathered here with the other three
         # rather than read inside _recompute_and_save, which would have turned
         # the one remaining wait into two — the count of queries went 5 -> 6,
         # the count of WAITS (the only thing the user feels) stayed at three.
         _fetch_cardio(supabase, user.id, [session_id]),
-        # Phase 5: the resting subtraction needs the user's BMR, which needs
+        # The resting subtraction needs the user's BMR, which needs
         # age/height/sex. Same argument again — 6 queries, still three waits,
         # because this depends on nothing above it. A missing profile answers {}
         # and calculate_bmr falls back to its weight-only approximation.
@@ -567,7 +567,7 @@ async def add_cardio(
     session, and returns the whole recomputed session, exactly as add_set does.
 
     Each segment is priced INDEPENDENTLY by services/cardio_service.py and the
-    results are summed. That is the point of segments (Phase 3.5): a warm-up at
+    results are summed. That is the point of segments: a warm-up at
     5 km/h flat and twenty minutes at 6 km/h and 8% incline are physiologically
     different efforts, and pricing the average of them would understate the work
     by more than the warm-up was worth. Each segment keeps its own provenance,
@@ -601,7 +601,7 @@ async def add_cardio(
                 "calories_burned": estimate.kcal,
                 "equation_id": estimate.equation_id,
                 "is_estimate": estimate.is_estimate,
-                # Phase 5: the row says which basis its own figure is on, so the
+                # The row says which basis its own figure is on, so the
                 # session total can be a single basis rather than a quiet sum of
                 # two. write_tolerant below drops this field on a project that
                 # has not applied the column yet — where every row is net
@@ -621,7 +621,7 @@ async def add_cardio(
 @router.patch("/cardio/{cardio_id}", response_model=WorkoutSessionResponse)
 @_503_if_not_migrated
 async def update_cardio(cardio_id: str, payload: CardioUpdate, user=Depends(get_current_user)):
-    """Phase 5.3 — edit a cardio entry, and RE-PRICE it.
+    """Edit a cardio entry, and RE-PRICE it.
 
     This is the "computed once, never again" gap. A cardio row's kcal was
     written once, at POST time, from the equations and the bodyweight that were

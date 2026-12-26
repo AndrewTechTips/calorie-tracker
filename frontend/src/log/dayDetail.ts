@@ -1,5 +1,5 @@
 // A past day's entries (Progress → Daily history → a day), and adding a
-// saved meal to it (UPGRADE_PLAN.md Phase 3.8f; was in js/app.js and
+// saved meal to it (was in js/app.js and
 // js/ui.js). No React; the view is DaySheet.tsx.
 //
 // src/data/appState.ts holds the logs and the saved meals; they are read through the

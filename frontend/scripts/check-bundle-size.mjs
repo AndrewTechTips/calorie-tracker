@@ -4,9 +4,6 @@
 // main.js alone is not the whole download: index.html names the files beside
 // it that the first screen needs (scripts/first-screen.mjs), React and the
 // fonts among them. Hence a budget for index.html plus everything it names.
-// Until 6.5 it was 170 kB, and left out React, the sign-in library and the
-// fonts: they came later, or from other servers, but nobody saw the ring
-// without them.
 // Lower a budget when the real size drops well under it.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +13,7 @@ const dist = new URL("../dist/", import.meta.url).pathname;
 // Gzip kB.
 const BUDGETS_KB = {
   "index.html": 10,
-  "main.css": 18, // the home screen's; the others' come after it (6.6)
+  "main.css": 18, // the home screen's; the others' come after it
   "main.js": 60,
   "screens.css": 44,
 };

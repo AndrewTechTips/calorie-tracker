@@ -1,4 +1,4 @@
-// Discover's detail sheets (UPGRADE_PLAN.md Phase 3.3a-b; were
+// Discover's detail sheets (were
 // openWorkoutPlanDetail(), openExerciseDetail() and openRecipeDetail() in
 // js/discover.js and their markup in index.html). The plan and exercise
 // sheets hand off to the Train tab's logger: an exercise from either opens

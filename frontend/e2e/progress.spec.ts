@@ -1,5 +1,4 @@
-// The Progress tab, as it moves to React (UPGRADE_PLAN.md Phase 3.4).
-// 3.4a: the Weight detail sheet's weight and body-measurement halves, the
+// The Progress tab: the Weight detail sheet's weight and body-measurement halves, the
 // add/edit measurement sheet, and the tab forgetting an account at sign-out.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";

@@ -1,4 +1,4 @@
-// The Predictive Analytics data (UPGRADE_PLAN.md Phase 3.4f; was
+// The Predictive Analytics data (was
 // js/analytics.js): GET /analytics/insights and the two writes it offers,
 // locking a macro and applying the suggested targets. The math is the
 // backend's (services/analytics_service.py); this only fetches and keeps it

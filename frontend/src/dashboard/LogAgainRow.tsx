@@ -1,4 +1,4 @@
-// The row of foods to log again (UPGRADE_PLAN.md 6.10). What is in it, and in
+// The row of foods to log again. What is in it, and in
 // what order, is logAgain.ts's.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";

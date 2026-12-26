@@ -1,4 +1,4 @@
-// The bodyweight the cardio preview is priced at (UPGRADE_PLAN.md Phase 3.2c).
+// The bodyweight the cardio preview is priced at.
 // Every equation is per kilogram, so the preview says nothing true without
 // it. Fetched on the first open of the sheet, not at boot (most sessions log
 // no cardio), and latched so a failure does not retry on every open. Until it

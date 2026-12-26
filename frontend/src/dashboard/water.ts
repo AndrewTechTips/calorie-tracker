@@ -1,5 +1,5 @@
-// Today's water: what the card shows, and adding or taking away a glass
-// (UPGRADE_PLAN.md Phase 3.8b). No React, so src/main.ts can load it at boot;
+// Today's water: what the card shows, and adding or taking away a glass.
+// No React, so src/main.ts can load it at boot;
 // the view is WaterCard.tsx.
 //
 // src/data/appState.ts holds the day's water with the rest. render.ts hands

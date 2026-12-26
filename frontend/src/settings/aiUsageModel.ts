@@ -1,4 +1,4 @@
-// Settings → AI Limits (UPGRADE_PLAN.md Phase 3.1c): turns GET /ai-usage into
+// Settings → AI Limits: turns GET /ai-usage into
 // the rows the list shows. Pure, so the arithmetic is unit-tested without a DOM.
 
 /** Display order: roughly how a user meets these features day to day. Mirrors

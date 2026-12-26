@@ -72,7 +72,7 @@ def test_delete_old_logs_uses_configured_retention_window(monkeypatch):
 
     # daily_calorie_summary: a date-only column, pruned at
     # summary_retention_days (90) — kept far longer than the 7-day raw window
-    # since the Damage Control sparkline / Phase 2 recap baselines need the
+    # since the Damage Control sparkline / recap baselines need the
     # longitudinal history.
     summary_column, summary_cutoff_str = lt_calls[5].args
     assert summary_column == "date"

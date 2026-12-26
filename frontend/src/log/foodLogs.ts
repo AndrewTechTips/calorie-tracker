@@ -1,4 +1,4 @@
-// Food logs on their way to the server (UPGRADE_PLAN.md Phase 3.8e; was in
+// Food logs on their way to the server (was in
 // js/app.js): shown at once, sent after, kept for later when offline, and
 // deleted or edited even before they are there. No React.
 //

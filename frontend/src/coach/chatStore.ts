@@ -1,4 +1,4 @@
-// The AI Coach conversation (UPGRADE_PLAN.md Phase 3.6c; was the state half of
+// The AI Coach conversation (was the state half of
 // js/coachChat.js). Quick questions are answered on the device after a short
 // "typing" beat; typed ones go to the free AI tier (POST /coach/chat) with the
 // conversation so far. Ollie's replies are shown by the 3D model's speech

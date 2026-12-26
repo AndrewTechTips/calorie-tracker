@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// What used to be js/ui.js (UPGRADE_PLAN.md Phase 3.9c): the page lock, the
+// What used to be js/ui.js: the page lock, the
 // sheets' stack, the toast and its turn, undoable deletes, the number guard
 // and the photo viewer's store.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";

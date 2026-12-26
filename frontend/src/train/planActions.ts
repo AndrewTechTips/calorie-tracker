@@ -1,5 +1,5 @@
-// What the weekly plan's sheets do to the server and to the plan store
-// (UPGRADE_PLAN.md Phase 3.2d). Same calls, same toasts, same undo windows as
+// What the weekly plan's sheets do to the server and to the plan store.
+// Same calls, same toasts, same undo windows as
 // js/workouts/routines.js.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";

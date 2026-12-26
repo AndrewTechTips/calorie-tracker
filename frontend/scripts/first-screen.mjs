@@ -1,5 +1,5 @@
-// What the home screen needs, asked for as soon as index.html arrives
-// (UPGRADE_PLAN.md 6.5). Its React parts are loaded with import(), so that
+// What the home screen needs, asked for as soon as index.html arrives.
+// Its React parts are loaded with import(), so that
 // main.js starts without them, and the browser only learnt of them once
 // main.js had arrived and run: React itself was the last of 59 files to come
 // in before the first screen. Named in the page, they come in beside it.

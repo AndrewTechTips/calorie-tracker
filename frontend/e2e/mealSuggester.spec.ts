@@ -1,4 +1,4 @@
-// The Smart Meal Suggester sheet (UPGRADE_PLAN.md Phase 3.6b).
+// The Smart Meal Suggester sheet.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test } from "./fixtures";

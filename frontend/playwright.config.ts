@@ -1,4 +1,4 @@
-// Mobile smoke suite (UPGRADE_PLAN.md Phase 1.5). Runs the PRODUCTION build
+// Mobile smoke suite. Runs the PRODUCTION build
 // (vite preview) in Chromium at phone size, against a mocked API — no backend,
 // no real account, no AI quota. See e2e/fixtures.ts for the mock and why each
 // piece of it exists.

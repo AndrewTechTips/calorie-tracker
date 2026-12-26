@@ -1,4 +1,4 @@
-// The Workout Diary (UPGRADE_PLAN.md Phase 3.2b): the month calendar and the
+// The Workout Diary: the month calendar and the
 // sessions of the selected day, one tap behind the Train tab's "Calendar".
 // Same markup, ids and classes as index.html had, so style.css styles it
 // unchanged; backButton.js closes it through its .fullscreen-view-close.

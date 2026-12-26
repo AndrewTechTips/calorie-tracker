@@ -1,4 +1,4 @@
-// The Train tab (UPGRADE_PLAN.md Phase 3.2f; was js/workouts/trainView.js and
+// The Train tab (was js/workouts/trainView.js and
 // the tab's markup in index.html), mounted into #train-root. Same ids and
 // classes as before, so style.css styles it unchanged.
 //

@@ -1,5 +1,5 @@
-// The recipe catalog and the one recipe-log write path (UPGRADE_PLAN.md
-// Phase 3.3b; was the fetch, cache, collection and logging half of
+// The recipe catalog and the one recipe-log write path
+// (was the fetch, cache, collection and logging half of
 // js/discover.js, which imports it back for the parts still there: the
 // rotation and cook mode). No React: the collection
 // rules and the serving maths are unit-tested on their own.

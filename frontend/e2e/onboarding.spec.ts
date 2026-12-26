@@ -1,5 +1,5 @@
-// The first-run onboarding, the First steps card and the tab tips
-// (UPGRADE_PLAN.md 2.6), end to end on the production build against the
+// The first-run onboarding, the First steps card and the tab tips,
+// end to end on the production build against the
 // mocked API.
 //
 // OB_SHOTS=<dir> also saves a screenshot of every step, for reviewing the

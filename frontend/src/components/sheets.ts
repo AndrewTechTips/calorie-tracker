@@ -1,5 +1,5 @@
 // The bottom sheets: opening, stacking, drag-to-dismiss, closing them all
-// (was js/ui.js; UPGRADE_PLAN.md Phase 3.9c). React sheets join through
+// (was js/ui.js). React sheets join through
 // src/components/Sheet.tsx, which registers itself here.
 import { lockAppScroll, releaseAppScroll, unlockAppScroll } from "../shell/scrollLock";
 

@@ -54,8 +54,8 @@ export function scaleMacrosByWeight(original: Portion, newWeightG: number) {
   };
 }
 
-// The keyword-bucketed fiber estimator that used to live here (
-// estimateFiberFraction / estimateFiberFromCarbs) was deleted 2026-09-10.
+// The keyword-bucketed fiber estimator that used to live here
+// (estimateFiberFraction / estimateFiberFromCarbs) was deleted 2026-09-10.
 // Its only caller was src/log/IngredientsView.tsx's weight-edit handler, where it
 // filled in a fiber value whenever the original ingredient had none — which
 // meant guessing a number the BACKEND had deliberately declined to guess.
@@ -212,7 +212,7 @@ export function computeLinearTrendRate<K extends string>(entries: readonly (Reco
 }
 
 // A one-line plain-word read of where the weight trend is actually heading,
-// for the Progress tab's weight card (Phase 3). Computed off the EMA-smoothed
+// for the Progress tab's weight card. Computed off the EMA-smoothed
 // series (computeEMA above), NOT raw weigh-ins, so a single noisy day can't
 // flip the verdict — it exists to pull attention off the daily number and
 // onto the trajectory. `entries` chronological (oldest first). Returns

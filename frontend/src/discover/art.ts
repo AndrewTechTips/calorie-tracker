@@ -1,4 +1,4 @@
-// Discover's artwork and photo sizing (UPGRADE_PLAN.md Phase 3.3a; was the
+// Discover's artwork and photo sizing (was the
 // top of js/discover.js, which imports it back until it is deleted, so there
 // is one copy).
 //

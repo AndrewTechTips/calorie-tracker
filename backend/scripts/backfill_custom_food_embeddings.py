@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Populate custom_foods.embedding for rows that predate the Phase 1 migration.
+"""Populate custom_foods.embedding for rows that predate the corpus migration.
 
     cd backend
     set -a && source .env && set +a

@@ -1,5 +1,5 @@
-// The Progress bento and the target-review banner above it (UPGRADE_PLAN.md
-// Phase 3.4c; were progress.js's renderBento, renderTargetReviewBanner and
+// The Progress bento and the target-review banner above it
+// (were progress.js's renderBento, renderTargetReviewBanner and
 // their static markup). Same ids and classes as before.
 //
 // Each tile reads its own store, so it follows its own data: Calories and

@@ -1,4 +1,4 @@
-// Dragging from one tab to the next (UPGRADE_PLAN.md Phase 3.8g; was in
+// Dragging from one tab to the next (was in
 // js/app.js). Both screens follow the finger side by side; let go past a
 // third of the way, or with a flick, and the next one is open.
 //

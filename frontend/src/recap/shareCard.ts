@@ -1,4 +1,4 @@
-// What the picture of the week says (UPGRADE_PLAN.md 6.16). It is made to be
+// What the picture of the week says. It is made to be
 // sent to other people: only what went well, and never the calories, the
 // weight or a name. Drawn by shareImage.ts.
 import type { Recap } from "./recapStore";

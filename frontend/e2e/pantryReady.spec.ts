@@ -1,5 +1,4 @@
-// The Pantry's Ready now band and the recipe builder (UPGRADE_PLAN.md Phase
-// 3.5b).
+// The Pantry's Ready now band and the recipe builder.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test } from "./fixtures";

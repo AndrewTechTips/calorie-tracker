@@ -1,4 +1,4 @@
-// The Journal's scan photos (UPGRADE_PLAN.md 3.7d1; was in js/scan.js): a
+// The Journal's scan photos (was in js/scan.js): a
 // small local history of scan thumbnails in IndexedDB (db.js's recentScans
 // store), joined to Journal cards by the real log id. Saved at CONFIRM time,
 // never when the result first comes back: a scan reviewed and then

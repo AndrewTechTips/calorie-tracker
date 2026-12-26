@@ -1,5 +1,5 @@
-// The fit context in Discover's store (src/discover/discoverStore.ts,
-// UPGRADE_PLAN.md Phase 3.3c): app.js pushes it on every dashboard render, so
+// The fit context in Discover's store (src/discover/discoverStore.ts):
+// app.js pushes it on every dashboard render, so
 // an unchanged push must wake nobody, and any real change must.
 import { describe, expect, test, vi } from "vitest";
 import { getDiscover, setFitContext, subscribeDiscover } from "../../src/discover/discoverStore";

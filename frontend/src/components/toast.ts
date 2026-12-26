@@ -1,4 +1,4 @@
-// The one toast on screen (was js/ui.js; UPGRADE_PLAN.md Phase 3.9c).
+// The one toast on screen (was js/ui.js).
 //
 // Plain TypeScript over #toast in index.html, no React: almost every write in
 // the app ends in a toast, so it must be there before any island loads. There

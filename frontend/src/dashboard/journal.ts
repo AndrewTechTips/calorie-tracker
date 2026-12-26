@@ -1,5 +1,5 @@
-// Today's Journal: what the dashboard's food list shows (UPGRADE_PLAN.md
-// Phase 3.8d). No React; the view is JournalList.tsx, the gesture
+// Today's Journal: what the dashboard's food list shows.
+// No React; the view is JournalList.tsx, the gesture
 // journalSwipe.ts.
 //
 // src/app/render.ts hands today's over on each

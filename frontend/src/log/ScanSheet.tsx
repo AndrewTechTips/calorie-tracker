@@ -1,4 +1,4 @@
-// The scan sheet's contents (UPGRADE_PLAN.md 3.7d3; was static markup in
+// The scan sheet's contents (was static markup in
 // index.html driven by id from js/scan.js): the title, the day picker and
 // the five stages. The overlay stays static, opened and closed through
 // src/components/sheets.ts. Same ids, classes and ARIA as before.

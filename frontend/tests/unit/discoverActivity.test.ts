@@ -1,5 +1,5 @@
-// Discover's activity and challenge cache (src/discover/activity.ts,
-// UPGRADE_PLAN.md Phase 3.3d): one request at a time, a refresh always asks
+// Discover's activity and challenge cache (src/discover/activity.ts):
+// one request at a time, a refresh always asks
 // anew and only the newest answer is kept, the challenge is kept per
 // language, a failure keeps what is shown, and a sign-out drops it all.
 import { beforeEach, describe, expect, test, vi } from "vitest";

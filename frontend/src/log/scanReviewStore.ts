@@ -1,4 +1,4 @@
-// The scan sheet's review form (UPGRADE_PLAN.md 3.7d2; was DOM state read by
+// The scan sheet's review form (was DOM state read by
 // id in js/scan.js). No React: scan.ts seeds it when a result comes back and
 // reads it at confirm time, synchronously. ScanReview.tsx renders it.
 import { asImplicitIngredient, createIngredientsModel } from "./ingredientsModel";

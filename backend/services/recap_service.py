@@ -83,7 +83,7 @@ def _mean(values) -> float | None:
 
 
 # ---------------------------------------------------------------------------
-# Baseline from daily_calorie_summary (the longitudinal payoff of Phase 1)
+# Baseline from daily_calorie_summary (the days' totals, which outlive the meals)
 # ---------------------------------------------------------------------------
 def _summary_window(summary_rows: list[dict], start: date, end: date) -> list[dict]:
     """summary_rows whose date is in [start, end) — start inclusive, end

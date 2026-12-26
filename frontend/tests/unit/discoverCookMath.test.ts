@@ -1,4 +1,4 @@
-// Cook mode's text maths (src/discover/cookMath.ts, Phase 3.3e).
+// Cook mode's text maths (src/discover/cookMath.ts).
 import { describe, expect, test } from "vitest";
 import { COOK_SERVING_OPTIONS, formatAmount, formatClock, parseStepDuration, scaleIngredientLine } from "../../src/discover/cookMath";
 

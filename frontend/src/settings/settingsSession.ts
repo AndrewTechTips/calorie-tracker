@@ -1,4 +1,4 @@
-// The Settings sheet's own state (UPGRADE_PLAN.md Phase 3.1c-5): whether it
+// The Settings sheet's own state: whether it
 // is open, how many times it has been opened (sections reset what they reset
 // on every visit off this count), and which accordion sections are expanded.
 //

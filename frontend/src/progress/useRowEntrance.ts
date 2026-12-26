@@ -1,4 +1,4 @@
-// Which list rows play the entrance animation (UPGRADE_PLAN.md Phase 3.4a).
+// Which list rows play the entrance animation.
 // The same rule as ui.js's reconcileList, for a list React renders: a row
 // animates once, when it first appears, and at most `budget` rows per change
 // do — the rest sit below the collapsed list's fold, where nobody can see

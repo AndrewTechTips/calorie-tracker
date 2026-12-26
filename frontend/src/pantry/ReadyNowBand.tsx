@@ -1,4 +1,4 @@
-// Ready now and the recipe builder (UPGRADE_PLAN.md Phase 3.5b; were
+// Ready now and the recipe builder (were
 // js/suggestions.js and app.js's recipe sheet over static markup). Same ids
 // and classes.
 import { useMemo, useRef, useState } from "react";

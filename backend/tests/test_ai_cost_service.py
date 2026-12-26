@@ -1,4 +1,4 @@
-"""AI token usage telemetry (UPGRADE_PLAN.md A1).
+"""AI token usage telemetry.
 
 Two halves, both tested: the accumulator itself (what is counted, how a flush
 behaves when Supabase is down or the migration is missing) and the wiring —

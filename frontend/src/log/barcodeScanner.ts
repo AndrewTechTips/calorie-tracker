@@ -1,4 +1,4 @@
-// The barcode camera (UPGRADE_PLAN.md 3.7d1; was in js/scan.js): the
+// The barcode camera (was in js/scan.js): the
 // browser-native BarcodeDetector only, so no CDN script and no CSP change.
 // A browser without it is told so, never left at a silent dead end. One
 // session at a time: the standalone Barcode tab and the "attach a product"

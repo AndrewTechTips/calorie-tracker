@@ -1,4 +1,4 @@
-// The sheets with no screen of their own (UPGRADE_PLAN.md Phase 3.8f), in
+// The sheets with no screen of their own, in
 // one island: each is opened from several places.
 import { useSyncExternalStore } from "react";
 import { Sheet, SheetClose } from "../components/Sheet";

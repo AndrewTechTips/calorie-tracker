@@ -1,4 +1,4 @@
-// Discover → Workouts (UPGRADE_PLAN.md Phase 3.3a; was the workout-plan and
+// Discover → Workouts (was the workout-plan and
 // exercise-library half of js/discover.js and its markup in index.html),
 // mounted into #discover-panel-workouts. Same ids and classes, so style.css
 // styles it unchanged.
@@ -89,8 +89,8 @@ function Plans({ active }: { active: boolean }) {
       </p>
       <div className="discover-filter-chips discover-filter-chips-goal" id="discover-plans-goal-filters">
         {PLAN_GOAL_TAGS.map((goal) => (
-          // The Chip primitive is this exact element (Phase 2.2 matched it
-          // to these chips); the goal class adds its per-goal tint.
+          // The Chip primitive is this exact element (it was drawn
+          // from these chips); the goal class adds its per-goal tint.
           <Chip key={goal} className="discover-chip-goal" data-tag={goal} selected={tag === goal} onClick={() => setTag((now) => (now === goal ? null : goal))}>
             {dt(`discover.tag.${goal}`)}
           </Chip>

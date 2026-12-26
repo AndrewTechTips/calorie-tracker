@@ -1,4 +1,4 @@
-// Today's Journal (UPGRADE_PLAN.md Phase 3.8d): a card per entry with its
+// Today's Journal: a card per entry with its
 // swipe tray, the part of the day between them, and the empty state. What it
 // shows is journal.ts; the gesture is journalSwipe.ts.
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";

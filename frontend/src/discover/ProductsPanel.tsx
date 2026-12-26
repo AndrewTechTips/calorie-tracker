@@ -1,4 +1,4 @@
-// Discover → Products (UPGRADE_PLAN.md Phase 3.3a; was loadProducts() in
+// Discover → Products (was loadProducts() in
 // js/discover.js and its markup in index.html), mounted into
 // #discover-panel-products. A live Open Food Facts search: a result opens the
 // scan sheet's review form (scan.ts's openProductResult), the same one a

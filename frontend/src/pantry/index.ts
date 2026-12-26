@@ -1,4 +1,4 @@
-// The Pantry's entry (UPGRADE_PLAN.md Phase 3.5a). src/app/lazy.ts imports it
+// The Pantry's entry. src/app/lazy.ts imports it
 // (at boot, after the dashboard's data, and on the first entry to the
 // screen) and talks to it through these calls only.
 import { styled } from "../app/screenStyles";

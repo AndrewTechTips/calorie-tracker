@@ -1,5 +1,5 @@
-// Every screen but the home one is loaded through styled() (UPGRADE_PLAN.md
-// 6.6): without it, a screen opened first would be drawn with no styles.
+// Every screen but the home one is loaded through styled():
+// without it, a screen opened first would be drawn with no styles.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { expect, test } from "vitest";

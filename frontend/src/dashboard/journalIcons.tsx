@@ -1,4 +1,4 @@
-// The Journal's glyphs (UPGRADE_PLAN.md Phase 3.8d). Each macro's is the food,
+// The Journal's glyphs. Each macro's is the food,
 // not the nutrient: a drumstick, a wheat stalk, half an avocado. Filled, so
 // they still read at 15px.
 export const SaveIcon = () => (

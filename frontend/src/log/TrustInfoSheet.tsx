@@ -1,4 +1,4 @@
-// What the scan review's trust badges mean (UPGRADE_PLAN.md Phase 3.8f; was
+// What the scan review's trust badges mean (was
 // static in index.html).
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";

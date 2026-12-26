@@ -1,4 +1,4 @@
-// The Progress tab's entry (UPGRADE_PLAN.md Phase 3.4e; was js/progress.js,
+// The Progress tab's entry (was js/progress.js,
 // now deleted). src/app/lazy.ts imports this and calls the same five functions
 // it always did: initProgress once, renderProgress on every open (and the
 // boot warm-up), syncLiveTotals on every food-log change, setPulsePet when

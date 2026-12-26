@@ -152,7 +152,7 @@ def test_cardio_met_table_keys_are_all_lowercase():
 
 
 # ---------------------------------------------------------------------------
-# Phase 5.1 — set density
+# Set density
 #
 # Two kinds of case, deliberately, matching tests/test_cardio_service.py's own
 # discipline: POINT CHECKS against arithmetic written out in the test so a
@@ -207,7 +207,7 @@ def test_density_is_neutral_with_nothing_to_measure():
 
 
 # ---------------------------------------------------------------------------
-# Phase 5.2 — gross vs net
+# Gross vs net
 # ---------------------------------------------------------------------------
 def test_resting_kcal_is_one_days_bmr_prorated_over_the_elapsed_time():
     assert resting_kcal(1760.0, 1.0) == pytest.approx(1760 / 24)
@@ -325,7 +325,7 @@ def test_a_richer_profile_changes_the_resting_term_not_the_gross():
 
 
 # ---------------------------------------------------------------------------
-# Phase 5 — strength and cardio must not bill the same minutes twice
+# Strength and cardio must not bill the same minutes twice
 # ---------------------------------------------------------------------------
 def test_cardio_minutes_come_out_of_the_strength_window():
     # An hour-long session with twenty minutes of it on a bike leaves forty

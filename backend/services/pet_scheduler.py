@@ -182,7 +182,7 @@ def _load_challenge_context(supabase, profiles: list[dict]) -> dict | None:
     """The challenge half of the tick's batched reads: every user's row for
     their current week, plus — only for users whose challenge is not already
     finished and rewarded — their Discover-cooked logs across the span of
-    those weeks. None means "skip challenges this tick": the Phase 3 table
+    those weeks. None means "skip challenges this tick": the table
     does not exist on this project (silently, as before), or a read failed
     (logged)."""
     weeks = {profile["id"]: _week_context(profile) for profile in profiles}
@@ -200,7 +200,7 @@ def _load_challenge_context(supabase, profiles: list[dict]) -> dict | None:
         )
     except APIError as exc:
         if exc.code in UNDEFINED_TABLE_CODES:
-            return None  # Phase 3 migration not run on this project yet — nothing to do
+            return None  # Migration not run on this project yet — nothing to do
         _log_skip(exc, "discover challenge sweep (loading challenges)", "*")
         return None
     except Exception as exc:
@@ -232,7 +232,7 @@ def _load_challenge_context(supabase, profiles: list[dict]) -> dict | None:
                 or []
             )
         except APIError as exc:
-            # Same tolerance as before: no Phase 2 column means "nothing
+            # Same tolerance as before: no such column means "nothing
             # cooked from Discover", not an error.
             if exc.code not in UNDEFINED_COLUMN_CODES:
                 _log_skip(exc, "discover challenge sweep (loading cooked recipes)", "*")
@@ -248,7 +248,7 @@ def _load_challenge_context(supabase, profiles: list[dict]) -> dict | None:
 
 
 def _process_challenge(supabase, profile: dict, context: dict) -> None:
-    """Phase 3 — score this user's current weekly Discover challenge and, the
+    """Score this user's current weekly Discover challenge and, the
     first sweep it's complete, heal one heart + bank the badge. Reward-only:
     this never removes a heart and is entirely independent of the adherence
     streak / daily heart judgment in _process_user above. Fault-isolated from
@@ -324,7 +324,7 @@ def sweep() -> None:
 
     A failure for one user is caught and logged, never allowed to abort the
     sweep for everyone else — same discipline as every other per-user sweep
-    in this codebase. The daily heart judgment and the Phase 3 weekly-
+    in this codebase. The daily heart judgment and the weekly-
     challenge check are wrapped separately per user so a fault in one never
     stops the other from running.
 

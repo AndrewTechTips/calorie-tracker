@@ -80,5 +80,5 @@ Deployed. Useful follow-ups:
 Reminder: this stack has no database container — the app talks to Supabase
 directly (see docker-compose.yml's own comment). There is nothing to
 migrate/seed on this server; schema changes still go through the Supabase
-SQL editor (sql/schema.sql).
+SQL editor (sql/migrations/README.md).
 EOF

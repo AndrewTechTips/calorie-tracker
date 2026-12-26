@@ -1,4 +1,4 @@
-// The Train tab's public surface (src/train/index.ts, UPGRADE_PLAN.md 3.2f):
+// The Train tab's public surface (src/train/index.ts):
 // what the offline drain and sign-out do to the sessions and the screens.
 // Nothing here can be seen from the browser suite without a second sign-in
 // on the same page, or without the refetch that follows a drain hiding a

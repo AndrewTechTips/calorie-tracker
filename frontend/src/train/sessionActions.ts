@@ -1,4 +1,4 @@
-// The session logger's writes (UPGRADE_PLAN.md Phase 3.2e; was
+// The session logger's writes (was
 // js/workouts/setEntry.js): log a set, delete a set, finish a session,
 // delete a session.
 //

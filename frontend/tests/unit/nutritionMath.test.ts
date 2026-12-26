@@ -1,5 +1,4 @@
-// Behaviour pins for js/nutritionMath.js, written against the code as it is
-// (Phase 1.3: tests first, conversion to TypeScript later). Every expected
+// Behaviour pins for src/lib/nutritionMath.ts. Every expected
 // number below is derived by hand in the comment next to it.
 import { describe, expect, test } from "vitest";
 import {

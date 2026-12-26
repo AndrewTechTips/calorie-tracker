@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The first-run onboarding's rules (src/onboarding/model.ts and
-// firstStepsModel.ts), UPGRADE_PLAN.md 2.6a and 2.6b.
+// firstStepsModel.ts).
 import { beforeEach, describe, expect, test } from "vitest";
 import {
   activateFirstSteps,

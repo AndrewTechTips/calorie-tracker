@@ -1,5 +1,5 @@
-// One tip the first time each of Progress, Discover and Train is opened
-// (UPGRADE_PLAN.md Phase 2.6b). Replaces the old guided tutorial: instead of
+// One tip the first time each of Progress, Discover and Train is opened.
+// Replaces the old guided tutorial: instead of
 // a tour up front, each tab explains itself once, when the user gets there.
 //
 // Plain DOM, not a React island: this sits on a tab switch, and a tip should

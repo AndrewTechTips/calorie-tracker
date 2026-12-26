@@ -1,6 +1,6 @@
 // The AI Coach sheet: its chat, the quick questions, Ollie's pet HUD and the
-// help panel (UPGRADE_PLAN.md Phase 3.6c). The 3D model is not under test
-// here (3.6d); its speech bubble is read as text.
+// help panel. The 3D model is not under test
+// here; its speech bubble is read as text.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test, USER_ID } from "./fixtures";

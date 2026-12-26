@@ -1,5 +1,5 @@
 // The small endless motions — the + button's glow, a running fast's dot, Ollie
-// and today on Progress — play for a while and then rest (UPGRADE_PLAN.md 6.7).
+// and today on Progress — play for a while and then rest.
 // One thing moving anywhere makes the phone draw the whole screen on every
 // frame, and the glow sits in the blurred bottom bar: measured, it alone was
 // three quarters of the drawing on a page nobody was touching. They wake when

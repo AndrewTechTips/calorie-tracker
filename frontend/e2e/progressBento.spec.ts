@@ -1,5 +1,5 @@
-// The Progress bento and the target-review banner (UPGRADE_PLAN.md Phase
-// 3.4c). The week: ./progressWeek.ts.
+// The Progress bento and the target-review banner.
+// The week: ./progressWeek.ts.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test, workoutSession } from "./fixtures";

@@ -1,5 +1,5 @@
 // The bridge keeps src/data/appState.ts and the shared query cache equal
-// without either side echoing the other's writes back (UPGRADE_PLAN.md 2.1).
+// without either side echoing the other's writes back.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   adoptCachedSlice,

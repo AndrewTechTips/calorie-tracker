@@ -1,5 +1,5 @@
-// Mounts the fasting sheet and the Damage Control card (UPGRADE_PLAN.md Phase
-// 3.6a): one island, mounted the first time either is needed. The card
+// Mounts the fasting sheet and the Damage Control card:
+// one island, mounted the first time either is needed. The card
 // renders in its host (where the static card was); the sheet portals to
 // <body> (Sheet does that).
 import { useSyncExternalStore } from "react";

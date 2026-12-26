@@ -1,5 +1,5 @@
 // Discover → Recipes: the search, the editorial shelves, a collection drilled
-// into, and the search results (UPGRADE_PLAN.md Phase 3.3b; was the shelves,
+// into, and the search results (was the shelves,
 // collection and search half of js/discover.js and its markup in
 // index.html), mounted into #discover-recipes-root. Same ids and classes, so
 // style.css styles it unchanged. The cooked counter and the rotation above it

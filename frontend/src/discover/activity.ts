@@ -1,5 +1,5 @@
 // Discover's activity and weekly challenge, as React reads them
-// (UPGRADE_PLAN.md Phase 3.3d; was renderActivity/renderChallenge's caches
+// (was renderActivity/renderChallenge's caches
 // in js/discover.js). Both are best-effort ornaments: a failure never toasts
 // and never empties what is already shown, and the next visit asks again.
 //

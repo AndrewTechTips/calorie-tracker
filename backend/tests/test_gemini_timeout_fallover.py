@@ -69,8 +69,8 @@ def test_get_openai_client_sets_a_finite_timeout_and_disables_sdk_retries(monkey
     developer's own backend/.env — and failed in CI, which has no .env. A test
     whose result depends on an untracked local file isn't testing the code.
 
-    Phase 2 note: this used to exercise the Groq client. Groq is gone; Mistral
-    is now the single non-Google text fallback, and the property under test is
+    Mistral
+    is the single non-Google text fallback, and the property under test is
     unchanged — a finite timeout and no hidden SDK retries underneath this
     file's own timeout accounting."""
     settings = get_settings()
@@ -222,7 +222,7 @@ async def test_analyze_food_image_marks_a_normal_gemini_answer_as_primary(monkey
 
 
 # ---------------------------------------------------------------------------
-# Phase 2 regression guards.
+# Guards on the one-primary, one-fallback design.
 #
 # The consolidation deleted ~35KB of provider-chain machinery, and the risk
 # with a deletion that size is not that something obviously breaks — the suite
@@ -257,7 +257,7 @@ def test_every_name_the_fallback_paths_reference_actually_exists():
 
 
 def test_removed_provider_machinery_is_actually_gone():
-    """Phase 2 deleted these by name. If one reappears, the consolidation is
+    """These were deleted on purpose. If one reappears, the consolidation is
     being un-done a piece at a time and this should say so out loud."""
     for name in (
         "_call_openai_compatible",
@@ -363,7 +363,7 @@ async def test_meal_suggestions_do_not_trigger_micro_backfill_calls(monkeypatch)
 
 
 # ---------------------------------------------------------------------------
-# Phase 2b guards — the "$0.00 for chat and suggestions" operational rule.
+# The "$0.00 for chat and suggestions" operational rule.
 #
 # This is a budget promise, not an optimisation, so it needs a structural
 # guard rather than a comment: the failure mode is silent (the feature keeps

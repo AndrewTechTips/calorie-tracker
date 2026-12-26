@@ -1,7 +1,7 @@
 // What belongs to whom, and to which day: answers that come after signing out,
 // a midnight without a connection, an offline start the next morning, a photo
 // from an edit that was given up. Written against the old code in js/app.js
-// first (Phase 3.9d), then kept.
+// first, then kept.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, type MockApi, openApp, test } from "./fixtures";

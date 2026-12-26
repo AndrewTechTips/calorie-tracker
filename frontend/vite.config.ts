@@ -118,7 +118,7 @@ export default defineConfig(({ mode }) => ({
         // always was: it changes on a different rhythm from the app code, so
         // a copy edit should not re-download main.js, nor an app change the
         // dictionary. Rollup only split it out by accident of which lazy
-        // modules imported it, and deleting the old tutorial (Phase 2.6b)
+        // modules imported it, and deleting the old tutorial
         // folded it into main.js. Pinned here so that cannot happen again.
         manualChunks(id) {
           if (id.includes("/src/i18n/core/") || id.endsWith("/src/i18n/runtime.ts")) return "i18n";

@@ -1,5 +1,5 @@
-// Ollie on the home screen, with the status line as his words (UPGRADE_PLAN.md
-// 6.11). The line itself is hero.spec.ts's.
+// Ollie on the home screen, with the status line as his words.
+// The line itself is hero.spec.ts's.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, type MockApi, openApp, test } from "./fixtures";

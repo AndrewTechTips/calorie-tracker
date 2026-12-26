@@ -1,4 +1,4 @@
-// What the Pantry list shows, in what order (UPGRADE_PLAN.md Phase 3.5a; was
+// What the Pantry list shows, in what order (was
 // js/app.js's pantryItems, withBands and pantryEmptyTextKey). Pure: the use
 // tally it reads (savedMealStats.ts) is passed in.
 //

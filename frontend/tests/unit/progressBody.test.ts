@@ -1,5 +1,5 @@
 // The Weight and Measurements sections' pure parts and their store
-// (src/progress/bodyMath.ts, bodyStore.ts, Phase 3.4a).
+// (src/progress/bodyMath.ts, bodyStore.ts).
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   dateInputValue,

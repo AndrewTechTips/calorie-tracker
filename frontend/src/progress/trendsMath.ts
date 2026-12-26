@@ -1,5 +1,5 @@
-// The Calories and Macros detail sections' maths (UPGRADE_PLAN.md Phase 3.4b;
-// was the middle of js/progress.js). Pure: no DOM, no i18n. The components
+// The Calories and Macros detail sections' maths
+// (was the middle of js/progress.js). Pure: no DOM, no i18n. The components
 // translate the keys these return.
 import { computeMacroContributions } from "../lib/nutritionMath";
 import type { components } from "../api/schema";

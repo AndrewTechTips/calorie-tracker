@@ -1,4 +1,4 @@
-// Settings → Your data (UPGRADE_PLAN.md Phase 3.1c-3): the PDF export and
+// Settings → Your data: the PDF export and
 // the on-device archive of every report exported. Same markup, ids and
 // classes as index.html had, so style.css styles it unchanged.
 import { useEffect, useState } from "react";

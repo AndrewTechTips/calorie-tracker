@@ -1,5 +1,5 @@
 """GET /bootstrap — everything the dashboard needs to first paint, in one
-request (UPGRADE_PLAN.md Phase 2.5, finding P5).
+request.
 
 Boot used to be seven requests: /targets, /logs, /water/today, /meals, /day,
 /pet/state and /routines/weekly-plan. Each paid its own round trip, so

@@ -1,4 +1,4 @@
-// The week history is per account (UPGRADE_PLAN.md 3.4e), and the hero and
+// The week history is per account, and the hero and
 // rack draw their rows from pure helpers (weekView.ts).
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { dayState, formatWeekRange, liveWeekCounts, snapshotDayState, snapshotWeekCounts, todayFraction } from "../../src/progress/weekView";

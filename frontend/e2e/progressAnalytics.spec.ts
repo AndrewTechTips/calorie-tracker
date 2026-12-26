@@ -1,6 +1,5 @@
 // The Progress detail sheet's shell and its two analytics blocks, adaptive
-// goals (Calories) and the weight forecast (Weight) (UPGRADE_PLAN.md Phase
-// 3.4f).
+// goals (Calories) and the weight forecast (Weight).
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test } from "./fixtures";

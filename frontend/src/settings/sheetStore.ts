@@ -1,4 +1,4 @@
-// Which of the account sheets is open (UPGRADE_PLAN.md Phase 3.1a). A tiny
+// Which of the account sheets is open. A tiny
 // external store rather than React state, because what opens them (Settings
 // rows, the sign-up consent links) lives in other islands.
 import { useSyncExternalStore } from "react";

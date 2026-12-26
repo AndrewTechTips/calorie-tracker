@@ -35,7 +35,7 @@ visible as a diff rather than hidden inside an unchanged call.
    stored `calories_burned` is now NET — what the training cost ON TOP of
    living — computed by subtracting the user's own BMR over the same elapsed
    time, via analytics_service.calculate_bmr. This is the same distinction
-   services/cardio_service.py has drawn since Phase 3; strength was simply
+   services/cardio_service.py draws; strength was simply
    never brought in line with it, so a session holding both reported its two
    halves on two different bases.
 
@@ -153,7 +153,7 @@ def estimate_session_calories(
 
 
 # ---------------------------------------------------------------------------
-# Phase 5.1 — set density
+# Set density
 #
 # WHY A MULTIPLIER RATHER THAN A WORK/REST SPLIT. The obvious model is to price
 # the working sets at the session MET and the rest periods at something near
@@ -215,7 +215,7 @@ def set_density_factor(set_count: int, duration_hours: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Phase 5.2 — gross vs net
+# Gross vs net
 # ---------------------------------------------------------------------------
 HOURS_PER_DAY = 24.0
 
@@ -245,7 +245,7 @@ def strength_duration_hours(
 ) -> float:
     """The part of a session's elapsed time that was NOT cardio.
 
-    A session can hold both — a lift and a bike finisher — and until Phase 5
+    A session can hold both — a lift and a bike finisher — and once
     both halves were priced over overlapping time: the strength figure used the
     session's WHOLE elapsed window (including the twenty minutes on the bike)
     and the cardio rows then added their own twenty minutes on top. Sixty
@@ -294,7 +294,7 @@ def session_energy(
     measured_duration: bool,
     bmr_kcal_per_day: float = 0.0,
 ) -> SessionEnergy:
-    """The whole Phase 5 calculation, in one place.
+    """The whole calculation, in one place.
 
     `measured_duration` is load-bearing and is why density is not applied
     unconditionally. For a session still in progress, `duration_hours` was

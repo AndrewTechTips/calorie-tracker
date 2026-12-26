@@ -1,4 +1,4 @@
-// Intermittent fasting and Damage Control (UPGRADE_PLAN.md Phase 3.6a).
+// Intermittent fasting and Damage Control.
 import type { Page } from "@playwright/test";
 import { expect, openApp, test, USER_ID } from "./fixtures";
 

@@ -1,5 +1,5 @@
 // The Momentum hero, the Sunday check-in, the past-weeks rack and the
-// retention note (UPGRADE_PLAN.md Phase 3.4e). The week helpers:
+// retention note. The week helpers:
 // ./progressWeek.ts.
 import type { Page } from "@playwright/test";
 import { computeMomentum } from "../src/progress/momentumMath";

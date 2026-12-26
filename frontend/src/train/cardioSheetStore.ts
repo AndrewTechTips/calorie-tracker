@@ -1,4 +1,4 @@
-// What the cardio sheet is doing (UPGRADE_PLAN.md Phase 3.2c): closed, logging
+// What the cardio sheet is doing: closed, logging
 // a new effort, or correcting one stored row. `opens` changes on every open, so
 // the form starts from `initial` each time rather than from the last draft.
 import { useSyncExternalStore } from "react";

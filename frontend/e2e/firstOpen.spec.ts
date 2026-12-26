@@ -1,4 +1,4 @@
-// The first open (UPGRADE_PLAN.md 6.5): nothing goes ahead of the home screen,
+// The first open: nothing goes ahead of the home screen,
 // and nothing comes from a server that is not ours to ask.
 import type { Page } from "@playwright/test";
 import { API_BASE_URL, SUPABASE_URL } from "../src/config";
@@ -118,7 +118,7 @@ for (const [line, connection] of [
 }
 
 // ---------------------------------------------------------------------------
-// The other screens' styles (6.6): css/screens.css, after the home screen
+// The other screens' styles: css/screens.css, after the home screen
 // ---------------------------------------------------------------------------
 const SCREENS = /\/assets\/screens-[\w-]+\.css/;
 

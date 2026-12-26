@@ -1,6 +1,6 @@
 // A React Sheet behaves like the legacy sheets in a real browser: system
 // back closes it without leaving the page, the handle drags it away, and
-// Escape closes it (UPGRADE_PLAN.md Phase 2.2).
+// Escape closes it.
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {

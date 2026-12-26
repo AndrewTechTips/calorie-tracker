@@ -1,4 +1,4 @@
-// The weekly plan's four sheets (UPGRADE_PLAN.md Phase 3.2d): one weekday's
+// The weekly plan's four sheets: one weekday's
 // plan, "My routines", the routine picker and the routine editor. Same ids,
 // markup and classes as index.html and js/workouts/routines.js had, so
 // style.css styles them unchanged.

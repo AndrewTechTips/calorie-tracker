@@ -1,4 +1,4 @@
-// The weight forecast's line (UPGRADE_PLAN.md Phase 3.4f; was analytics.js's
+// The weight forecast's line (was analytics.js's
 // drawForecastChart): today's weight and the 30/60/90-day projections as one
 // line, in the weight trend chart's classes. Imperative, like weightChart.ts:
 // Analytics.tsx owns the <svg>, this owns what is inside it.

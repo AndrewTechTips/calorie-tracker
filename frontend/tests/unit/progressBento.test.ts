@@ -1,5 +1,5 @@
 // The Progress bento and the target-review banner's pure parts
-// (src/progress/bentoMath.ts, bentoHooks.ts, Phase 3.4c).
+// (src/progress/bentoMath.ts, bentoHooks.ts).
 import { describe, expect, test, vi } from "vitest";
 import {
   bentoMacroRows,

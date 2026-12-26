@@ -1366,13 +1366,13 @@ async def _resolve_ingredient(
                 logger.info("Priced %r from the user's own saved foods", candidate_name)
                 break
 
-        # Second chance at the user's OWN saved foods, by fuzzy name (Phase 1).
+        # Second chance at the user's OWN saved foods, by fuzzy name.
         # The exact-name pass above misses "piept pui gratar" against a saved
         # "piept de pui la gratar", and when it does, the highest-trust number
         # this app has — one the user read off the actual package — loses to a
         # category average or an AI guess. Runs before the public corpus for
         # exactly that reason: this is a number about THIS product, not about
-        # its category. No-ops unless the Phase 1 migration is applied.
+        # its category. No-ops unless the corpus migration is applied.
         if match is None and user_id:
             match = await nutrition_db_service.lookup_custom_fuzzy(user_id, [search_name, food_name])
 
@@ -1702,7 +1702,7 @@ async def _resolve_and_price_ingredients(
     items = raw_items[:max_ingredients]
 
     # ONE query for every custom food this whole scan could need, before the
-    # ingredients fan out (Phase 3.1). Each ingredient checks two names —
+    # ingredients fan out. Each ingredient checks two names —
     # its display food_name and its English search_name — so doing this
     # per-ingredient meant 2 sequential Supabase round trips x N ingredients
     # against the same small per-user table: a textbook N+1, and one that
@@ -1836,7 +1836,7 @@ def _get_gemini_client() -> genai.Client:
 # their role in Task B/C's chain.
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
-# THE SINGLE NON-GOOGLE FALLBACK (Phase 2).
+# THE SINGLE NON-GOOGLE FALLBACK.
 #
 # What used to be here: _PROVIDER_BASE_URLS across three providers, per-task
 # Mistral priority orderings (_MISTRAL_ACCURACY/_LOOKUP/_SUGGESTIONS/_CHAT),
@@ -1977,7 +1977,7 @@ async def _call_openai_text(
     response_format is requested and dropped once on a 400 that rejects it.
     That single retry is provider-shaped rather than model-shaped — it costs
     one round trip and it is NOT the per-model reasoning-effort vocabulary
-    Phase 2 deleted. Models that need one of those are excluded by
+    that was deleted. Models that need one of those are excluded by
     configuration instead (see config.py's free_text_models comment on why
     gpt-oss is not in the list)."""
     client = _get_openai_client(provider)
@@ -3104,7 +3104,7 @@ def _output_language_block(language: str) -> str:
     return f"OUTPUT_LANGUAGE: {'Romanian' if language == 'ro' else 'English'}"
 
 
-# Phase 3 hardening — a small, deliberately NARROW repair pass for the two
+# A small, deliberately NARROW repair pass for the two
 # JSON near-misses actually plausible from a provider in strict-JSON-mode
 # (a trailing comma before a closing bracket/brace; "smart" typographic
 # quotes substituted for straight ones by some client-side text processing
@@ -3188,7 +3188,7 @@ def _thinking_config(level: str | None) -> types.ThinkingConfig | None:
 # ---------------------------------------------------------------------------
 # THINKING TOKENS COUNT AGAINST max_output_tokens. MEASURED, NOT ASSUMED.
 #
-# Phase 2 deleted the old "add the thinking budget on top of max_output_tokens"
+# An earlier version deleted the old "add the thinking budget on top of max_output_tokens"
 # inflation, on the stated belief that Gemini 3.8's thinking_level enum no
 # longer competes with the visible answer for that allowance. That belief is
 # WRONG, and it was caught by a live production QA scan of a real Romanian
@@ -3218,7 +3218,7 @@ def _thinking_config(level: str | None) -> types.ThinkingConfig | None:
 #
 # The fix is a reserve added on top of the answer allowance, sized from the
 # measurements above with room for variance. This is NOT the per-model-family
-# reasoning-effort vocabulary Phase 2 deleted (gpt-oss vs Qwen taking different
+# reasoning-effort vocabulary that was deleted (gpt-oss vs Qwen taking different
 # enum words): it is one dict keyed by the three levels this API actually
 # defines, applied in one place. Thinking tokens bill as output, so these are a
 # cost lever too — but a truncated answer is billed in full and delivers
@@ -3679,8 +3679,8 @@ async def _generate_free_text(
 
     Walks Settings.free_text_models in order (see _free_text_candidates) and
     returns the first answer. That is the same two-link shape _generate_text
-    already has, not a return of the cross-provider chain walker Phase 2
-    deleted: no per-task routing table, no per-provider model priority lists,
+    already has, not a return of the cross-provider chain walker that
+    was deleted: no per-task routing table, no per-provider model priority lists,
     no reasoning-effort vocabulary, and one shared call helper rather than a
     bespoke one per provider.
 

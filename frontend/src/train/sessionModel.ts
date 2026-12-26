@@ -1,4 +1,4 @@
-// The session logger's arithmetic (UPGRADE_PLAN.md Phase 3.2e), kept pure so
+// The session logger's arithmetic, kept pure so
 // it can be tested without a DOM. Everything here was inline in
 // js/workouts/sessionView.js, ghostValues.js and restTimer.js.
 import type { components } from "../api/schema";
@@ -167,7 +167,7 @@ export function stepValue(raw: string, placeholder: string, step: number, direct
 }
 
 // ---------------------------------------------------------------------------
-// Dates (UPGRADE_PLAN.md Phase 3.2f; were js/workouts/workoutState.js).
+// Dates (were js/workouts/workoutState.js).
 // Plain local-clock dates (YYYY-MM-DD), matching the plain `date` column
 // workout_sessions.session_date is (sql/schema.sql). Deliberately simpler than
 // the app's backend-timezone-aware "local today" (routers/day.py): a calendar's

@@ -1,4 +1,4 @@
-// The weight trend chart (UPGRADE_PLAN.md Phase 3.4a; was progress.js's
+// The weight trend chart (was progress.js's
 // drawWeightTrendChart): the raw weigh-ins as a faint dotted line under an
 // exponential moving average, so day-to-day water weight averages out without
 // hiding the points underneath.

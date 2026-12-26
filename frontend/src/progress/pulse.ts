@@ -1,5 +1,5 @@
 // The Pulse: the Momentum hero's one orchestrated entrance and Ollie's live
-// reactions (UPGRADE_PLAN.md Phase 3.4e; was the top of js/progress.js).
+// reactions (was the top of js/progress.js).
 // Momentum.tsx renders the hero's structure and text; this owns what moves:
 // the dial's arc, the score's count-up, the entering/entered classes, today's
 // fill swell and Ollie's hop and dip. React never renders those attributes,

@@ -1,5 +1,5 @@
-// One guard for every <input type="number"> in the app (was js/ui.js;
-// UPGRADE_PLAN.md Phase 3.9c). A mistyped extra digit ("100000" g) used to
+// One guard for every <input type="number"> in the app (was js/ui.js).
+// A mistyped extra digit ("100000" g) used to
 // reach the macro maths and the request, and stretch a cell sized for four
 // digits. Delegated once on the document, in the capture phase: blur does not
 // bubble, and capture settles the value before any listener closer to the

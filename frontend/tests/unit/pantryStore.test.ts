@@ -1,4 +1,4 @@
-// The Pantry store (UPGRADE_PLAN.md 3.5a): the order is held until the screen
+// The Pantry store: the order is held until the screen
 // is entered again, the filters toggle, a +kcal chip belongs to its tap, and
 // a sign-out leaves nothing of the account behind.
 import { beforeEach, describe, expect, test, vi } from "vitest";

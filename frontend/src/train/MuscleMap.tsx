@@ -1,4 +1,4 @@
-// The muscle map (UPGRADE_PLAN.md Phase 3.2a): what this week covered, drawn
+// The muscle map: what this week covered, drawn
 // on a body. Same markup, classes and ids as js/workouts/muscleMap.js built,
 // so style.css styles it unchanged.
 //

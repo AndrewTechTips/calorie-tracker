@@ -1,4 +1,4 @@
-// Settings → the profile card (UPGRADE_PLAN.md Phase 3.1c-5): cover, photo,
+// Settings → the profile card: cover, photo,
 // name, member-since, the three stats, the cover picker and the editable
 // name. Same markup, ids and classes as index.html had, so style.css styles
 // it unchanged.

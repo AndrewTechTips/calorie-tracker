@@ -1,6 +1,6 @@
 // A food log on its way to the server: shown at once, waiting offline, sent
 // later, refused, deleted or edited before it is there. Written against the
-// old code in js/app.js first (Phase 3.8e parity), then kept.
+// old code in js/app.js first, then kept.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, type MockApi, openApp, test, USER_ID } from "./fixtures";

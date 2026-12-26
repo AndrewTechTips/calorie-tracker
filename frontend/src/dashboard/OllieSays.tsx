@@ -1,9 +1,9 @@
-// Ollie on the home screen, with the status line as his words (UPGRADE_PLAN.md
-// 6.11; was a banner here and a button in the header). A tap opens the coach.
+// Ollie on the home screen, with the status line as his words
+// (was a banner here and a button in the header). A tap opens the coach.
 //
 // His face follows his words, not his hearts: nobody is met by a sick owl on
 // opening the app. How he is doing is in his own sheet. Back after a few days
-// (6.14), he offers the + menu, and a tap opens that instead.
+// he offers the + menu, and a tap opens that instead.
 //
 // What moves is played on him by playOneShot: className is constant here, so
 // a render never cuts a movement short. Nothing about him moves for ever: he

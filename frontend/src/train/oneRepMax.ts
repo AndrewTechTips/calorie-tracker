@@ -1,4 +1,4 @@
-// Estimated 1RM (Phase 3 of the openGym-inspired training upgrade) — pure
+// Estimated 1RM — pure
 // math only, same "no DOM, no network, independently reasoned-about" shape
 // as nutritionMath.js. Deliberately knows nothing about sessions/exercises
 // as objects: it takes plain weight/reps numbers and plain set arrays, so

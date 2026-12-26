@@ -1,4 +1,4 @@
-"""Pure logic for the Discover weekly challenge (Phase 3, "The Payoff").
+"""Pure logic for the Discover weekly challenge ("The Payoff").
 
 No Supabase/HTTP calls — same side-effect-free, independently-unit-tested
 discipline as trends_service.compute_trends, discover_service.summarize_activity

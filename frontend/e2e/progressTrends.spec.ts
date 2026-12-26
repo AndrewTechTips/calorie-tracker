@@ -1,5 +1,5 @@
 // The Progress tab's Calories and Macros detail sections and the "About this
-// card" sheet (UPGRADE_PLAN.md Phase 3.4b). The week: ./progressWeek.ts.
+// card" sheet. The week: ./progressWeek.ts.
 import type { Page } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures";
 import { dateAgo, food, seed, shortDate, TODAY, trendsFor, weekday } from "./progressWeek";
@@ -9,8 +9,7 @@ const chart = (page: Page) => page.locator("#calorie-trend-chart");
 const history = (page: Page) => page.locator("#day-history-list");
 const cardInfo = (page: Page) => page.locator("#card-info-sheet-overlay");
 
-/** The detail sheet is still static markup (until 3.4f) and has no Escape
- *  handling of its own: its close button is the way out. */
+/** By its own close button. */
 async function closeDetail(page: Page) {
   await page.locator("#progress-detail-sheet .progress-detail-close").click();
   await expect(detail(page)).toBeHidden();

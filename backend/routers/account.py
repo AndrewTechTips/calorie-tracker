@@ -59,10 +59,10 @@ async def reset_progress(request: Request, response: Response, payload: AccountA
     # delete alone is enough to give Ollie a fresh start alongside the
     # wiped logs pet_scheduler.py judges him against.
     await run_in_threadpool(lambda: supabase.table("pet_state").delete().eq("user_id", user.id).execute())
-    # Same reasoning for the Phase 3 weekly-challenge state (progress + any
+    # Same reasoning for the weekly-challenge state (progress + any
     # banked completions/badges): a "start fresh" reset clears it too, and
     # pet_scheduler.py's sweep lazily recreates this week's row on its next
-    # pass. Wrapped tolerantly so a project without the Phase 3 migration
+    # pass. Wrapped tolerantly so a project without that migration
     # doesn't fail the whole reset.
     try:
         await run_in_threadpool(

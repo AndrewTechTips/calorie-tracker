@@ -1,6 +1,6 @@
 // The scan sheet around the answer: picking and dropping a photo, the
 // loading stage, attached products, the cameras' lifetime, and what happens
-// when the sheet is closed or reopened mid-flight (UPGRADE_PLAN.md 3.7d3).
+// when the sheet is closed or reopened mid-flight.
 // e2e/scanSheet.spec.ts covers the flows themselves.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";

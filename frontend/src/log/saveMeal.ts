@@ -1,5 +1,5 @@
 // Keeping something logged as a saved meal: the Journal's "Save as…" and the
-// Pantry's "+ New" (UPGRADE_PLAN.md Phase 3.8f; was in js/app.js). No React;
+// Pantry's "+ New" (was in js/app.js). No React;
 // the view is SaveChoiceSheet in SmallSheets.tsx.
 import { api } from "../api/api";
 import { currentQueueOwner } from "../data/db";

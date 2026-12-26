@@ -1,4 +1,4 @@
-// The build drops HTML comments from the pages (UPGRADE_PLAN.md Phase 3.9c).
+// The build drops HTML comments from the pages.
 import { expect, test } from "vitest";
 import { stripHtmlComments } from "../../scripts/strip-html-comments.mjs";
 

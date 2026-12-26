@@ -1,4 +1,4 @@
-// The end of the day, and coming back after a few (UPGRADE_PLAN.md 6.14).
+// The end of the day, and coming back after a few.
 // What counts as having gone well: tests/unit/closing.test.ts.
 import type { Page } from "@playwright/test";
 import { expect, type MockApi, openApp, test } from "./fixtures";

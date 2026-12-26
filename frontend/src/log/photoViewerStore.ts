@@ -1,4 +1,4 @@
-// What the full-screen meal photo shows (UPGRADE_PLAN.md Phase 3.9c; was
+// What the full-screen meal photo shows (was
 // js/photoLightbox.js). No React: the Journal opens it from a tap, and the
 // view (PhotoViewer.tsx) is downloaded the first time a photo is opened.
 import { styled } from "../app/screenStyles";

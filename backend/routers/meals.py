@@ -39,7 +39,7 @@ async def log_saved_meal(
     """Instantly writes a saved meal into today's daily_logs. No AI call at all —
     this is the 'fast logging' path.
 
-    The optional body is Phase 2's "closing the loop" hook: the Discover
+    The optional body is the "closing the loop" hook: the Discover
     recipe-log path (frontend/js/discover.js) sends
     {"discover_recipe_id": "<recipe id>"} so the resulting row is tagged as
     a Discover "cook" for GET /discover/activity. Every other caller (the

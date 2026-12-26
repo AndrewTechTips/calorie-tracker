@@ -1,4 +1,4 @@
-// The first-run onboarding (UPGRADE_PLAN.md Phase 2.6a).
+// The first-run onboarding.
 //
 // One idea carries the whole flow: the calorie ring the user will see every
 // day is on screen from the first step, cold, with Ollie perched on top of it.
@@ -6,7 +6,7 @@
 // segments into the day's three macro arcs. Nothing else on these screens
 // moves unless the user did something, so that one moment lands.
 //
-// Phase 2.6b continues past the payoff, once the targets are saved: the
+// It continues past the payoff, once the targets are saved: the
 // first real log (through the app's own scan sheet, or a common food when
 // offline), the ring answering it, and an optional daily reminder.
 //

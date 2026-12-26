@@ -1,7 +1,7 @@
 // Every delete in the app (food logs, saved meals, water, weight,
 // measurements, workouts): gone from the screen at once, sent only when the
 // undo window has passed. There is no undelete endpoint, so once the request
-// is out it cannot be taken back. (Was js/ui.js; UPGRADE_PLAN.md Phase 3.9c.)
+// is out it cannot be taken back. (Was js/ui.js.)
 import { type PlainKey, t } from "../i18n/runtime";
 import { clearToasts, showToast, UNDO_WINDOW_MS } from "./toast";
 

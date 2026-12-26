@@ -126,7 +126,7 @@ class Settings(BaseSettings):
     #
     # This was built, live-tested, and then shipped DISABLED because no
     # high-tier model was reachable on a free key. That constraint is what
-    # Phase 2 removes. It runs on the same gemini-3.8-flash as the primary but
+    # the paid key removes. It runs on the same gemini-3.8-flash as the primary but
     # at thinking_level=high and against its own quota pool, because inferring
     # a regional dish's composition, cooking method and portion is a reasoning
     # task, not a lookup. Blank disables it (composites then fall back to the
@@ -209,7 +209,7 @@ class Settings(BaseSettings):
     # alone: groq openai/gpt-oss-20b AND -120b both return 400
     # json_validate_failed on these prompts — they burn the budget on hidden
     # reasoning and emit nothing, recoverable only with the per-model
-    # reasoning_effort table Phase 2 deleted. mistral ministral-3b-2512
+    # reasoning_effort table that was deleted. mistral ministral-3b-2512
     # answers fast but writes non-words in Romanian ("Sucio de lapte",
     # "Burebă de carne"), which is worse than a slow answer on a feature whose
     # entire output is prose. A second, unbilled GEMINI_FREE_API_KEY was
@@ -302,7 +302,7 @@ class Settings(BaseSettings):
     # daily_calorie_summary (sql/schema.sql) is a small longitudinal aggregate
     # — one row per user per logged day — kept FAR longer than retention_days
     # above so features that need history past the 7-day raw-log window have
-    # it: the Damage Control "zoom-out" sparkline, and the Phase 2 Weekly
+    # it: the Damage Control "zoom-out" sparkline, and the Weekly
     # Recap insights engine's 4-/8-week baselines. 90 days covers an 8-week
     # baseline with margin at negligible storage cost. Keep this in sync with
     # the interval in sql/schema.sql's cleanup_old_logs() AND the identical
@@ -386,7 +386,7 @@ class Settings(BaseSettings):
     # signup happens entirely inside Supabase Auth (configured in the
     # Supabase dashboard with its own secret key), never touching this
     # backend. Only the public Turnstile *site* key lives in the frontend
-    # (frontend/js/config.js) — see frontend/js/auth.js.
+    # (frontend/src/config.ts) — see frontend/src/auth/turnstile.ts.
     sentry_dsn: str = ""
 
     # --- Nutrition database grounding (services/nutrition_db_service.py) ----
@@ -450,7 +450,7 @@ class Settings(BaseSettings):
     # path unchanged if a future retrieval design earns it back.
     nutrition_db_grounding_enabled: bool = False
 
-    # --- Phase 1: local corpus retrieval ------------------------------------
+    # --- Local corpus retrieval ------------------------------------
     # When true, nutrition_db_service retrieves candidates from the local
     # public.nutrition_corpus table (hybrid vector + full-text, one indexed
     # query) instead of fanning out to the USDA and Open Food Facts HTTP APIs.
@@ -465,7 +465,7 @@ class Settings(BaseSettings):
     # API path with no code change, which is the same escape hatch
     # nutrition_db_grounding_enabled above provides one level up.
     #
-    # What this buys (see the Phase 1 notes in CLAUDE.md): no USDA rate limit
+    # What this buys (see migrations/0002_nutrition_corpus.sql): no USDA rate limit
     # in the request path (the old path spent up to 24 external calls per
     # six-ingredient scan against a 1,000/hour key), no network leg on the
     # hot path, and retrieval over the WHOLE corpus rather than each source's
@@ -505,10 +505,10 @@ class Settings(BaseSettings):
     # Romania filter produces, and only with the eval re-run to prove it.
     nutrition_db_remote_fallback: bool = True
 
-    # extra="ignore", added in Phase 2. pydantic-settings defaults to
+    # extra="ignore": pydantic-settings defaults to
     # extra="forbid", which means an environment variable with no matching
     # field here is a STARTUP CRASH, not a warning. That is a fine default
-    # while fields only get added — but Phase 2 deleted several (GROQ_API_KEY,
+    # while fields only get added — but several were deleted (GROQ_API_KEY,
     # GROQ_MODELS, MISTRAL_MODELS, GEMINI_TEXT_MODELS, the *_THINKING_BUDGET
     # numbers), and those values are still present in the deployed
     # environment: in backend/.env locally, and as configured env vars on the

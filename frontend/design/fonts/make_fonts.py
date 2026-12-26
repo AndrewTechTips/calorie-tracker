@@ -1,4 +1,4 @@
-"""Cuts css/fonts/*.woff2 out of the original fonts (UPGRADE_PLAN.md 6.5).
+"""Cuts css/fonts/*.woff2 out of the original fonts.
 
 One file per family holds English and Romanian: Google Fonts keeps ă â î ș ț in
 its "latin-ext" files, 115 kB more for five letters. Every other Latin letter

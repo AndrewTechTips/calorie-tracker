@@ -1,5 +1,5 @@
 // The two Predictive Analytics blocks in the Progress detail sheet
-// (UPGRADE_PLAN.md Phase 3.4f; were index.html's static markup filled by
+// (were index.html's static markup filled by
 // js/analytics.js). Same ids and classes. The data and the writes are
 // analytics.ts's.
 import { useLayoutEffect, useRef } from "react";

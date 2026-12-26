@@ -1,5 +1,5 @@
 // The header: who is signed in, the hour's greeting and the day, and the way
-// to the fast and Settings (UPGRADE_PLAN.md Phase 3.8g; was static in
+// to the fast and Settings (was static in
 // index.html). Its <header> is static and this fills it.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";

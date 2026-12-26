@@ -92,7 +92,7 @@ async def write_tolerant_rows(execute, rows: list[dict]):
 
     Same contract and the same retry loop; the only difference is that the
     offending column is stripped from every row rather than from one dict,
-    because a batch insert is rejected as a whole. Added for Phase 5's
+    because a batch insert is rejected as a whole. Added for
     `cardio_sessions.basis`, which is written as part of a segments insert that
     is a list by construction (one row per interval).
 

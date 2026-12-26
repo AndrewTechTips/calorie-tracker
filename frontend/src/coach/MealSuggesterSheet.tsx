@@ -1,4 +1,4 @@
-// The Smart Meal Suggester sheet (UPGRADE_PLAN.md Phase 3.6b; was index.html's
+// The Smart Meal Suggester sheet (was index.html's
 // static #meal-suggester-sheet driven by js/mealSuggester.js). Same ids and
 // classes. Ideas come from the free AI tier (POST /coach/suggest-meals); each
 // card's portions can be dialled per ingredient before it is logged, and

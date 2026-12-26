@@ -1,4 +1,4 @@
-// The app's routes (UPGRADE_PLAN.md Phase 2.3).
+// The app's routes.
 //
 // One typed table that says which screen a URL means and which URL a screen
 // has. The views are still shown and hidden by src/shell/views.ts; this
@@ -14,7 +14,7 @@
 // design (one entry per open layer, never pushed from a back press) is what
 // stops the Android back gesture from closing the app. Two owners of one
 // stack would fight, and there are no React route components to render
-// until the shell itself moves (Phase 3.8). So the URL is kept in sync by
+// until the shell itself moves. So the URL is kept in sync by
 // REPLACING the current entry, never pushing, and backButton.js stays the
 // only thing that adds entries. This table is what a router takes over then.
 //

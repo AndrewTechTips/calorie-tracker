@@ -1,5 +1,5 @@
-// The Train tab's "This week" row (UPGRADE_PLAN.md Phase 3.2d), rendered into
-// #plan-week-strip (inside TrainTab.tsx since 3.2f). Same markup and classes
+// The Train tab's "This week" row, rendered into
+// #plan-week-strip (inside TrainTab.tsx). Same markup and classes
 // as js/workouts/routines.js built.
 //
 // Each cell carries both halves of the week: the plan as its label, and

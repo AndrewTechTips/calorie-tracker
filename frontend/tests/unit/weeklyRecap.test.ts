@@ -1,4 +1,4 @@
-// The recap sheet's store (UPGRADE_PLAN.md 3.4f): each open loads afresh,
+// The recap sheet's store: each open loads afresh,
 // shows loading before it shows the sheet, and only the newest load lands.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 

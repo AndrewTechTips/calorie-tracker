@@ -1,4 +1,4 @@
-// "Show more / show less" lists (was js/ui.js; UPGRADE_PLAN.md Phase 3.9c):
+// "Show more / show less" lists (was js/ui.js):
 // the Progress tab's weight, measurement and history lists show their first
 // few rows, with a toggle under them for the rest. The list's max-height is
 // its real resting state; the toggle animates on top of that with a FLIP

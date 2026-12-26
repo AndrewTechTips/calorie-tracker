@@ -1,5 +1,4 @@
-// Persists the shared query cache to IndexedDB, one entry PER ACCOUNT
-// (UPGRADE_PLAN.md Phase 2.1).
+// Persists the shared query cache to IndexedDB, one entry PER ACCOUNT.
 //
 // This is what an offline cold start renders from. It used to be one
 // fixed key for the whole device: a second account signing in on the same phone while offline was shown the

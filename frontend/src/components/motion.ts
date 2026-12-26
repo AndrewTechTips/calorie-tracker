@@ -1,4 +1,4 @@
-// Small motions shared across screens (was js/ui.js; UPGRADE_PLAN.md 3.9c).
+// Small motions shared across screens (was js/ui.js).
 
 const counting = new WeakMap<HTMLElement, number>();
 

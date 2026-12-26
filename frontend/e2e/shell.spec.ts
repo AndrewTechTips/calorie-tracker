@@ -1,5 +1,5 @@
 // The app's shell: the bottom bar, the header, the + menu, swiping between
-// tabs and pulling to refresh (UPGRADE_PLAN.md Phase 3.8g). Written against
+// tabs and pulling to refresh. Written against
 // the old code in js/app.js and js/ui.js first. The gestures are real touches
 // (over CDP), because the browser takes part in them: it may decide a drag is
 // a scroll, and then it cancels the pointer.

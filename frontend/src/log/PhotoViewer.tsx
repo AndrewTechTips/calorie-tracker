@@ -1,4 +1,4 @@
-// The full-screen meal photo (UPGRADE_PLAN.md Phase 3.9c; was
+// The full-screen meal photo (was
 // js/photoLightbox.js). Opens on the thumbnail that was tapped, then swaps in
 // the full photo kept on this device (photoStore.ts) once it is read; a meal
 // that has none keeps the thumbnail, silently.

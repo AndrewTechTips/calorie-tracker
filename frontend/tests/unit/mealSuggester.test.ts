@@ -1,4 +1,4 @@
-// The meal suggester's portion maths and state (UPGRADE_PLAN.md 3.6b).
+// The meal suggester's portion maths and state.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const { api, showToast } = vi.hoisted(() => ({ api: { suggestMeals: vi.fn() }, showToast: vi.fn() }));

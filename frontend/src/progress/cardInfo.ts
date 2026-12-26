@@ -1,4 +1,4 @@
-// Which "About this card" explainer is open (UPGRADE_PLAN.md Phase 3.4b; was
+// Which "About this card" explainer is open (was
 // progress.js's openCardInfo). One shared sheet, filled per metric, so a new
 // explainer is a content-only change: an entry in CARD_INFO_KEYS, its icon in
 // CardInfoSheet.tsx and its copy under cardInfo.<key> in the progress chunk.

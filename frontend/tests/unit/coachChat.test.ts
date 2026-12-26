@@ -1,4 +1,4 @@
-// The AI Coach's models (Phase 3.6c): the on-device answers, Ollie's pet
+// The AI Coach's models: the on-device answers, Ollie's pet
 // state, and the conversation store.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

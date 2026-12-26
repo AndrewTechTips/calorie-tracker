@@ -1,5 +1,5 @@
 // What a failed scan, barcode lookup or attached-product lookup tells the
-// user (UPGRADE_PLAN.md 3.7d1; was in js/scan.js). Backend `detail` text is
+// user (was in js/scan.js). Backend `detail` text is
 // English only by design, so every condition the backend recognises gets this
 // app's own localised copy, keyed off the status (and the two headers api.js
 // lifts onto the error), never off the text.

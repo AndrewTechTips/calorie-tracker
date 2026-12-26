@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Behaviour of the React design-system primitives (UPGRADE_PLAN.md 2.2).
+// Behaviour of the React design-system primitives.
 // Their LOOK is checked against the real legacy elements in e2e/parity.spec.ts.
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";

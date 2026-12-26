@@ -1,4 +1,4 @@
-// Ollie's pet state (UPGRADE_PLAN.md Phase 3.6c; was js/petHud.js): hearts,
+// Ollie's pet state (was js/petHud.js): hearts,
 // the mood they and today's eating make, the hunger and hydration meters,
 // and his reactions to what the user just did. No React here: src/app/render.ts
 // calls this on every render and every log, at boot cost, and the HUD that

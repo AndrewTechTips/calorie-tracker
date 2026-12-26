@@ -1,4 +1,4 @@
-// The shared Progress detail sheet (UPGRADE_PLAN.md Phase 3.4f; was
+// The shared Progress detail sheet (was
 // index.html's #progress-detail-sheet, shown and titled by progress.js). A
 // bento tile opens it on its domain: Calories, Macros, Weight or Training.
 // Same ids and classes; it is now the shared Sheet, so a named dialog that

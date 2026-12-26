@@ -2,7 +2,7 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:8E75B2,50:FA520F,100:F55036&height=200&section=header&text=Iron%20Log&fontSize=70&fontColor=ffffff&fontAlignY=40&animation=fadeIn" width="100%" alt="Iron Log" />
 
-<img src="https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=FA520F&center=true&vCenter=true&width=680&lines=Snap+a+photo.+Get+instant+macros.;Glassmorphism+UI+that+runs+at+native+frame+rates.;Meet+Ollie+%E2%80%94+he+lives+on+how+well+you+actually+eat.;React+%2B+TypeScript%2C+under+170+kB+before+it+starts." alt="Iron Log" />
+<img src="https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=FA520F&center=true&vCenter=true&width=680&lines=Snap+a+photo.+Get+instant+macros.;Glassmorphism+UI+that+runs+at+native+frame+rates.;Meet+Ollie+%E2%80%94+he+lives+on+how+well+you+actually+eat.;React+%2B+TypeScript%2C+the+first+screen+under+330+kB." alt="Iron Log" />
 
 **Precision hypertrophy and macro tracking that removes the busywork.**
 
@@ -25,7 +25,7 @@ no barcode required.
 [![CI](https://img.shields.io/badge/CI-pytest_%2B_SSH_deploy-46E3B7?style=flat-square&logo=githubactions&logoColor=white)](#-deployment)
 [![Backend](https://img.shields.io/badge/backend-Hetzner_VPS-003A70?style=flat-square&logo=linux&logoColor=white)](#backend--docker-compose-on-a-vps)
 [![Frontend](https://img.shields.io/badge/frontend-GitHub_Pages-222222?style=flat-square&logo=githubpages&logoColor=white)](#frontend--github-pages)
-[![First load](https://img.shields.io/badge/first_load-under_170_kB-success?style=flat-square)](#%EF%B8%8F-tech-stack)
+[![First screen](https://img.shields.io/badge/first_screen-under_330_kB-success?style=flat-square)](#%EF%B8%8F-tech-stack)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](#)
 
 <sub>Built solo, end to end — backend, frontend, database, infra, design, and AI pipeline.</sub>
@@ -39,20 +39,20 @@ no barcode required.
 Iron Log is a mobile-first nutrition and training app built around one idea: **logging food should
 take seconds, not a search-and-scroll session through a database.**
 
-Point a camera at a plate. A vision model identifies the food, estimates portion size against
-real-world reference scales, checks its own arithmetic, and cross-references every ingredient
-against real nutrition databases before it trusts a single number. No photo? Describe the meal in
+Point a camera at a plate. A vision model identifies the food, weighs each part of it against
+real-world reference scales, prices it from its per-100 g values and checks its own arithmetic
+before a single number is shown. No photo? Describe the meal in
 plain English or Romanian. Got a package? Scan the barcode for an instant, deterministic lookup
 that never spends an AI call at all.
 
 Everything on top of that is designed to feel like a coach in your pocket rather than a
 spreadsheet: a live calorie ring, weight forecasting with adaptive goal-setting, a **Train tab**
-with optimistic set logging and machine-accurate cardio, a fasting timer, an adherence streak with
-a grace token, background push notifications, an AI coach that talks like a person — and
+with optimistic set logging and machine-accurate cardio, a fasting timer, a streak that forgives a
+missed day, background push notifications, an AI coach that talks like a person — and
 **Ollie**, a companion who genuinely depends on how well you eat, hydrate and train.
 
-It runs as an installable PWA that is ready after **under 170 kB** of download, backed by a FastAPI
-service on an always-on VPS.
+It runs as an installable PWA whose first screen, fonts and React included, is **under 330 kB**, backed
+by a FastAPI service on an always-on VPS.
 
 ---
 
@@ -97,11 +97,10 @@ two seconds:
 
 ### Motion with intent
 
-- **Physics-based scroll indicator** — a slim custom fill replaces the native scrollbar, glued to
-  the true scroll position by a framerate-independent exponential glide. It looks identical on
-  60Hz and 120Hz displays, can't overshoot or oscillate by construction, and the animation loop
-  stops itself the instant it catches up, so idle pages cost nothing.
-- **Swipe between tabs**, drag sheets away to dismiss, swipe journal cards for actions.
+- **Swipe between tabs**, drag sheets away to dismiss, swipe journal cards for actions. What moves
+  under a finger is moved directly, one transform a frame, and never waits for a render.
+- **Decoration comes to rest.** Glows and idle motion play for a while and stop: a still page asks
+  nothing of the GPU.
 - **Staggered entrance choreography** on every view, celebration confetti rendered on a
   dependency-free canvas, and a scan flow that animates results in as they resolve.
 - **Every single effect respects `prefers-reduced-motion`** — not by disabling the app, but by
@@ -117,13 +116,14 @@ different jobs.
 ### 2D Ollie — lightweight, everywhere
 
 An inline SVG composed from a shared `<symbol>` set, so a single definition renders him on the
-login screen and in the Progress tab's hero at effectively zero cost. Each independently animated
+login screen, on the home screen and in the Progress tab's hero at effectively zero cost. Each independently animated
 part (eyes open / happy / sick, brows, each wing) is its own symbol, which is what lets him blink,
 emote, and cover his eyes without a sprite sheet or a single image request.
 
 ### 3D Ollie — the full character
 
-A `<model-viewer>`-rendered owl living in the full-screen AI Coach sheet, with baked animation
+A `<model-viewer>`-rendered owl living in the AI Coach sheet (the whole screen on a phone, a window
+on a computer), with baked animation
 clips for idle, thinking, talking, and a one-shot reaction — plus a 3D speech bubble anchored to
 him in world space.
 
@@ -157,12 +157,15 @@ This is the part that makes him more than decoration:
 
 ## ⚡ Performance & the native feel
 
-A dedicated performance audit ran across four sprints, aimed at one target: **the app should be
-indistinguishable from a native one on a mid-range phone.** Every item below is in the codebase
-with its reasoning written next to it.
+One target: **the app should be indistinguishable from a native one on a mid-range phone.** Every
+item below is in the codebase with its reasoning written next to it.
 
 ### Loading
 
+- **It opens on what it last knew.** The day is painted from the device at once and corrected when
+  the server answers; anything tapped in between is kept.
+- **The first screen comes first.** Its code, styles and fonts are named in the page and fetched
+  together; every other screen's wait until it is up.
 - **Route-level code splitting.** Progress, Discover, the meal suggester, onboarding, the coach
   chat, settings, and the weekly recap each load on demand — and each brings only its **own slice
   of the translation dictionary**, split into per-tab i18n chunks rather than one monolithic
@@ -171,19 +174,16 @@ with its reasoning written next to it.
   it, so arriving feels instantaneous.
 - **The 3D model and the PDF font set never load unless you ask for them.**
 - **Content hashing does the cache busting.** Every bundle's filename encodes its own content, so
-  a changed file is genuinely a new URL and an unchanged one serves from cache for free. The old
-  hand-maintained `?v=` convention — and the script that bumped it across every file — is gone.
+  a changed file is genuinely a new URL and an unchanged one serves from cache for free.
 
 ### Rendering
 
-- **Domain-scoped repaints.** The dashboard knows which of four state domains actually changed, so
-  a water quick-add no longer recomputes the day's totals, re-animates the calorie ring, or re-runs
-  the coach's status banner — and a food log no longer redraws the water wave. Narrowing is opt-in
-  per call site; the default still repaints everything, because a stale screen is a far worse bug
-  than a redundant paint.
+- **Each part listens to what it shows.** The state lives in small stores and every card subscribes
+  to its own, so a glass of water does not redraw the journal, nor a meal the water.
+- **The blur is kept and made cheap.** While a sheet is open, what is behind it is blurred once,
+  not card by card; nothing that moves sits next to something blurred.
 - **GPU-composited motion only.** Animations move `transform` and `opacity`, never layout
-  properties — the scroll indicator, the entrance staggers, and the idle glows all stay off the
-  layout/paint path.
+  properties — the entrance staggers and the idle glows all stay off the layout/paint path.
 - **`content-visibility` and CSS containment** on long lists and offscreen surfaces, so rendering
   work the user can't see doesn't get done.
 
@@ -257,9 +257,8 @@ form is built entirely around making that correction effortless:
   reference anchors the vision model is told to reason with, so a user tapping "1 fist" and the
   model looking at a fist-sized mound land on the same number. Matched bilingually, diacritics
   stripped.
-- **Confidence tiers** on every estimate, with a "where did this number come from" explainer —
-  and a source badge showing whether a figure came from USDA, Open Food Facts, your own saved
-  food, or the model's own recall.
+- **Confidence tiers** on every estimate, with a "where did this number come from" explainer and a
+  source badge: the package's label, your own saved food, or the model's estimate.
 - **The client never invents a nutrient the backend declined to invent.** A missing fiber value
   stays missing rather than being quietly guessed and rendered like a verified one.
 
@@ -330,14 +329,14 @@ I do in March" is a real question just not the one this tab opens on.
   what the training cost on top of the resting metabolism that would have happened anyway —
   computed from your own BMR, and the UI says so rather than quietly showing the bigger number.
   Set *density* enters the formula too, so ninety minutes with thirty hard sets and ninety minutes
-  with four no longer price identically. Both corrections make the number smaller; see `CLAUDE.md`
-  for the measured before/after.
+  with four do not cost the same.
 
 - **⏱️ Fasting timer** — 16/18/20-hour windows or your own split, as two ring faces that flip
   between fasting and eating state. Fully offline.
-- **🔥 Streak with a grace token** — a real adherence streak with one "freeze" per rolling window
-  that forgives a single off-target day without breaking the chain.
-- **🧑‍🏫 Guided onboarding** — a first-run walkthrough of every core flow, replayable from Settings.
+- **🔥 A streak that forgives** — one missed day a week is carried over by itself, and a streak that
+  ends is never announced.
+- **🧑‍🏫 A first week, not a tour** — a few questions work out the targets, then each day the app is
+  opened brings one small new goal: the first meal, a favourite, Ollie, the first workout.
 
 ### Discover Hub
 A tab for planning, not just logging: a curated recipe catalog with a "recommended for you" strip
@@ -398,31 +397,31 @@ The free tier is an operational rule, not a cost optimisation: those three featu
 and proposals, nothing computes with their output, so they never touch the paid key at all. Groq
 leads for latency (0.3–0.7s), Mistral follows for headroom on the larger payloads.
 
-Composite dishes — a stew, a *sarmale* plate — get a premium "chef" pass at high reasoning effort,
-because they're the one path with no database floor underneath them.
+Composite dishes (a stew, a *sarmale* plate) have no single reference value, so the recipe assumed is
+written out before it is priced.
 
-### Grounded against real databases, not just model recall
+### One call, and the arithmetic shown
 
-A model can only ever *recall* a food's macros from training data, with no way to verify that
-recollection. So every identified ingredient is checked first:
+The call that recognises the food also prices it, in a fixed order it has to write out: the per-100 g
+values of the generic equivalent, the scaling to the portion, an energy cross-check (4/4/9), and a
+sanity check on density. Recall and arithmetic are separate steps, because nutrition is memorised per
+100 g and a direct "how much is in 173 g" is where a model slips.
 
-- **USDA FoodData Central** (generic and raw ingredients) and **Open Food Facts** (branded
-  products) are queried **concurrently**, so grounding a six-ingredient meal costs roughly one
-  lookup's latency, not six.
-- A tuned confidence scorer decides what's trustworthy, with a hard gate that rejects
-  form-changing mismatches — "banana" must never resolve to "banana chips" at 5× the calories,
-  even though naive word overlap scores that a perfect match.
-- An optional **local corpus** mirrors both sources into Postgres with vector + full-text
-  retrieval fused by Reciprocal Rank Fusion, keeping most lookups entirely off the network.
-  Embeddings are used strictly for *recall*, never for ranking — measured, because cosine
-  similarity over short food names cheerfully ranks "Fish oil, salmon" above actual salmon.
-- **Fail-open by design.** A missing key, a disabled flag, a timeout, or no confident match all
-  resolve to a normal miss with the AI estimate behind it. This layer can only improve accuracy;
-  it can never introduce a failure the pipeline didn't already have.
+- **It replaced a database lookup, because it measured better.** Matching the model's words against
+  USDA and Open Food Facts titles was off by a median **16.5%** in calories on twenty real Romanian
+  descriptions; the single call was off by **2.6%**, in about half the time. A title match can turn a
+  cheese into a cheese bread and stamp it "verified".
+- **A person still outranks the model.** A figure typed in the description, or a food saved off a real
+  package, is used as it is.
+- **The lookup is still there, switched off** (`NUTRITION_DB_GROUNDING_ENABLED`): both sources queried
+  at once, a confidence scorer that must never match "banana" to "banana chips", and an optional
+  mirror in Postgres with vector and full-text retrieval.
+- **Every number is bounded** on the way out, so one absurd figure is corrected instead of failing the
+  whole scan.
 
 ### Accuracy is a number here, not a vibe
 
-- **An offline retrieval eval** replays 2,010 real USDA / Open Food Facts candidates — harvested
+- **An offline retrieval eval** for the database lookup replays 2,010 real USDA / Open Food Facts candidates — harvested
   once and frozen — through the real selection path. Deterministic, runs in milliseconds inside the
   ordinary test suite, no network and no quota. It reports grounding rate, calorie accuracy, macro
   accuracy, and a set of must-never-match guards, and **asserts a floor on each. Floors may only
@@ -467,23 +466,25 @@ first-class:
   chat history alike — with a fixed, silent refusal shape for anything off-task. Enforced
   structurally by a response schema, not by prompt wording alone, and funneled through a single
   parsing choke point so it doesn't have to be re-implemented per provider.
-- **Every route requires a verified Supabase session JWT**, checked on every request. The backend
-  never issues or trusts its own tokens.
+- **Every route requires a verified Supabase session JWT**, checked on every request, with two
+  exceptions: the health check, and the water reminder's own button, whose signed link is good for one
+  glass. The backend never issues session tokens of its own.
 - The service-role database client bypasses Row Level Security by necessity, so **every single
   query is explicitly scoped to the authenticated caller** — verified in code, with RLS policies
   behind it as defense in depth.
 - **A strict CSP with no `unsafe-inline` and no `unsafe-eval`** (there is not one inline style
-  attribute or script block in the app), and the Supabase CDN script pinned by exact SRI hash.
+  attribute or script block in the app). One script comes from a CDN, the 3D viewer, pinned to its
+  exact bytes; the fonts and everything else are served by the app itself.
 - **Per-user rate limiting** on every AI-triggering route, with both sustained and burst ceilings.
 - The production container runs as a **non-root, shell-less service user** behind Traefik
   terminating TLS via Let's Encrypt.
 - **API docs are off by default** — they're public and unauthenticated in FastAPI, and a 118KB
-  machine-readable map of all 55 routes is a free gift to anyone probing.
+  machine-readable map of every route is a free gift to anyone probing.
 - **Password reset copy never confirms whether an email has an account**, preventing enumeration.
-- **35 test files** covering the logic worth covering — quota reset math, streak aggregation,
-  retention cutoffs, ingredient bounds, refund correctness, notification eligibility, pet hearts,
-  grounding scores, and the retrieval eval — run in CI on every push and PR. Not a blanket
-  retrofit; the parts where a silent bug costs someone real data.
+- **Tested where it runs.** Over 1,200 backend tests, among them one that fails on any query without
+  a per-user filter; 1,000 frontend unit tests; and 900 browser tests on the production build at
+  phone size. All of them run in CI before a deploy, and the dependencies are checked for known
+  vulnerabilities.
 
 ---
 
@@ -492,14 +493,14 @@ first-class:
 | Layer | Technology |
 |---|---|
 | **Backend** | Python, FastAPI, Pydantic, Supabase (Postgres + RLS), slowapi, APScheduler, pywebpush |
-| **AI** | Google Gemini 3.8 Flash (paid pipeline) · Mistral (fallback, both modalities) · Groq → Mistral (free tier) · USDA FoodData Central + Open Food Facts grounding · optional local corpus with fastembed/ONNX + pgvector |
+| **AI** | Google Gemini 3.8 Flash (paid pipeline) · Mistral (fallback, both modalities) · Groq → Mistral (free tier) · Open Food Facts for barcodes · optional, off by default: USDA lookup and a local corpus with fastembed/ONNX + pgvector |
 | **Frontend** | TypeScript (strict), React 19 loaded per screen, TanStack Query · hand-rolled CSS design system · `<model-viewer>` 3D companion · inline SVG charts and character art · client-side PDF with on-device archival (OPFS/IndexedDB) |
 | **Build & checks** | Vite · types generated from the backend's OpenAPI schema · Biome · Vitest · Playwright · a bundle-size budget that fails the build |
 | **Infra** | Docker Compose + Traefik on a self-hosted VPS (automatic TLS) · GitHub Pages for the frontend · Supabase for database and auth |
 | **CI/CD** | GitHub Actions — pytest on every push/PR, SSH deploy to the host on `main`; a separate workflow builds and deploys the frontend |
 
-<sub>No build tooling on the backend at all. On the frontend, React is not part of the first
-load: what every visitor downloads before the app starts is held under 170 kB gzipped.</sub>
+<sub>No build tooling on the backend at all. On the frontend, everything the first screen needs is held
+under 330 kB gzipped by a check that fails the build; the other screens load when they are opened.</sub>
 
 ---
 
@@ -513,6 +514,7 @@ calorie-tracker/
 │   ├── rehearse.py                 builds it all in a throwaway Postgres and checks it
 │   └── expected_schema.json        what the real database is compared with
 ├── backup/                         nightly copy of the database, and how to restore it
+├── ROADMAP.md                      what is left to do
 ├── docker-compose.yml              production stack: FastAPI + Traefik (TLS termination)
 ├── deploy.sh                       run on the VPS: git pull + docker compose build/up
 │
@@ -526,28 +528,29 @@ calorie-tracker/
 │   ├── scripts/                      corpus ingestion, embedding backfill, vision eval harness
 │   ├── services/
 │   │   ├── gemini_service.py           the AI pipeline: prompts, routing, injection defenses
-│   │   ├── nutrition_db_service.py     USDA / Open Food Facts grounding + confidence scoring
+│   │   ├── nutrition_db_service.py     USDA / Open Food Facts lookup (off by default)
 │   │   ├── corpus_embedding.py         local corpus embeddings (fastembed, ONNX)
 │   │   ├── ingredient_bounds.py        shared nutrition math + magnitude clamping
 │   │   ├── quota_service.py            per-provider/model RPM/RPD counters + failure cooldown
 │   │   ├── ai_usage_service.py         per-user daily/monthly AI allowances
 │   │   ├── analytics_service.py        weight forecasting + adaptive goals — zero LLM calls
 │   │   ├── workout_service.py          strength burn: MET x RPE, set density, net-of-resting
-│   │   ├── cardio_service.py           ACSM metabolic equations — pure, no I/O, 48 unit tests
+│   │   ├── cardio_service.py           ACSM metabolic equations — pure, no I/O
 │   │   ├── pet_service.py / pet_scheduler.py         Ollie's daily hearts evaluation
 │   │   ├── discover_challenge_service.py             weekly challenge rotation + scoring
 │   │   ├── push_service.py / notification_*.py       Web Push, 2-min sweep, bilingual copy
 │   │   ├── trends_service.py / daytime_service.py    pure aggregation + timezone boundaries
 │   │   └── cleanup_service.py                        scheduled retention enforcement
-│   ├── routers/                      one file per resource (20 of them)
-│   └── tests/                        40 pytest files, incl. the frozen retrieval eval
+│   ├── routers/                      one file per resource
+│   └── tests/                        pytest, incl. the frozen retrieval eval
 │
 └── frontend/                       built with Vite, deploys frontend/dist/ to Pages
     ├── index.html                    + privacy / terms / disclaimers / data-deletion
     ├── vite.config.ts                multi-page entries, base "./", explicit CSS targets
     ├── public/                       copied byte-for-byte: sw.js, manifest.json, icons/,
     │                                 assets/ (Ollie's GLB + backdrop)
-    ├── css/style.css + legal.css     the whole design system, tokenized and themed
+    ├── css/                          style.css (home + shared), screens.css (every other screen),
+    │                                 legal.css, fonts/
     ├── src/                          TypeScript (strict) + React
     │   ├── main.ts                     the entry point: connects the parts, nothing else
     │   ├── app/                        loading, rendering, sign-in/out, deep links, first run
@@ -628,7 +631,7 @@ npm run preview    # serve dist/ to verify exactly what ships
 | **Google Gemini** | Required — the paid pipeline | [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) |
 | **Groq** | Recommended — free-tier coach, suggestions, recap | [console.groq.com/keys](https://console.groq.com/keys) |
 | **Mistral** | Recommended — free-tier headroom + the vision/text fallback | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) |
-| **USDA FoodData Central** | Optional — nutrition grounding | [api.data.gov/signup](https://api.data.gov/signup) |
+| **USDA FoodData Central** | Optional — only for the database lookup | [api.data.gov/signup](https://api.data.gov/signup) |
 
 The frontend never touches any of these — every AI call is proxied through the backend.
 
@@ -654,8 +657,9 @@ Every later deploy is `./deploy.sh` again — or let CI do it. `.github/workflow
 runs pytest on every push and PR touching `backend/**`, and on a green push to `main` SSHes into
 the host and runs the deploy. **No manual step for ordinary backend changes.**
 
-`docker-compose.yml` runs exactly two services — the FastAPI backend and Traefik in front of it.
-There's no database container; the app talks to Supabase over the network.
+`docker-compose.yml` runs the FastAPI backend, Traefik in front of it, and an optional nightly copy of
+the database ([backup/README.md](backup/README.md)). There's no database container; the app talks to
+Supabase over the network.
 
 ### Frontend — GitHub Pages
 
@@ -667,7 +671,8 @@ a branch".
 ### Database — Supabase
 
 Managed Postgres + Auth. `sql/schema.sql` must be run once in the SQL editor before the backend
-works. There's no migration tool — schema changes are written in the repo and applied by hand.
+works, then the files in `sql/migrations/` in order. Schema changes are written in the repo, rehearsed
+in a throwaway Postgres (`sql/rehearse.py`) and applied by hand.
 
 ---
 

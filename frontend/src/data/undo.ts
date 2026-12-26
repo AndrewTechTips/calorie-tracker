@@ -1,4 +1,4 @@
-// Undoing one change without touching the others (UPGRADE_PLAN.md Phase 3.8a).
+// Undoing one change without touching the others.
 //
 // Every delete and optimistic write used to keep the whole list as it was and
 // put all of it back when undone or refused. Anything that happened in

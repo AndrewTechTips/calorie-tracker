@@ -1,4 +1,4 @@
-// How far to trust a scan result (UPGRADE_PLAN.md 3.7d1; was in js/scan.js).
+// How far to trust a scan result (was in js/scan.js).
 // Pure: no DOM, no i18n.
 //
 // Two independent reads, combined:

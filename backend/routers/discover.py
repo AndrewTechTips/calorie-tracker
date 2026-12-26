@@ -132,7 +132,7 @@ async def discover_activity(
     response: Response,
     user=Depends(get_current_user),
 ):
-    """Read-time "closing the loop" rollup for the Discover tab (Phase 2):
+    """Read-time "closing the loop" rollup for the Discover tab:
     the "X of N cooked" counter + the "Your rotation" re-log rail, both
     derived from daily_logs.discover_recipe_id over the retained window (no
     new table — see services/discover_service.py's module docstring).
@@ -180,7 +180,7 @@ async def discover_challenge(
     language: str = Query(default="en", max_length=5),
     user=Depends(get_current_user),
 ):
-    """The active weekly Discover challenge (Phase 3, "The Payoff") + this
+    """The active weekly Discover challenge ("The Payoff") + this
     user's live progress toward it.
 
     `progress` is recomputed here from daily_logs on every read — the same
@@ -192,7 +192,7 @@ async def discover_challenge(
     it. `completed` flips true as soon as progress reaches target;
     `heart_awarded` only once the sweep has actually applied the heal.
 
-    Degrades gracefully on a project that hasn't run the Phase 2/3
+    Degrades gracefully on a project that hasn't run its
     migrations: an absent discover_recipe_id column -> progress 0, an absent
     discover_challenges table -> no completion/badges, but the correct
     challenge and its copy still render."""

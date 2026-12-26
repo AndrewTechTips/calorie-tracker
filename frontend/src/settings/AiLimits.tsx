@@ -1,4 +1,4 @@
-// Settings → AI Limits (UPGRADE_PLAN.md Phase 3.1c), ported from
+// Settings → AI Limits, ported from
 // js/aiUsage.js: one row per AI feature with what is left today (and this
 // month, where a feature has a monthly allowance) and a bar for today's use,
 // in the same .quota-bar language as the scan sheet's meter.

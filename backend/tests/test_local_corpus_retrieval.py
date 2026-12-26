@@ -1,4 +1,4 @@
-"""Coverage for the Phase 1 local-corpus retrieval path.
+"""Coverage for the local-corpus retrieval path.
 
 Everything here is offline and deterministic — the Supabase RPC and the
 embedding model are both stubbed. What is under test is the WIRING, not the
@@ -101,7 +101,7 @@ def _stub_embedding(monkeypatch, vector=None, available=True):
 # The gates are the gates, whatever the source
 # ---------------------------------------------------------------------------
 async def test_local_candidates_go_through_the_same_gates_as_remote(monkeypatch):
-    """The whole safety argument for Phase 1 is that only RETRIEVAL changed.
+    """The whole safety argument for the corpus is that only RETRIEVAL changed.
     A form-changed product retrieved locally must be rejected exactly as it
     would have been coming back from the API."""
     _reset(monkeypatch)

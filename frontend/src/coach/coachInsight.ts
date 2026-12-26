@@ -1,4 +1,4 @@
-// The AI Coach's on-device answers (UPGRADE_PLAN.md Phase 3.6c; was
+// The AI Coach's on-device answers (was
 // js/aiCoach.js): today's opening insight and the quick questions, answered
 // from numbers already in memory. No AI call, no cost, works offline.
 // src/app/render.ts and the Progress tab push the context; nothing here fetches.

@@ -1,4 +1,4 @@
-// The first time with the app (UPGRADE_PLAN.md Phase 2.6, src/onboarding/;
+// The first time with the app (src/onboarding/;
 // was in js/app.js). A new account is asked about itself, its targets are
 // saved, and it logs a first meal; the dashboard then shows "Your first week",
 // and each tab explains itself once. One from before all that is offered it

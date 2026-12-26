@@ -1,5 +1,5 @@
-// The cardio sheet's machines and the formatting of a stored cardio row
-// (UPGRADE_PLAN.md Phase 3.2c). Pure; moved from js/workouts/cardio.js and
+// The cardio sheet's machines and the formatting of a stored cardio row.
+// Pure; moved from js/workouts/cardio.js and
 // cardioList.js. The equations themselves are in src/train/cardioMath.ts,
 // the hand-synced mirror of backend/services/cardio_service.py that
 // tests/unit/parity.test.ts pins.

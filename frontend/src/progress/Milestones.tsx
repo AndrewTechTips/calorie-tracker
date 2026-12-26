@@ -1,5 +1,5 @@
-// The Milestones card, its trophy shelf and the badge sheet (UPGRADE_PLAN.md
-// Phase 3.4d; were progress.js's renderMilestones, renderMilestoneDetail,
+// The Milestones card, its trophy shelf and the badge sheet
+// (were progress.js's renderMilestones, renderMilestoneDetail,
 // initMilestoneTilt and their static markup). Same ids and classes.
 import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { fireConfetti } from "../lib/confetti";

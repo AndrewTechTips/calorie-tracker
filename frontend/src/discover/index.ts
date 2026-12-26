@@ -1,4 +1,4 @@
-// The Discover tab's entry point (UPGRADE_PLAN.md Phase 3.3e; replaces
+// The Discover tab's entry point (replaces
 // js/discover.js). src/app/lazy.ts imports it the first time the tab is warmed
 // at boot or opened, and talks to it through these four calls only.
 //

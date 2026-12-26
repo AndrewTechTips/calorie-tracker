@@ -1,5 +1,5 @@
-// Keeps the app's own state (appState.ts) and the shared query cache equal
-// (UPGRADE_PLAN.md Phase 2.1). The cache is what React islands read and what
+// Keeps the app's own state (appState.ts) and the shared query cache equal.
+// The cache is what React islands read and what
 // an offline start shows (persist.ts).
 //
 //   fetchBootSlice   the boot load fetches THROUGH the cache, so a second

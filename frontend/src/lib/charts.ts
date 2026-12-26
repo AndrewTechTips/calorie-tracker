@@ -1,6 +1,6 @@
 // Shared lightweight SVG chart helpers — extracted from progress.js (which
 // already built these for the weight/calorie/measurement trend charts) so
-// src/train/SessionLogger.tsx's 1RM sparkline (Phase 3, muscle heatmap/1RM tracker)
+// src/train/SessionLogger.tsx's 1RM sparkline (muscle heatmap/1RM tracker)
 // can reuse the exact same, already-proven drawing code instead of a second
 // hand-rolled copy. Deliberately its own module rather than progress.js
 // exporting these — src/train/ must never import from progress.js (the same
@@ -83,7 +83,7 @@ export function chartSignature<K extends string>(entries: readonly Record<K, num
 }
 
 // One numeric value over time, as a line + dots — shared by the weight
-// trend, per-measurement trend, and (Phase 3) the per-exercise 1RM
+// trend, per-measurement trend, and the per-exercise 1RM
 // sparkline. `chronological` is oldest-first; `valueKey` is read off each
 // entry. Styling (line/dot color) comes entirely from CSS scoped under
 // whatever class the caller's own <svg> element carries — this function

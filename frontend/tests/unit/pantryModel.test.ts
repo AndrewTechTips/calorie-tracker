@@ -1,4 +1,4 @@
-// The Pantry's order (UPGRADE_PLAN.md 3.5a): ranked by use, held while the
+// The Pantry's order: ranked by use, held while the
 // screen is open, banded once the library has earned it, closed by last
 // month's rotation, and the right empty line for each empty case.
 import { describe, expect, test } from "vitest";

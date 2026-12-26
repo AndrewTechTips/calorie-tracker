@@ -1,4 +1,4 @@
-// The session logger (UPGRADE_PLAN.md Phase 3.2e): the fullscreen surface a
+// The session logger: the fullscreen surface a
 // workout is logged on. Was index.html's #workout-session-view, driven by
 // js/workouts/sessionView.js, setEntry.js, restTimer.js, stepper.js,
 // rpeScale.js, ghostValues.js and oneRepMaxPanel.js. Same ids and classes,

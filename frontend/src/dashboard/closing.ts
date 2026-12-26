@@ -1,4 +1,4 @@
-// The end of the day (UPGRADE_PLAN.md 6.14): what went well in it, and what
+// The end of the day: what went well in it, and what
 // tomorrow's target is. No React; the view is Hero.tsx's summary.
 //
 // Only what went well is put into words. What did not is in the figures, for

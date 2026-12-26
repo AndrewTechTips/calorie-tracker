@@ -1,4 +1,4 @@
-# Backend lint (UPGRADE_PLAN.md Phase 1.8). Lint only — no formatter, so no
+# Backend lint. Lint only — no formatter, so no
 # churn across 23k lines of hand-formatted code.
 #
 # Rule set chosen for bugs, not style: pyflakes (F: undefined names, unused

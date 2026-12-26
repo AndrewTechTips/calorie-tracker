@@ -1,5 +1,5 @@
 // The Calories and Macros sections' pure parts and their stores
-// (src/progress/trendsMath.ts, trendsStore.ts, cardInfo.ts, Phase 3.4b).
+// (src/progress/trendsMath.ts, trendsStore.ts, cardInfo.ts).
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("../../src/lib/haptics", () => ({ vibrate: vi.fn() }));

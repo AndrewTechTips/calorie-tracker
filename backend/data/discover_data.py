@@ -3297,13 +3297,13 @@ def exercise_how_to(name: str, language: str = "en") -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# DISCOVER_CHALLENGES — Phase 3 of the Discover overhaul ("The Payoff").
+# DISCOVER_CHALLENGES ("The Payoff").
 #
 # One rotating weekly challenge, chosen by ISO-week number so every user is
 # working on the same one in a given week (see
 # services/discover_challenge_service.challenge_for_date). Each is scored
 # purely from the daily_logs.discover_recipe_id rows a user logs that week —
-# the same "closing the loop" signal Phase 2 already records — so there is no
+# the same "closing the loop" signal already records — so there is no
 # new write path and nothing a client can poke directly: completing a
 # challenge is a side effect of really cooking from Discover, judged
 # server-side by pet_scheduler.py's sweep.
@@ -3325,7 +3325,7 @@ def exercise_how_to(name: str, language: str = "en") -> str | None:
 #   {"type": "tag", "tag": "romanian"}   — recipe must carry that tag
 #   {"type": "calories_max", "max": 400} — recipe.calories <= max
 # Every current challenge counts DISTINCT qualifying recipes (cooking the
-# same dish twice is one toward the goal), matching how Phase 2's "rotation"
+# same dish twice is one toward the goal), matching how the "rotation"
 # rail already thinks about repeats.
 #
 # Keep this list stable and append-only where possible — `challenge_key` is

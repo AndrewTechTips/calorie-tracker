@@ -1,4 +1,4 @@
-// System back button / back gesture support (Phase 0.2, 2026-11-15).
+// System back button / back gesture support (2026-11-15).
 //
 // Before this module nothing in the app touched the History API, so the
 // Android back gesture in the installed PWA left the app outright, whatever
@@ -42,7 +42,7 @@
 // screen wake lock and stops a timer, the scan sheet stops the camera, the
 // manual sheet clears its draft — and back must not skip it.
 //
-// THE ADDRESS BAR (Phase 2.3). The view on screen is mirrored into the URL
+// THE ADDRESS BAR. The view on screen is mirrored into the URL
 // hash (src/router/routes.ts) by REPLACING the current entry after every
 // reconcile, never by pushing one, so this module stays the only thing that
 // adds history entries. Each entry therefore carries the URL of the screen

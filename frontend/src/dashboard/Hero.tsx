@@ -1,4 +1,4 @@
-// The top of the dashboard (UPGRADE_PLAN.md Phase 3.8c): the calorie ring
+// The top of the dashboard: the calorie ring
 // and the macros, Ollie's status line, and End day with its recap. What they
 // show is day.ts.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";

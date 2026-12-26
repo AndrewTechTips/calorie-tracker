@@ -1,4 +1,4 @@
-// Parity harness (UPGRADE_PLAN.md Phase 2.2), loaded by e2e/parity.spec.ts.
+// Parity harness, loaded by e2e/parity.spec.ts.
 //
 // Takes the static sheet out of the built index.html and puts the React one
 // beside it; the spec compares their computed styles. Every other primitive
@@ -10,7 +10,7 @@ async function main() {
   const html = await (await fetch("../../index.html")).text();
   const source = new DOMParser().parseFromString(html, "text/html");
   // The sheet: a legacy static sheet, opened, against a React sheet. The
-  // scan sheet since Phase 3.8g; only the frame of one is static now.
+  // scan sheet; only the frame of one is static now.
   const legacySheet = document.importNode(source.querySelector("#scan-sheet") as Element, true) as HTMLElement;
   legacySheet.hidden = false;
   // Only the sheet's own chrome is compared: its handle, its title and a

@@ -180,8 +180,8 @@ export const en = {
     "dialedIn2": "Protein done, fats in check, {{remaining}} kcal to spare — that's exactly the kind of day that adds up."
   },
   "saved": {
-    // The screen's own identity, adopted from the Pantry concept. Phase 1
-    // removed its bottom-nav button entirely (Train took that slot); the way
+    // The screen's own identity, adopted from the Pantry concept. It has
+    // no button in the bottom bar (Train took that slot); the way
     // in is the Add Food sheet's "Your Pantry" option, which now uses this
     // same name so the door and the room agree. `nav.saved` is kept for the
     // few places that still label the concept, but nothing renders it in the

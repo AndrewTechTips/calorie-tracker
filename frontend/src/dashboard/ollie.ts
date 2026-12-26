@@ -1,5 +1,5 @@
 // Ollie on the home screen: when he reacts, how, and what he says for a
-// moment instead of the status line (UPGRADE_PLAN.md 6.11). No React; the
+// moment instead of the status line. No React; the
 // view is OllieSays.tsx.
 //
 // What happened comes from petModel.ts, which the 3D Ollie reacts to as well.

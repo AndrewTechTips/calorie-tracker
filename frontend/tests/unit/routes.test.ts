@@ -1,4 +1,4 @@
-// The route table (UPGRADE_PLAN.md 2.3): URL <-> screen, both directions.
+// The route table: URL <-> screen, both directions.
 import { describe, expect, test } from "vitest";
 import {
   destinationFromParam,

@@ -1,4 +1,4 @@
-// The scan sheet's engine (UPGRADE_PLAN.md 3.7d3; was js/scan.js): a photo,
+// The scan sheet's engine (was js/scan.js): a photo,
 // a description or a barcode in, a reviewed entry out. No React, so
 // src/main.ts can open the sheet at once; ScanSheet.tsx renders scanStore.ts
 // and calls the actions below. The pieces it drives are their own modules:

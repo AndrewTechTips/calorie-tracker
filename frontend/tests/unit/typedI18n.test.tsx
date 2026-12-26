@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Typed translations (UPGRADE_PLAN.md 2.4). The @ts-expect-error lines are
+// Typed translations. The @ts-expect-error lines are
 // the compile-time half: `npm run typecheck` fails if any of them stops
 // being an error. The rest checks the runtime behaviour.
 import { act } from "react";

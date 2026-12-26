@@ -1,4 +1,4 @@
-// What logging a saved meal logs (UPGRADE_PLAN.md Phase 3.8f; was spelled out
+// What logging a saved meal logs (was spelled out
 // in three places in js/app.js). A saved meal's figures are the whole batch;
 // one with several servings logs one of them.
 import { roundTo1 } from "../lib/nutritionMath";

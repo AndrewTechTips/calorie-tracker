@@ -1,4 +1,4 @@
-// Client-side weekly history — "The Rack" (UPGRADE_PLAN.md Phase 3.4e; was
+// Client-side weekly history — "The Rack" (was
 // js/weekHistory.js). The data layer for the Sunday check-in and the past-weeks
 // shelf (Weeks.tsx).
 //

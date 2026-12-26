@@ -1,4 +1,4 @@
-// The day streak past the week its meals are kept for (UPGRADE_PLAN.md 6.13).
+// The day streak past the week its meals are kept for.
 // The rule: tests/unit/streak.test.ts and parity.test.ts.
 import type { Page } from "@playwright/test";
 import { expect, type MockApi, openApp, test } from "./fixtures";

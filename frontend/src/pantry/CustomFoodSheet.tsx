@@ -1,4 +1,4 @@
-// The editor of one saved food (UPGRADE_PLAN.md Phase 3.8f; was static in
+// The editor of one saved food (was static in
 // index.html). The state is customFood.ts's.
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Sheet, SheetClose } from "../components/Sheet";

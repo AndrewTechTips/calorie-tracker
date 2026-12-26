@@ -1,4 +1,4 @@
-// The "Your week" recap sheet (UPGRADE_PLAN.md Phase 3.4f): opened from the
+// The "Your week" recap sheet: opened from the
 // Sunday push's deep link and from the AI Coach's recap chip.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";

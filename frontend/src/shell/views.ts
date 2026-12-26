@@ -1,5 +1,5 @@
-// Which screen is showing, and getting from one to another (UPGRADE_PLAN.md
-// Phase 3.8g; was js/app.js's switchView). No React: the screens are static
+// Which screen is showing, and getting from one to another
+// (was js/app.js's switchView). No React: the screens are static
 // <main class="view"> elements with an island in each, shown and hidden here;
 // the bottom bar (BottomNav.tsx) reads getView().
 //

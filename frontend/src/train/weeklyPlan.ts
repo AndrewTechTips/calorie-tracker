@@ -1,5 +1,5 @@
-// The weekly plan and the routines it is built from (UPGRADE_PLAN.md Phase
-// 3.2d). A routine is a reusable exercise template; each weekday can have at
+// The weekly plan and the routines it is built from.
+// A routine is a reusable exercise template; each weekday can have at
 // most one assigned (sql/schema.sql's workout_routines / weekly_plan_days,
 // backend/routers/routines.py). Starting a planned day still goes through the
 // ordinary session flow (src/train/index.ts::startRoutineToday); nothing

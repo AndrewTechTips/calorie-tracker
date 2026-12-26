@@ -1,5 +1,5 @@
-// Pure helpers for the week strip and the routine editor (UPGRADE_PLAN.md
-// Phase 3.2d), kept apart so they can be tested without a DOM.
+// Pure helpers for the week strip and the routine editor,
+// kept apart so they can be tested without a DOM.
 import type { RoutineExercise } from "./weeklyPlan";
 
 /** Monday-first weekday of a date: 0 = Monday … 6 = Sunday, the convention

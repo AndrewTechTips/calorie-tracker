@@ -1,4 +1,4 @@
-// Settings → App (UPGRADE_PLAN.md Phase 3.1c): notifications, the calorie
+// Settings → App: notifications, the calorie
 // ring's pace tick, the install offer and "Show tips again". Ported from
 // index.html with the same markup, ids and classes, so style.css styles it
 // unchanged.

@@ -1,4 +1,4 @@
-// Which of the weekly plan's sheets are open (UPGRADE_PLAN.md Phase 3.2d),
+// Which of the weekly plan's sheets are open,
 // and the week strip's selected day. Lives in the lazily loaded Train chunk.
 //
 // The editor's `assignTo` replaces routines.js's module-level

@@ -1,4 +1,4 @@
-// Cook mode (UPGRADE_PLAN.md Phase 3.3e; was renderCookPanel and its wiring
+// Cook mode (was renderCookPanel and its wiring
 // in js/discover.js, and the #cook-mode-sheet markup in index.html): a
 // full-screen, one-step-at-a-time cooking guide, opened from the recipe
 // sheet's "Start cooking". Same ids and classes, so style.css styles it

@@ -1,4 +1,4 @@
-// The macro-fit engine (UPGRADE_PLAN.md Phase 3.3c; was the top of
+// The macro-fit engine (was the top of
 // js/discover.js): one deterministic, client-side "does this plate fit what
 // is left of my day" score, behind both Tonight's pick and the "More that
 // fit" rail. It ranks against what the app already holds (today's remaining

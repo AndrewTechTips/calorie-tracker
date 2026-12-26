@@ -1,5 +1,5 @@
-// localStorage that belongs to an account, not to the device (UPGRADE_PLAN.md
-// Phase 3.8a). A phone can hold two accounts, and several small things were
+// localStorage that belongs to an account, not to the device.
+// A phone can hold two accounts, and several small things were
 // kept under one key for the whole device: the second account inherited the
 // first one's running fast, taps on Ollie, synced timezone
 // (so its own was never sent) and unfinished deletes.

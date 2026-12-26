@@ -1,4 +1,4 @@
-// A tab's loading skeleton (was js/ui.js; UPGRADE_PLAN.md Phase 3.9c).
+// A tab's loading skeleton (was js/ui.js).
 
 const FADE_MS = 220;
 const fades = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();

@@ -250,7 +250,7 @@ test("an unreachable server ends in an honest message with a working retry", asy
   await expect(page.locator("#journal-empty-actions")).toBeVisible();
 });
 
-// Phase 2.1: the dashboard is cached per account in IndexedDB (src/data/
+// The dashboard is cached per account in IndexedDB (src/data/
 // persist.ts), and that cache is what an offline cold start renders.
 const cachedAccounts = (page: import("@playwright/test").Page) =>
   page.evaluate(

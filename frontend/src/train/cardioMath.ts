@@ -1,5 +1,5 @@
 // A client-side mirror of backend/services/cardio_service.py, for the LIVE
-// estimate only. (Was js/workouts/cardioMath.js; TypeScript since Phase 3.2f.)
+// estimate only. (Was js/workouts/cardioMath.js.)
 //
 // WHY THIS DUPLICATION EXISTS, AND WHY IT IS THE LESSER EVIL
 // ----------------------------------------------------------

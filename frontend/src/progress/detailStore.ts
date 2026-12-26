@@ -1,4 +1,4 @@
-// Which Progress detail sheet is open (UPGRADE_PLAN.md Phase 3.4f). A bento
+// Which Progress detail sheet is open. A bento
 // tile opens it on its domain (index.ts's openProgressDetail); DetailSheet.tsx
 // renders it.
 import { useSyncExternalStore } from "react";

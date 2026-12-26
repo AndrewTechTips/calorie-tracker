@@ -1,4 +1,4 @@
-// Where the app was asked to open (Phase 2.3, src/router/routes.ts):
+// Where the app was asked to open (src/router/routes.ts):
 // `#/progress` from a reload, `?view=…` from a notification.
 import { closeAllSheets } from "../components/sheets";
 import { refreshWater, setWaterSheet } from "../dashboard/water";

@@ -118,7 +118,7 @@ async def update_targets(payload: TargetsUpdate, user=Depends(get_current_user))
 @router.post("/onboarding-complete", response_model=OnboardingCompleteResponse)
 async def complete_onboarding(user=Depends(get_current_user)):
     """Marks the first-run onboarding as done for this account, on every
-    device (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the
+    device. Idempotent: a second call keeps the
     first timestamp, so finishing on two devices at once cannot move it.
 
     On a database older than the onboarding the column does not

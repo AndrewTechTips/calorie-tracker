@@ -1,4 +1,4 @@
-// The Progress tab's milestones (UPGRADE_PLAN.md Phase 3.4d; was the middle
+// The Progress tab's milestones (was the middle
 // of js/progress.js). Pure: no DOM, no i18n, no storage.
 //
 // Every badge is built only from data the app can honestly compute; there is

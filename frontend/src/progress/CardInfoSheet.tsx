@@ -1,4 +1,4 @@
-// The "About this card" sheet (UPGRADE_PLAN.md Phase 3.4b; was
+// The "About this card" sheet (was
 // #card-info-sheet-overlay in index.html and progress.js's CARD_INFO). Each
 // icon is that metric's own card-header glyph and its accent the card's
 // data-accent, so the sheet reads as a continuation of what opened it.

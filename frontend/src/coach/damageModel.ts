@@ -1,4 +1,4 @@
-// Damage Control (UPGRADE_PLAN.md Phase 3.6a; was js/damageControl.js): the
+// Damage Control (was js/damageControl.js): the
 // card that appears after a heavy log to reframe it. Deterministic, no AI:
 // this decides WHEN to show it and holds what it shows; the numbers are the
 // server's (GET /coach/damage-control, services/damage_control_service.py).

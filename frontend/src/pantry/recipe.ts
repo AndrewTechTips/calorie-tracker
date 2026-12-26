@@ -1,4 +1,4 @@
-// The recipe builder's arithmetic (UPGRADE_PLAN.md Phase 3.5b; was js/app.js's
+// The recipe builder's arithmetic (was js/app.js's
 // computeRecipeTotals and the recipe form's submit). A recipe is two or more
 // saved meals summed into one new saved meal; the backend does not know or
 // need to know how its numbers were derived.

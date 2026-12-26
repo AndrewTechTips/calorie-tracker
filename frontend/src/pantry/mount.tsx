@@ -1,4 +1,4 @@
-// Mounts the Pantry's island (UPGRADE_PLAN.md Phase 3.5): the heading and
+// Mounts the Pantry's island: the heading and
 // Ready now are portalled into their own hosts, the chips and the list render
 // in theirs, the sheets portal to <body> (Sheet does that). The hosts draw no
 // box (`display: contents`), so the screen's layout is unchanged.

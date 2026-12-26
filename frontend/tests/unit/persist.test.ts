@@ -1,5 +1,5 @@
 // Each account's cached dashboard lives under its own key, survives a
-// reload, and is gone after sign-out (UPGRADE_PLAN.md 2.1).
+// reload, and is gone after sign-out.
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, test } from "vitest";
 import { CACHE_BUSTER, createIdbPersister, endCacheSession, startCacheSession } from "../../src/data/persist";

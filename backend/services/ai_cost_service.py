@@ -1,6 +1,6 @@
 """What the paid AI pipeline actually costs — measured, not estimated.
 
-UPGRADE_PLAN.md A1 (2026-11-15). Every cost figure this project had was a
+Since 2026-11-15. Every cost figure this project had was a
 projection from a handful of controlled runs, and production keeps no log
 history to check one against (deploys recreate the container; Sentry is off
 by choice). Meanwhile gemini-3.8-flash's introductory price ends on

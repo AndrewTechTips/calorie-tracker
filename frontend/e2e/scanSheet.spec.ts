@@ -2,7 +2,7 @@
 // barcode, a product attached to a meal, voice input, the review form and
 // what it logs, the on-device answer cache, the error copy, the draft, and
 // the End Day lock. Written against the legacy sheet (js/scan.js) first, so
-// the React port (UPGRADE_PLAN.md 3.7d) has to match it. The camera, the
+// the React port has to match it. The camera, the
 // barcode reader and speech are stand-ins (./scanDevices).
 import type { Page, Request } from "@playwright/test";
 import type { components } from "../src/api/schema";

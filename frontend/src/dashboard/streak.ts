@@ -1,6 +1,6 @@
 // The day streak, by the same rule as backend/services/streak_service.py, which
-// says why; tests/unit/parity.test.ts holds the two together (UPGRADE_PLAN.md
-// 6.13). It is worked out here too so that it moves the moment a meal is
+// says why; tests/unit/parity.test.ts holds the two together.
+// It is worked out here too so that it moves the moment a meal is
 // logged, with or without a connection. No React.
 import type { components } from "../api/schema";
 

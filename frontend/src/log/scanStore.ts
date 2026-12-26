@@ -1,4 +1,4 @@
-// What the scan sheet shows (UPGRADE_PLAN.md 3.7d3; was DOM state in
+// What the scan sheet shows (was DOM state in
 // js/scan.js). No React: scan.ts writes it, ScanSheet.tsx renders it. The
 // review form's own state is scanReviewStore.ts.
 import { createLogDayModel } from "./logDay";

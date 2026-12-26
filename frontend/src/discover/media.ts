@@ -1,4 +1,4 @@
-// Discover's eager media pre-fetch (UPGRADE_PLAN.md Phase 3.3e; was
+// Discover's eager media pre-fetch (was
 // warmDiscoverMediaCache in js/discover.js). sw.js's
 // "ironlog:warm-media-cache" handler does the fetching, caching and
 // evicting; this only decides which photos are worth warming ahead of time:

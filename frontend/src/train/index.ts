@@ -1,4 +1,4 @@
-// The Train tab's public surface (UPGRADE_PLAN.md Phase 3.2f; was
+// The Train tab's public surface (was
 // js/workouts/index.js). This is what the rest of the app imports: src/app/
 // (boot, the offline drain, sign-out, the tab switch), src/progress/ (the
 // sessions for its training tile) and src/discover/ (the "Log" deep links).
@@ -98,7 +98,7 @@ export function getCachedSessions(): StoredSession[] {
 }
 
 // ---------------------------------------------------------------------------
-// Offline replay (Phase 0.4), called by src/data/writeQueue.ts as each
+// Offline replay, called by src/data/writeQueue.ts as each
 // queued workout write reaches the server. src/data/writeQueue.ts decides WHEN; this decides
 // what it means to the sessions.
 // ---------------------------------------------------------------------------

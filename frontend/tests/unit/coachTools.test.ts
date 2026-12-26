@@ -1,4 +1,4 @@
-// Fasting's maths and Damage Control's trigger and flow (UPGRADE_PLAN.md 3.6a).
+// Fasting's maths and Damage Control's trigger and flow.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fastingView, formatDuration, isTicking, MS_PER_HOUR, parseFastingState } from "../../src/coach/fastingModel";
 import { moveItMinutes, triggerReason } from "../../src/coach/damageModel";

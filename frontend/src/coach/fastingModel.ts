@@ -1,4 +1,4 @@
-// Intermittent fasting's state (UPGRADE_PLAN.md Phase 3.6a; was the top of
+// Intermittent fasting's state (was the top of
 // js/fastingTimer.js). Client-side only: the phase, when it started and the
 // goal live in localStorage (per account), with no backend route, so it works offline and
 // never waits on the dashboard's data.

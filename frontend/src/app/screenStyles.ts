@@ -1,5 +1,5 @@
-// The styles of every screen but the home one (css/screens.css, UPGRADE_PLAN.md
-// 6.6). index.html waits for css/style.css alone, so the home screen is drawn
+// The styles of every screen but the home one (css/screens.css).
+// index.html waits for css/style.css alone, so the home screen is drawn
 // without downloading them; `styled()` is what any other screen is loaded
 // through, so that it is never drawn without them.
 import href from "../../css/screens.css?url";

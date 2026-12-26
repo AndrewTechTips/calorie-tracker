@@ -1,5 +1,5 @@
 // index.html names the home screen's files, so they arrive beside main.js
-// rather than after it (UPGRADE_PLAN.md 6.5).
+// rather than after it.
 import { expect, test } from "vitest";
 import { filesFor, firstScreenPlugin } from "../../scripts/first-screen.mjs";
 

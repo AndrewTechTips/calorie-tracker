@@ -1,4 +1,4 @@
-// Typed t() for the Progress tab's strings (UPGRADE_PLAN.md Phase 3.4a). They
+// Typed t() for the Progress tab's strings. They
 // live in the lazy `progress` chunk, which src/app/lazy.ts registers before
 // the tab's index.ts even starts, so there is no "still loading" state here.
 import { useCallback } from "react";

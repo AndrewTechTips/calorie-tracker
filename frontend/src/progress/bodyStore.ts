@@ -1,4 +1,4 @@
-// The Weight and Measurements data (UPGRADE_PLAN.md Phase 3.4a). index.ts
+// The Weight and Measurements data. index.ts
 // loads it with the rest of the tab and pushes it in here; the React sections
 // in the Weight detail sheet read it, and the milestones and the AI Coach's
 // forecast read it back. Account data: resetBody() at sign-out.

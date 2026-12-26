@@ -1,5 +1,5 @@
-// A row that scrolls sideways must not hold on to a finger going up or down
-// (UPGRADE_PLAN.md 6.3), and what is behind an open sheet rests (6.1).
+// A row that scrolls sideways must not hold on to a finger going up or down,
+// and what is behind an open sheet rests.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test, USER_ID } from "./fixtures";
@@ -270,7 +270,7 @@ test.describe("behind an open sheet", () => {
   test("the page's cards and the bar stop blurring; the sheet's blur stays; all of it comes back", async ({ page }) => {
     await openApp(page);
     await expect(page.locator("#app .water-card")).toBeVisible();
-    // The ring's card and the water's never have a radius (UPGRADE_PLAN.md 6.8).
+    // The ring's card and the water's never have a radius.
     const still = { ring: "saturate(1.5)", water: "saturate(1.4)" };
     const open = { ...still, card: "blur(12px) saturate(1.4)", bar: "blur(24px) saturate(1.5)" };
     const rest = { ...still, card: "saturate(1.4)", bar: "saturate(1.5)" };

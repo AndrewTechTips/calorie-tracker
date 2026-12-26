@@ -1,4 +1,4 @@
-// Cook mode's text maths (UPGRADE_PLAN.md Phase 3.3e; was the top of the cook
+// Cook mode's text maths (was the top of the cook
 // mode section of js/discover.js): scaling the quantities in an ingredient
 // line, reading a step's cook time for its timer, and the clock. Pure and
 // unit-tested.

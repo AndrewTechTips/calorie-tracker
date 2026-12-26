@@ -1,5 +1,4 @@
-// The macro mark — Iron Log's generated per-food glyph (Phase 2 of the Pantry
-// redesign, see the concept doc). Three concentric arcs sharing a centre:
+// The macro mark — Iron Log's generated per-food glyph. Three concentric arcs sharing a centre:
 // protein outermost, carbs in the middle, fats innermost, each sweeping in
 // proportion to the share of the food's CALORIES that macro contributes
 // (4/4/9, not grams — grams would make fat look small when it is usually the

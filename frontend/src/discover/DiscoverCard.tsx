@@ -1,5 +1,5 @@
-// The Discover card and the detail sheets' hero image (UPGRADE_PLAN.md Phase
-// 3.3a; was buildCard() and setDetailImage() in js/discover.js). Same markup
+// The Discover card and the detail sheets' hero image
+// (was buildCard() and setDetailImage() in js/discover.js). Same markup
 // and classes, so style.css styles them unchanged.
 //
 // Photos are hotlinked third-party content (Wikimedia, wger, Open Food

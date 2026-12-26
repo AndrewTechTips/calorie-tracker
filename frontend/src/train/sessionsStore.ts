@@ -1,5 +1,5 @@
-// The workout sessions, in the shared query cache (UPGRADE_PLAN.md Phase
-// 3.2f). They replaced js/workouts/workoutState.js's `state.sessions`, its
+// The workout sessions, in the shared query cache.
+// They replaced js/workouts/workoutState.js's `state.sessions`, its
 // in-place array, and js/workouts/offline.js's device-wide IndexedDB copy.
 //
 // Living in the query cache buys three things the old array did not have:

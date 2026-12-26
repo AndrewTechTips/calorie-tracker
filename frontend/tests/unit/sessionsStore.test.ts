@@ -1,5 +1,5 @@
-// The workout sessions in the shared query cache (src/train/sessionsStore.ts,
-// UPGRADE_PLAN.md Phase 3.2f): every write is a new list, subscribers hear
+// The workout sessions in the shared query cache (src/train/sessionsStore.ts):
+// every write is a new list, subscribers hear
 // real changes only, an offline load keeps the restored copy, a fetch from a
 // signed-out account never lands, and the list is persisted per account.
 import "fake-indexeddb/auto";

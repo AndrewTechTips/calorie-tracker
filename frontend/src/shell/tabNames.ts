@@ -1,4 +1,4 @@
-// The names under the tab icons (UPGRADE_PLAN.md 6.9). All of them whole, or
+// The names under the tab icons. All of them whole, or
 // none: a name wider than its column was cut to dots on small phones in
 // August, which looked broken and was taken out after a day. So they are
 // measured, not assumed: the phone's own text size, a font that has not loaded

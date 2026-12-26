@@ -1,5 +1,5 @@
-// Drops the HTML comments from the pages Vite builds (UPGRADE_PLAN.md Phase
-// 3.9c). index.html's comments are notes for whoever edits it, and they were
+// Drops the HTML comments from the pages Vite builds.
+// index.html's comments are notes for whoever edits it, and they were
 // most of the bytes every visitor downloaded before the app could start:
 // 17.9 kB gzipped with them, about 3 kB without. They stay in the source.
 //

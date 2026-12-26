@@ -1,4 +1,4 @@
-// Settings → App → Notifications (UPGRADE_PLAN.md Phase 3.1b), ported from
+// Settings → App → Notifications, ported from
 // index.html's markup and the old notifications.js's render functions. Same
 // markup, ids and classes, so style.css styles it unchanged (the toggle
 // switches are real checkboxes in .checkbox-row, and .reminder-detail-group

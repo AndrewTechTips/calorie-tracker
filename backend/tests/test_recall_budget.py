@@ -186,7 +186,7 @@ def test_global_ceiling_is_set_low_enough_to_bound_spend():
 # Thinking-token headroom.
 #
 # Found by live production QA, not by reasoning: thinking tokens DO count
-# against max_output_tokens on Gemini 3.8, which Phase 2 had assumed they no
+# against max_output_tokens on Gemini 3.8, which had been assumed they no
 # longer did. Measured on a real scan of a sarmale plate:
 #   vision   medium  334 thinking + 315 answer = 649 of 700  (93% used)
 #   chef     high    769 thinking +  17 answer = MAX_TOKENS, answer never

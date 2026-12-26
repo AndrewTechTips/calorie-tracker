@@ -80,7 +80,7 @@ def delete_old_logs() -> None:
     )
 
     # daily_calorie_summary is a longitudinal aggregate (Damage Control
-    # sparkline + Phase 2 recap baselines), kept far longer than the 7-day raw
+    # sparkline + recap baselines), kept far longer than the 7-day raw
     # window above — pruned at settings.summary_retention_days (90). Mirrors
     # the identical delete in sql/schema.sql's cleanup_old_logs() (kept in
     # sync by hand). Runs last and is guarded: a project that hasn't applied

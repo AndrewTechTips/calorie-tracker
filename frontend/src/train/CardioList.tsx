@@ -1,4 +1,4 @@
-// The cardio logged against the open session (UPGRADE_PLAN.md Phase 3.2c),
+// The cardio logged against the open session,
 // inside the session logger (SessionLogger.tsx renders it). Same markup and
 // classes as js/workouts/cardioList.js rendered.
 //

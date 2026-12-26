@@ -1,4 +1,4 @@
-// Ollie in 3D (Phase 3.6d): the speech bubble's lifetime and the
+// Ollie in 3D: the speech bubble's lifetime and the
 // controller's state machine, driven against a fake <model-viewer>.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

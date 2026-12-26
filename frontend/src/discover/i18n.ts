@@ -1,4 +1,4 @@
-// Typed t() for Discover's strings (UPGRADE_PLAN.md Phase 3.3a). They live in
+// Typed t() for Discover's strings. They live in
 // the lazy `discover` chunk; mount.tsx loads it before anything renders, so
 // unlike useChunkT() this never has a "still loading" state to handle.
 import { useCallback } from "react";

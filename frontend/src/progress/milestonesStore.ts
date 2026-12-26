@@ -1,5 +1,5 @@
-// The milestones as the shelf and its detail sheet read them (UPGRADE_PLAN.md
-// Phase 3.4d). index.ts publishes the stats from renderFromCache(); the
+// The milestones as the shelf and its detail sheet read them.
+// index.ts publishes the stats from renderFromCache(); the
 // store works out what changed since the last shelf. Account data:
 // resetMilestones() at sign-out.
 import { useSyncExternalStore } from "react";

@@ -1,5 +1,5 @@
-// Settings → Daily targets and the "Calculate my targets" sheet
-// (UPGRADE_PLAN.md Phase 3.1c-4). Same markup, ids and classes as
+// Settings → Daily targets and the "Calculate my targets" sheet.
+// Same markup, ids and classes as
 // index.html had, so style.css styles it unchanged.
 //
 // The form is a draft: it is seeded from the saved targets each time

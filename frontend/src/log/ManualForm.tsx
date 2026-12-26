@@ -1,4 +1,4 @@
-// The manual-entry sheet's contents (UPGRADE_PLAN.md 3.7c; was static markup
+// The manual-entry sheet's contents (was static markup
 // in index.html driven by id from js/app.js): the title, the day a new entry
 // goes into, the Smart Tools row, and the form. The sheet's overlay stays
 // static, opened and closed by manualSheet.ts through sheets.ts; this renders inside it.

@@ -62,7 +62,7 @@ _MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 EMBEDDING_DIM = 384
 
 # Kept next to the app rather than in ~/.cache so a Docker layer can pre-warm
-# it (see the Dockerfile note in the Phase 1 section of CLAUDE.md) and so a
+# it (see the Dockerfile) and so a
 # read-only or per-request-ephemeral HOME cannot silently trigger a re-download
 # on every call.
 _CACHE_DIR = os.environ.get("FASTEMBED_CACHE_DIR", "/tmp/ironlog-fastembed")

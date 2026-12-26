@@ -1,5 +1,5 @@
-// The dashboard's water card and the sheet it opens (UPGRADE_PLAN.md Phase
-// 3.8b). What they show and do is water.ts.
+// The dashboard's water card and the sheet it opens.
+// What they show and do is water.ts.
 //
 // The classes that make the glass move (bump, pour, disturbed…) are water.ts's
 // alone: every className here is constant, and has-water/at-target are set by

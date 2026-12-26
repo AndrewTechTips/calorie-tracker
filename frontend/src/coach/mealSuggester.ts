@@ -1,4 +1,4 @@
-// The meal suggester's entry (UPGRADE_PLAN.md Phase 3.6b; was
+// The meal suggester's entry (was
 // js/mealSuggester.js, now deleted). src/app/lazy.ts imports it the first time
 // "Suggest a meal" is tapped and talks to it through these calls only.
 import { styled } from "../app/screenStyles";

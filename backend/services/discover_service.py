@@ -1,5 +1,5 @@
 """Read-time aggregation for the Discover "closing the loop" activity view
-(GET /discover/activity, Phase 2).
+(GET /discover/activity).
 
 Pure functions only — no Supabase/HTTP calls, same "kept side-effect-free
 and independently unit-tested" discipline as trends_service.compute_trends

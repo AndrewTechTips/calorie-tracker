@@ -1,5 +1,5 @@
-// "Your week": the Wrapped-style weekly recap sheet (UPGRADE_PLAN.md Phase
-// 3.4f; was js/weeklyRecap.js over a static sheet). Same ids and classes.
+// "Your week": the Wrapped-style weekly recap sheet
+// (was js/weeklyRecap.js over a static sheet). Same ids and classes.
 //
 // The backend's insights engine (services/recap_service.py) sends numbers and
 // stable kind/variant keys, never prose; every line is localized here from

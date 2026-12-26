@@ -1,5 +1,5 @@
-// The week's trends as the Calories and Macros detail sections read them
-// (UPGRADE_PLAN.md Phase 3.4b). index.ts publishes into it from
+// The week's trends as the Calories and Macros detail sections read them.
+// index.ts publishes into it from
 // renderFromCache(): after a fetch, a live food log (syncLiveTotals) and a
 // language switch. Account data: resetTrends() at sign-out.
 import { useSyncExternalStore } from "react";

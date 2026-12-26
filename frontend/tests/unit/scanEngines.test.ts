@@ -1,4 +1,4 @@
-// The scan sheet's engines, moved out of js/scan.js in UPGRADE_PLAN.md 3.7d1:
+// The scan sheet's engines:
 // how far a result is trusted, what a failure says, the answer cache's keys,
 // voice input and the barcode camera. No real DOM: the few elements the
 // engines touch are stand-ins.

@@ -1,5 +1,5 @@
-// Which session the logger shows, and what it is showing about it
-// (UPGRADE_PLAN.md Phase 3.2e). It replaced the logger half of
+// Which session the logger shows, and what it is showing about it.
+// It replaced the logger half of
 // js/workouts/workoutState.js (activeSessionId, activeExerciseName,
 // pendingPrefill, the routine hand-off) and the open/close/start code of
 // sessionView.js.

@@ -1,4 +1,4 @@
-// Ready now's ranking and the recipe builder's sums (UPGRADE_PLAN.md 3.5b).
+// Ready now's ranking and the recipe builder's sums.
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { SavedMeal } from "../../src/pantry/pantryModel";
 import { perServing, suggestFoods } from "../../src/pantry/readyNow";

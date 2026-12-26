@@ -1,4 +1,4 @@
-// The workout reward layer (UPGRADE_PLAN.md Phase 3.2e; was
+// The workout reward layer (was
 // js/workouts/celebrations.js and oneRepMaxPanel.js::celebratePr).
 //
 // A celebration is only worth having if it can be lost, so every one has a

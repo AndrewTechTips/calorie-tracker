@@ -1,4 +1,4 @@
-// The Pantry screen's state (UPGRADE_PLAN.md Phase 3.5a). The library itself
+// The Pantry screen's state. The library itself
 // (saved meals, the log window, My Foods) is library.ts's: it publishes it here
 // whenever it repaints the Pantry. The filter chips, the order held
 // while the screen is open, which card's sheet is open and the +kcal chips

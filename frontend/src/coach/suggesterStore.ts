@@ -1,4 +1,4 @@
-// The meal suggester's state (UPGRADE_PLAN.md Phase 3.6b; was the module
+// The meal suggester's state (was the module
 // state of js/mealSuggester.js). src/app/render.ts pushes what is left of today's
 // budget and the End Day lock; logging a suggestion is src/log/logging.ts's.
 import { useSyncExternalStore } from "react";

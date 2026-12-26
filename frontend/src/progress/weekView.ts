@@ -1,4 +1,4 @@
-// What the week rows draw (UPGRADE_PLAN.md Phase 3.4e): the hero's live week
+// What the week rows draw: the hero's live week
 // (Momentum.tsx) and a finished week's strip (Weeks.tsx). Pure: no DOM, no
 // i18n, no storage.
 import type { TrendDay } from "./trendsMath";

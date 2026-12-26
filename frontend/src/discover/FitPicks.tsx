@@ -1,5 +1,5 @@
-// Tonight's pick and "More that fit right now" (UPGRADE_PLAN.md Phase 3.3c;
-// was renderTonightsPick/paintPickCard/renderMoreThatFit in js/discover.js
+// Tonight's pick and "More that fit right now"
+// (was renderTonightsPick/paintPickCard/renderMoreThatFit in js/discover.js
 // and their two containers in index.html), mounted into #discover-fit-root.
 // Same ids and classes, so style.css styles them unchanged. Both rank the
 // catalog with fit.ts against the context src/app/render.ts pushes on every render.

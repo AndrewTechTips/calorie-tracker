@@ -1,4 +1,4 @@
-// The Settings sheet (UPGRADE_PLAN.md Phase 3.1c-5): the profile card, then
+// The Settings sheet: the profile card, then
 // one accordion section per group, then Close. Same markup, ids and classes
 // as index.html had, so style.css styles it unchanged — including the
 // entrance stagger, which counts .settings-group siblings.

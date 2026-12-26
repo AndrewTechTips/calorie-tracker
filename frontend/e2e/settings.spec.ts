@@ -1,4 +1,4 @@
-// Settings, ported to React one part at a time (UPGRADE_PLAN.md Phase 3.1),
+// Settings, ported to React one part at a time,
 // end to end on the production build against the mocked API. Each test
 // pins a row of that part's parity checklist.
 import type { Page } from "@playwright/test";

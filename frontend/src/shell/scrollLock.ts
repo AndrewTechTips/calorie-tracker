@@ -1,4 +1,4 @@
-// The page behind an open surface holds still (UPGRADE_PLAN.md Phase 3.9c).
+// The page behind an open surface holds still.
 //
 // #app is the app's own scroll container; `.no-scroll` on it freezes it at
 // whatever scrollTop it had (no offset to save and restore, unlike locking

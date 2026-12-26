@@ -1,5 +1,5 @@
-// What the app holds in memory for the account signed in (UPGRADE_PLAN.md
-// Phase 3.9d; was the `state` object of js/app.js). No React, no DOM.
+// What the app holds in memory for the account signed in
+// (was the `state` object of js/app.js). No React, no DOM.
 //
 // Slices are replaced, never changed in place: the shared query cache
 // (cacheBridge.ts) and React tell a change by its reference. After changing

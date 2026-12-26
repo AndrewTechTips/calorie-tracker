@@ -1,4 +1,4 @@
-// Keys for the on-device AI answer cache (UPGRADE_PLAN.md 3.7d1; was in
+// Keys for the on-device AI answer cache (was in
 // js/scan.js). A same-device, 24 h, best-effort cache: a hit shows the review
 // at once, with no loading stage, no round trip and no AI quota spent. The
 // storage side (TTL, cap, eviction) is db.js's getCachedAiResponse /

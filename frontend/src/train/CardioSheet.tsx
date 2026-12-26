@@ -1,4 +1,4 @@
-// The cardio sheet (UPGRADE_PLAN.md Phase 3.2c): machine picker, per-machine
+// The cardio sheet: machine picker, per-machine
 // inputs, a live estimate that carries its own provenance, optional interval
 // segments. Same classes as js/workouts/cardio.js rendered, so style.css
 // styles it unchanged.

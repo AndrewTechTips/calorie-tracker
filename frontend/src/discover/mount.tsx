@@ -1,4 +1,4 @@
-// Discover's React tree (UPGRADE_PLAN.md Phase 3.3). index.ts, itself
+// Discover's React tree. index.ts, itself
 // lazy-loaded the first time the tab is warmed or opened, mounts it; nothing
 // here is in the first-load bundle. Never imports src/main.ts.
 //

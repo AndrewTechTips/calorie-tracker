@@ -1,4 +1,4 @@
-// The AI Coach sheet's 2D layer (UPGRADE_PLAN.md Phase 3.6c; was the DOM half
+// The AI Coach sheet's 2D layer (was the DOM half
 // of js/coachChat.js and js/petHud.js): Ollie's HUD (hearts, mood, meters,
 // reaction bursts), the conversation dock (quick questions, the composer),
 // the user's echo bubble, and the "How Ollie works" panel.

@@ -1,4 +1,4 @@
-"""POST /targets/onboarding-complete (UPGRADE_PLAN.md 2.6): marks the first-run
+"""POST /targets/onboarding-complete: marks the first-run
 onboarding done for the ACCOUNT, so a second device never shows it again."""
 import pytest
 from fastapi.testclient import TestClient

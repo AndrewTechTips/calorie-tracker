@@ -1,4 +1,4 @@
-// The Pantry screen (UPGRADE_PLAN.md Phase 3.5a; was index.html's static
+// The Pantry screen (was index.html's static
 // #view-saved markup, ui.js's renderPantryList and app.js's listeners). Same
 // ids and classes.
 //

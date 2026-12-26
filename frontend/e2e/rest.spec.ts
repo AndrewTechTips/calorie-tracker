@@ -1,4 +1,4 @@
-// What moves by itself on a page nobody is touching (UPGRADE_PLAN.md 6.7).
+// What moves by itself on a page nobody is touching.
 import type { Page } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures";
 

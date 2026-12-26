@@ -1,5 +1,5 @@
 // The Progress milestones' pure parts and their store
-// (src/progress/milestonesMath.ts, milestonesStore.ts, Phase 3.4d).
+// (src/progress/milestonesMath.ts, milestonesStore.ts).
 import { beforeEach, describe, expect, test } from "vitest";
 import {
   consecutiveStreak,

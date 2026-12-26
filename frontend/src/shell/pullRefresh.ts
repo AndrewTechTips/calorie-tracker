@@ -1,5 +1,5 @@
-// Pulling the dashboard down to load it again (UPGRADE_PLAN.md Phase 3.8g;
-// was js/ui.js's). Nothing is prevented: the browser scrolls as it would, and
+// Pulling the dashboard down to load it again
+// (was js/ui.js's). Nothing is prevented: the browser scrolls as it would, and
 // this only shows a spinner while the page is at its top.
 //
 // Touch events, not pointer events. The browser answers a downward drag by

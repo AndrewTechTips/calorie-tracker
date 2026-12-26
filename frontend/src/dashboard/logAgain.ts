@@ -1,4 +1,4 @@
-// "Log again" (UPGRADE_PLAN.md 6.10): the user's own foods, one tap each. From
+// "Log again": the user's own foods, one tap each. From
 // the week of logs, the saved meals and this device's count of their uses; no
 // AI, no request. No React; the view is LogAgainRow.tsx.
 //

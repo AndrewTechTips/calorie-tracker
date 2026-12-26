@@ -1,4 +1,4 @@
-// The analytics store (UPGRADE_PLAN.md 3.4f): the newest request wins, a
+// The analytics store: the newest request wins, a
 // sign-out drops everything in flight, and the two writes settle the pills
 // and the button the way the screen expects.
 import { beforeEach, describe, expect, test, vi } from "vitest";

@@ -1,5 +1,5 @@
 // Shrinking a scan photo before it is uploaded, and the small thumbnail kept
-// for the Journal (UPGRADE_PLAN.md 3.7d1; was in js/scan.js).
+// for the Journal (was in js/scan.js).
 //
 // 1280 IS NOT A BILLING LEVER. It was introduced as one, on the belief that
 // Gemini bills 258 tokens per 768x768 tile. Measured 2026-09-11 with

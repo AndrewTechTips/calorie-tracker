@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // A React island reads the data the legacy app loaded, follows its edits,
-// and its own writes reach the legacy side (UPGRADE_PLAN.md 2.1).
+// and its own writes reach the legacy side.
 import { useQueryClient } from "@tanstack/react-query";
 import { act } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";

@@ -1,5 +1,5 @@
-// The Progress milestones: the shelf, the badge sheet and the unlock moment
-// (UPGRADE_PLAN.md Phase 3.4d). The week helpers: ./progressWeek.ts.
+// The Progress milestones: the shelf, the badge sheet and the unlock moment.
+// The week helpers: ./progressWeek.ts.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test, workoutSession } from "./fixtures";

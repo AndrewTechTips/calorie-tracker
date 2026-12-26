@@ -1,5 +1,5 @@
 // The dashboard's water card and its sheet. Written against the old vanilla
-// card (Phase 3.8b parity), then kept.
+// card, then kept.
 import type { Page } from "@playwright/test";
 import { expect, openApp, type MockApi, test } from "./fixtures";
 

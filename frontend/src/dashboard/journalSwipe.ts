@@ -1,4 +1,4 @@
-// The Journal's swipe (UPGRADE_PLAN.md Phase 3.8d): left opens a card's
+// The Journal's swipe: left opens a card's
 // tray, all the way left (or a flick) deletes it. One set of listeners on the
 // list; while the finger is down the card's position is this file's alone.
 import { reveal } from "./journal";

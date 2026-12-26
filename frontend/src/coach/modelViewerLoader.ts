@@ -10,7 +10,7 @@
 // the <model-viewer> library + GLB, without also forcing the rest of the
 // AI Coach feature's JS to parse before it's actually needed.
 
-// Perf audit Phase 0 — Google's <model-viewer> CDN script used to be an
+// Google's <model-viewer> CDN script used to be an
 // unconditional <script type="module"> in index.html, so its ~250-300KB
 // (gzipped) plus assets/ollie_model.glb were paid on every cold boot,
 // whether or not the user ever opened AI Coach. index.html no longer ships

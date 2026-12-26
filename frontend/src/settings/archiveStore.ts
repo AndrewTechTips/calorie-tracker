@@ -1,5 +1,5 @@
-// The on-device PDF archive as Settings sees it (UPGRADE_PLAN.md Phase
-// 3.1c-3): the row's count badge, the sheet's list and its usage line. The
+// The on-device PDF archive as Settings sees it:
+// the row's count badge, the sheet's list and its usage line. The
 // files themselves stay in pdfArchive.ts (OPFS, IndexedDB fallback).
 //
 // The list is local state while the sheet is open, refreshed on each open.

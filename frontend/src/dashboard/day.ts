@@ -1,5 +1,5 @@
-// Today's food against its targets: what the top of the dashboard shows
-// (UPGRADE_PLAN.md Phase 3.8c). No React; the view is Hero.tsx.
+// Today's food against its targets: what the top of the dashboard shows.
+// No React; the view is Hero.tsx.
 //
 // src/app/render.ts hands the day over on every paint (showDay), with the calorie
 // target already today's own (a "Trim tomorrow" may have lowered it).

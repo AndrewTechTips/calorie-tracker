@@ -1,4 +1,4 @@
-// The Momentum hero (UPGRADE_PLAN.md Phase 3.4e; was index.html's
+// The Momentum hero (was index.html's
 // #momentum-hero and progress.js's renderMomentumZone). Same ids and classes.
 //
 // A glance-first card: the Momentum score (0-100, word-tiered), the retention

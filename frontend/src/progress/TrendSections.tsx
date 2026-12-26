@@ -1,4 +1,4 @@
-// The Calories and Macros detail sections (UPGRADE_PLAN.md Phase 3.4b; was
+// The Calories and Macros detail sections (was
 // the middle of js/progress.js): the calorie chart and its average, the
 // daily history, the macro consistency rows with their insight, and the top
 // foods. The Adaptive goals block after them is AnalyticsBlocks.tsx's; all

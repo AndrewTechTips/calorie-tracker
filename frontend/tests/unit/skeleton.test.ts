@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The skeleton fade and its reverse (Phase 3.4a; src/components/skeleton.ts): a tab's skeleton shown
+// The skeleton fade and its reverse (src/components/skeleton.ts): a tab's skeleton shown
 // again at sign-out must not be hidden by a fade that was still in flight.
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 

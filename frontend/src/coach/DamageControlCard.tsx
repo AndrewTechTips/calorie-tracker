@@ -1,4 +1,4 @@
-// The Damage Control card (UPGRADE_PLAN.md Phase 3.6a; was index.html's
+// The Damage Control card (was index.html's
 // static #damage-control-card filled by js/damageControl.js). Same ids and
 // classes. Shown at once with the opener and the estimated overage; the
 // chart, the average and the deflation line arrive with the plan, and the

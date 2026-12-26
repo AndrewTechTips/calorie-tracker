@@ -1659,7 +1659,7 @@ def implausibility_reason(food_name: str, macros: dict, *, is_composite: bool = 
 
 
 # ---------------------------------------------------------------------------
-# LOCAL CORPUS RETRIEVAL (Phase 1) — the replacement for _search_usda +
+# LOCAL CORPUS RETRIEVAL — the replacement for _search_usda +
 # _search_off above, gated behind Settings.nutrition_db_local_corpus.
 #
 # What changes: candidate RETRIEVAL. One indexed query against
@@ -1966,7 +1966,7 @@ async def lookup_best(names: list[str]) -> dict | None:
 
 
 # ---------------------------------------------------------------------------
-# CUSTOM FOODS, fuzzily (Phase 1, finding F6).
+# CUSTOM FOODS, fuzzily.
 #
 # custom_food_service already resolves a user's saved food by EXACT normalized
 # name, and _resolve_ingredient already tries that first. This adds the second
@@ -2015,7 +2015,7 @@ async def lookup_custom_fuzzy(user_id: str, names: list[str]) -> dict | None:
     affected; only this fuzzy second chance was.
 
     The remaining gate is the right one and is about schema, not trust: without
-    the Phase 1 migration there is no RPC to call and no embedding column to
+    the corpus migration there is no RPC to call and no embedding column to
     match on."""
     settings = get_settings()
     if not settings.nutrition_db_local_corpus:

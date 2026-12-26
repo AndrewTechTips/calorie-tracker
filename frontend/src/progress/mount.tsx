@@ -1,4 +1,4 @@
-// Mounts the Progress tab's React islands (UPGRADE_PLAN.md Phase 3.4).
+// Mounts the Progress tab's React islands.
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { mountIsland } from "../react/island";
@@ -11,7 +11,7 @@ import { MomentumHero } from "./Momentum";
 import { FRESH_WEEK_MS, PastWeeks, RetentionNote, SundayCheckin } from "./Weeks";
 import { getWeeks, type WeekSnapshot } from "./weekHistory";
 
-// The shared detail sheet with every section in it (Phase 3.4f), and the two
+// The shared detail sheet with every section in it, and the two
 // sheets it opens over itself. All three portal to <body> (Sheet does that),
 // so the host only anchors the root.
 function DetailIsland() {
@@ -33,7 +33,7 @@ export function mountDetail(): void {
   unmountDetail = mountIsland(host, DetailIsland, {});
 }
 
-// The target-review banner and the bento (Phase 3.4c), into one host that
+// The target-review banner and the bento, into one host that
 // draws no box of its own (`display: contents`), so both stay direct flex
 // items of #view-progress and keep its 16px rhythm; a hidden banner leaves
 // no gap behind.
@@ -55,7 +55,7 @@ export function mountBento(): void {
   unmountBento = mountIsland(host, BentoIsland, {});
 }
 
-// The Milestones card and its badge sheet (Phase 3.4d), in a host that draws
+// The Milestones card and its badge sheet, in a host that draws
 // no box, like the bento's.
 function MilestonesIsland() {
   return (
@@ -75,7 +75,7 @@ export function mountMilestones(): void {
   unmountMilestones = mountIsland(host, MilestonesIsland, {});
 }
 
-// The top of the tab (Phase 3.4e): the Sunday check-in and the Momentum hero
+// The top of the tab: the Sunday check-in and the Momentum hero
 // in one host, the past-weeks rack and the retention note portalled into the
 // host at the bottom. Both hosts draw no box. The check-in and the rack share
 // the dismiss: the card folds away, then the week it filed is highlighted.

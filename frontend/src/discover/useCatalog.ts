@@ -1,4 +1,4 @@
-// The whole recipe catalog for React (UPGRADE_PLAN.md Phase 3.3b-c): the
+// The whole recipe catalog for React: the
 // shelves, Tonight's pick and the rail all read this one list.
 import { useEffect, useState } from "react";
 import { useLanguage } from "../i18n";
