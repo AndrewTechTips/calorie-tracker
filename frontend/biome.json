@@ -21,6 +21,9 @@
 			"suspicious": {
 				"useIterableCallbackReturn": "off"
 			},
+			"style": {
+				"noDescendingSpecificity": "off"
+			},
 			"correctness": {
 				"noUndeclaredVariables": "error"
 			},

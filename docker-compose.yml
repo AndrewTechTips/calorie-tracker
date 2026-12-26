@@ -101,7 +101,7 @@ services:
         max-file: "2"
 
   traefik:
-    image: traefik:v3.7.22
+    image: traefik:v3.8.3
     container_name: ironlog-traefik
     restart: unless-stopped
     command:

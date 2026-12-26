@@ -48,11 +48,16 @@ settings = get_settings()
 # FastAPI auto-instrumentation actually attaches. Backend-only: adding this to
 # the frontend too would mean a new external CDN script and loosening the
 # CSP's script-src, which isn't worth it for this pass.
-if settings.sentry_dsn:
+def start_sentry(dsn: str) -> None:
     import sentry_sdk
 
-    sentry_sdk.init(dsn=settings.sentry_dsn, send_default_pii=False, traces_sample_rate=0.0)
+    # Never who, nor what they sent: a request's body holds their meals.
+    sentry_sdk.init(dsn=dsn, data_collection={"user_info": False, "http_bodies": []}, traces_sample_rate=0.0)
     logger.info("Sentry error tracking enabled")
+
+
+if settings.sentry_dsn:
+    start_sentry(settings.sentry_dsn)
 
 
 @asynccontextmanager

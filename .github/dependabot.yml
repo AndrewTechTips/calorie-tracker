@@ -1,4 +1,4 @@
-# Dependency updates (UPGRADE_PLAN.md Phase 1.8). Weekly, grouped, and never
+# Dependency updates. Weekly, grouped, and never
 # for a release younger than a week: most malicious package releases are
 # caught and pulled within days, so a cooldown is cheap protection. Security
 # advisories still open their own pull requests immediately.
@@ -31,13 +31,20 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # The types of the Node that CI builds with (22), not of the newest.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
 
   # The base image and Traefik. No CVE audit covers these two, and Traefik is
   # what faces the internet: 3.7.11 had fallen eleven releases behind.
+  # Python stays on 3.14 while onnxruntime (fastembed) has no build for 3.15.
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-minor, version-update:semver-major]
 
   - package-ecosystem: docker-compose
     directory: /

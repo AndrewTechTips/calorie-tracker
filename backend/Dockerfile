@@ -12,7 +12,7 @@
 # every source edit) and so a future native dependency doesn't silently bloat
 # the runtime image.
 
-FROM python:3.14.10-slim-bookworm AS builder
+FROM python:3.14.11-slim-bookworm AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -28,7 +28,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 
-FROM python:3.14.10-slim-bookworm
+FROM python:3.14.11-slim-bookworm
 
 # Runs as an unprivileged, shell-less service account — a compromised
 # process (e.g. via a future dependency CVE) gets no shell and no
