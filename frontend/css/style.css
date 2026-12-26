@@ -2109,8 +2109,14 @@ input[type="time"] {
   position: relative;
   width: 210px;
   height: 210px;
+  display: block;
   margin: 0 auto 16px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
   /* A static ambient glow behind the ring, instead of an SVG drop-shadow filter
      on the animating stroke itself. drop-shadow() on a shape whose
      stroke-dashoffset is transitioning forces the browser to re-rasterize the
@@ -2122,6 +2128,9 @@ input[type="time"] {
   box-shadow: 0 0 46px 2px rgba(var(--c-calories-rgb), 0.22);
   transition: box-shadow 0.5s var(--ease);
 }
+.ring-center { transition: transform 0.16s var(--ease); }
+.ring-wrap:active .ring-center { transform: scale(0.96); }
+.ring-wrap:focus-visible { border-radius: 50%; outline-offset: 6px; }
 .ring-wrap.over-target { box-shadow: 0 0 46px 2px rgba(var(--c-danger-rgb), 0.24); }
 /* The ring was a fixed 210px box at every viewport width — on a genuinely
    narrow phone (iPhone SE-class, ~375px and under) that leaves noticeably

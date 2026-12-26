@@ -36,6 +36,7 @@ export type Macro = (typeof MACROS)[number];
 
 interface Host {
   openCoach(): void;
+  openTargets(): void;
   /** Both reject with the server's error. */
   endDay(): Promise<void>;
   reopenDay(): Promise<void>;

@@ -25,8 +25,8 @@ export function ensureAccountSheets(): void {
 
 /** Opens Settings, mounting it (and the account sheets its rows open) on
  *  first use. */
-export function openSettings(): void {
+export function openSettings(section?: string): void {
   ensureAccountSheets();
   mountOnce("settings-sheet-root", SettingsSheet);
-  openSettingsSheet();
+  openSettingsSheet(section);
 }

@@ -111,15 +111,19 @@ export const en = {
     "recalcKeep": "Keep mine"
   },
   "firstSteps": {
-    "title": "First steps",
+    "title": "Your first week",
     "count": "{{done}} of {{total}}",
     "hide": "Hide",
     "meal": "Log your first meal",
     "water": "Add a glass of water",
     "favourite": "Save a meal you eat often",
     "ollie": "Say hi to Ollie",
+    "progress": "See how your days add up",
+    "discover": "Find a recipe for what you have left",
+    "train": "Plan a workout, or log one",
+    "tomorrow": "That is all for today. Tomorrow: {{item}}",
     "doneAria": "{{item}}, done",
-    "allDone": "All done. Good start."
+    "allDone": "All seven done. You know your way around now."
   }
 };
 
@@ -232,14 +236,18 @@ export const ro: Translation<typeof en> = {
     "recalcKeep": "Le păstrez pe ale mele"
   },
   "firstSteps": {
-    "title": "Primii pași",
+    "title": "Prima săptămână",
     "count": "{{done}} din {{total}}",
     "hide": "Ascunde",
     "meal": "Notează prima masă",
     "water": "Adaugă un pahar de apă",
     "favourite": "Salvează o masă pe care o mănânci des",
     "ollie": "Salută-l pe Ollie",
+    "progress": "Vezi cum se adună zilele tale",
+    "discover": "Găsește o rețetă pentru ce ți-a rămas",
+    "train": "Planifică un antrenament sau notează unul",
+    "tomorrow": "Gata pe azi. Mâine: {{item}}",
     "doneAria": "{{item}}, gata",
-    "allDone": "Gata. Un început bun."
+    "allDone": "Toate șapte sunt gata. De aici te descurci."
   }
 };

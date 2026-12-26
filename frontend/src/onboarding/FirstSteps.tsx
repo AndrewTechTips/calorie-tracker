@@ -1,12 +1,15 @@
-// The dashboard's "First steps" card for a newly onboarded account
-// (UPGRADE_PLAN.md Phase 2.6a). Four things that make the app worth opening
-// tomorrow, each one tap away, ticked off by the user's own data rather
-// than by tapping the row. Done for good once all four are done, or hidden.
-import { useEffect, useId, useState } from "react";
+// The dashboard's "Your first week" card for a new account: the day's goal, one
+// tap away, ticked off by what the user does rather than by tapping the row.
+// Which goals, and when: firstStepsModel.ts.
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { components } from "../api/schema";
 import { useChunkT } from "../i18n";
 import { useBootData } from "../react/island";
-import { FIRST_STEPS, type FirstStep, hideFirstSteps, provenSteps, readFirstSteps, rememberDone } from "./firstStepsModel";
+import { fireConfetti } from "../lib/confetti";
+import { localDateStr } from "../lib/dates";
+import { vibrate } from "../lib/haptics";
+import { getView, subscribeView } from "../shell/views";
+import { FIRST_STEPS, type FirstStep, firstStepsOn, hideFirstSteps, listedSteps, nextStep, provenSteps } from "./firstStepsModel";
 import "./onboarding.css";
 
 type Schemas = components["schemas"];
@@ -70,8 +73,12 @@ export function FirstSteps({ userId, actions, onHidden, onClosed }: FirstStepsPr
   const logs = useBootData<Schemas["DailyLogResponse"][]>("logs");
   const water = useBootData<Schemas["WaterSummaryResponse"]>("water");
   const savedMeals = useBootData<Schemas["SavedMealResponse"][]>("savedMeals");
+  const today = useBootData<Schemas["DayStateResponse"]>("dayState")?.date ?? localDateStr();
   const coachOpened = useCoachOpened();
-  const [done, setDone] = useState<FirstStep[]>(() => readFirstSteps(userId)?.done ?? []);
+  const view = useSyncExternalStore(subscribeView, getView);
+  const [record, setRecord] = useState(() => firstStepsOn(userId, today));
+  const { done } = record;
+  const card = useRef<HTMLElement>(null);
   const [closing, setClosing] = useState(false);
 
   // Fold what the data now proves into the stored record.
@@ -82,8 +89,9 @@ export function FirstSteps({ userId, actions, onHidden, onClosed }: FirstStepsPr
       savedMealCount: savedMeals?.length ?? 0,
     });
     if (coachOpened) proven.push("ollie");
-    setDone(rememberDone(userId, proven).done);
-  }, [userId, logs, water, savedMeals, coachOpened]);
+    if (view === "progress" || view === "discover" || view === "train") proven.push(view);
+    setRecord(firstStepsOn(userId, today, proven));
+  }, [userId, today, logs, water, savedMeals, coachOpened, view]);
 
   const allDone = done.length === FIRST_STEPS.length;
   const close = () => {
@@ -92,10 +100,13 @@ export function FirstSteps({ userId, actions, onHidden, onClosed }: FirstStepsPr
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: close only writes storage and state
   useEffect(() => {
-    if (!allDone) return;
+    // The last one may be a visit to another screen: it waits for them here.
+    if (!allDone || view !== "dashboard") return;
+    fireConfetti(card.current);
+    vibrate([12, 60, 18]);
     const timer = window.setTimeout(close, ALL_DONE_LINGER_MS);
     return () => window.clearTimeout(timer);
-  }, [allDone]);
+  }, [allDone, view]);
   useEffect(() => {
     if (!closing) return;
     const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -104,16 +115,21 @@ export function FirstSteps({ userId, actions, onHidden, onClosed }: FirstStepsPr
   }, [closing, onClosed]);
 
   if (!t) return null;
+  const listed = listedSteps(record);
+  const next = nextStep(record);
+  const doneForToday = !allDone && next && listed.every((step) => done.includes(step));
 
   return (
     <div className={closing ? "fs-fold is-closing" : "fs-fold"}>
-    <section className="fs glass" aria-labelledby={titleId}>
+    <section className="fs glass" ref={card} aria-labelledby={titleId}>
       <div className="fs-head">
         <MiniRing done={done.length} />
-        <h2 className="fs-title" id={titleId}>
-          {t("firstSteps.title")}
-        </h2>
-        <span className="fs-count">{t("firstSteps.count", { done: done.length, total: FIRST_STEPS.length })}</span>
+        <div className="fs-heading">
+          <h2 className="fs-title" id={titleId}>
+            {t("firstSteps.title")}
+          </h2>
+          <span className="fs-count">{t("firstSteps.count", { done: done.length, total: FIRST_STEPS.length })}</span>
+        </div>
         <button
           type="button"
           className="fs-hide"
@@ -129,9 +145,13 @@ export function FirstSteps({ userId, actions, onHidden, onClosed }: FirstStepsPr
         <p className="fs-all-done" role="status">
           {t("firstSteps.allDone")}
         </p>
+      ) : doneForToday ? (
+        <p className="fs-all-done" role="status">
+          {t("firstSteps.tomorrow", { item: t(`firstSteps.${next}`) })}
+        </p>
       ) : (
         <ul className="fs-list">
-          {FIRST_STEPS.map((step) => {
+          {listed.map((step) => {
             const isDone = done.includes(step);
             const label = t(`firstSteps.${step}`);
             return (

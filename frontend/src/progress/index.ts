@@ -28,6 +28,7 @@ import { getBody, remeasureBodyCharts, resetBody, setBodyHooks, setMeasurements,
 import { getDetail, openDetail, resetDetail, setDetailOpenedHook } from "./detailStore";
 import { consistencyScore, milestoneStats } from "./milestonesMath";
 import { resetMilestones, setMilestoneStats } from "./milestonesStore";
+import { shellHost } from "../shell/shellHost";
 import { resetPulse, setPulseMood } from "./pulse";
 import { bestStreak, type DayTotal, dayTotals, onTarget, streakOn, targetOn } from "../dashboard/streak";
 import type { TrendDay, TrendLog, TrendTargets } from "./trendsMath";
@@ -98,9 +99,7 @@ function initDetailSheet() {
       openDetail(key);
       vibrate(8);
     },
-    // The header gear's own button, so its "targets not loaded yet" retry is
-    // not duplicated.
-    openTargets: () => el("settings-btn")?.click(),
+    openTargets: () => shellHost.openSettings("targets"),
   });
 }
 

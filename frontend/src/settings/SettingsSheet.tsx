@@ -187,13 +187,16 @@ export function SettingsSheet() {
   const { open, opens, expanded } = useSettingsSession();
   const is = (id: string) => expanded.includes(id);
 
-  // Each visit starts at the top. Runs after the Sheet has been unhidden
+  // Each visit starts at the top, or at the section it was opened for. Runs after the Sheet has been unhidden
   // (a child's layout effect runs first): scrollTop on a display:none
   // element is discarded.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: opens is the trigger
+  // biome-ignore lint/correctness/useExhaustiveDependencies: opens is the trigger, and starts `expanded` over
   useLayoutEffect(() => {
     const panel = document.querySelector<HTMLElement>("#settings-sheet > .sheet");
-    if (panel) panel.scrollTop = 0;
+    if (!panel) return;
+    // By its place in the page: where it is drawn is still moving, on its way in.
+    const section = expanded[0] && document.getElementById(`accordion-${expanded[0]}`);
+    panel.scrollTop = section ? section.offsetTop - 16 : 0;
   }, [opens]);
 
   return (

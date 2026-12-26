@@ -63,6 +63,7 @@ export const ro: Translation<typeof en> = {
   },
   "dashboard": {
     "statusBannerAriaLabel": "Deschide Ollie",
+    "changeTargets": "Schimbă-ți țintele",
     "kcalLeft": "kcal rămase",
     "kcalOver": "kcal peste",
     "protein": "Proteine",

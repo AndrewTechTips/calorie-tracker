@@ -356,3 +356,14 @@ test("signed out, nothing of the day stays in the page", async ({ page, api }) =
   await expect(detail(page, "protein")).not.toContainText("Secret snack");
   await expect(page.locator("#cal-consumed-of-target")).not.toContainText("1100");
 });
+
+test("a tap on the ring opens the targets", async ({ page, api: _api }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /kcal left/ }).click();
+  const targets = page.locator("#accordion-targets");
+  await expect(targets.locator("#accordion-targets-btn")).toHaveAttribute("aria-expanded", "true");
+  await expect(targets.getByRole("button", { name: "Save targets" })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await page.locator("#settings-btn").click(); // the gear still opens it folded
+  await expect(targets.locator("#accordion-targets-btn")).toHaveAttribute("aria-expanded", "false");
+});

@@ -767,6 +767,13 @@ html.ob-open body {
 .fs-ring-seg.is-hot {
   stroke: var(--c-calories);
 }
+.fs-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  min-width: 0;
+}
 .fs-title {
   margin: 0;
   font-family: var(--font-display);
@@ -775,11 +782,13 @@ html.ob-open body {
   letter-spacing: -0.015em;
 }
 .fs-count {
+  white-space: nowrap;
   color: var(--text-muted);
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
 }
 .fs-hide {
+  flex: none;
   min-height: 40px;
   margin-left: auto;
   padding: 0 10px;

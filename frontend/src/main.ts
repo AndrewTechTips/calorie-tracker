@@ -102,6 +102,7 @@ async function changeDay(request: () => Promise<DayState>): Promise<void> {
 initOllie();
 initDay({
   openCoach: () => shellHost.openCoach(),
+  openTargets: () => shellHost.openSettings("targets"),
   endDay: () => changeDay(api.endDay),
   reopenDay: () => changeDay(api.reopenDay),
 });
@@ -210,7 +211,7 @@ async function addFood(choice: AddChoice): Promise<void> {
 
 /** With no targets yet (still loading, or that failed) it gets them itself:
  *  the button must not do nothing. */
-async function openSettings(): Promise<void> {
+async function openSettings(section?: "targets"): Promise<void> {
   const here = thisVisit();
   const mod = await loadSettings();
   if (here() && !state.targets) {
@@ -225,13 +226,13 @@ async function openSettings(): Promise<void> {
       return;
     }
   }
-  if (here()) mod.openSettings();
+  if (here()) mod.openSettings(section);
 }
 
 initShell({
   openCoach: () => void loadCoach().then((mod) => mod.openCoachSheet()).catch(couldNotOpen),
   openFasting: () => void openFastingSheet().catch(couldNotOpen),
-  openSettings: () => void openSettings().catch(couldNotOpen),
+  openSettings: (section) => void openSettings(section).catch(couldNotOpen),
   add: (choice) => void addFood(choice).catch(couldNotOpen),
 }).then((there) => {
   if (!there) retryToast(t("common.openFailed"), () => location.reload());

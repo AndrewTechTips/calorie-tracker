@@ -5,12 +5,16 @@ import { beforeEach, describe, expect, test } from "vitest";
 import {
   activateFirstSteps,
   enableTips,
+  FIRST_STEPS,
+  type FirstStep,
+  firstStepsOn,
   hideFirstSteps,
+  listedSteps,
   markTipSeen,
+  nextStep,
   provenSteps,
   readFirstSteps,
   readWhatsNew,
-  rememberDone,
   rememberWhatsNew,
   resetTips,
   showsFirstSteps,
@@ -192,30 +196,76 @@ describe("persistence", () => {
   });
 });
 
-describe("first steps", () => {
+describe("the first week", () => {
+  const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
+  const listed = (n: number, ...proven: FirstStep[]) => listedSteps(firstStepsOn("a", day(n), proven));
+
   test("off until activated, sticky once done, gone once hidden", () => {
     expect(showsFirstSteps("a")).toBe(false);
     activateFirstSteps("a");
     expect(showsFirstSteps("a")).toBe(true);
-    expect(rememberDone("a", provenSteps({ logCount: 0, waterMl: 250, savedMealCount: 0 })).done).toEqual(["water"]);
-    // Water resets at midnight; the step stays done.
-    expect(rememberDone("a", provenSteps({ logCount: 1, waterMl: 0, savedMealCount: 0 })).done).toEqual(["meal", "water"]);
+    expect(firstStepsOn("a", day(1), provenSteps({ logCount: 0, waterMl: 250, savedMealCount: 0 })).done).toEqual(["water"]);
+    // Water resets at midnight; the goal stays done.
+    expect(firstStepsOn("a", day(1), provenSteps({ logCount: 1, waterMl: 0, savedMealCount: 0 })).done).toEqual(["meal", "water"]);
     activateFirstSteps("a"); // a second activation keeps progress
     expect(readFirstSteps("a")?.done).toEqual(["meal", "water"]);
     hideFirstSteps("a");
     expect(showsFirstSteps("a")).toBe(false);
   });
 
-  test("a tampered record keeps only known steps", () => {
-    localStorage.setItem("ironlog_first_steps:a", JSON.stringify({ done: ["meal", "<img>"], hidden: "yes" }));
-    expect(readFirstSteps("a")).toEqual({ done: ["meal"], hidden: false });
+  test("two goals on the first day, then a new one with each day", () => {
+    activateFirstSteps("a");
+    expect(listed(1)).toEqual(["meal", "water"]);
+    expect(listed(1, "meal")).toEqual(["meal", "water"]); // ticked, until tomorrow
+    firstStepsOn("a", day(1), ["water"]);
+    for (const [i, step] of (["favourite", "ollie", "progress", "discover", "train"] as const).entries()) {
+      expect(nextStep(firstStepsOn("a", day(1 + i)))).toBe(step);
+      expect(listed(2 + i)).toEqual([step]);
+      expect(listed(2 + i, step)).toEqual([step]);
+    }
+    expect(readFirstSteps("a")?.done).toEqual(FIRST_STEPS);
+  });
+
+  test("days away change nothing; what was passed by waits, but does not pile up", () => {
+    activateFirstSteps("a");
+    firstStepsOn("a", day(1), ["meal", "water"]);
+    expect(listed(9)).toEqual(["favourite"]);
+    expect(listed(20)).toEqual(["favourite", "ollie"]);
+    firstStepsOn("a", day(21));
+    expect(listed(22)).toEqual(["ollie", "progress", "discover"]);
+  });
+
+  test("what is done before its day is not offered again", () => {
+    activateFirstSteps("a");
+    expect(listed(1, "meal", "discover")).toEqual(["meal", "water", "discover"]);
+    firstStepsOn("a", day(1), ["water", "favourite"]);
+    expect(listed(2)).toEqual(["ollie"]);
+  });
+
+  test("it does not outstay its welcome", () => {
+    activateFirstSteps("a");
+    for (let n = 1; n <= 9; n++) expect(firstStepsOn("a", day(n)).hidden).toBe(false);
+    expect(firstStepsOn("a", day(10)).hidden).toBe(true);
+    expect(showsFirstSteps("a")).toBe(false);
+  });
+
+  test("the card from before it goes on with the next goal", () => {
+    localStorage.setItem("ironlog_first_steps:a", JSON.stringify({ done: ["meal", "water"], hidden: false }));
+    expect(listed(1)).toEqual(["favourite"]);
+    localStorage.setItem("ironlog_first_steps:a", JSON.stringify({ done: ["meal", "water", "favourite", "ollie"], hidden: true }));
+    expect(showsFirstSteps("a")).toBe(false);
+  });
+
+  test("a tampered record keeps only known goals", () => {
+    localStorage.setItem("ironlog_first_steps:a", JSON.stringify({ done: ["meal", "<img>"], hidden: "yes", open: "all", days: "x", day: 3 }));
+    expect(readFirstSteps("a")).toEqual({ done: ["meal"], hidden: false, open: [], days: 0, day: "", doneToday: [] });
   });
 });
 
 describe("hide and undo", () => {
   test("undo brings the card back with its progress", () => {
     activateFirstSteps("a");
-    rememberDone("a", ["meal"]);
+    firstStepsOn("a", "2026-12-01", ["meal"]);
     hideFirstSteps("a");
     expect(showsFirstSteps("a")).toBe(false);
     unhideFirstSteps("a");

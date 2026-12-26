@@ -1,19 +1,19 @@
 // The first time with the app (UPGRADE_PLAN.md Phase 2.6, src/onboarding/;
 // was in js/app.js). A new account is asked about itself, its targets are
-// saved, and it logs a first meal; the dashboard then shows "First steps",
+// saved, and it logs a first meal; the dashboard then shows "Your first week",
 // and each tab explains itself once. One from before all that is offered it
 // in a card. The screens are React, loaded only by those who are shown one.
 import { styled } from "./screenStyles";
 import { api } from "../api/api";
 import { showToast } from "../components/toast";
 import { currentAccount, thisVisit } from "../data/accountStorage";
-import { state, todaysLogs, todaysTotals } from "../data/appState";
+import { state, todayDate, todaysLogs, todaysTotals } from "../data/appState";
 import { addWater, WATER_GLASS_ML } from "../dashboard/water";
 import { t } from "../i18n";
 import { blockIfDayLocked, submitNewLog } from "../log/logging";
 import { openScanSheetFresh } from "../log/scan";
 import { openSheet } from "../components/sheets";
-import { activateFirstSteps, enableTips, resetTips, showsFirstSteps, showsWhatsNew, tipPending, unhideFirstSteps } from "../onboarding/firstStepsModel";
+import { activateFirstSteps, enableTips, firstStepsOn, resetTips, showsFirstSteps, showsWhatsNew, tipPending, unhideFirstSteps } from "../onboarding/firstStepsModel";
 import { type Answers, doneOnDevice, markDoneOnDevice, needsOnboarding, type QuickFood, resumableDraft, type Targets, valid, waterFor } from "../onboarding/model";
 import type { View } from "../router/routes";
 import { canOfferReminders, turnOnDailyReminder } from "../settings/notifications";
@@ -234,14 +234,14 @@ async function recalculate(userId: string): Promise<void> {
   });
 }
 
-// ----------------------------------------------------------------- First steps
+// ------------------------------------------------------------- the first week
 /** Its Undo comes while the card may still be folding away. */
 const FOLD_MS = 600;
 
 async function showFirstSteps(userId: string): Promise<void> {
   const here = thisVisit();
   const root = document.getElementById("first-steps-root");
-  if (!root || closeCard || !showsFirstSteps(userId)) return;
+  if (!root || closeCard || !showsFirstSteps(userId) || firstStepsOn(userId, todayDate()).hidden) return;
   const mod = await loadFirstRun();
   if (!here() || closeCard) return;
   closeCard = mod.mountFirstSteps(root, {
@@ -251,6 +251,9 @@ async function showFirstSteps(userId: string): Promise<void> {
       water: () => addWater(WATER_GLASS_ML),
       favourite: () => switchView("saved"),
       ollie: () => shellHost.openCoach(),
+      progress: () => switchView("progress"),
+      discover: () => switchView("discover"),
+      train: () => switchView("train"),
     },
     onHidden: () =>
       showToast(t("tips.firstStepsHidden"), "default", {

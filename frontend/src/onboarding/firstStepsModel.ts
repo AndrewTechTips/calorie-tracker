@@ -1,13 +1,27 @@
-// The dashboard's "First steps" card: which steps a new account has done,
-// kept per account on this device. A step stays done once done, because
-// the data that proved it does not last (water resets at midnight, logs
-// leave the 7-day window).
-export type FirstStep = "meal" | "water" | "favourite" | "ollie";
-export const FIRST_STEPS: FirstStep[] = ["meal", "water", "favourite", "ollie"];
+// The dashboard's "Your first week" card: seven small goals, each one a part
+// of the app, a new one on each day it is opened. A day away costs nothing
+// and is not mentioned. Kept per account on this device; a goal stays done
+// once done, because the data that proved it does not last (water resets at
+// midnight, logs leave the 7-day window).
+export type FirstStep = "meal" | "water" | "favourite" | "ollie" | "progress" | "discover" | "train";
+export const FIRST_STEPS: FirstStep[] = ["meal", "water", "favourite", "ollie", "progress", "discover", "train"];
+/** The first day's: what the app is for. */
+const FIRST_DAY: FirstStep[] = ["meal", "water"];
+/** Opened on this many days, the card goes by itself, done or not. */
+const DAYS_SHOWN = 9;
+/** Goals passed by do not pile up. */
+const MOST_LISTED = 3;
 
 export interface FirstStepsRecord {
   done: FirstStep[];
   hidden: boolean;
+  /** The goals offered so far. */
+  open: FirstStep[];
+  /** The last day the app was opened on, and which day that was. */
+  day: string;
+  days: number;
+  /** Done on that day. */
+  doneToday: FirstStep[];
 }
 
 const key = (userId: string) => `ironlog_first_steps:${userId}`;
@@ -16,8 +30,15 @@ export function readFirstSteps(userId: string): FirstStepsRecord | null {
   try {
     const parsed = JSON.parse(window.localStorage.getItem(key(userId)) ?? "null") as Partial<FirstStepsRecord> | null;
     if (!parsed || typeof parsed !== "object") return null;
-    const done = Array.isArray(parsed.done) ? parsed.done.filter((s): s is FirstStep => FIRST_STEPS.includes(s)) : [];
-    return { done, hidden: parsed.hidden === true };
+    const steps = (list: unknown) => (Array.isArray(list) ? FIRST_STEPS.filter((s) => list.includes(s)) : []);
+    return {
+      done: steps(parsed.done),
+      hidden: parsed.hidden === true,
+      open: steps(parsed.open),
+      day: typeof parsed.day === "string" ? parsed.day : "",
+      days: Number(parsed.days) || 0,
+      doneToday: steps(parsed.doneToday),
+    };
   } catch {
     return null;
   }
@@ -31,9 +52,11 @@ function write(userId: string, record: FirstStepsRecord): void {
   }
 }
 
+const NOTHING_YET: FirstStepsRecord = { done: [], hidden: false, open: [], day: "", days: 0, doneToday: [] };
+
 /** Turns the card on for an account that has just been onboarded. */
 export function activateFirstSteps(userId: string): void {
-  if (!readFirstSteps(userId)) write(userId, { done: [], hidden: false });
+  if (!readFirstSteps(userId)) write(userId, NOTHING_YET);
 }
 
 export function showsFirstSteps(userId: string): boolean {
@@ -41,16 +64,34 @@ export function showsFirstSteps(userId: string): boolean {
   return record !== null && !record.hidden;
 }
 
-export function rememberDone(userId: string, steps: FirstStep[]): FirstStepsRecord {
-  const record = readFirstSteps(userId) ?? { done: [], hidden: false };
-  const done = FIRST_STEPS.filter((s) => record.done.includes(s) || steps.includes(s));
-  const next = { ...record, done };
-  if (done.length !== record.done.length) write(userId, next);
+/** Not offered yet, nor done of one's own accord. */
+export const nextStep = ({ open, done }: FirstStepsRecord): FirstStep | undefined => FIRST_STEPS.find((s) => !open.includes(s) && !done.includes(s));
+
+/** The card as it is on `today`, with what has been done by now: a new day
+ *  opens the next goal. */
+export function firstStepsOn(userId: string, today: string, proven: readonly FirstStep[] = []): FirstStepsRecord {
+  const before = readFirstSteps(userId) ?? NOTHING_YET;
+  const fresh = proven.filter((s) => !before.done.includes(s));
+  const next = { ...before, done: FIRST_STEPS.filter((s) => before.done.includes(s) || fresh.includes(s)) };
+  if (before.day !== today) {
+    Object.assign(next, { day: today, days: before.days + 1, doneToday: [] });
+    if (!before.open.length) next.open = FIRST_DAY;
+    const step = nextStep(next);
+    if (step && (before.open.length || FIRST_DAY.every((s) => before.done.includes(s)))) next.open = [...next.open, step];
+    if (next.days > DAYS_SHOWN) next.hidden = true;
+  }
+  next.doneToday = [...next.doneToday, ...fresh];
+  if (before.day !== today || fresh.length) write(userId, next);
   return next;
 }
 
+/** What the card lists: to do, and done today. */
+export function listedSteps({ open, done, doneToday }: FirstStepsRecord): FirstStep[] {
+  return FIRST_STEPS.filter((s) => (done.includes(s) ? doneToday.includes(s) : open.includes(s))).slice(-MOST_LISTED);
+}
+
 export function hideFirstSteps(userId: string): void {
-  write(userId, { ...(readFirstSteps(userId) ?? { done: [] }), hidden: true });
+  write(userId, { ...(readFirstSteps(userId) ?? NOTHING_YET), hidden: true });
 }
 
 /** The undo for a hide: the card comes back with what was already done. */
@@ -65,7 +106,7 @@ export interface DashboardSignals {
   savedMealCount: number;
 }
 
-/** What today's data proves has been done. Ollie is reported separately. */
+/** What today's data proves has been done. The places are done by going there. */
 export function provenSteps(signals: DashboardSignals): FirstStep[] {
   const proven: FirstStep[] = [];
   if (signals.logCount > 0) proven.push("meal");

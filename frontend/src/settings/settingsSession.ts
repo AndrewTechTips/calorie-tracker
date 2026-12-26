@@ -25,8 +25,9 @@ function set(patch: Partial<SettingsSessionState>): void {
   for (const listener of listeners) listener();
 }
 
-export function openSettings(): void {
-  set({ open: true, opens: state.opens + 1, expanded: [], aiUsageLoaded: false });
+/** With every section folded, or all but `section`. */
+export function openSettings(section?: string): void {
+  set({ open: true, opens: state.opens + 1, expanded: section ? [section] : [], aiUsageLoaded: false });
 }
 
 export function closeSettings(): void {

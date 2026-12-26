@@ -62,6 +62,7 @@ export const en = {
   },
   "dashboard": {
     "statusBannerAriaLabel": "Open Ollie",
+    "changeTargets": "Change your targets",
     "kcalLeft": "kcal left",
     "kcalOver": "kcal over",
     "protein": "Protein",

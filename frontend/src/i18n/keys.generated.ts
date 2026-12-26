@@ -290,6 +290,7 @@ export interface CoreKeys {
   "damageControl.trimTomorrow": never;
   "dashboard.caloriesWord": never;
   "dashboard.carbs": never;
+  "dashboard.changeTargets": never;
   "dashboard.dayPartAfternoon": never;
   "dashboard.dayPartEvening": never;
   "dashboard.dayPartMorning": never;
@@ -1192,12 +1193,16 @@ export interface Chunk_mealSuggester {
 export interface Chunk_onboarding {
   "firstSteps.allDone": never;
   "firstSteps.count": "done" | "total";
+  "firstSteps.discover": never;
   "firstSteps.doneAria": "item";
   "firstSteps.favourite": never;
   "firstSteps.hide": never;
   "firstSteps.meal": never;
   "firstSteps.ollie": never;
+  "firstSteps.progress": never;
   "firstSteps.title": never;
+  "firstSteps.tomorrow": "item";
+  "firstSteps.train": never;
   "firstSteps.water": never;
   "onboarding.aboutBody": never;
   "onboarding.aboutCta": never;

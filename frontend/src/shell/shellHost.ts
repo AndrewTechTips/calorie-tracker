@@ -3,7 +3,8 @@
 export interface ShellHost {
   openCoach(): void;
   openFasting(): void;
-  openSettings(): void;
+  /** With one of its sections open, when it is that one they are after. */
+  openSettings(section?: "targets"): void;
   /** The + menu's choices. */
   add(choice: AddChoice): void;
 }

@@ -5,7 +5,7 @@
 // OB_SHOTS=<dir> also saves a screenshot of every step, for reviewing the
 // design by eye in each theme and language.
 import type { Page } from "@playwright/test";
-import { expect, fakePush, horizontalOverflow, type MockApi, test } from "./fixtures";
+import { expect, fakePush, horizontalOverflow, type MockApi, openApp, test } from "./fixtures";
 
 const SHOTS = process.env.OB_SHOTS;
 
@@ -147,9 +147,9 @@ test.describe("first-run onboarding", () => {
     });
     expect(api.writes.some((w) => w.key === "POST /notifications/subscribe")).toBe(true);
 
-    // The First steps card takes over on the dashboard, the meal already done.
-    await expect(page.getByRole("heading", { name: "First steps" })).toBeVisible();
-    await expect(page.locator(".fs")).toContainText("1 of 4");
+    // The first week's card takes over on the dashboard, the meal already done.
+    await expect(page.getByRole("heading", { name: "Your first week" })).toBeVisible();
+    await expect(page.locator(".fs")).toContainText("1 of 7");
     await shot(page, "9-first-steps");
     // Finished: a reload goes straight to the dashboard.
     await page.reload();
@@ -230,7 +230,7 @@ test.describe("first-run onboarding", () => {
     await expect(dialog(page)).toHaveCount(0);
     expect(api.writes.some((w) => w.key === "PUT /targets")).toBe(false);
     expect(api.calls).toContain("POST /targets/onboarding-complete");
-    await expect(page.getByRole("heading", { name: "First steps" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your first week" })).toBeVisible();
     await page.reload();
     await expect(page.locator("#view-dashboard")).toBeVisible();
     await page.waitForTimeout(800);
@@ -341,7 +341,7 @@ test.describe("first-run onboarding", () => {
     await expect(page.getByRole("heading", { name: "Logged. Good start." })).toBeVisible();
     await page.getByRole("button", { name: "Done" }).click();
     await expect(dialog(page)).toHaveCount(0);
-    await expect(page.locator(".fs")).toContainText("1 of 4");
+    await expect(page.locator(".fs")).toContainText("1 of 7");
   });
 
   test("there is no old tutorial any more", async ({ page, api }) => {
@@ -441,48 +441,96 @@ test.describe("first-run onboarding in Romanian", () => {
     await expect(page.getByRole("heading", { name: "Vrei un memento zilnic?" })).toBeVisible();
     await shot(page, "ro-8-reminder");
     await page.getByRole("button", { name: "Mai târziu" }).click();
-    await expect(page.getByRole("heading", { name: "Primii pași" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Prima săptămână" })).toBeVisible();
     expect(api.logs[0]?.food_name).toBe("Iaurt grecesc");
     expect(api.writes.find((w) => w.key === "POST /weight")?.body).toEqual({ weight_kg: 64.5 });
   });
 });
 
-test.describe("first steps", () => {
-  test("ticks off from the user's own data and goes away when done", async ({ page, api, consoleErrors }) => {
+test.describe("the first week", () => {
+  const card = (page: Page) => page.locator(".fs");
+  const goal = (page: Page, name: string) => card(page).getByRole("button", { name });
+
+  test("a goal or two a day, ticked off by what the user does", async ({ page, api, consoleErrors: _ }) => {
     test.slow(); // Ollie in 3D is drawn by the processor here, and holds everything up
+    const start = new Date();
+    start.setHours(12, 0, 0, 0);
+    const onDay = async (n: number) => {
+      const now = new Date(start.getTime() + n * 86_400_000);
+      api.day = { date: now.toISOString().slice(0, 10), ended: false };
+      await page.clock.setSystemTime(now);
+      await page.reload();
+    };
     newAccount(api);
     await page.goto("/");
     await page.getByRole("button", { name: "Skip" }).click();
-    const card = page.locator(".fs");
-    await expect(card).toContainText("0 of 4");
+    await expect(card(page)).toContainText("0 of 7");
+    await expect(card(page).locator(".fs-item")).toHaveText(["Log your first meal", "Add a glass of water"]);
 
-    await card.getByRole("button", { name: "Add a glass of water" }).click();
-    await expect(card.getByRole("button", { name: "Add a glass of water, done" })).toBeVisible();
-    await expect(card).toContainText("1 of 4");
+    await goal(page, "Add a glass of water").click();
+    await expect(goal(page, "Add a glass of water, done")).toBeVisible();
+    await expect(card(page)).toContainText("1 of 7");
+    // Done stays done after a reload.
+    await page.reload();
+    await expect(card(page)).toContainText("1 of 7");
 
-    await card.getByRole("button", { name: "Say hi to Ollie" }).click();
+    // Days later: the next goal, whatever happened to the last one.
+    await onDay(4);
+    await expect(card(page).locator(".fs-item")).toHaveText(["Log your first meal", "Save a meal you eat often"]);
+    await onDay(5);
+    await goal(page, "Say hi to Ollie").click();
     // The coach's module loads on that first tap, so the sheet takes a moment.
     await expect(page.locator("#ai-coach-sheet")).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press("Escape");
-    await expect(card.getByRole("button", { name: "Say hi to Ollie, done" })).toBeVisible();
+    await expect(goal(page, "Say hi to Ollie, done")).toBeVisible();
+    await onDay(6);
+    await goal(page, "See how your days add up").click();
+    await expect(page.locator("#view-progress")).toBeVisible();
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await expect(goal(page, "See how your days add up, done")).toBeVisible();
+    await expect(card(page)).toContainText("3 of 7");
+  });
 
-    // Done stays done after a reload, even for what the data no longer shows.
+  test("the day's goals done, it says what tomorrow brings; all seven, it says goodbye", async ({ page, api }) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const record = (done: string[], open: string[]) =>
+      page.addInitScript(
+        ([value]) => localStorage.setItem("ironlog_first_steps:00000000-0000-4000-8000-000000000001", value as string),
+        [JSON.stringify({ done, open, day: today, days: 6, doneToday: [], hidden: false })],
+      );
+    api.day = { date: today, ended: false };
+    await record(["meal"], ["meal", "water"]);
+    await openApp(page);
+    await goal(page, "Add a glass of water").click();
+    await expect(card(page)).toContainText("Tomorrow: Save a meal you eat often");
+
+    await record(["meal", "water", "favourite", "ollie", "progress", "discover"], ["train"]);
     await page.reload();
-    await expect(page.locator(".fs")).toContainText("2 of 4");
+    await goal(page, "Plan a workout, or log one").click();
+    await expect(page.locator("#view-train")).toBeVisible();
+    // Said when they are back to read it.
+    await page.waitForTimeout(500);
+    await page.locator('.nav-btn[data-view="dashboard"]').click();
+    await expect(card(page)).toContainText("All seven done");
+    await expect(card(page)).toHaveCount(0, { timeout: 8000 });
+  });
 
-    // Hide folds the card away and offers an undo that brings it back.
-    await page.locator(".fs").getByRole("button", { name: "Hide" }).click();
+  test("Hide folds the card away, with an undo", async ({ page, api }) => {
+    newAccount(api);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Skip" }).click();
+    await goal(page, "Hide").click();
     await expect(page.locator(".fs-fold.is-closing")).toHaveCount(1);
-    await expect(page.locator(".fs")).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.locator(".fs")).toContainText("2 of 4");
+    await expect(card(page)).toContainText("0 of 7");
 
-    await page.locator(".fs").getByRole("button", { name: "Hide" }).click();
-    await expect(page.locator(".fs")).toHaveCount(0);
+    await goal(page, "Hide").click();
+    await expect(card(page)).toHaveCount(0);
     await page.reload();
     await expect(page.locator("#view-dashboard")).toBeVisible();
     await page.waitForTimeout(800);
-    await expect(page.locator(".fs")).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
   });
 });
 

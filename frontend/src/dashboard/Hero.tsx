@@ -29,6 +29,7 @@ import {
   ringFor,
   subscribeDay,
 } from "./day";
+import { vibrate } from "../lib/haptics";
 import { OllieSays } from "./OllieSays";
 import { StatusIcon } from "./StatusIcon";
 import { getWater, subscribeWater } from "./water";
@@ -61,7 +62,16 @@ function CalorieRing({ calories, target }: { calories: number; target: number })
   // Counts to the new figure; its text is animateNumber's from then on.
   useEffect(() => animateNumber("cal-remaining", ring.figure), [ring.figure]);
   return (
-    <div className={ring.over ? "ring-wrap over-target" : "ring-wrap"} id="ring-wrap">
+    <button
+      type="button"
+      className={ring.over ? "ring-wrap over-target" : "ring-wrap"}
+      id="ring-wrap"
+      title={t("dashboard.changeTargets")}
+      onClick={() => {
+        vibrate(8);
+        dayHost.openTargets();
+      }}
+    >
       <svg className="ring ring-cal" viewBox="0 0 200 200" aria-hidden="true">
         <circle className="ring-track" cx="100" cy="100" r={RING_RADIUS} />
         <circle
@@ -80,7 +90,7 @@ function CalorieRing({ calories, target }: { calories: number; target: number })
             tick turns with it. */}
         {isRingPaceEnabled() ? <line className="ring-pace-marker" id="ring-pace-marker" {...paceTick(new Date())} /> : null}
       </svg>
-      <div className="ring-center">
+      <span className="ring-center">
         <span className="ring-value mono" id="cal-remaining">
           0
         </span>
@@ -90,8 +100,8 @@ function CalorieRing({ calories, target }: { calories: number; target: number })
         <span className="ring-sub mono" id="cal-consumed-of-target">
           {Math.round(calories)} / {Math.round(target)} kcal
         </span>
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
 
