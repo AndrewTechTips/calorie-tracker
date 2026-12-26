@@ -152,33 +152,33 @@ export const ro: Translation<typeof en> = {
     "viewDay": "Vezi ziua"
   },
   "status": {
-    "plentyLeft": "{{remaining}} kcal rămase — ești exact pe planul tău.",
-    "plentyLeft2": "Mai ai {{remaining}} kcal la dispoziție azi. Ritm bun — păstrează-l.",
-    "plentyLeftNeedsProtein": "{{remaining}} kcal rămase — ai destul spațiu azi, deci e un moment bun să iei proteinele din timp.",
-    "plentyLeftNeedsProtein2": "{{remaining}} kcal disponibile — profită de spațiu și ia proteinele din timp.",
-    "onTrack": "{{remaining}} kcal rămase azi. Menține echilibrul.",
-    "onTrack2": "{{remaining}} kcal rămase azi — mergi constant, termină ziua echilibrat.",
-    "onTrackNeedsProtein": "{{remaining}} kcal rămase, dar mai ai nevoie de {{protein}}g proteine — un moment bun pentru pui, ouă sau un shake.",
-    "onTrackNeedsProtein2": "{{remaining}} kcal rămase și ești în urmă cu {{protein}}g la proteine — un piept de pui, ouă sau un shake rezolvă rapid.",
-    "onTrackCarbsTopped": "{{remaining}} kcal rămase, dar carbohidrații sunt deja la maxim azi — menține restul zilei simplu, cu proteine și legume.",
-    "onTrackFatsTopped": "{{remaining}} kcal rămase, dar grăsimile sunt deja la maxim azi — alege ceva mai slab pentru ce urmează.",
-    "almostDone": "Aproape ai terminat — doar {{remaining}} kcal rămase azi.",
-    "almostDone2": "Ultima sută de metri — doar {{remaining}} kcal rămase azi.",
-    "almostDoneNeedsProtein": "Doar {{remaining}} kcal rămase, dar mai ai nevoie de {{protein}}g proteine — alege o sursă slabă de proteine la următoarea masă.",
-    "almostDoneNeedsProtein2": "Doar {{remaining}} kcal rămase și încă ești {{protein}}g sub proteine — fă să conteze următoarea masă.",
-    "exactlyOnTarget": "Exact pe obiectivul de azi — bine echilibrat.",
-    "exactlyOnTarget2": "Ai nimerit exact obiectivul de azi. De manual.",
-    "overCalories": "Ești cu {{over}} kcal peste azi. Nimic grav în menținere — doar nu lăsa să devină obicei.",
-    "overCaloriesCut": "Ești cu {{over}} kcal peste azi, iar pe o perioadă de definire, fiecare kcal în plus mușcă din deficitul pentru care muncești. Nicio dramă — doar ține-o strânsă mâine.",
-    "overCaloriesBulk": "Ești cu {{over}} kcal peste azi — exact ce trebuie pentru o perioadă de masă musculară. Continuă așa.",
-    "overCarbs": "Ești cu {{over}} kcal peste azi, mai ales din carbohidrați — o masă mai ușoară, bogată în proteine, ar echilibra restul zilei.",
-    "overCarbsCut": "Ești cu {{over}} kcal peste azi, mai ales din carbohidrați — exact atunci când fiecare gram contează pe definire. La următoarea masă: proteine și legume, cât mai simplu.",
-    "overFats": "Ești cu {{over}} kcal peste azi, mai ales din grăsimi — alege ceva mai slab la următoarea masă și se echilibrează.",
-    "overFatsCut": "Ești cu {{over}} kcal peste azi, mai ales din grăsimi — pe definire asta se simte rapid. Alege ceva slab proteic pentru restul zilei.",
-    "proteinGoalHit": "Obiectiv de proteine atins — {{remaining}} kcal rămase azi. Bravo!",
-    "proteinGoalHit2": "Proteinele sunt bifate azi — {{remaining}} kcal rămase. Treabă solidă.",
-    "dialedIn": "Obiectiv de proteine atins și grăsimile încă sub control — {{remaining}} kcal rămase azi. O zi bine echilibrată, așa continuă.",
-    "dialedIn2": "Proteine bifate, grăsimi sub control, {{remaining}} kcal rămase — genul de zi care chiar contează la final."
+    "plentyLeft": "Mai ai {{remaining}} kcal azi. Ziua abia începe.",
+    "plentyLeft2": "{{remaining}} kcal pe azi, cu tot timpul înainte.",
+    "plentyLeftNeedsProtein": "Mai ai {{remaining}} kcal azi. Un ou sau un iaurt la început și cu proteinele stai fără grijă.",
+    "plentyLeftNeedsProtein2": "{{remaining}} kcal pe azi. Dacă pui niște proteine de pe acum, seara e mai simplu.",
+    "onTrack": "Mai ai {{remaining}} kcal azi. Merge bine.",
+    "onTrack2": "Mai e loc de {{remaining}} kcal azi. Totul e în regulă.",
+    "onTrackNeedsProtein": "Mai ai {{remaining}} kcal și {{protein}} g de proteine. Pui, ouă, brânză, ce ai prin casă.",
+    "onTrackNeedsProtein2": "Mai ai {{remaining}} kcal. Ceva cu proteine ar pica bine, mai e loc de {{protein}} g.",
+    "onTrackCarbsTopped": "Mai ai {{remaining}} kcal. Pâine și dulce au fost destule azi, ar merge ceva cu proteine și legume.",
+    "onTrackFatsTopped": "Mai ai {{remaining}} kcal. Grăsimi au fost destule azi, ar merge ceva mai ușor.",
+    "almostDone": "Mai ai {{remaining}} kcal. Aproape gata pe azi.",
+    "almostDone2": "Încă {{remaining}} kcal și gata ziua.",
+    "almostDoneNeedsProtein": "Mai ai {{remaining}} kcal și {{protein}} g de proteine. Un iaurt sau niște ton ar merge la fix.",
+    "almostDoneNeedsProtein2": "{{remaining}} kcal rămase. Dacă mai mănânci ceva, ia cu proteine: mai e loc de {{protein}} g.",
+    "exactlyOnTarget": "Fix la țintă azi. Frumos.",
+    "exactlyOnTarget2": "Ai nimerit ținta de azi exact. Nici eu nu făceam mai bine.",
+    "overCalories": "Cu {{over}} kcal peste azi. Se întâmplă, mâine e o zi ca oricare alta.",
+    "overCaloriesCut": "Cu {{over}} kcal peste azi. O zi nu schimbă drumul, mâine mergi mai departe ca de obicei.",
+    "overCaloriesBulk": "Cu {{over}} kcal peste azi. Pentru masă musculară, exact ce trebuie.",
+    "overCarbs": "Cu {{over}} kcal peste azi, mai mult din pâine și dulce. Nimic de reparat.",
+    "overCarbsCut": "Cu {{over}} kcal peste azi, mai mult din pâine și dulce. O zi nu schimbă drumul.",
+    "overFats": "Cu {{over}} kcal peste azi, mai mult din grăsimi. Nimic de reparat.",
+    "overFatsCut": "Cu {{over}} kcal peste azi, mai mult din grăsimi. O zi nu schimbă drumul.",
+    "proteinGoalHit": "Proteinele sunt gata pe azi. Mai ai {{remaining}} kcal.",
+    "proteinGoalHit2": "Cu proteinele ai terminat. Restul de {{remaining}} kcal, cum îți place.",
+    "dialedIn": "Proteinele sunt gata și mai ai {{remaining}} kcal. Îți iese ziua asta.",
+    "dialedIn2": "Proteine bifate, {{remaining}} kcal rămase. Îmi place cum arată ziua."
   },
   "saved": {
     "heading": "Cămara ta",
@@ -459,44 +459,9 @@ export const ro: Translation<typeof en> = {
   },
   "aiCoach": {
     "title": "Ollie",
-    "chatSuggestionsAriaLabel": "Întrebări sugerate",
-    "qCaloriesLeft": "Cât mai pot mânca azi?",
-    "qStreak": "Cum stă seria mea?",
-    "qWeekProgress": "Mă țin bine săptămâna asta?",
-    "qWater": "Am băut destulă apă?",
-    "qTopFood": "Ce mi-a mâncat cele mai multe calorii azi?",
-    "qWeightForecast": "Încotro se îndreaptă greutatea mea?",
-    "aCaloriesLeft": "Mai ai {{left}} kcal azi, dintr-un obiectiv de {{target}} kcal.",
-    "aStreakActive": "Ești pe o serie de {{days}} zile — continuă tot așa.",
-    "aStreakNone": "Niciun streak încă — respectă obiectivul caloric azi pentru a începe unul.",
-    "aWeekProgress": "Ai înregistrat {{logged}} din ultimele 7 zile și ți-ai atins obiectivul în {{adherent}} dintre ele.",
-    "aWeekProgressNone": "Nimic înregistrat săptămâna asta încă — o săptămână nouă începe când înregistrezi prima masă.",
-    "aWater": "Ai băut {{ml}} ml de apă azi, dintr-un obiectiv de {{target}} ml.",
-    "aTopFood": "{{name}} este cel mai mare contribuitor azi, cu {{calories}} kcal.",
-    "aTopFoodNone": "Nimic înregistrat azi încă — nimic nu îți consumă caloriile momentan.",
-    "aWeightForecast": "Tendință {{direction}} cu aproximativ {{rate}} kg/săpt — dacă aceasta continuă, ai putea ajunge la circa {{weight}} kg în 30 de zile. Pe baza tendinței înregistrate, nu este o garanție.",
-    "aWeightForecastFlat": "Greutatea ta a fost practic constantă în ultima vreme — nu există încă o tendință clară de creștere sau scădere.",
-    "aWeightForecastNone": "Înregistrează câteva cântăriri în plus (cel puțin 3) și îți pot estima încotro se îndreaptă tendința.",
-    "forecastUp": "de creștere",
-    "forecastDown": "de scădere",
-    "insightNoLogs": "Nimic înregistrat încă azi — înregistrează prima masă și îți voi oferi observații reale chiar aici.",
-    "insightOverCalories": "Ești cu {{over}} kcal peste obiectiv azi — o masă mai ușoară (sau o plimbare) poate readuce ziua pe drumul cel bun.",
-    "insightProteinBehind": "Mai ai nevoie de {{grams}}g proteină azi — o gustare bogată în proteine ar acoperi majoritatea diferenței dintr-o dată.",
-    "insightWaterBehind": "Ești în urmă cu apa azi — mai ai {{ml}} ml până la obiectiv, merită recuperat curând.",
-    "insightStreak": "Ești în a {{days}}-a zi de serie — consecvența asta chiar aduce rezultate. Continuă tot așa.",
-    "insightOnTrack": "Ești exact pe drumul cel bun azi, mai ai {{left}} kcal și nimic urgent — treabă solidă.",
     "recapLabel": "Recapitularea mea săptămânală",
-    "chatResetAriaLabel": "Resetează conversația",
     "closeAriaLabel": "Închide",
-    "ollieAlt": "Ollie, antrenorul tău AI",
-    "chatSendAriaLabel": "Trimite",
-    "chatPlaceholder": "Scrie-mi…",
-    "chatHint": "Câteva întrebări libere pe zi — atinge o sugestie sau scrie-o pe a ta.",
-    "chatRemainingToday": "{{count}} rămase azi.",
-    "chatCappedToday": "Ai folosit întrebările libere de azi — sugestiile rapide sunt gratuite oricând. Se resetează la miezul nopții.",
-    "chatError": "Nu am putut contacta Ollie acum. Te rugăm să încerci din nou.",
-    "petHunger": "Foame",
-    "petHydration": "Hidratare",
+    "ollieAlt": "Bufnița Ollie",
     "petMoodHappy": "Se simte grozav",
     "petMoodContent": "E bine",
     "petMoodHungry": "I s-a cam făcut foame",
@@ -540,20 +505,7 @@ export const ro: Translation<typeof en> = {
     "petGiftsLine": "Am primit {{count}} cadouri! Le deschidem?",
     "petGiftShort": "Un cadou! Atinge-mă.",
     "petGiftHereLine": "Pentru mine? E sus, în garderoba mea.",
-    "petWardrobeLine": "Ooo, haine! Îmbracă-mă.",
-    "wardrobeAriaLabel": "Garderoba lui Ollie",
-    "helpAriaLabel": "Cum funcționează Ollie",
-    "helpTitle": "Cum funcționează Ollie",
-    "helpIntro": "Ollie e o mică oglindă a propriilor tale obiceiuri — ai grijă de tine, iar el va prospera.",
-    "helpFeedTitle": "Hrănirea lui",
-    "helpFeedBody": "Fiecare masă pe care o înregistrezi îi umple contorul de foame pentru ziua respectivă. Rămâi aproape de obiectivul tău caloric și va fi o bufniță fericită și bine hrănită.",
-    "helpHydrateTitle": "Hidratarea lui",
-    "helpHydrateBody": "Înregistrarea apei îi completează contorul de hidratare. Atinge-ți obiectivul zilnic de apă și Ollie rămâne revigorat.",
-    "helpHeartsTitle": "Inimioarele lui",
-    "helpHeartsBody": "Ollie are {{max}} inimioare. În fiecare noapte, dacă ai înregistrat mâncare, ai rămas aproape de obiectivul caloric și ți-ai atins ținta de apă, el recâștigă o inimioară (până la {{max}}). Dacă ratezi obiectivul — sau uiți să înregistrezi — pierde una. O singură zi bună este mereu suficientă pentru a începe vindecarea.",
-    "helpWardrobeTitle": "Hainele lui",
-    "helpWardrobeBody": "Unele dintre realizările tale îi aduc ceva de purtat. Ce a primit rămâne al lui.",
-    "helpGotIt": "Am înțeles!"
+    "petWardrobeLine": "Ooo, haine! Îmbracă-mă."
   },
   "suggestions": {
     "readyNowTitle": "Gata acum",
@@ -602,8 +554,8 @@ export const ro: Translation<typeof en> = {
     "retry": "Încearcă din nou",
     "hero": {
       "streakLabel": "zile la rând",
-      "onTargetLabel": "zile în țintă",
-      "quietLabel": "zile înregistrate",
+      "onTargetLabel": "zile la țintă",
+      "quietLabel": "zile notate",
       "quietSub": "O săptămână liniștită. Următoarea e un start curat."
     },
     "spark": {
@@ -611,49 +563,49 @@ export const ro: Translation<typeof en> = {
     },
     "insights": {
       "onTargetDays": {
-        "perfect": "Fiecare zi înregistrată a fost în țintă săptămâna asta — toate {{of}}.",
-        "strong": "Ai atins ținta de calorii {{hit}} din {{of}} zile înregistrate.",
-        "rough": "Caloriile au nimerit ținta doar {{hit}} din {{of}} zile — o săptămână mai zbuciumată, și e ok.",
-        "mixed": "Ai fost în țintă {{hit}} din {{of}} zile înregistrate."
+        "perfect": "Ai notat {{of}} zile săptămâna asta și toate au fost la țintă.",
+        "strong": "Ai fost la țintă în {{hit}} din cele {{of}} zile notate.",
+        "rough": "La țintă în {{hit}} din {{of}} zile. O săptămână mai agitată, și e în regulă.",
+        "mixed": "La țintă în {{hit}} din cele {{of}} zile notate."
       },
       "streak": {
-        "active": "Ești pe o serie de {{days}} zile la rând în ținta de calorii."
+        "active": "Zile la rând la țintă: {{days}}. Și merge mai departe."
       },
       "proteinConsistency": {
-        "nailed": "Proteina a stat bine — aproape sau peste țintă {{hit}} din {{of}} zile, în medie {{avg}}g.",
-        "lagged": "Proteina a fost cam mică în majoritatea zilelor — {{hit}} din {{of}} aproape de ținta ta de {{target}}g."
+        "nailed": "Cu proteinele ai stat bine: la țintă sau aproape în {{hit}} din {{of}} zile, în medie {{avg}} g.",
+        "lagged": "La proteine mai e loc: aproape de cele {{target}} g în {{hit}} din {{of}} zile. Un ou sau un iaurt în plus ajută mult."
       },
       "weekendEffect": {
-        "higher": "Weekendurile au fost cu vreo {{delta_kcal}} kcal ({{delta_pct}}%) peste zilele de lucru.",
-        "lower": "Weekendurile au fost de fapt mai ușoare decât zilele de lucru săptămâna asta."
+        "higher": "În weekend ai mâncat cam cu {{delta_kcal}} kcal ({{delta_pct}}%) mai mult pe zi decât în timpul săptămânii.",
+        "lower": "În weekend ai mâncat ceva mai puțin decât în timpul săptămânii."
       },
       "caloriesVsBaseline": {
-        "above": "Săptămâna asta a fost în medie cu {{delta_kcal}} kcal peste media ta din ultimele {{baseline_days}} zile.",
-        "below": "Săptămâna asta a fost cu {{delta_kcal}} kcal sub media ta din ultimele {{baseline_days}} zile."
+        "above": "Ai mâncat cam cu {{delta_kcal}} kcal pe zi mai mult decât de obicei.",
+        "below": "Ai mâncat cam cu {{delta_kcal}} kcal pe zi mai puțin decât de obicei."
       },
       "consistency": {
-        "steady": "Aportul aproape că nu s-a mișcat toată săptămâna — între {{min}} și {{max}} kcal în {{days}} zile.",
-        "swingy": "Variații mari de la o zi la alta — între {{min}} și {{max}} kcal."
+        "steady": "Zile foarte egale: între {{min}} și {{max}} kcal, {{days}} zile la rând.",
+        "swingy": "Nicio zi n-a semănat cu alta: de la {{min}} până la {{max}} kcal."
       },
       "hydration": {
-        "strong": "Hidratarea a fost pusă la punct — {{hit}} din {{of}} zile la obiectivul de apă.",
-        "low": "Apa a rămas în urmă săptămâna asta — {{hit}} din {{of}} zile la obiectiv."
+        "strong": "Ți-ai băut apa în {{hit}} din {{of}} zile. Foarte bine.",
+        "low": "Ai ajuns la ținta de apă în {{hit}} din {{of}} zile. Cu un pahar la fiecare masă se rezolvă."
       },
       "weighIn": {
-        "down": "Greutatea scade cu {{change_kg}} kg pe {{count}} cântăriri.",
-        "up": "Greutatea crește cu {{change_kg}} kg pe {{count}} cântăriri.",
-        "tracked": "{{count}} cântăriri notate — suficient cât să vezi o tendință.",
-        "sparse": "Doar {{count}} cântărire săptămâna asta — încă vreo două și tendința se clarifică."
+        "down": "Greutatea a scăzut cu {{change_kg}} kg, după {{count}} cântăriri.",
+        "up": "Greutatea a crescut cu {{change_kg}} kg, după {{count}} cântăriri.",
+        "tracked": "Te-ai cântărit de {{count}} ori. Destul cât să vedem încotro merge.",
+        "sparse": "Cântăriri săptămâna asta: {{count}}. Încă una, două și vedem încotro merge."
       },
       "weekShape": {
-        "quiet": "O săptămână liniștită — {{logged}} din {{of}} zile înregistrate. Fără presiune; reia când ești pregătit.",
-        "steady": "O săptămână constantă, fără evenimente — {{logged}} zile înregistrate, {{hit}} în țintă. Plictisitor e subevaluat.",
-        "summary": "{{logged}} din {{of}} zile înregistrate, {{hit}} în țintă."
+        "quiet": "O săptămână liniștită: {{logged}} din {{of}} zile notate. Nu e grabă, continui când ai chef.",
+        "steady": "O săptămână obișnuită: {{logged}} zile notate, {{hit}} la țintă. Obișnuitul e subestimat.",
+        "summary": "{{logged}} din {{of}} zile notate, {{hit}} la țintă."
       }
     },
     "metrics": {
       "avgCalories": "Calorii medii",
-      "onTarget": "Zile în țintă",
+      "onTarget": "Zile la țintă",
       "protein": "Zile cu proteină",
       "water": "Zile cu apă",
       "streak": "Serie",
@@ -1106,7 +1058,7 @@ export const ro: Translation<typeof en> = {
   },
   "apiErrors": {
     "aiRetry": "AI-ul nu a putut răspunde de data asta. Încearcă din nou în câteva momente.",
-    "aiLimitCoach": "Ai folosit toate mesajele de azi către Coach. Se resetează la miezul nopții UTC; întrebările rapide de mai sus merg în continuare.",
+    "aiLimitCoach": "Pe azi am vorbit cât am putut. Întrebările de mai sus merg oricând, iar mâine o luăm de la capăt.",
     "aiLimitCorrection": "Ai folosit toate corectările de azi. Se resetează la miezul nopții UTC; poți modifica în continuare greutatea și macronutrienții manual.",
     "aiLimitSuggest": "Ai folosit toate sugestiile de mese de azi. Se resetează la miezul nopții UTC.",
     "dateInFuture": "Nu poți înregistra o zi care nu a venit încă.",

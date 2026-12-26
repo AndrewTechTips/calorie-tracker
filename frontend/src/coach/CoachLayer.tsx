@@ -13,6 +13,7 @@ import { translate } from "../i18n/runtime";
 import { PetController, setVoice } from "./ollie3d";
 import { isVoiceInputSupported, stopVoiceInput, toggleVoiceInput } from "../log/voiceInput";
 import { useChunkT, useT } from "../i18n";
+import { useCT } from "./i18n";
 import { askQuick, submit, useChat } from "./chatStore";
 import { QUESTIONS } from "./coachInsight";
 import { OllieStage } from "./OllieStage";
@@ -143,6 +144,7 @@ const capitalised = (key: string) => `${key[0]?.toUpperCase()}${key.slice(1)}`;
 
 function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
   const t = useT();
+  const ct = useCT();
   const chat = useChat();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const sendRef = useRef<HTMLButtonElement>(null);
@@ -170,7 +172,7 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
     }
     input.value = "";
     resizeComposer();
-    void submit(text, t("aiCoach.chatError"));
+    void submit(text, ct("coach.error"));
   };
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -185,10 +187,10 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
   };
 
   const status = chat.capped
-    ? t("aiCoach.chatCappedToday")
+    ? ct("coach.capped")
     : chat.history.length > 0 && chat.remaining !== null
-      ? t("aiCoach.chatRemainingToday", { count: chat.remaining })
-      : t("aiCoach.chatHint");
+      ? ct("coach.remaining", { count: chat.remaining })
+      : ct("coach.hint");
   const locked = chat.busy || chat.capped;
   const reduced = prefersReducedMotion();
 
@@ -208,9 +210,9 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
 
       <div className="ollie-bottom-dock" hidden={hidden}>
         {/* biome-ignore lint/a11y/useSemanticElements: a row of chips, not a form fieldset */}
-        <div className="ai-coach-suggestions" id="ai-coach-suggestions" role="group" aria-label={t("aiCoach.chatSuggestionsAriaLabel")}>
+        <div className="ai-coach-suggestions" id="ai-coach-suggestions" role="group" aria-label={ct("coach.suggestionsAriaLabel")}>
           {QUESTIONS.map((q) => {
-            const label = translate(`aiCoach.q${capitalised(q.key)}`);
+            const label = translate(`coach.q${capitalised(q.key)}`);
             return (
               <button key={q.key} type="button" className="ai-coach-suggestion-chip" disabled={chat.busy} onClick={() => void askQuick(label, () => q.answer())}>
                 {label}
@@ -240,8 +242,8 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
             id="ai-coach-chat-input"
             maxLength={500}
             rows={1}
-            placeholder={t("aiCoach.chatPlaceholder")}
-            aria-label={t("aiCoach.chatPlaceholder")}
+            placeholder={ct("coach.placeholder")}
+            aria-label={ct("coach.placeholder")}
             disabled={locked}
             onInput={resizeComposer}
             onKeyDown={onKeyDown}
@@ -259,7 +261,7 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
               <path d="M6 11a6 6 0 0012 0M12 19v3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </button>
-          <button ref={sendRef} type="submit" className="icon-btn ai-coach-chat-send" id="ai-coach-chat-send-btn" aria-label={t("aiCoach.chatSendAriaLabel")} disabled={locked}>
+          <button ref={sendRef} type="submit" className="icon-btn ai-coach-chat-send" id="ai-coach-chat-send-btn" aria-label={ct("coach.sendAriaLabel")} disabled={locked}>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -296,7 +298,7 @@ function SoundSwitch() {
 }
 
 function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const t = useT();
+  const ct = useCT();
   const pet = usePet();
   // Present (not [hidden]) while open or fading out.
   const [present, setPresent] = useState(open);
@@ -357,21 +359,21 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
       }}
     >
       <div className="ollie-help-modal" role="dialog" aria-modal="true" aria-labelledby="ollie-help-title">
-        <button ref={closeRef} type="button" className="ollie-help-close" id="ollie-help-close" aria-label={t("aiCoach.closeAriaLabel")} onClick={onClose}>
+        <button ref={closeRef} type="button" className="ollie-help-close" id="ollie-help-close" aria-label={ct("coach.closeAriaLabel")} onClick={onClose}>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
         </button>
-        <h2 id="ollie-help-title">{t("aiCoach.helpTitle")}</h2>
-        <p className="ollie-help-intro">{t("aiCoach.helpIntro")}</p>
+        <h2 id="ollie-help-title">{ct("coach.helpTitle")}</h2>
+        <p className="ollie-help-intro">{ct("coach.helpIntro")}</p>
         <div className="ollie-help-rows">
           <div className="ollie-help-row">
             <span className="ollie-help-row-icon" aria-hidden="true">
               🍽️
             </span>
             <div>
-              <h3>{t("aiCoach.helpFeedTitle")}</h3>
-              <p>{t("aiCoach.helpFeedBody")}</p>
+              <h3>{ct("coach.helpFeedTitle")}</h3>
+              <p>{ct("coach.helpFeedBody")}</p>
             </div>
           </div>
           <div className="ollie-help-row">
@@ -379,8 +381,8 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
               💧
             </span>
             <div>
-              <h3>{t("aiCoach.helpHydrateTitle")}</h3>
-              <p>{t("aiCoach.helpHydrateBody")}</p>
+              <h3>{ct("coach.helpHydrateTitle")}</h3>
+              <p>{ct("coach.helpHydrateBody")}</p>
             </div>
           </div>
           <div className="ollie-help-row">
@@ -388,8 +390,8 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
               ❤️
             </span>
             <div>
-              <h3>{t("aiCoach.helpHeartsTitle")}</h3>
-              <p id="ollie-help-hearts-body">{t("aiCoach.helpHeartsBody", { max: pet.maxHearts })}</p>
+              <h3>{ct("coach.helpHeartsTitle")}</h3>
+              <p id="ollie-help-hearts-body">{ct("coach.helpHeartsBody", { max: pet.maxHearts })}</p>
             </div>
           </div>
           <div className="ollie-help-row">
@@ -397,14 +399,14 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
               👑
             </span>
             <div>
-              <h3>{t("aiCoach.helpWardrobeTitle")}</h3>
-              <p>{t("aiCoach.helpWardrobeBody")}</p>
+              <h3>{ct("coach.helpWardrobeTitle")}</h3>
+              <p>{ct("coach.helpWardrobeBody")}</p>
             </div>
           </div>
         </div>
         <SoundSwitch />
         <button type="button" className="ollie-help-got-it" id="ollie-help-got-it" onClick={onClose}>
-          {t("aiCoach.helpGotIt")}
+          {ct("coach.helpGotIt")}
         </button>
       </div>
     </div>
@@ -414,7 +416,7 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
 // ---------------------------------------------------------------- top bar
 
 function TopActions({ onHelp, onReset, onDressed }: { onHelp: () => void; onReset: () => void; onDressed: () => void }) {
-  const t = useT();
+  const ct = useCT();
   const { open, fresh } = useWardrobe();
   return (
     <>
@@ -422,7 +424,7 @@ function TopActions({ onHelp, onReset, onDressed }: { onHelp: () => void; onRese
         type="button"
         className={`icon-btn ollie-hud-btn${open ? " is-on" : ""}${fresh.length ? " has-news" : ""}`}
         id="ollie-wardrobe-btn"
-        aria-label={t("aiCoach.wardrobeAriaLabel")}
+        aria-label={ct("coach.wardrobeAriaLabel")}
         aria-expanded={open}
         onClick={() => {
           if (open) return onDressed();
@@ -441,14 +443,14 @@ function TopActions({ onHelp, onReset, onDressed }: { onHelp: () => void; onRese
           />
         </svg>
       </button>
-      <button type="button" className="icon-btn ollie-hud-btn" id="ollie-help-btn" aria-label={t("aiCoach.helpAriaLabel")} onClick={onHelp}>
+      <button type="button" className="icon-btn ollie-hud-btn" id="ollie-help-btn" aria-label={ct("coach.helpAriaLabel")} onClick={onHelp}>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
           <path d="M9.4 9.3a2.6 2.6 0 015.1.8c0 1.7-2.5 2.1-2.5 3.7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="12" cy="16.9" r="1.05" fill="currentColor" />
         </svg>
       </button>
-      <button type="button" className="icon-btn ollie-hud-btn" id="ai-coach-chat-reset-btn" aria-label={t("aiCoach.chatResetAriaLabel")} onClick={onReset}>
+      <button type="button" className="icon-btn ollie-hud-btn" id="ai-coach-chat-reset-btn" aria-label={ct("coach.resetAriaLabel")} onClick={onReset}>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M4 12a8 8 0 1 1 2.3 5.6M4 12V7M4 12h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

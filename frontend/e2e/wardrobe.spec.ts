@@ -2,7 +2,7 @@
 // he is dressed everywhere. The 3D model is not loaded here except in one test
 // (coachChat.spec.ts says why); what he wears is read from his 2D drawings.
 import type { Page } from "@playwright/test";
-import { expect, type MockApi, openApp, test, USER_ID, workoutSession } from "./fixtures";
+import { expect, OPENINGS, type MockApi, openApp, test, USER_ID, workoutSession } from "./fixtures";
 
 const panel = (page: Page) => page.locator("#ollie-wardrobe");
 const thing = (page: Page, id: string) => page.locator(`.wardrobe-thing[data-thing="${id}"]`);
@@ -344,5 +344,5 @@ test("a wardrobe opened at once: his line about the day waits until he is dresse
   await page.waitForTimeout(2500);
   await expect(says(page)).toHaveText("For me? I'm never taking it off.");
   await page.locator(".wardrobe-done").click();
-  await expect(says(page)).toContainText("Nothing logged yet today", { timeout: 10_000 });
+  await expect(says(page)).toHaveText(OPENINGS, { timeout: 10_000 });
 });

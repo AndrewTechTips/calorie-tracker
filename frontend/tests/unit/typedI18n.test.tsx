@@ -24,14 +24,14 @@ describe("compile-time checks", () => {
   test("keys and placeholders are checked", () => {
     setLanguage("en");
     expect(t("addSheet.manualTitle")).toBe("Log Manually");
-    expect(t("aiCoach.aCaloriesLeft", { left: 5, target: 9 })).toContain("5 kcal");
+    expect(t("aiCoach.petHydrateLine4", { amount: 5 })).toContain("5 ml");
 
     // @ts-expect-error a misspelled key
     t("addSheet.manualTitel");
     // @ts-expect-error a key that takes placeholders, called without them
-    t("aiCoach.aCaloriesLeft");
+    t("aiCoach.petHydrateLine4");
     // @ts-expect-error a placeholder is missing
-    t("aiCoach.aCaloriesLeft", { left: 5 });
+    t("aiCoach.petTrainPrLine", { est: 5 });
     // @ts-expect-error a key that takes none, given some
     t("addSheet.manualTitle", { x: 1 });
     // @ts-expect-error a lazy-chunk key through the core t(): raw key until the chunk loads

@@ -90,8 +90,8 @@ test.describe("the weekly recap", () => {
     await expect(body(page).locator(".recap-spark-caption")).toHaveText("Daily calories vs target");
     await expect(body(page).locator(".recap-caption")).toHaveText("A strong week — keep the rhythm going.");
     await expect(body(page).locator(".recap-insight-card")).toHaveText([
-      "You hit your calorie target 4 of 6 logged days.",
-      "Weekends ran about 1,250 kcal (18%) higher than your weekdays.",
+      "You were on target 4 of the 6 days you logged.",
+      "At weekends you ate about 1,250 kcal (18%) more a day than on weekdays.",
     ]);
     await expect(body(page).locator(".recap-insight-card").first()).toHaveAttribute("data-family", "calories");
     const cards = body(page).locator(".recap-metric");

@@ -151,33 +151,33 @@ export const en = {
     "viewDay": "View day"
   },
   "status": {
-    "plentyLeft": "{{remaining}} kcal remaining — you're right on pace.",
-    "plentyLeft2": "{{remaining}} kcal still in the bank today. Good pace — keep it steady.",
-    "plentyLeftNeedsProtein": "{{remaining}} kcal remaining — plenty of room today, so it's a great time to get your protein in early.",
-    "plentyLeftNeedsProtein2": "{{remaining}} kcal to play with — get ahead on protein now while you've got the room for it.",
-    "onTrack": "{{remaining}} kcal left today. Keep it balanced.",
-    "onTrack2": "{{remaining}} kcal to go today — steady as you are, finish it out balanced.",
-    "onTrackNeedsProtein": "{{remaining}} kcal left, and you're still {{protein}}g short on protein — good time for chicken, eggs, or a shake.",
-    "onTrackNeedsProtein2": "{{remaining}} kcal left and protein's lagging {{protein}}g behind — a chicken breast, eggs, or a shake would close that fast.",
-    "onTrackCarbsTopped": "{{remaining}} kcal left, but your carbs are already maxed for today — keep the rest lean with protein and veggies.",
-    "onTrackFatsTopped": "{{remaining}} kcal left, but fats are already topped off today — go leaner with what's left.",
-    "almostDone": "Almost there — only {{remaining}} kcal left today.",
-    "almostDone2": "Home stretch — just {{remaining}} kcal left today.",
-    "almostDoneNeedsProtein": "Only {{remaining}} kcal left, but you still need {{protein}}g protein — prioritize a lean protein source next.",
-    "almostDoneNeedsProtein2": "Only {{remaining}} kcal left and you're still {{protein}}g under on protein — make your next bite count.",
-    "exactlyOnTarget": "Right on target for today — nicely balanced.",
-    "exactlyOnTarget2": "Landed exactly on target today. That's textbook.",
-    "overCalories": "You're {{over}} kcal over today. Not a crisis on maintenance — just don't let it become the pattern.",
-    "overCaloriesCut": "That's {{over}} kcal past target, and on a cut, every one of those eats into the deficit you're putting the work in for. No drama — just keep tomorrow tight.",
-    "overCaloriesBulk": "You're {{over}} kcal over today — right in line with a bulk. Keep it up.",
-    "overCarbs": "You're {{over}} kcal over today, mostly from carbs — a lighter, protein-forward meal would help balance the rest of the day.",
-    "overCarbsCut": "You're {{over}} kcal over today, mostly from carbs — exactly when every gram matters on a cut. Next meal: protein and veggies, keep it simple.",
-    "overFats": "You're {{over}} kcal over today, mostly from fats — go leaner for your next meal and you'll even it out.",
-    "overFatsCut": "You're {{over}} kcal over today, mostly from fats — that adds up fast on a cut. Lean into protein and veggies for the rest of the day.",
-    "proteinGoalHit": "Protein goal hit — {{remaining}} kcal left today. Nice work.",
-    "proteinGoalHit2": "Protein's locked in for the day — {{remaining}} kcal left. Solid work.",
-    "dialedIn": "Protein goal hit and fats still in check — {{remaining}} kcal left today. That's a well-balanced day, keep it up.",
-    "dialedIn2": "Protein done, fats in check, {{remaining}} kcal to spare — that's exactly the kind of day that adds up."
+    "plentyLeft": "{{remaining}} kcal to go today. It's only just started.",
+    "plentyLeft2": "{{remaining}} kcal for today, and all the time in the world.",
+    "plentyLeftNeedsProtein": "{{remaining}} kcal to go today. An egg or some yogurt early on and protein takes care of itself.",
+    "plentyLeftNeedsProtein2": "{{remaining}} kcal for today. Some protein now makes the evening easier.",
+    "onTrack": "{{remaining}} kcal left today. It's going well.",
+    "onTrack2": "Room for {{remaining}} kcal today. All good here.",
+    "onTrackNeedsProtein": "{{remaining}} kcal and {{protein}} g of protein left. Chicken, eggs, cheese, whatever's in.",
+    "onTrackNeedsProtein2": "{{remaining}} kcal left. Something with protein would go down well, there's room for {{protein}} g.",
+    "onTrackCarbsTopped": "{{remaining}} kcal left. Plenty of carbs today already, so maybe some protein and veggies.",
+    "onTrackFatsTopped": "{{remaining}} kcal left. Plenty of fat today already, so maybe something lighter.",
+    "almostDone": "{{remaining}} kcal left. Nearly there for today.",
+    "almostDone2": "Another {{remaining}} kcal and that's the day.",
+    "almostDoneNeedsProtein": "{{remaining}} kcal and {{protein}} g of protein left. Some yogurt or tuna would do nicely.",
+    "almostDoneNeedsProtein2": "{{remaining}} kcal left. If you have something else, make it protein: there's room for {{protein}} g.",
+    "exactlyOnTarget": "Right on target today. Lovely.",
+    "exactlyOnTarget2": "You hit today's target exactly. I couldn't have done it better.",
+    "overCalories": "{{over}} kcal over today. It happens, tomorrow's an ordinary day.",
+    "overCaloriesCut": "{{over}} kcal over today. One day doesn't change where you're going, carry on as usual tomorrow.",
+    "overCaloriesBulk": "{{over}} kcal over today. For building muscle, that's just right.",
+    "overCarbs": "{{over}} kcal over today, mostly carbs. Nothing to fix.",
+    "overCarbsCut": "{{over}} kcal over today, mostly carbs. One day doesn't change where you're going.",
+    "overFats": "{{over}} kcal over today, mostly fat. Nothing to fix.",
+    "overFatsCut": "{{over}} kcal over today, mostly fat. One day doesn't change where you're going.",
+    "proteinGoalHit": "Protein's done for today. {{remaining}} kcal left.",
+    "proteinGoalHit2": "That's your protein sorted. The other {{remaining}} kcal are up to you.",
+    "dialedIn": "Protein's done and there's {{remaining}} kcal left. You're having a good one.",
+    "dialedIn2": "Protein done, {{remaining}} kcal to spare. I like the look of today."
   },
   "saved": {
     // The screen's own identity, adopted from the Pantry concept. It has
@@ -476,44 +476,9 @@ export const en = {
   },
   "aiCoach": {
     "title": "Ollie",
-    "chatSuggestionsAriaLabel": "Suggested questions",
-    "qCaloriesLeft": "How much can I still eat today?",
-    "qStreak": "How's my streak going?",
-    "qWeekProgress": "Am I keeping up this week?",
-    "qWater": "Have I had enough water?",
-    "qTopFood": "What's been my biggest splurge today?",
-    "qWeightForecast": "Where's my weight headed?",
-    "aCaloriesLeft": "You have {{left}} kcal left today, out of a {{target}} kcal target.",
-    "aStreakActive": "You're on a {{days}}-day streak — keep it going.",
-    "aStreakNone": "No streak yet — stay within your calorie goal today to start one.",
-    "aWeekProgress": "You've logged {{logged}} of the last 7 days, and hit your target on {{adherent}} of them.",
-    "aWeekProgressNone": "Nothing logged this week yet — a fresh week starts whenever you log your first meal.",
-    "aWater": "You've had {{ml}} ml of water today, out of a {{target}} ml target.",
-    "aTopFood": "{{name}} is your biggest contributor today at {{calories}} kcal.",
-    "aTopFoodNone": "Nothing logged today yet — nothing driving your calories so far.",
-    "aWeightForecast": "Trending {{direction}} about {{rate}} kg/week — if that continues, you'd be around {{weight}} kg in 30 days. Based on your logged trend, not a guarantee.",
-    "aWeightForecastFlat": "Your weight has been essentially flat lately — no clear trend up or down yet.",
-    "aWeightForecastNone": "Log a few more weigh-ins (at least 3) and I can project where your trend is headed.",
-    "forecastUp": "up",
-    "forecastDown": "down",
-    "insightNoLogs": "Nothing logged yet today — log your first meal and I'll start giving you real insights right here.",
-    "insightOverCalories": "You're {{over}} kcal over target today — a lighter next meal (or a walk) can help bring the day back in line.",
-    "insightProteinBehind": "You're still {{grams}}g short on protein today — a protein-forward snack would close most of that gap in one go.",
-    "insightWaterBehind": "Water's behind pace today — {{ml}} ml left to hit your target, worth catching up on soon.",
-    "insightStreak": "You're {{days}} days into a streak — that consistency is exactly what drives real results. Keep it going.",
-    "insightOnTrack": "You're right on pace today, {{left}} kcal left and nothing urgent — solid work.",
     "recapLabel": "My weekly recap",
-    "chatResetAriaLabel": "Reset conversation",
     "closeAriaLabel": "Close",
-    "ollieAlt": "Ollie, your AI coach",
-    "chatSendAriaLabel": "Send",
-    "chatPlaceholder": "Ask me…",
-    "chatHint": "A few free-form questions a day — tap a suggestion or type your own.",
-    "chatRemainingToday": "{{count}} left today.",
-    "chatCappedToday": "You've used today's free-form questions — the quick suggestions are still free anytime. Resets at midnight.",
-    "chatError": "Couldn't reach Ollie right now. Please try again.",
-    "petHunger": "Hunger",
-    "petHydration": "Hydration",
+    "ollieAlt": "Ollie the owl",
     "petMoodHappy": "Feeling great",
     "petMoodContent": "Doing alright",
     "petMoodHungry": "Getting peckish",
@@ -557,20 +522,7 @@ export const en = {
     "petGiftsLine": "I got {{count}} presents! Tap me to open them.",
     "petGiftShort": "A present! Tap me.",
     "petGiftHereLine": "For me? It's in my wardrobe, up there.",
-    "petWardrobeLine": "Ooh, clothes! Dress me up.",
-    "wardrobeAriaLabel": "Ollie's wardrobe",
-    "helpAriaLabel": "How Ollie works",
-    "helpTitle": "How Ollie works",
-    "helpIntro": "Ollie's a little mirror of your own habits — take care of yourself, and he thrives too.",
-    "helpFeedTitle": "Feeding him",
-    "helpFeedBody": "Every meal you log tops up his hunger meter for the day. Stay close to your calorie goal and he'll be a happy, well-fed owl.",
-    "helpHydrateTitle": "Keeping him hydrated",
-    "helpHydrateBody": "Logging water fills his hydration meter. Hit your daily water target and Ollie stays refreshed.",
-    "helpHeartsTitle": "His hearts",
-    "helpHeartsBody": "Ollie has {{max}} hearts. Each night, if you logged food, stayed close to your calorie goal, and hit your water target, he gains a heart back (up to {{max}}). Miss the mark — or forget to log — and he loses one. One good day is always enough to start healing.",
-    "helpWardrobeTitle": "Dressing him up",
-    "helpWardrobeBody": "Some of your badges bring him something to wear. What he has been given stays his.",
-    "helpGotIt": "Got it!"
+    "petWardrobeLine": "Ooh, clothes! Dress me up."
   },
   "suggestions": {
     "readyNowTitle": "Ready now",
@@ -628,43 +580,43 @@ export const en = {
     },
     "insights": {
       "onTargetDays": {
-        "perfect": "Every logged day this week landed on target — all {{of}} of them.",
-        "strong": "You hit your calorie target {{hit}} of {{of}} logged days.",
-        "rough": "Calories landed on target {{hit}} of {{of}} days — a bumpy one, and that's fine.",
-        "mixed": "You were on target {{hit}} of {{of}} logged days."
+        "perfect": "Every day you logged this week was on target, all {{of}} of them.",
+        "strong": "You were on target {{hit}} of the {{of}} days you logged.",
+        "rough": "On target {{hit}} of {{of}} days. A bumpy week, and that's fine.",
+        "mixed": "On target {{hit}} of the {{of}} days you logged."
       },
       "streak": {
-        "active": "You're on a {{days}}-day run of days inside your calorie target."
+        "active": "{{days}} days in a row on target, and counting."
       },
       "proteinConsistency": {
-        "nailed": "Protein stayed strong — near or above target {{hit}} of {{of}} days, averaging {{avg}}g.",
-        "lagged": "Protein ran light most days — {{hit}} of {{of}} near your {{target}}g target."
+        "nailed": "Protein went well: on target or close to it {{hit}} of {{of}} days, {{avg}} g on average.",
+        "lagged": "Protein could use a hand: {{hit}} of {{of}} days near your {{target}} g. An egg or some yogurt goes a long way."
       },
       "weekendEffect": {
-        "higher": "Weekends ran about {{delta_kcal}} kcal ({{delta_pct}}%) higher than your weekdays.",
-        "lower": "Weekends actually came in lighter than your weekdays this week."
+        "higher": "At weekends you ate about {{delta_kcal}} kcal ({{delta_pct}}%) more a day than on weekdays.",
+        "lower": "You ate a bit less at the weekend than on weekdays."
       },
       "caloriesVsBaseline": {
-        "above": "This week averaged {{delta_kcal}} kcal above your recent {{baseline_days}}-day norm.",
-        "below": "This week ran {{delta_kcal}} kcal below your recent {{baseline_days}}-day norm."
+        "above": "You ate about {{delta_kcal}} kcal a day more than you usually do.",
+        "below": "You ate about {{delta_kcal}} kcal a day less than you usually do."
       },
       "consistency": {
-        "steady": "Your intake barely moved all week — {{min}} to {{max}} kcal across {{days}} days.",
-        "swingy": "Big day-to-day swings this week — {{min}} to {{max}} kcal."
+        "steady": "Very even days: between {{min}} and {{max}} kcal, {{days}} days running.",
+        "swingy": "No two days alike: anywhere from {{min}} to {{max}} kcal."
       },
       "hydration": {
-        "strong": "Hydration was on point — {{hit}} of {{of}} days at your water goal.",
-        "low": "Water lagged this week — {{hit}} of {{of}} days at goal."
+        "strong": "You drank your water {{hit}} of {{of}} days. Nicely done.",
+        "low": "You reached your water target {{hit}} of {{of}} days. A glass with each meal would do it."
       },
       "weighIn": {
-        "down": "Weight is trending down {{change_kg}} kg across {{count}} weigh-ins.",
-        "up": "Weight is trending up {{change_kg}} kg across {{count}} weigh-ins.",
-        "tracked": "{{count}} weigh-ins logged — enough to read a trend.",
-        "sparse": "Only {{count}} weigh-in this week — a couple more sharpens the trend."
+        "down": "Your weight went down {{change_kg}} kg, over {{count}} weigh-ins.",
+        "up": "Your weight went up {{change_kg}} kg, over {{count}} weigh-ins.",
+        "tracked": "You weighed in {{count}} times. Enough to see where it's heading.",
+        "sparse": "Weigh-ins this week: {{count}}. One or two more and we can see where it's heading."
       },
       "weekShape": {
-        "quiet": "A quiet week — {{logged}} of {{of}} days logged. No pressure; pick it back up when you're ready.",
-        "steady": "A steady, unremarkable week — {{logged}} days logged, {{hit}} on target. Boring is underrated.",
+        "quiet": "A quiet week: {{logged}} of {{of}} days logged. No rush, carry on whenever you like.",
+        "steady": "An ordinary week: {{logged}} days logged, {{hit}} on target. Ordinary is underrated.",
         "summary": "{{logged}} of {{of}} days logged, {{hit}} on target."
       }
     },
@@ -1123,7 +1075,7 @@ export const en = {
   },
   "apiErrors": {
     "aiRetry": "The AI couldn't answer this time. Try again in a moment.",
-    "aiLimitCoach": "You've used all of today's Coach messages. They reset at midnight UTC; the quick questions above still work.",
+    "aiLimitCoach": "That's all my talking for today. The questions above always work, and tomorrow we start fresh.",
     "aiLimitCorrection": "You've used all of today's food corrections. They reset at midnight UTC; you can still edit the weight and macros yourself.",
     "aiLimitSuggest": "You've used all of today's meal suggestions. They reset at midnight UTC.",
     "dateInFuture": "You can't log a day that hasn't come yet.",

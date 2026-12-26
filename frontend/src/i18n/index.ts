@@ -31,6 +31,7 @@ export function useT(): Translate<CoreKeys> {
 // chunk once whichever side loads it first; registering twice is a no-op merge.
 const CHUNK_LOADERS: Record<ChunkName, () => Promise<Chunk>> = {
   analytics: () => import("./chunks/analytics"),
+  coach: () => import("./chunks/coach"),
   discover: () => import("./chunks/discover"),
   mealSuggester: () => import("./chunks/mealSuggester"),
   onboarding: () => import("./chunks/onboarding"),

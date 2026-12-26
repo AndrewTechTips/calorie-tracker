@@ -199,11 +199,13 @@ class Settings(BaseSettings):
     #                            same {"error":"invalid_input"} Gemini emits.
     #                            At parity with gemini-3.5-flash-lite on this
     #                            workload and ~4x faster.
-    #   mistral open-mistral-nemo backstop for a Groq 429. Weaker Romanian
-    #                            ("iaurt greu" for Greek yogurt) and slow
-    #                            (7-15s), but its free tier reports 625,000
-    #                            tokens/minute against Groq's 8,000, so it has
-    #                            headroom exactly when Groq has none.
+    #   mistral ministral-14b-2512 backstop for a Groq 429, which comes often:
+    #                            the free plan is 100 requests a day for the
+    #                            whole app (2026-12-26). Chat 1-2s, suggestions
+    #                            7-16s, at most 2 requests a minute. It took
+    #                            over from open-mistral-nemo, by then an alias
+    #                            of ministral-8b, which wrote "iaurt greu" and
+    #                            told someone to move their beer to the morning.
     #
     # REJECTED, with reasons, so nobody re-litigates this from model names
     # alone: groq openai/gpt-oss-20b AND -120b both return 400
@@ -242,7 +244,7 @@ class Settings(BaseSettings):
     # below, it has not been probed against these prompts here.
     groq_api_key: str = ""
     cerebras_api_key: str = ""
-    free_text_models: str = "groq:qwen/qwen3.8-27b,mistral:open-mistral-nemo"
+    free_text_models: str = "groq:qwen/qwen3.8-27b,mistral:ministral-14b-2512"
 
     # The escape hatch for the $0.00 rule, OFF by default. Left false, a
     # chat/suggestion request that every free provider failed surfaces the

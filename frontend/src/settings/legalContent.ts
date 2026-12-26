@@ -76,7 +76,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           list: [
             "<strong>Supabase</strong> — authentication and database hosting.",
             "<strong>Google Gemini API</strong> — AI food-photo scanning and nutrition estimation.",
-            "<strong>Groq</strong> and <strong>Mistral AI</strong> — the AI Coach chat, meal suggestions and weekly recap. Neither provider trains its models on what you send.",
+            "<strong>Groq</strong> and <strong>Mistral AI</strong> — the AI Coach chat, meal suggestions and weekly recap. Neither provider trains its models on what you send. When you write to Ollie, they receive your message and what the answer needs: today's and yesterday's meals, your targets, water, workouts and recent weight. Never your name or email.",
             "<strong>Hetzner</strong> — backend hosting (Germany, EU).",
             "<strong>Open Food Facts</strong> — free, keyless barcode lookups (only the barcode number is sent, no account data).",
             "<strong>Cloudflare Turnstile</strong> — an optional anti-bot check that may appear on sign-up.",
@@ -164,7 +164,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           list: [
             "<strong>Supabase</strong> — autentificare și găzduire a bazei de date.",
             "<strong>Google Gemini API</strong> — scanarea AI a fotografiilor cu mâncare și estimarea nutrițională.",
-            "<strong>Groq</strong> și <strong>Mistral AI</strong> — chatul AI Coach, sugestiile de mese și recapitularea săptămânală. Niciunul dintre acești furnizori nu își antrenează modelele cu ceea ce trimiți.",
+            "<strong>Groq</strong> și <strong>Mistral AI</strong> — chatul AI Coach, sugestiile de mese și recapitularea săptămânală. Niciunul dintre acești furnizori nu își antrenează modelele cu ceea ce trimiți. Când îi scrii lui Ollie, primesc mesajul tău și ce e nevoie pentru răspuns: mesele de azi și de ieri, țintele, apa, antrenamentele și greutatea recentă. Niciodată numele sau emailul.",
             "<strong>Hetzner</strong> — găzduirea backendului (Germania, UE).",
             "<strong>Open Food Facts</strong> — căutări de coduri de bare gratuite, fără cheie (se trimite doar numărul codului de bare, fără date de cont).",
             "<strong>Cloudflare Turnstile</strong> — o verificare anti-bot opțională care poate apărea la înregistrare.",

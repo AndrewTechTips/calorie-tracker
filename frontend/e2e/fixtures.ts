@@ -1026,3 +1026,6 @@ export async function fakePush(page: Page, answer: "granted" | "denied" = "grant
     { permission: answer, initial: options.initial, subscribed: options.subscribed ?? false },
   );
 }
+
+/** What he may open with when nothing is logged, by the hour. */
+export const OPENINGS = /Still up|quiet at this hour|Morning!|Good morning|any food today|What did you eat|How was today|Good evening/;

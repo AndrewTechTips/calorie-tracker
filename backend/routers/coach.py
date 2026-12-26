@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import random
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -20,7 +21,8 @@ from models import (
 )
 from rate_limit import limiter
 from routers.day import get_day_context
-from services import ai_usage_service, coach_cache_service, damage_control_service, recap_service
+from services import ai_usage_service, coach_cache_service, coach_context, damage_control_service, recap_service
+from services.daytime_service import local_now
 from services.effective_targets import effective_calorie_target, trimmed_target, usual_target
 from services.gemini_service import (
     InvalidFoodInputError,
@@ -34,36 +36,47 @@ logger = logging.getLogger("coach")
 
 router = APIRouter(prefix="/coach", tags=["coach"])
 
-# Shown instead of a real Gemini reply when the model flags the turn as
-# off-topic/a prompt-injection attempt (gemini_service.chat_with_coach raises
-# InvalidFoodInputError for that case) — a normal, friendly conversational
-# reply, not an error, so the chat UI shows it exactly like any other Coach
-# message. Backend strings are otherwise English-only by convention (see
-# CLAUDE.md) since HTTPException detail text is never localized, but this is
-# genuine user-facing chat content, not an error message, so it follows the
-# request's own language like every other Coach-generated reply does.
-_OFF_TOPIC_REPLY = {
-    "en": "I'm just your nutrition and fitness coach here in the app — I can't help with that, but I'm happy to talk about your goals, progress, or anything food/training related.",
-    "ro": "Sunt doar antrenorul tău de nutriție și fitness din aplicație — nu te pot ajuta cu asta, dar sunt bucuros să discutăm despre obiectivele, progresul sau orice ține de alimentație/antrenament.",
+# Said when a message is about something else entirely, or tries to turn him
+# into something he is not (chat_with_coach raises InvalidFoodInputError). It is
+# his own voice in the chat, not an error, so it is in their language and does
+# not say the same sentence twice in a row to somebody who is playing with him.
+_NOT_FOR_ME = {
+    "en": (
+        "That one's beyond an owl. Food, training, how your day went: there I'm useful.",
+        "No idea, honestly. But ask me what to have for dinner and I'm all ears.",
+        "I'd only make something up. Let's stick to food and training, I actually know those.",
+    ),
+    "ro": (
+        "Asta mă depășește, sunt doar o bufniță. La mâncare, la antrenament sau cum ți-a fost ziua, acolo mă pricep.",
+        "Habar n-am, sincer. Dar dacă mă întrebi ce să mănânci diseară, sunt numai urechi.",
+        "Aș inventa ceva, și nu vreau. Hai mai bine la mâncare și la sală, că pe alea le știu.",
+    ),
 }
 
+# How far back his weight line looks: long enough that a few kilos of water do
+# not pass for a trend.
+_WEIGHT_DAYS = 35
 
-async def _build_user_stats(user_id: str) -> dict:
-    """Shared by both routes below — the same server-computed aggregate
-    numbers feed the weekly recap and the chat's live context, so a user
-    never gets two different-sounding answers about the same underlying
-    trend depending on which AI feature they asked. Mirrors routers/
-    trends.py's GET /trends inputs exactly (same concurrent-read pattern)."""
+
+async def _about_them(user_id: str) -> str:
+    """What Ollie knows before he answers (services/coach_context.py). Read anew
+    for every message: with a few a day it costs nothing, and somebody who has
+    just logged their lunch must not hear that they have not eaten."""
     settings = get_settings()
     retention_days = settings.retention_days
     supabase = get_supabase()
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=retention_days)).isoformat()
+    utc_now = datetime.now(timezone.utc)
+    cutoff = (utc_now - timedelta(days=retention_days)).isoformat()
+    weight_cutoff = (utc_now - timedelta(days=_WEIGHT_DAYS)).isoformat()
+    first_day = (utc_now - timedelta(days=6)).date().isoformat()
 
-    day, profile, logs, water, weight, summary = await asyncio.gather(
+    day, profile, logs, water, weight, sessions, summary = await asyncio.gather(
         get_day_context(supabase, user_id),
         run_in_threadpool(
             lambda: supabase.table("profiles")
-            .select("daily_calories,temp_calorie_override,temp_override_date")
+            .select(
+                "goal_type,daily_calories,daily_protein,daily_carbs,daily_fats,daily_water_ml,temp_calorie_override,temp_override_date"
+            )
             .eq("id", user_id)
             .maybe_single()
             .execute()
@@ -86,7 +99,14 @@ async def _build_user_stats(user_id: str) -> dict:
             lambda: supabase.table("weight_logs")
             .select("weight_kg,logged_at")
             .eq("user_id", user_id)
-            .gte("logged_at", cutoff)
+            .gte("logged_at", weight_cutoff)
+            .execute()
+        ),
+        run_in_threadpool(
+            lambda: supabase.table("workout_sessions")
+            .select("session_date,name,ended_at")
+            .eq("user_id", user_id)
+            .gte("session_date", first_day)
             .execute()
         ),
         run_in_threadpool(
@@ -98,15 +118,10 @@ async def _build_user_stats(user_id: str) -> dict:
     )
     # maybe_single() returns None outright (not .data=None) on no match.
     profile_row = (profile.data if profile else None) or {}
-    # Honour a live "Trim tomorrow" override for today (services/
-    # effective_targets.py) — the chat's context and the dashboard then agree
-    # on today's goal.
-    target_calories = effective_calorie_target(profile_row, day["date"])
-
     trends = compute_trends(
         logs.data or [],
         water.data or [],
-        weight.data or [],
+        [],
         retention_days=retention_days,
         target_calories=usual_target(profile_row),
         trimmed_today=trimmed_target(profile_row, day["date"]),
@@ -114,34 +129,18 @@ async def _build_user_stats(user_id: str) -> dict:
         timezone_name=day["timezone"],
         summary_rows=summary.data or [],
     )
-
-    logged_days = [d for d in trends.days if d.calories > 0 or d.protein > 0 or d.carbs > 0 or d.fats > 0]
-
-    # Today's own pre/post-workout-tagged entries (see sql/schema.sql's
-    # daily_logs.workout_tag) — feeds COACH_CHAT_PROMPT's meal-timing
-    # awareness rules. User-set, never AI-inferred; "regular" (untagged) rows
-    # are excluded since there's nothing timing-related to say about them.
-    today_tagged_meals = [
-        {
-            "tag": log["workout_tag"],
-            "food_name": log["food_name"],
-            "fats": log.get("fats", 0),
-            "carbs": log.get("carbs", 0),
-            "sugar": log.get("sugar", 0),
-        }
-        for log in (logs.data or [])
-        if log.get("log_date") == day["date"].isoformat() and log.get("workout_tag", "regular") != "regular"
-    ]
-
-    return {
-        "target_calories": round(target_calories),
-        "logged_days": len(logged_days),
-        "total_days_in_window": len(trends.days),
-        "adherent_days": sum(1 for d in trends.days if d.adherent),
-        "current_streak": trends.streak,
-        "average_calories_on_logged_days": round(sum(d.calories for d in logged_days) / len(logged_days)) if logged_days else 0,
-        "today_tagged_meals": today_tagged_meals,
-    }
+    return coach_context.describe(
+        now=local_now(day["timezone"]),
+        profile=profile_row,
+        # Today's, trimmed or not: the same number the ring shows.
+        target_calories=effective_calorie_target(profile_row, day["date"]),
+        logs=logs.data or [],
+        water=water.data or [],
+        weights=weight.data or [],
+        sessions=sessions.data or [],
+        past_days=[(d.calories, d.adherent) for d in trends.days if d.calories > 0 and str(d.date) != day["date"].isoformat()],
+        streak=trends.streak,
+    )
 
 
 async def _remaining_macros(supabase, user_id: str, today) -> dict:
@@ -355,14 +354,7 @@ async def coach_chat(
     if not await ai_usage_service.has_capacity(user.id, "coach_chat"):
         raise ApiError(429, "ai_limit_coach_chat", await ai_usage_service.quota_message(user.id, "coach_chat"))
 
-    # A real conversation is several turns in quick succession; re-running
-    # _build_user_stats's 4 Supabase reads + compute_trends on every single
-    # message is pure repeat work within that window (see
-    # coach_cache_service.STATS_TTL_SECONDS for why 90s is the right window).
-    stats = coach_cache_service.get_stats(user.id)
-    if stats is None:
-        stats = await _build_user_stats(user.id)
-        coach_cache_service.put_stats(user.id, stats)
+    about = await _about_them(user.id)
 
     # Atomic check-and-spend right before the real attempt (mirrors
     # quota_service.record_call's own positioning inside gemini_service's
@@ -372,9 +364,9 @@ async def coach_chat(
     if not await ai_usage_service.try_consume(user.id, "coach_chat"):
         raise ApiError(429, "ai_limit_coach_chat", await ai_usage_service.quota_message(user.id, "coach_chat"))
     try:
-        reply = await chat_with_coach(payload.message, payload.history, stats, language=lang)
+        reply = await chat_with_coach(payload.message, payload.history, about, language=lang)
     except InvalidFoodInputError:
-        reply = _OFF_TOPIC_REPLY[lang]
+        reply = random.choice(_NOT_FOR_ME[lang])
     except Exception:
         logger.exception("Unexpected error generating coach chat reply")
         raise ApiError(500, "ai_failed", "Could not get a response from the coach right now. Please try again.")

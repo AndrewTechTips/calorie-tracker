@@ -122,7 +122,12 @@ export const loadPantry = once(async () => {
 });
 
 export const loadCoach = once(async () => {
-  const [mod, insight] = await Promise.all([styled(import("../coach/coachSheet")), import("../coach/coachInsight")]);
+  const [mod, insight, words] = await Promise.all([
+    styled(import("../coach/coachSheet")),
+    import("../coach/coachInsight"),
+    import("../i18n/chunks/coach"),
+  ]);
+  registerDictionary(words);
   coachContext.bind(insight.setContext);
   mod.initCoachChat();
   return mod;

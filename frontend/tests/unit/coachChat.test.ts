@@ -17,6 +17,8 @@ vi.mock("../../src/coach/ollie3d", () => ({ PetController: controller }));
 vi.mock("../../src/api/api", () => ({ api: { sendCoachChat } }));
 vi.mock("../../src/i18n/runtime", () => ({
   translate: (key: string, vars?: Record<string, unknown>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
+  getLanguage: () => "en",
+  getLocale: () => "en-US",
 }));
 
 // The models touch a few elements by id; node has no DOM.
@@ -40,25 +42,49 @@ describe("coachInsight", () => {
   it("opens with the most useful thing, in priority order", async () => {
     const { computeInsight, getContext } = await import("../../src/coach/coachInsight");
     const base = { ...getContext(), loggedToday: true, topFoodName: "Pasta", targetCalories: 2000, caloriesLeft: 500 };
-    expect(computeInsight({ ...base, loggedToday: false, topFoodName: null })).toBe("aiCoach.insightNoLogs");
-    expect(computeInsight({ ...base, caloriesLeft: -120.4 })).toBe('aiCoach.insightOverCalories {"over":120}');
-    expect(computeInsight({ ...base, proteinTarget: 150, proteinLeft: 100 })).toBe('aiCoach.insightProteinBehind {"grams":100}');
-    expect(computeInsight({ ...base, waterTargetMl: 3000, waterMl: 1000 })).toBe('aiCoach.insightWaterBehind {"ml":2000}');
-    expect(computeInsight({ ...base, waterMl: 3000, streak: 3 })).toBe('aiCoach.insightStreak {"days":3}');
-    expect(computeInsight({ ...base, waterMl: 3000, streak: 2 })).toBe('aiCoach.insightOnTrack {"left":500}');
+    const at = (hour: number) => new Date(2026, 5, 10, hour);
+    const says = (c: object, hour = 16, random = 0) => computeInsight({ ...base, ...c }, at(hour), () => random);
+    const nothing = { loggedToday: false, topFoodName: null };
+    expect([1, 8, 13, 20].map((hour) => says(nothing, hour))).toEqual(["Night1", "Morning1", "Midday1", "Evening1"].map((w) => `coach.open${w}`));
+    expect(says(nothing, 8, 0.9)).toBe("coach.openMorning2");
+    expect(says({ caloriesLeft: -1120.4 })).toBe('coach.openOver1 {"over":"1,120"}');
+    const protein = { proteinTarget: 150, proteinLeft: 100, waterMl: 3000 };
+    expect(says(protein)).toBe('coach.openProtein1 {"grams":"100"}');
+    expect(says({ waterTargetMl: 3000, waterMl: 1000 })).toBe('coach.openWater1 {"ml":"2,000"}');
+    expect(says({ waterMl: 3000, streak: 3 })).toBe('coach.openStreak1 {"days":"coach.daysOther {\\"n\\":3}"}');
+    expect(says({ waterMl: 3000, streak: 2 })).toBe('coach.openFine1 {"left":"500"}');
+    expect(says({ waterMl: 3000, caloriesLeft: -20 })).toBe("coach.openDone1");
+    // In the morning the protein and the water are all still ahead of everybody.
+    expect(says({ ...protein, waterMl: 0 }, 9)).toBe('coach.openFine1 {"left":"500"}');
+  });
+
+  it("says each number the way it is said", async () => {
+    const { QUESTIONS, getContext } = await import("../../src/coach/coachInsight");
+    const ask = (key: string, c: object) => QUESTIONS.find((q) => q.key === key)?.answer({ ...getContext(), ...c });
+    expect(ask("caloriesLeft", { caloriesLeft: 2000, targetCalories: 2000 })).toBe('coach.aCaloriesAll {"target":"2,000"}');
+    expect(ask("caloriesLeft", { caloriesLeft: 700, targetCalories: 2000 })).toBe('coach.aCaloriesLeft {"left":"700","target":"2,000"}');
+    // Not "0 left".
+    expect(ask("caloriesLeft", { caloriesLeft: -300 })).toBe('coach.aCaloriesOver {"over":"300"}');
+    expect(ask("caloriesLeft", { caloriesLeft: 10 })).toBe("coach.aCaloriesDone");
+    expect(ask("streak", { streak: 1 })).toBe("coach.aStreakFirst");
+    expect(ask("weekProgress", { weekLoggedDays: 7, weekAdherentDays: 7 })).toBe("coach.aWeekProgressAll");
+    expect(ask("weekProgress", { weekLoggedDays: 1, weekAdherentDays: 0 })).toContain("NotYet");
+    expect(ask("water", { waterMl: 0 })).toBe("coach.aWaterNone");
+    expect(ask("water", { waterMl: 3000, waterTargetMl: 3000 })).toContain("aWaterDone");
+    expect(ask("water", { waterMl: 2800, waterTargetMl: 3000 })).toContain("glassesOne");
   });
 
   it("answers the weight question only with a 30-day point to quote", async () => {
     const { QUESTIONS, getContext } = await import("../../src/coach/coachInsight");
     const q = QUESTIONS.find((x) => x.key === "weightForecast");
     const c = getContext();
-    expect(q?.answer({ ...c, weightForecast: null })).toBe("aiCoach.aWeightForecastNone");
-    expect(q?.answer({ ...c, weightForecast: { ratePerWeek: 0.01, projections: [] } })).toBe("aiCoach.aWeightForecastFlat");
+    expect(q?.answer({ ...c, weightForecast: null })).toBe("coach.aWeightNone");
+    expect(q?.answer({ ...c, weightForecast: { ratePerWeek: 0.01, projections: [] } })).toBe("coach.aWeightFlat");
     expect(q?.answer({ ...c, weightForecast: { ratePerWeek: -0.4, projections: [{ days: 14, weightKg: 80 }] } })).toBe(
-      "aiCoach.aWeightForecastNone",
+      "coach.aWeightNone",
     );
     expect(q?.answer({ ...c, weightForecast: { ratePerWeek: -0.4, projections: [{ days: 30, weightKg: 78.3 }] } })).toBe(
-      'aiCoach.aWeightForecast {"direction":"aiCoach.forecastDown","rate":0.4,"weight":78.3}',
+      'coach.aWeightDown {"rate":"0.4","weight":"78.3"}',
     );
   });
 

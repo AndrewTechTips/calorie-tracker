@@ -3,7 +3,7 @@
 // here; its speech bubble is read as text.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
-import { expect, openApp, test, USER_ID } from "./fixtures";
+import { expect, OPENINGS, openApp, test, USER_ID } from "./fixtures";
 
 type Schemas = components["schemas"];
 
@@ -71,22 +71,20 @@ test.describe("the AI Coach", () => {
     await openApp(page);
     await openCoach(page);
     await settled(page);
-    await expect(ollieSays(page)).toHaveText(
-      "Nothing logged yet today — log your first meal and I'll start giving you real insights right here.",
-    );
+    await expect(ollieSays(page)).toHaveText(OPENINGS);
     await expect(chips(page)).toHaveText([
-      "How much can I still eat today?",
-      "How's my streak going?",
-      "Am I keeping up this week?",
+      "How much can I still eat?",
+      "How's my streak?",
+      "How's my week going?",
       "Have I had enough water?",
-      "What's been my biggest splurge today?",
-      "Where's my weight headed?",
+      "What had the most calories today?",
+      "Where's my weight heading?",
       "My weekly recap",
     ]);
     await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
-      "A few free-form questions a day — tap a suggestion or type your own.",
+      "Ask me anything, or pick a question.",
     );
-    await expect(input(page)).toHaveAttribute("placeholder", "Ask me…");
+    await expect(input(page)).toHaveAttribute("placeholder", "Write to me…");
   });
 
   for (const [what, blocked] of [
@@ -132,10 +130,10 @@ test.describe("the AI Coach", () => {
     await openCoach(page);
     await settled(page);
     await chips(page).first().click();
-    await expect(userSays(page)).toHaveText("How much can I still eat today?");
+    await expect(userSays(page)).toHaveText("How much can I still eat?");
     await expect(userSays(page)).toBeVisible();
-    await expect(ollieSays(page)).toContainText("1500 kcal left", { timeout: 10_000 });
-    await expect(ollieSays(page)).toContainText("2200 kcal target");
+    await expect(ollieSays(page)).toContainText("1,500 kcal left", { timeout: 10_000 });
+    await expect(ollieSays(page)).toContainText("out of 2,200 today");
     await expect(chips(page).nth(1)).toBeEnabled();
     await chips(page).nth(4).click();
     await expect(ollieSays(page)).toContainText("Pasta", { timeout: 10_000 });
@@ -151,7 +149,7 @@ test.describe("the AI Coach", () => {
     await expect(userSays(page)).toHaveText("Can I have pizza?");
     await expect(input(page)).toHaveValue("");
     await expect(ollieSays(page)).toHaveText("Reply 1");
-    await expect(page.locator("#ai-coach-chat-remaining")).toHaveText("9 left today.");
+    await expect(page.locator("#ai-coach-chat-remaining")).toHaveText("Messages left today: 9");
     await input(page).fill("And tomorrow?");
     await input(page).press("Enter");
     await expect(ollieSays(page)).toHaveText("Reply 2");
@@ -192,7 +190,7 @@ test.describe("the AI Coach", () => {
     await send(page).click();
     await expect(ollieSays(page)).toHaveText("Reply 1");
     await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
-      "You've used today's free-form questions — the quick suggestions are still free anytime. Resets at midnight.",
+      "That's all my talking for today. The questions above always work.",
     );
     await expect(input(page)).toBeDisabled();
     await expect(send(page)).toBeDisabled();
@@ -206,7 +204,7 @@ test.describe("the AI Coach", () => {
     await settled(page);
     await input(page).fill("Hello?");
     await send(page).click();
-    await expect(ollieSays(page)).toHaveText("Something broke on our side");
+    await expect(ollieSays(page)).toHaveText("I didn't catch that, it got lost on the way. Say it again?");
     await expect(input(page)).toBeEnabled();
   });
 
@@ -220,9 +218,9 @@ test.describe("the AI Coach", () => {
     await page.locator("#ai-coach-chat-reset-btn").click();
     await expect(userSays(page)).toBeHidden();
     await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
-      "A few free-form questions a day — tap a suggestion or type your own.",
+      "Ask me anything, or pick a question.",
     );
-    await expect(ollieSays(page)).toContainText("Nothing logged yet today", { timeout: 10_000 });
+    await expect(ollieSays(page)).toHaveText(OPENINGS, { timeout: 10_000 });
     await expect(input(page)).toBeEnabled({ timeout: 10_000 });
     await input(page).fill("Again");
     await send(page).click();
@@ -295,7 +293,7 @@ test.describe("the AI Coach, in flight", () => {
     await page.waitForTimeout(300);
     await expect(ollieSays(page)).toHaveText(fresh ?? "");
     await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
-      "A few free-form questions a day — tap a suggestion or type your own.",
+      "Ask me anything, or pick a question.",
     );
     await expect(input(page)).toBeEnabled();
   });
@@ -485,7 +483,7 @@ test.describe("Ollie's pet HUD", () => {
       await page.locator("#ollie-help-btn").click();
       await expect(help).toBeVisible();
       await expect(page.locator("#ollie-help-title")).toHaveText("How Ollie works");
-      await expect(page.locator("#ollie-help-hearts-body")).toContainText("Ollie has 5 hearts.");
+      await expect(page.locator("#ollie-help-hearts-body")).toContainText("He has 5.");
       await expect(page.locator("#ollie-help-close")).toBeFocused();
       if (close === "backdrop") await help.click({ position: { x: 5, y: 5 } });
       else if (close === "Escape") await page.keyboard.press("Escape");
@@ -504,7 +502,7 @@ test.describe("the AI Coach in Romanian", () => {
     await openApp(page);
     await openCoach(page);
     await settled(page);
-    await expect(chips(page).first()).not.toHaveText("How much can I still eat today?");
+    await expect(chips(page).first()).not.toHaveText("How much can I still eat?");
     await input(page).fill("Salut");
     await send(page).click();
     await expect(ollieSays(page)).toHaveText("Reply 1");

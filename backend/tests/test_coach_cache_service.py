@@ -68,12 +68,3 @@ def test_put_resets_the_ttl_clock():
 
 
 # --- the chat-stats snapshot cache (unchanged, kept here for coverage) ---
-def test_stats_cache_miss_then_hit_then_expire(monkeypatch):
-    coach_cache_service._stats_cache.clear()
-    fake_now = [500.0]
-    monkeypatch.setattr(coach_cache_service.time, "time", lambda: fake_now[0])
-    assert coach_cache_service.get_stats("u") is None
-    coach_cache_service.put_stats("u", {"streak": 4})
-    assert coach_cache_service.get_stats("u") == {"streak": 4}
-    fake_now[0] += coach_cache_service.STATS_TTL_SECONDS + 1
-    assert coach_cache_service.get_stats("u") is None

@@ -127,7 +127,9 @@ export async function submit(text: string, errorText: string): Promise<boolean> 
     if (at !== epoch) return true;
     PetController.hideTyping();
     const e = err as { message?: string; status?: number; quotaExceeded?: boolean };
-    ollieSays(e?.message || errorText, true);
+    // The AI did not answer: he says so himself. No connection, or the day's
+    // last message, has words of its own.
+    ollieSays((e?.status ?? 0) >= 500 ? errorText : e?.message || errorText, true);
     if (e?.status === 429 && e?.quotaExceeded) set({ capped: true });
   } finally {
     if (at === epoch) set({ busy: false });

@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import * as analytics from "../../src/i18n/chunks/analytics";
+import * as coach from "../../src/i18n/chunks/coach";
 import * as discover from "../../src/i18n/chunks/discover";
 import * as mealSuggester from "../../src/i18n/chunks/mealSuggester";
 import * as onboarding from "../../src/i18n/chunks/onboarding";
@@ -15,7 +16,7 @@ import type { Strings } from "../../src/i18n/dictionary";
 import { CHUNK_NAMES } from "../../src/i18n/keys.generated";
 
 const root = new URL("../..", import.meta.url).pathname;
-const chunks = { analytics, discover, mealSuggester, onboarding, progress };
+const chunks = { analytics, coach, discover, mealSuggester, onboarding, progress };
 const all = { core: { en, ro }, ...chunks };
 
 function leaves(node: Strings, prefix = ""): [string, string][] {
