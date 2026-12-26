@@ -12,7 +12,7 @@
 import { frameOllie, HEAD_TOP, roomOn } from "./framing";
 import { recordOllieTap } from "./ollieTaps";
 import { bubbleLifetimeFor, dismissBubble, getBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble, subscribeBubble } from "./speechBubble";
-import { getWardrobe, type Look, lookOf, PLACES, subscribeWardrobe, thing } from "./wardrobe";
+import { getWardrobe, type Look, lookOf, PLACES, subscribeWardrobe, THINGS, thing } from "./wardrobe";
 
 /** The model-viewer API this file uses (the element is a CDN web component,
  *  loaded on demand by modelViewerLoader.ts). */
@@ -144,6 +144,7 @@ interface Scene {
   queueRender?(): void;
 }
 const hatOf = ({ head }: Look): number => (head && thing(head).height) || 0;
+const TALLEST_HAT = Math.max(...THINGS.map(({ height = 0 }) => height));
 const sceneOf = (viewer: ModelViewerElement): Scene | undefined => {
   const key = Object.getOwnPropertySymbols(viewer).find((symbol) => symbol.description === "scene");
   return key && (viewer as unknown as Record<symbol, Scene>)[key];
@@ -197,7 +198,8 @@ function frame(jump: boolean) {
   if (!model?.loaded || !stage) return;
   const room = roomOn(stage);
   if (!room) return;
-  const { distance, targetX, targetY } = frameOllie({ ...room, hat: hatOf(lookOf(getWardrobe())) }, model.getFieldOfView());
+  const hat = room.dressing ? TALLEST_HAT : hatOf(lookOf(getWardrobe()));
+  const { distance, targetX, targetY } = frameOllie({ ...room, hat }, model.getFieldOfView());
   facing = orbitAt(distance);
   model.cameraTarget = `${targetX.toFixed(3)}m ${targetY.toFixed(3)}m 0m`;
   model.cameraOrbit = facing;
@@ -371,7 +373,12 @@ export const PetController = {
         subscribeBubble(() => {
           const { phase } = getBubble();
           // While he is dressed, back up again when it is gone: all of him.
-          if (wasOpen && (phase === "shown" || (phase === "hidden" && getWardrobe().open))) later(false);
+          const { open } = getWardrobe();
+          if (!wasOpen || !(phase === "shown" || (phase === "hidden" && open))) return;
+          // With the line it is about, not after it: its first words would be
+          // behind the hearts for a moment. Once it is on the page, that is.
+          if (phase === "shown") requestAnimationFrame(() => frame(mustJump));
+          else later(false);
         }),
       );
       cleanups.push(() => {

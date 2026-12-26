@@ -8636,23 +8636,15 @@
 }
 .sheet-ollie-3d .sheet-handle {
   z-index: 10; /* sits above the model-viewer canvas beneath it, same stage as the top HUD/bubble overlays */
-  /* The base rule's margin-top: -14px exists to cancel out .sheet's own
-     14px padding-top, landing the pill a consistent ~14px below the sheet's
-     top edge for every other card/sheet in the app. .sheet-ollie-3d
-     overrides that padding to 0 for its full-bleed layout, so that same
-     -14px instead dragged the whole hit-target (and the pill inside it) 14px
-     ABOVE the sheet's actual top edge — flush against the very top, with no
-     breathing room, which is what read as "too high"/rigid. Zeroing it here
-     lets the box start at its natural flow position (0, since padding is
-     also 0), putting the pill at the same ~14px-from-the-top spot as every
-     other sheet for real visual consistency, not just a shared class name. */
-  margin-top: 0;
+  /* No padding on this sheet for the base rule's -14px to take back. */
+  margin-top: var(--safe-top); /* not behind the phone's own status bar */
 }
 /* The dark 3D stage needs a brighter pill than the base rule's
    var(--glass-border) (tuned for the app's light/dark card surfaces, not a
    rendered scene) to stay visible against it — same treatment
    .ollie-hud-btn/.ollie-top-bar-title already give their own colors here. */
 .sheet-ollie-3d .sheet-handle::before {
+  top: 8px; /* over the buttons' row, which reaches the middle on a phone */
   background: rgba(255, 255, 255, 0.28);
 }
 /* Objective 1 — true fullscreen 3D canvas: the model is the base layer
@@ -8840,7 +8832,7 @@
 /* Top HUD bar — title + reset/close, floating over the scene. */
 .ollie-top-bar {
   position: absolute;
-  top: max(14px, var(--safe-top));
+  top: calc(var(--safe-top) + 18px);
   left: 14px;
   right: 14px;
   z-index: 10;
@@ -8894,7 +8886,7 @@
    one line and the two meters on the line below, with zero extra markup. --*/
 .ollie-pet-hud {
   position: absolute;
-  top: calc(max(14px, var(--safe-top)) + 50px);
+  top: calc(var(--safe-top) + 66px);
   left: 14px;
   right: 14px;
   z-index: 10;

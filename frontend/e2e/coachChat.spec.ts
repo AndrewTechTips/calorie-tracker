@@ -353,7 +353,7 @@ test.describe("Ollie's pet HUD", () => {
     await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00`));
     await openApp(page);
     await openCoach(page);
-    await expect(page.locator("#ollie-pet-mood")).toHaveText("A bit worried");
+    await expect(page.locator("#ollie-pet-mood")).toHaveText("A bit sleepy");
     // Once he has said hello and his opening line.
     const clip = () => page.locator("#ollie-3d-model").evaluate((e) => (e as unknown as { animationName?: string }).animationName);
     await expect.poll(clip, { timeout: 60_000 }).toBe("tired");

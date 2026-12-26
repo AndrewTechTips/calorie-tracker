@@ -267,3 +267,70 @@ test("in 3D: he comes dressed, and what he puts on is drawn on him", async ({ pa
   await thing(page, "crown").click();
   await expect.poll(drawn).toEqual(["cape"]);
 });
+
+test.describe("a phone the size of his", () => {
+  test.use({ viewport: { width: 384, height: 700 } });
+  test("in 3D: what he says of a hat never goes over the hearts, and he stands still", async ({ page, api }) => {
+    test.setTimeout(90_000);
+    has(api, ["flower", "chef"]);
+    await openApp(page);
+    await openWardrobe(page);
+    const model = page.locator("#ollie-3d-model");
+    await expect.poll(() => model.evaluate((e) => (e as unknown as { loaded?: boolean }).loaded === true), { timeout: 40_000 }).toBe(true);
+    await expect(page.locator("#ollie-speech-bubble")).toBeHidden();
+    await page.waitForTimeout(600);
+    const stands = () => model.evaluate((e) => `${e.getAttribute("camera-target") ?? ""} ${(e as unknown as { cameraTarget: string; cameraOrbit: string }).cameraTarget} ${(e as unknown as { cameraOrbit: string }).cameraOrbit}`);
+    const before = await stands();
+    // Every frame of it: the line used to be up there for a moment only.
+    await page.evaluate(() => {
+      const all = window as unknown as { closest: number };
+      all.closest = 999;
+      const look = () => {
+        const line = document.getElementById("ollie-speech-bubble");
+        const hearts = document.getElementById("ollie-pet-hud");
+        if (line?.offsetHeight && hearts) all.closest = Math.min(all.closest, line.getBoundingClientRect().top - hearts.getBoundingClientRect().bottom);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    for (const id of ["chef", "santa", "flower"]) {
+      await thing(page, id).click();
+      await page.waitForTimeout(700);
+      expect(await stands()).toBe(before);
+    }
+    const closest = await page.evaluate(() => (window as unknown as { closest: number }).closest);
+    expect(closest).toBeGreaterThanOrEqual(0);
+    expect(closest).toBeLessThan(999);
+  });
+});
+
+for (const width of [280, 360, 412, 915])
+  test.describe(`${width} px wide`, () => {
+    test.use({ viewport: { width, height: width === 915 ? 412 : 780 } });
+    test("the bar that pulls the sheet down touches none of the buttons", async ({ page, api }) => {
+      has(api, ["chef"]);
+      await openApp(page);
+      await openWardrobe(page);
+      const gap = await page.evaluate(() => {
+        const bar = getComputedStyle(document.querySelector("#ai-coach-sheet .sheet-handle") as HTMLElement, "::before");
+        const handle = (document.querySelector("#ai-coach-sheet .sheet-handle") as HTMLElement).getBoundingClientRect();
+        const lowest = handle.top + Number.parseFloat(bar.top) + Number.parseFloat(bar.height) / 2;
+        return (document.getElementById("ollie-wardrobe-btn") as HTMLElement).getBoundingClientRect().top - lowest;
+      });
+      expect(gap).toBeGreaterThanOrEqual(6);
+    });
+  });
+
+test("a wardrobe opened at once: his line about the day waits until he is dressed", async ({ page, api }) => {
+  has(api, ["flower"]);
+  await openApp(page);
+  await page.locator("#status-banner").click();
+  // While he is still thinking of what to say.
+  await page.waitForFunction(() => document.getElementById("ollie-speech-bubble-typing")?.hidden === false);
+  await hanger(page).evaluate((button: HTMLElement) => button.click());
+  await thing(page, "flower").click();
+  await page.waitForTimeout(2500);
+  await expect(says(page)).toHaveText("For me? I'm never taking it off.");
+  await page.locator(".wardrobe-done").click();
+  await expect(says(page)).toContainText("Nothing logged yet today", { timeout: 10_000 });
+});

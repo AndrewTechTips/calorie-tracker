@@ -16,9 +16,9 @@ const LEAST_OF_HIM = 70;
 /** Never smaller than this (pixels to a metre): with less room than that, his
  *  feet go behind the questions rather than he out of reach. */
 const SMALLEST = 128;
-/** The same two while he is being dressed: he says one line at a time then, and
- *  it is all of him that they want to see. */
-const DRESSING = { bubble: 58, smallest: 88 };
+/** The same two while he is being dressed: all that he says of his clothes fits
+ *  in two lines, and it is all of him that they want to see. */
+const DRESSING = { bubble: 72, smallest: 88 };
 const LARGEST = 300;
 
 export interface Room {
@@ -29,7 +29,8 @@ export interface Room {
   bottom: number;
   /** How tall the line he is saying is; 0 when he says nothing. */
   line?: number;
-  /** How far over his head his hat goes, in metres. */
+  /** How far over his head his hat goes, in metres. While he is being dressed,
+   *  the tallest he has to try: he stands still, whatever is put on him. */
   hat?: number;
   /** His wardrobe is open. */
   dressing?: boolean;

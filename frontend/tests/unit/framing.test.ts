@@ -41,7 +41,7 @@ describe("frameOllie", () => {
     const room = { width: 320, height: 568, top: 126, bottom: 349, hat: 0.24, dressing: true };
     const { at } = pixels(room);
     expect(at(0)).toBeLessThanOrEqual(room.bottom + 1);
-    expect(at(HEAD_TOP + 0.24)).toBeGreaterThanOrEqual(room.top + 57);
+    expect(at(HEAD_TOP + 0.24)).toBeGreaterThanOrEqual(room.top + 71);
   });
 
   it("steps down for a long answer where there is no room for it, and only there", () => {

@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
 import { PetController } from "./ollie3d";
 import { resetBubble } from "./speechBubble";
+import { getWardrobe } from "./wardrobe";
 
 /** Ollie's "typing" beat for an on-device answer: a random 0.5-1.5 s, so
  *  repeated taps do not all land identically timed (a tell that it is not
@@ -95,7 +96,10 @@ export async function seedInsight(insight: () => string): Promise<void> {
   await typingBeat();
   if (at !== epoch) return;
   PetController.hideTyping();
-  ollieSays(insight());
+  // They went to his wardrobe meanwhile: there he talks of clothes. Once he is
+  // dressed he is asked for this again (coachSheet.ts).
+  if (getWardrobe().open) insightSeeded = false;
+  else ollieSays(insight());
   set({ busy: false });
 }
 
