@@ -1,7 +1,7 @@
 // The 3D Ollie (was js/ollie3d.js): the
 // <model-viewer> rendering ollie.glb (built by design/ollie/), his animation state
-// machine, the tap-to-poke reaction, the camera snap-back, the backdrop
-// parallax and the idle teardown. No React import: the chat (chatStore.ts),
+// machine, the camera snap-back and the idle teardown. What a touch does, his
+// gaze and his pastimes are life.ts's. No React import: the chat (chatStore.ts),
 // the pet (petModel.ts) and the coach sheet (coachSheet.ts) call it at any
 // time, and OllieStage.tsx hands it the elements once they are rendered
 // (`attach`). Until then every animation call is a no-op and the bubble,
@@ -10,7 +10,6 @@
 // What Ollie SAYS when poked is petModel.ts's (setPokeResponder): this file
 // knows the mechanics, not the meaning.
 import { frameOllie, HEAD_TOP, roomOn } from "./framing";
-import { recordOllieTap } from "./ollieTaps";
 import { bubbleLifetimeFor, dismissBubble, getBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble, subscribeBubble } from "./speechBubble";
 import { getWardrobe, type Look, lookOf, PLACES, subscribeWardrobe, THINGS, thing } from "./wardrobe";
 
@@ -26,6 +25,8 @@ export interface ModelViewerElement extends HTMLElement {
   cameraOrbit: string;
   cameraTarget: string;
   getFieldOfView(): number;
+  getCameraOrbit(): { radius: number };
+  getCameraTarget(): { x: number; y: number };
   updateHotspot(config: { name: string; position?: string }): void;
   jumpCameraToGoal(): void;
   updateComplete: Promise<unknown>;
@@ -34,7 +35,7 @@ export interface ModelViewerElement extends HTMLElement {
 
 export type PetState = "idle" | "thinking" | "talking";
 /** The movements ollie.glb has, by name. What each is for: design/ollie/README.md. */
-export const CLIPS = ["idle", "tired", "thinking", "talking", "wave", "react", "celebrate", "flex", "eat", "drink"] as const;
+export const CLIPS = ["idle", "tired", "thinking", "talking", "wave", "react", "celebrate", "flex", "eat", "drink", "cuddle", "tickle", "fiveL", "fiveR", "hug", "lift", "tug", "yawn", "fluff", "peer", "spin"] as const;
 export type Clip = (typeof CLIPS)[number];
 
 const VALID_STATES: PetState[] = ["idle", "thinking", "talking"];
@@ -71,10 +72,8 @@ const REFRAME_MS = 150;
 /** Once the user lets go of him he turns back: a pet faces you, it is not a
  *  spinning product viewer. */
 const CAMERA_SNAP_BACK_DELAY_MS = 650;
-/** The backdrop's drift toward the pointer: a depth cue, kept small. */
-const PARALLAX_MAX_PX = 14;
 
-const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function replayClass(node: HTMLElement, className: string) {
   node.classList.remove(className);
@@ -91,16 +90,16 @@ export function reactionHoldMs(durationSeconds: number | undefined): number {
 export interface OllieElements {
   model: ModelViewerElement;
   stage: HTMLElement;
-  ambient: HTMLElement | null;
 }
 
 let model: ModelViewerElement | null = null;
 let stage: HTMLElement | null = null;
-let ambient: HTMLElement | null = null;
 let detachListeners: (() => void) | null = null;
 let availableAnimations: string[] = [];
 let currentState: PetState | null = "idle";
 let isAnimating = false;
+/** Stroked: this clip goes on until he is let go of. */
+let isHeld = false;
 /** The one-shot in flight is his hello: what he is asked to do meanwhile
  *  (his opening line comes in the same instant) waits for its end. */
 let isGreeting = false;
@@ -109,14 +108,15 @@ let owedGreeting: Clip | null = null;
 /** A bad day: he rests sleepy. */
 let isTired = false;
 let pokeDebounceUntil = 0;
-let pokeResponder: (() => string | null) | null = null;
+let pokedAt = Number.NEGATIVE_INFINITY;
+/** Given what he would say to that touch, if anything. */
+type PokeResponder = (line?: string | null) => string | null;
+let pokeResponder: PokeResponder | null = null;
 let talkTimer: ReturnType<typeof setTimeout> | undefined;
 let reactionFinished: (() => void) | null = null;
 let reactionSafetyTimer: ReturnType<typeof setTimeout> | undefined;
 let cameraTimer: ReturnType<typeof setTimeout> | undefined;
 let idleTeardownTimer: ReturnType<typeof setTimeout> | null = null;
-let parallaxRaf = 0;
-const parallaxTarget = { x: 0, y: 0 };
 /** Straight at him, from as far as the screen asks for. */
 let facing = orbitAt(4);
 /** Non-null: the model is released and this is the path to put back. */
@@ -145,7 +145,7 @@ interface Scene {
 }
 const hatOf = ({ head }: Look): number => (head && thing(head).height) || 0;
 const TALLEST_HAT = Math.max(...THINGS.map(({ height = 0 }) => height));
-const sceneOf = (viewer: ModelViewerElement): Scene | undefined => {
+export const sceneOf = (viewer: ModelViewerElement): Scene | undefined => {
   const key = Object.getOwnPropertySymbols(viewer).find((symbol) => symbol.description === "scene");
   return key && (viewer as unknown as Record<symbol, Scene>)[key];
 };
@@ -199,7 +199,11 @@ function frame(jump: boolean) {
   const room = roomOn(stage);
   if (!room) return;
   const hat = room.dressing ? TALLEST_HAT : hatOf(lookOf(getWardrobe()));
-  const { distance, targetX, targetY } = frameOllie({ ...room, hat }, model.getFieldOfView());
+  const { distance, targetX, targetY, feet } = frameOllie({ ...room, hat }, model.getFieldOfView());
+  // The ground comes along (Grove.tsx).
+  const grove = document.getElementById("ollie-ambient-bg")?.style;
+  grove?.setProperty("--floor", `${Math.round(feet)}px`);
+  grove?.setProperty("--dock", `${Math.round(room.bottom)}px`);
   facing = orbitAt(distance);
   model.cameraTarget = `${targetX.toFixed(3)}m ${targetY.toFixed(3)}m 0m`;
   model.cameraOrbit = facing;
@@ -229,6 +233,15 @@ function interruptReaction() {
   clearTimeout(reactionSafetyTimer);
   isAnimating = false;
   isGreeting = false;
+  isHeld = false;
+}
+
+function loop(clip: Clip) {
+  if (!model) return;
+  interruptReaction();
+  model.animationName = clip;
+  model.currentTime = 0;
+  model.play({ repetitions: Number.POSITIVE_INFINITY });
 }
 
 /** The squash on the stage wrapper (never the model element: only
@@ -262,8 +275,8 @@ function showReactionBubble(text: string | null) {
   showBubble(text, { lifetimeMs: Math.max(REACTION_BUBBLE_MIN_MS, bubbleLifetimeFor(text)) });
 }
 
-function speakPoke() {
-  showReactionBubble(pokeResponder ? pokeResponder() : null);
+function speakPoke(line?: string | null) {
+  showReactionBubble(pokeResponder ? pokeResponder(line) : null);
 }
 
 function teardownModel() {
@@ -287,7 +300,6 @@ export const PetController = {
     detachListeners?.();
     model = elements.model;
     stage = elements.stage;
-    ambient = elements.ambient;
     // The model starts released: its path is data-src, so the idle-time
     // warm-up never decodes a glTF for a sheet nobody opened (measured as a
     // 1.6 s main-thread block after boot). remount() sets src.
@@ -300,35 +312,10 @@ export const PetController = {
       cleanups.push(() => target.removeEventListener(type, fn));
     };
 
-    // pointerdown, not click: he reacts the instant he is poked. The orbit
-    // drag starts from the same pointerdown; disable-tap keeps it from also
-    // nudging the camera.
-    on(viewer, "pointerdown", () => {
-      recordOllieTap();
-      PetController.react({ clip: "flex", spamGuard: true, onSettled: speakPoke });
-    });
     // Backgrounding the app pauses model-viewer's render loop, so a one-shot
     // in flight never fires 'finished'. Reset on the way out (and again on
     // the way back in, harmlessly).
     on(document, "visibilitychange", () => PetController.reset());
-
-    // Desktop only, and not under reduced motion: on touch, pointermove is
-    // noise during a drag and the frame budget is tightest.
-    if (ambient && !reducedMotion() && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      const backdrop = ambient;
-      on(stageEl, "pointermove", (event) => {
-        const rect = stageEl.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const e = event as PointerEvent;
-        parallaxTarget.x = ((e.clientX - rect.left) / rect.width - 0.5) * PARALLAX_MAX_PX;
-        parallaxTarget.y = ((e.clientY - rect.top) / rect.height - 0.5) * PARALLAX_MAX_PX;
-        if (parallaxRaf) return;
-        parallaxRaf = requestAnimationFrame(() => {
-          parallaxRaf = 0;
-          backdrop.style.transform = `translate3d(${parallaxTarget.x}px, ${parallaxTarget.y}px, 0)`;
-        });
-      });
-    }
 
     // model-viewer is defined later (a CDN script). On a cached parse it can
     // have loaded before this runs, so check `loaded` as well as listening.
@@ -404,7 +391,6 @@ export const PetController = {
         interruptReaction();
         model = null;
         stage = null;
-        ambient = null;
       }
     };
     detachListeners = detach;
@@ -446,15 +432,29 @@ export const PetController = {
   setState(next: PetState): void {
     if (!VALID_STATES.includes(next)) return;
     currentState = next;
-    if (!model || isGreeting) return;
+    if (!model || isGreeting || isHeld) return;
     const clip = clipOf(next);
     if (!has(clip)) return;
     // Already playing: assigning it again would snap back to its start.
     if (model.animationName === clip && !model.paused) return;
-    interruptReaction();
-    model.animationName = clip;
-    model.currentTime = 0;
-    model.play({ repetitions: Number.POSITIVE_INFINITY });
+    loop(clip);
+  },
+
+  /** Goes on with `clip` until release(): what he is asked to do meanwhile
+   *  waits. False where nothing moves. */
+  hold(clip: Clip): boolean {
+    if (!model || reducedMotion() || !has(clip)) return false;
+    loop(clip);
+    isHeld = true;
+    return true;
+  },
+  release(): void {
+    if (!isHeld) return;
+    isHeld = false;
+    PetController.setState(currentState ?? "idle");
+  },
+  isHeld(): boolean {
+    return isHeld;
   },
 
   getState(): PetState | null {
@@ -468,22 +468,30 @@ export const PetController = {
     if (currentState === "idle" && !isAnimating) PetController.setState("idle");
   },
 
-  /** A one-shot: a poke (`spamGuard`), a log celebrated, his hello
-   *  (`greeting`). The line shows at once, never after the clip. A poke inside
-   *  the lock only squashes; anything else always wins and starts fresh. */
-  react({ onSettled, clip, spamGuard = false, greeting = false }: { onSettled?: () => void; clip: Clip; spamGuard?: boolean; greeting?: boolean }): void {
+  /** Touched. Inside the lock of the last one it only squashes him, unless it
+   *  is `elsewhere` on him. Whether he did it. */
+  poke({ clip, line, elsewhere = false }: { clip: Clip; line?: string | null; elsewhere?: boolean }): boolean {
     const now = performance.now();
-    if (spamGuard && now < pokeDebounceUntil) {
+    if (now < (elsewhere ? pokedAt + TAP_DEBOUNCE_MS : pokeDebounceUntil)) {
       pokeBounce();
-      return;
+      return false;
     }
-    if (spamGuard) pokeDebounceUntil = now + TAP_DEBOUNCE_MS;
+    pokedAt = now;
+    pokeDebounceUntil = now + TAP_DEBOUNCE_MS;
+    PetController.react({ clip, spamGuard: true, onSettled: () => speakPoke(line) });
+    return true;
+  },
+
+  /** A one-shot: a poke (`spamGuard`), a log celebrated, his hello
+   *  (`greeting`), something he does by himself (`quiet`). The line shows at
+   *  once, never after the clip. It always wins over what he was doing. */
+  react({ onSettled, clip, spamGuard = false, greeting = false, quiet = false }: { onSettled?: () => void; clip: Clip; spamGuard?: boolean; greeting?: boolean; quiet?: boolean }): void {
     interruptReaction();
     onSettled?.();
     if (reducedMotion()) return;
     if (greeting && !availableAnimations.length) owedGreeting = clip;
     if (!model) return;
-    if (!greeting) pokeBounce();
+    if (!greeting && !quiet) pokeBounce();
     if (!has(clip)) return;
     const viewer = model;
     isAnimating = true;
@@ -523,6 +531,13 @@ export const PetController = {
   isAnimating(): boolean {
     return isAnimating;
   },
+  /** There, and nobody has asked him anything. */
+  isResting(): boolean {
+    return !!model?.loaded && !releasedSrc && currentState === "idle" && !isAnimating && !isHeld;
+  },
+  isTired(): boolean {
+    return isTired;
+  },
 
   /** Ollie says a line: the bubble, a talking beat, its own fade-out. */
   speak(text: string, { isError = false }: { isError?: boolean } = {}): void {
@@ -554,7 +569,7 @@ export const PetController = {
   /** The sheet opening: a wave, or what goes with what was just logged, and
    *  what he remembers of it (or `line`). */
   greet(clip: Clip = "wave", line?: string): void {
-    PetController.react({ clip, greeting: true, onSettled: line ? () => showReactionBubble(line) : speakPoke });
+    PetController.react({ clip, greeting: true, onSettled: line ? () => showReactionBubble(line) : () => speakPoke() });
   },
 
   dismissBubble(): void {
@@ -566,13 +581,13 @@ export const PetController = {
     clearTimeout(talkTimer);
     interruptReaction();
     owedGreeting = null;
-    pokeDebounceUntil = 0;
+    pokeDebounceUntil = pokedAt = Number.NEGATIVE_INFINITY;
     resetBubble();
     PetController.setState("idle");
   },
 
   /** What a poke says (petModel.ts's recall line), or nothing. */
-  setPokeResponder(fn: (() => string | null) | null): void {
+  setPokeResponder(fn: PokeResponder | null): void {
     pokeResponder = typeof fn === "function" ? fn : null;
   },
 };

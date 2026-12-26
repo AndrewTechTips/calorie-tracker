@@ -45,6 +45,10 @@ class FakeModel extends EventTarget {
     this.hotspot = position;
   }
   getFieldOfView = () => 40;
+  getCameraOrbit = () => ({ radius: 4 });
+  getCameraTarget = () => ({ x: 0, y: 0.8 });
+  /** Metres to pixels and back: 200 px high, whatever he measures. */
+  getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 });
   wearing = () => this.things.filter(({ visible, size }) => visible && size > 0.5).map(({ name }) => name);
   getAttribute(name: string) {
     return this.attrs.get(name) ?? null;
@@ -72,7 +76,8 @@ beforeEach(() => {
   const doc = new EventTarget() as EventTarget & { getElementById: (id: string) => unknown };
   doc.getElementById = (id: string) => (id === "ai-coach-sheet" ? sheet : null);
   vi.stubGlobal("document", doc);
-  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false }) }));
+  vi.stubGlobal("navigator", {});
   vi.stubGlobal("customElements", { whenDefined: () => Promise.resolve() });
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => storage.get(k) ?? null,
@@ -91,10 +96,22 @@ async function setup() {
   const mod = await import("../../src/coach/ollie3d");
   const bubble = await import("../../src/coach/speechBubble");
   const model = new FakeModel();
-  const stage = { classList: new FakeClassList(), offsetWidth: 0, getBoundingClientRect: () => ({ width: 0, height: 0 }) } as unknown as HTMLElement;
-  const detach = mod.PetController.attach({ model: model as unknown as never, stage, ambient: null });
+  const stage = Object.assign(new EventTarget(), { classList: new FakeClassList(), offsetWidth: 0, getBoundingClientRect: () => ({ width: 0, height: 0 }) }) as unknown as HTMLElement;
+  const { bringToLife } = await import("../../src/coach/life");
+  const stop = bringToLife(model as unknown as never, stage);
+  const letGo = mod.PetController.attach({ model: model as unknown as never, stage });
+  const detach = () => {
+    stop();
+    letGo();
+  };
   await vi.advanceTimersByTimeAsync(0);
   return { ...mod, bubble, model, stage, detach };
+}
+
+/** A tap in his face; what is not drawn yet has no other places. */
+function poked(model: FakeModel) {
+  model.dispatchEvent(new Event("pointerdown"));
+  window.dispatchEvent(new Event("pointerup"));
 }
 
 /** Lets playOneShot's bounded wait and its .then run. */
@@ -182,7 +199,7 @@ describe("the 3D controller", () => {
     const mod = await import("../../src/coach/ollie3d");
     mod.PetController.remount();
     const model = new FakeModel();
-    mod.PetController.attach({ model: model as never, stage: { classList: new FakeClassList() } as never, ambient: null });
+    mod.PetController.attach({ model: model as never, stage: { classList: new FakeClassList() } as never });
     expect(model.getAttribute("src")).toBe("ollie.glb");
   });
 
@@ -220,14 +237,14 @@ describe("the 3D controller", () => {
     const { PetController, model, stage, reactionHoldMs } = await setup();
     model.dispatchEvent(new Event("load"));
     PetController.setPokeResponder(() => "Hello!");
-    model.dispatchEvent(new Event("pointerdown"));
+    poked(model);
     await flush();
     expect(model.plays.at(-1)).toEqual({ clip: "flex", repetitions: 1 });
     expect(PetController.isAnimating()).toBe(true);
     expect((stage.classList as unknown as FakeClassList).contains("pet-reaction")).toBe(true);
     // 1 s later, mid-flex: a second tap only squashes.
     vi.advanceTimersByTime(1000);
-    model.dispatchEvent(new Event("pointerdown"));
+    poked(model);
     await flush();
     expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(1);
     expect(storage.get("ollieTapCount:alice")).toBe("2");
@@ -235,15 +252,16 @@ describe("the 3D controller", () => {
     vi.advanceTimersByTime(reactionHoldMs(6));
     expect(PetController.isAnimating()).toBe(false);
     expect(model.plays.at(-1)?.clip).toBe("idle");
-    model.dispatchEvent(new Event("pointerdown"));
+    // The next one is another trick.
+    poked(model);
     await flush();
-    expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(2);
+    expect(model.plays.at(-1)).toEqual({ clip: "peer", repetitions: 1 });
   });
 
   it("a poke's line shows at once, before the clip", async () => {
     const { PetController, model, bubble } = await setup();
     PetController.setPokeResponder(() => "You logged eggs!");
-    model.dispatchEvent(new Event("pointerdown"));
+    poked(model);
     expect(bubble.getBubble()).toMatchObject({ phase: "shown", text: "You logged eggs!" });
     // A reaction stays up longer than a chat line.
     vi.advanceTimersByTime(bubble.REACTION_BUBBLE_MIN_MS - 1);
@@ -272,7 +290,7 @@ describe("the 3D controller", () => {
   it("a log answered interrupts a poke mid-flight", async () => {
     const { PetController, model } = await setup();
     model.dispatchEvent(new Event("load"));
-    model.dispatchEvent(new Event("pointerdown"));
+    poked(model);
     await flush();
     PetController.answer("Yum!", "eat");
     await flush();
@@ -307,14 +325,14 @@ describe("the 3D controller", () => {
   it("reset hides the bubble, drops the lock and returns to idle; so does leaving the app", async () => {
     const { PetController, model, bubble } = await setup();
     model.dispatchEvent(new Event("load"));
-    model.dispatchEvent(new Event("pointerdown"));
+    poked(model);
     await flush();
     document.dispatchEvent(new Event("visibilitychange"));
     expect(bubble.getBubble().phase).toBe("hidden");
     expect(PetController.isAnimating()).toBe(false);
-    model.dispatchEvent(new Event("pointerdown"));
+    poked(model);
     await flush();
-    expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(2);
+    expect(model.plays.at(-1)).toEqual({ clip: "peer", repetitions: 1 });
   });
 
   it("his hello is seen to its end, and then he does what he was asked meanwhile", async () => {
@@ -330,7 +348,8 @@ describe("the 3D controller", () => {
     // A poke does not wait for it.
     PetController.greet("eat");
     await flush();
-    model.dispatchEvent(new Event("pointerdown"));
+    PetController.hideTyping();
+    poked(model);
     await flush();
     expect(model.plays.at(-1)?.clip).toBe("flex");
     PetController.speak("Hi");
@@ -384,7 +403,7 @@ describe("the 3D controller", () => {
   it("detach removes its listeners", async () => {
     const { model, detach } = await setup();
     detach();
-    model.dispatchEvent(new Event("pointerdown"));
+    poked(model);
     expect(storage.get("ollieTapCount:alice")).toBeUndefined();
   });
 

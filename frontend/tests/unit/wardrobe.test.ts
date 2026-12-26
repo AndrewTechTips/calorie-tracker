@@ -155,6 +155,21 @@ describe("what is his", () => {
     w.setWardrobeOpen(false);
     expect(w.now().fresh).toEqual([]);
   });
+
+  it("stays in its box until it is opened, however often the wardrobe was", async () => {
+    const w = await visit();
+    w.hearWardrobe({ owned: ["scarf"], worn: { body: "scarf" } });
+    w.checkBadges({ taps: 25 });
+    expect(w.now().wrapped).toEqual(["flower", "balloon"]); // not what he had
+    w.setWardrobeOpen(true);
+    w.setWardrobeOpen(false);
+    expect(w.now()).toMatchObject({ fresh: [], wrapped: ["flower", "balloon"] });
+    expect(w.putOn("balloon")).toBe(true);
+    expect(w.now().wrapped).toEqual(["flower"]);
+    // And taken off, it is not a present again.
+    w.putOn("balloon");
+    expect(w.now().wrapped).toEqual(["flower"]);
+  });
 });
 
 describe("keeping it", () => {

@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useChunkT } from "../i18n";
 import { translate } from "../i18n/runtime";
+import { fireConfetti } from "../lib/confetti";
 import { vibrate } from "../lib/haptics";
 import { useWardrobe } from "./Clothes";
 import { PetController } from "./ollie3d";
@@ -37,6 +38,26 @@ export function ThingArt({ id }: { id: ThingId }) {
   );
 }
 
+const PAPER = ["#ff6b4a", "#2bb99a", "#7d6bf0", "#f0559a"];
+
+/** The box it comes in. Its lid is by itself: it flies off. */
+function Box({ id }: { id: ThingId }) {
+  const paper = PAPER[THINGS.findIndex((one) => one.id === id) % PAPER.length];
+  return (
+    <svg className="wardrobe-box" viewBox="0 0 56 50" aria-hidden="true" focusable="false">
+      <rect x="9" y="22" width="38" height="26" rx="4" fill={paper} />
+      <rect x="9" y="22" width="38" height="5" fill="#000" opacity="0.16" />
+      <rect x="24" y="22" width="8" height="26" fill="#ffd34d" />
+      <g className="wardrobe-lid">
+        <path d="M28 13C22 1 11 3 13 9S24 13 28 13M28 13C34 1 45 3 43 9S32 13 28 13" fill="none" stroke="#ffd34d" strokeWidth="4" strokeLinecap="round" />
+        <rect x="5" y="13" width="46" height="11" rx="3.5" fill={paper} />
+        <rect x="5" y="13" width="46" height="5" rx="2.5" fill="#fff" opacity="0.22" />
+        <rect x="23.5" y="13" width="9" height="11" fill="#ffd34d" />
+      </g>
+    </svg>
+  );
+}
+
 const Lock = () => (
   <svg className="wardrobe-lock" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
@@ -47,27 +68,29 @@ const Lock = () => (
 export function WardrobePanel({ onClose }: { onClose: () => void }) {
   const t = useChunkT("progress");
   const wardrobe = useWardrobe();
-  const { open, owned, fresh, counts } = wardrobe;
+  const { open, owned, wrapped, counts } = wardrobe;
   const [picked, setPicked] = useState<ThingId | null>(null);
   const [tab, setTab] = useState<Tab>("head");
+  const [opened, setOpened] = useState<ThingId | null>(null); // its box, just now
   const row = useRef<HTMLDivElement>(null);
   const look = lookOf(wardrobe);
   const shown = THINGS.filter((one) => tabOf(one) === tab);
-  const newIn = (where: Tab) => fresh.some((id) => tabOf(thing(id)) === where);
+  const newIn = (where: Tab) => wrapped.some((id) => tabOf(thing(id)) === where);
 
-  // It opens where something is new.
+  // It opens where there is a present.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only as it opens
   useLayoutEffect(() => {
     setTab(TABS.find(newIn) ?? "head");
   }, [open]);
 
-  // From its start each time, or at what is new.
+  // From its start each time, or at the present.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only as it opens
   useLayoutEffect(() => {
     setPicked(null);
+    setOpened(null);
     const list = row.current;
     if (!open || !list) return;
-    const first = list.querySelector<HTMLElement>(".is-new");
+    const first = list.querySelector<HTMLElement>(".is-wrapped");
     list.scrollLeft = first ? first.offsetLeft - list.clientWidth / 2 + first.offsetWidth / 2 : 0;
   }, [open, tab, !t]);
 
@@ -77,9 +100,14 @@ export function WardrobePanel({ onClose }: { onClose: () => void }) {
     setPicked(null);
   };
 
-  const pick = (one: Thing) => {
+  const pick = (one: Thing, tile: Element) => {
     if (!t) return;
-    vibrate(8);
+    const present = wrapped.includes(one.id);
+    vibrate(present ? [12, 60, 24] : 8);
+    if (present) {
+      setOpened(one.id);
+      fireConfetti(tile);
+    }
     const on = putOn(one.id);
     setPicked(on || owned.includes(one.id) ? one.id : null);
     if (!on) return;
@@ -114,29 +142,30 @@ export function WardrobePanel({ onClose }: { onClose: () => void }) {
               const { id } = one;
               const mine = owned.includes(id);
               const on = look[one.place] === id;
-              const isNew = fresh.includes(id);
-              const name = translate(`wardrobe.things.${id}`);
+              const boxed = wrapped.includes(id);
+              const name = boxed ? t("wardrobe.box") : translate(`wardrobe.things.${id}`);
               const next = i > 0 && shown[i - 1]?.place !== one.place;
               return (
                 <button
                   key={id}
                   type="button"
-                  className={`wardrobe-thing${mine ? "" : " is-locked"}${on ? " is-on" : ""}${isNew ? " is-new" : ""}${next ? " is-next-place" : ""}`}
+                  className={`wardrobe-thing${mine ? "" : " is-locked"}${on ? " is-on" : ""}${boxed ? " is-wrapped" : ""}${opened === id ? " is-opened" : ""}${next ? " is-next-place" : ""}`}
                   data-thing={id}
                   aria-pressed={on}
-                  aria-label={mine ? name : `${name}, ${t("wardrobe.locked")}`}
-                  onClick={() => pick(one)}
+                  aria-label={boxed ? t("wardrobe.openIt") : mine ? name : `${name}, ${t("wardrobe.locked")}`}
+                  onClick={(e) => pick(one, e.currentTarget)}
                 >
-                  <ThingArt id={id} />
+                  {!boxed && <ThingArt id={id} />}
+                  {(boxed || opened === id) && <Box id={id} />}
                   <span className="wardrobe-name">{name}</span>
-                  {isNew && <span className="wardrobe-new">{t("wardrobe.new")}</span>}
                   {!mine && <Lock />}
                 </button>
               );
             })}
           </div>
           <div className="wardrobe-about" id="ollie-wardrobe-about" aria-live="polite">
-            {!about && <p>{t("wardrobe.hint", { have: owned.length, all: THINGS.length })}</p>}
+            {!about && wrapped.length > 0 && <p>{t(wrapped.length > 1 ? "wardrobe.boxes" : "wardrobe.oneBox")}</p>}
+            {!about && !wrapped.length && <p>{t("wardrobe.hint", { have: owned.length, all: THINGS.length })}</p>}
             {about && his && <p>{about.badge ? t("wardrobe.from", { badge: badgeText(about.badge) }) : t("wardrobe.present")}</p>}
             {about?.season && !his && <p>{translate(`wardrobe.season.${about.id}`)}</p>}
             {about?.badge && !his && (

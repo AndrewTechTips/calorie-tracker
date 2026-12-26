@@ -3,12 +3,14 @@
 // behind him, the <model-viewer>, and his speech bubble. Rendered once and
 // never re-rendered except for the mood and the bubble: everything that
 // MOVES here (the animation clip, the model's src, the poke squash, the
-// parallax transform) is ollie3d.ts's, written straight to the elements, and
+// parallax transform) is ollie3d.ts's and life.ts's, written straight to the elements, and
 // none of it may be rendered from React or a re-render would undo it.
 import { type DetailedHTMLProps, type HTMLAttributes, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
 import OLLIE_GLB from "./ollie.glb?url";
 import { HEAD_TOP } from "./framing";
+import { Grove } from "./Grove";
+import { bringToLife } from "./life";
 import { CAMERA_MAX, CAMERA_MIN, type ModelViewerElement, PetController } from "./ollie3d";
 import { getPet, type Mood, subscribePet } from "./petModel";
 import { bubbleFadedOut, dismissBubble, getBubble, subscribeBubble } from "./speechBubble";
@@ -95,28 +97,20 @@ export function OllieStage() {
   // in the same task finds the model.
   useLayoutEffect(() => {
     if (!modelRef.current || !stageRef.current) return;
-    return PetController.attach({
-      model: modelRef.current as ModelViewerElement,
-      stage: stageRef.current,
-      ambient: ambientRef.current,
-    });
+    const model = modelRef.current as ModelViewerElement;
+    const stop = bringToLife(model, stageRef.current, ambientRef.current);
+    const detach = PetController.attach({ model, stage: stageRef.current });
+    return () => {
+      stop();
+      detach();
+    };
   }, []);
 
   return (
     <>
-      {/* The grove (assets/ollie_grove_bg.svg, painted once) sits behind the
-          stage at the same z-index, so the model's transparent canvas shows
-          it through: Ollie stands IN it. Only the fireflies move, on
-          transform and opacity. */}
-      <div className="ollie-ambient-bg" id="ollie-ambient-bg" ref={ambientRef} aria-hidden="true">
-        <div className="ollie-ambient-particles">
-          {Array.from({ length: 12 }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: twelve identical fireflies, placed by :nth-child
-            <span key={i} />
-          ))}
-        </div>
-        <div className="ollie-ambient-vignette" />
-      </div>
+      {/* Behind the stage at the same z-index: the model's canvas is
+          transparent, so he stands IN it. */}
+      <Grove ref={ambientRef} />
 
       {/* The stage owns the poke squash; the model itself is only ever moved
           by its own camera and its own clips. */}
@@ -140,7 +134,7 @@ export function OllieStage() {
           disable-pan=""
           disable-tap=""
           camera-target="0m 0.8m 0m"
-          touch-action="pan-y"
+          touch-action="none"
           interaction-prompt="none"
           environment-image="neutral"
           shadow-intensity="1"

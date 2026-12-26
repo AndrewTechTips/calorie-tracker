@@ -85,21 +85,33 @@ test("a badge brings him something: he says so on the home screen, and a tap ope
   api.sessions = [workoutSession("a", 1, [["Bench Press", "Chest"]])];
   await openApp(page);
   await expect(page.locator(".oh-gift")).toBeVisible();
-  await expect(page.locator("#ollie-aside")).toHaveText("I've got 2 new things to wear. Tap me!", { timeout: 10_000 });
+  await expect(page.locator("#ollie-aside")).toHaveText("I got 2 presents! Tap me to open them.", { timeout: 10_000 });
   await expect.poll(() => sent(api).at(-1)).toMatchObject({ owned: ["flower", "chef", "santa", "dumbbell"] });
   await page.locator("#status-banner").click();
   await expect(panel(page)).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator(".wardrobe-new")).toHaveCount(1);
+  await expect(page.locator(".is-wrapped")).toHaveCount(1);
+  await expect(about(page)).toHaveText("Presents for Ollie! Tap them to open them.");
   await expect(thing(page, "chef")).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".wardrobe-tabs button", { has: page.getByRole("img", { name: "something new" }) })).toHaveText(["Head", "Hand"]);
+  // What is in it is not told, until it is opened: then he has it on.
+  await expect(thing(page, "chef")).toHaveAccessibleName("A present: open it");
+  await thing(page, "chef").click();
+  await expect(thing(page, "chef")).toHaveAccessibleName("Chef's hat");
+  await expect(thing(page, "chef")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".is-wrapped")).toHaveCount(0);
+  await expect.poll(() => sent(api).at(-1)).toMatchObject({ worn: { head: "chef" } });
   await turnTo(page, "hand");
-  await expect(thing(page, "dumbbell").locator(".wardrobe-new")).toBeVisible();
+  await expect(thing(page, "dumbbell")).toHaveClass(/is-wrapped/);
   await page.locator(".ollie-3d-close").click();
   // Seen: no longer news, here or after a reload.
   await expect(page.locator(".oh-gift")).toHaveCount(0);
   await page.reload();
   await expect(page.locator("#ollie-home")).toBeVisible();
   await expect(page.locator(".oh-gift")).toHaveCount(0);
+  // The one left closed waits in its box.
+  await openWardrobe(page);
+  await turnTo(page, "hand");
+  await expect(thing(page, "dumbbell")).toHaveClass(/is-wrapped/);
 });
 
 test("the back button leaves the wardrobe first, then Ollie", async ({ page, api: _api }) => {

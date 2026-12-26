@@ -95,6 +95,9 @@ export interface Wardrobe {
   worn: Look;
   /** Earned and not looked at yet, on this device. */
   fresh: readonly ThingId[];
+  /** Still in its box, until somebody opens it. The dot of `fresh` goes away
+   *  once the wardrobe has been open; the box waits, and does not ask. */
+  wrapped: readonly ThingId[];
   /** Not his yet, held up to him while the panel is open. */
   trying: ThingId | null;
   open: boolean;
@@ -129,7 +132,9 @@ export function lookOf({ worn, trying }: Pick<Wardrobe, "worn" | "trying">): Loo
 const KEY = "ironlog_wardrobe";
 const SEND_AFTER_MS = 700;
 const NOTHING: Counts = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, meals: 0, waterDays: 0, careDays: 0 };
-const empty = (): Wardrobe => ({ owned: [], worn: {}, fresh: [], trying: null, open: false, counts: NOTHING });
+const empty = (): Wardrobe => ({ owned: [], worn: {}, fresh: [], wrapped: [], trying: null, open: false, counts: NOTHING });
+
+const his = (ids: readonly ThingId[], owned: readonly ThingId[]) => ids.filter((id) => owned.includes(id));
 
 let state = empty();
 /** The server has not been told of the last change. */
@@ -155,14 +160,14 @@ function set(patch: Partial<Wardrobe>): void {
   for (const fn of listeners) fn();
 }
 function save(): void {
-  writeAccountItem(KEY, JSON.stringify({ owned: state.owned, worn: state.worn, fresh: state.fresh, unsent }));
+  writeAccountItem(KEY, JSON.stringify({ owned: state.owned, worn: state.worn, fresh: state.fresh, wrapped: state.wrapped, unsent }));
 }
 function load(): void {
   clearTimeout(timer);
   heard = false;
   kept = true;
   changedAt = 0;
-  let copy: { owned?: unknown; worn?: unknown; fresh?: unknown; unsent?: unknown } = {};
+  let copy: { owned?: unknown; worn?: unknown; fresh?: unknown; wrapped?: unknown; unsent?: unknown } = {};
   try {
     copy = JSON.parse(readAccountItem(KEY, { adopt: false }) ?? "{}") ?? {};
   } catch {
@@ -170,7 +175,7 @@ function load(): void {
   }
   const owned = known(copy.owned);
   unsent = copy.unsent === true;
-  set({ ...empty(), owned, worn: wornOf(copy.worn, owned), fresh: known(copy.fresh).filter((id) => owned.includes(id)) });
+  set({ ...empty(), owned, worn: wornOf(copy.worn, owned), fresh: his(known(copy.fresh), owned), wrapped: his(known(copy.wrapped ?? copy.fresh), owned) });
 }
 onAccountChange(load);
 
@@ -209,7 +214,7 @@ export function hearWardrobe({ owned, worn }: Pick<components["schemas"]["PetSta
     // Changed here since: what it says is from before that.
     const older = unsent || changedAt > asked;
     const all = known(older ? [...state.owned, ...(owned ?? [])] : owned);
-    set({ owned: all, worn: wornOf(older ? state.worn : worn, all), fresh: state.fresh.filter((id) => all.includes(id)) });
+    set({ owned: all, worn: wornOf(older ? state.worn : worn, all), fresh: his(state.fresh, all), wrapped: his(state.wrapped, all) });
     save();
     if (unsent) send();
   }
@@ -229,7 +234,7 @@ export function checkBadges(moved: Partial<Counts>): void {
   if (!heard) return; // it may be his since long ago, on another phone
   const news = earnedWith(counts, localDateStr().slice(5)).filter((id) => !state.owned.includes(id));
   if (!news.length) return;
-  changed({ owned: known([...state.owned, ...news]), fresh: known([...state.fresh, ...news]) });
+  changed({ owned: known([...state.owned, ...news]), fresh: known([...state.fresh, ...news]), wrapped: known([...state.wrapped, ...news]) });
   tellNews?.();
 }
 
@@ -243,7 +248,7 @@ export function putOn(id: ThingId): boolean {
     return !!trying;
   }
   const on = lookOf(state)[place] !== id;
-  const patch = { worn: { ...state.worn, [place]: on ? id : null }, fresh: state.fresh.filter((one) => one !== id), trying: null };
+  const patch = { worn: { ...state.worn, [place]: on ? id : null }, fresh: state.fresh.filter((one) => one !== id), wrapped: state.wrapped.filter((one) => one !== id), trying: null };
   // Something was held up there, over this: it is what he has on already.
   if (on && state.worn[place] === id) set({ ...patch, worn: state.worn });
   else changed(patch);

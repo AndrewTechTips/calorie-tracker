@@ -26,12 +26,33 @@ async function closeCoach(page: Page) {
   await expect(sheet(page)).toBeHidden();
 }
 
-/** He is there, and is poked: what he says then is up from now. On a slow
- *  machine his opening line can be over before his model is drawn. */
-async function poke(page: Page) {
+/** A finger on him, `up` metres from the ground: 0.35 is his belly, 0.85 his
+ *  face, 1.2 his forehead. */
+async function finger(page: Page, type: "pointerdown" | "pointerup", up: number) {
+  await page.locator("#ollie-3d-model").evaluate(
+    (e, [type, up]) => {
+      const him = e as HTMLElement & { getCameraOrbit(): { radius: number }; getFieldOfView(): number; getCameraTarget(): { x: number; y: number } };
+      const box = him.getBoundingClientRect();
+      const scale = box.height / (2 * him.getCameraOrbit().radius * Math.tan((him.getFieldOfView() * Math.PI) / 360));
+      const clientX = box.left + box.width / 2 - him.getCameraTarget().x * scale;
+      const clientY = box.top + box.height / 2 - (up - him.getCameraTarget().y) * scale;
+      him.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "touch", clientX, clientY }));
+    },
+    [type, up] as const,
+  );
+}
+
+async function isThere(page: Page) {
   const model = page.locator("#ollie-3d-model");
   await expect.poll(() => model.evaluate((e) => (e as unknown as { loaded?: boolean }).loaded === true), { timeout: 40_000 }).toBe(true);
-  await model.dispatchEvent("pointerdown");
+}
+
+/** He is there, and is poked in the face: what he says then is up from now. On
+ *  a slow machine he takes long to arrive. */
+async function poke(page: Page) {
+  await isThere(page);
+  await finger(page, "pointerdown", 0.85);
+  await finger(page, "pointerup", 0.85);
 }
 
 /** Today's opening insight lands after Ollie's short "typing" beat. */
@@ -327,6 +348,30 @@ test.describe("Ollie's pet HUD", () => {
     await bubble.dispatchEvent("click");
     await expect(bubble).toBeHidden();
     await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), `ollieTapCount:${USER_ID}`)).toBe("1");
+  });
+
+  test("touched, he answers for the place: the belly tickles, the head likes to be stroked", async ({ page, api: _api }) => {
+    test.slow();
+    await page.unroute("**/ollie-*.glb");
+    await openApp(page);
+    await openCoach(page);
+    await isThere(page);
+    await settled(page);
+    // Asked again until heard: while he is still busy, a touch is let go.
+    await expect(async () => {
+      await finger(page, "pointerdown", 0.35);
+      await finger(page, "pointerup", 0.35);
+      await expect(ollieSays(page)).toHaveText(/tickles|belly/, { timeout: 1000 });
+    }).toPass({ timeout: 40_000 });
+    // Stroked, he has a word only once the last one is gone.
+    await page.locator("#ollie-speech-bubble").dispatchEvent("click");
+    await expect(page.locator("#ollie-speech-bubble")).toBeHidden();
+    await expect(async () => {
+      await finger(page, "pointerdown", 1.2);
+      await expect(page.locator(".ollie-love").first()).toBeAttached({ timeout: 2500 });
+    }).toPass({ timeout: 40_000 });
+    await finger(page, "pointerup", 1.2);
+    await expect(ollieSays(page)).toHaveText(/Right there|almost asleep/);
   });
 
   test("on a wide screen his line is not covered by the hearts and meters", async ({ page, api: _api }) => {

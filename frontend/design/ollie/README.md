@@ -21,10 +21,17 @@ One skinned mesh, two materials, colours in the vertices, no textures.
 | `wave` | hello |
 | `react` | a start: something he saw is taken back |
 | `celebrate` | two hops, wings up: a best in the gym |
-| `flex` | poked, or a workout done |
+| `flex` | poked in the face, or a workout done |
 | `eat`, `drink` | food or water logged; also his hello, if his screen is opened right after |
+| `cuddle` (loop) | while his head is stroked |
+| `tickle` | his belly is touched |
+| `fiveL`, `fiveR` | a wing is touched: that one goes up |
+| `hug`, `lift`, `tug` | the teddy, the dumbbell, the balloon is touched, or by himself |
+| `yawn`, `fluff`, `peer`, `spin` | by himself, when nobody touches him (`src/coach/life.ts`) |
 
 - A loop ends where it begins; a one-shot begins and ends as `idle` does.
+- `gaze` (head) and `peekL`, `peekR` (pupils) are joints no clip moves: `src/coach/life.ts` turns
+  them after the finger.
 - What he wears is in the same file: nodes named `wear_<thing>`, each hung on one joint, a speck
   (scale 0.0001) until the app shows it (`dress()` in `src/coach/ollie3d.ts`).
 

@@ -148,6 +148,8 @@ describe("petModel", () => {
     expect(poke()).toMatch(/^aiCoach\.petPokeSpam\d$/);
     for (let i = POKE_SPAM_THRESHOLD + 2; i <= POKE_SILENCE_AFTER; i++) poke();
     expect(poke()).toBeNull();
+    // Tickled and the like, he never tires of it.
+    expect(recallLine(now, "Haha!")).toBe("Haha!");
     // A pause long enough starts a fresh run.
     expect(recallLine(now + POKE_SPAM_WINDOW_MS + 1)).toContain("petRecallFeedLine");
   });

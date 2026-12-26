@@ -158,7 +158,10 @@ HEAD, HEAD_R = P(60, 53), 32 * S
 joint("root", None, P(60, 148))
 joint("body", "root", P(60, 143))
 joint("tail", "body", P(60, 132, -26))
-joint("head", "body", P(60, 82))
+# `gaze` and `peek` are the app's: no clip turns them, so he can look at a
+# finger in the middle of any (src/coach/touch.ts).
+joint("gaze", "body", P(60, 82))
+joint("head", "gaze", P(60, 82))
 
 
 def fur(p):
@@ -220,7 +223,8 @@ for side, k in (("L", -1), ("R", 1)):
     eye, eye_r, rim = HEAD + 0.208 * u, 0.160, 0.139
     across, over = unit(np.cross(UP, u)), np.cross(u, unit(np.cross(UP, u)))
     joint("eye" + side, "head", eye)
-    joint("pupil" + side, "eye" + side, eye)
+    joint("peek" + side, "eye" + side, eye)
+    joint("pupil" + side, "peek" + side, eye)
     joint("lid" + side, "eye" + side, eye, dict(rotation=quat(across, -OPEN)))
     add("eye" + side, cap(eye, u, eye_r, 66), WHITE, True)
     ring = lambda T, c=HEAD + 0.2885 * u, a=across, o=over: c + (rim + 0.003) * (np.cos(2 * pi * T)[..., None] * a + np.sin(2 * pi * T)[..., None] * o)
@@ -891,6 +895,151 @@ def drink(c, t):
     c.ears = keys(t, (0, 0), (2.1, 0), (2.25, 16), (2.6, 0), (3, 0))
     c.smile = (t > 0.95) & (t < 2.62)
     c.lids = keys(t, (0, 0), (0.83, 0), (0.95, 1), (2.62, 1), (2.76, 0), (3, 0))
+
+
+# ---------------------------------------------- touched, and left to himself
+@clip(2.4, True)
+def cuddle(c, t):
+    """Stroked on the head, for as long as it lasts: he melts into the hand."""
+    w = 2 * pi * t / 2.4
+    breathe(c, t, 2.4, 0.02)
+    c.squash = c.squash - 0.03
+    c.tilt, c.yaw, c.nod = 9 * np.sin(w), 5 * np.sin(w + 0.5), 5 + 2.5 * np.sin(2 * w)
+    c.lean, c.ears = 2.6 * np.sin(w - 0.3), t * 0 - 20
+    c.smile, c.lids = t > -1, t * 0 + 1
+    for n, k in (("L", -1), ("R", 1)):
+        c.wings[n] = (rz(k * (11 + 3 * np.sin(w + k))), rz(k * (13 + 4 * np.sin(w + k - 0.5))))
+        c.tracks["cheek" + n, "scale"] = 1.32 + 0.07 * np.sin(2 * w)[:, None] * np.ones(3)
+
+
+@clip(2.2)
+def tickle(c, t):
+    """He laughs with all of him, his wings on his belly."""
+    on = keys(t, (0, 0), (0.12, 0.4), (0.3, 1), (1.45, 1), (1.95, 0), (2.2, 0))
+    giggle = np.sin(2 * pi * t * 5.5) * on
+    c.squash = 1 + 0.035 * giggle + keys(t, (0, 0), (0.14, -0.08), (0.34, 0.03), (1.45, 0.02), (1.7, -0.04), (1.95, 0.015), (2.2, 0))
+    c.reach("R", [0.13, 0.36, 0.345], on, 0.22)
+    c.reach("L", [-0.13, 0.43, 0.345], on, 0.22)
+    c.lean = 6.5 * np.sin(2 * pi * t * 1.35) * on
+    c.tilt, c.nod = -8 * np.sin(2 * pi * t * 1.35 - 0.5) * on, -11 * on + 3 * giggle
+    c.jaw = np.clip(0.62 + 0.38 * np.sin(2 * pi * t * 5.5 + 1), 0, 1) * on
+    c.ears = 9 * np.sin(2 * pi * t * 2.7) * on
+    c.smile = (t > 0.18) & (t < 1.72)
+    c.lids = keys(t, (0, 0), (0.08, 0), (0.18, 1), (1.72, 1), (1.84, 0), (2.2, 0))
+
+
+@clip(3.4)
+def yawn(c, t):
+    """A big one, a wing before his beak, and a little shake to wake up."""
+    big = keys(t, (0, 0), (0.35, 0.12), (1.0, 1), (1.65, 1), (2.05, 0), (3.4, 0))
+    c.jaw, c.nod = 1.9 * big, -4 * big + keys(t, (0, 0), (2.0, 0), (2.3, 8), (2.75, 0), (3.4, 0))
+    c.squash = 1 + 0.055 * big + keys(t, (0, 0), (1.9, 0), (2.3, -0.045), (2.8, 0), (3.4, 0))
+    c.reach("R", [0.19, 0.745, 0.42], keys(t, (0, 0), (0.45, 0), (1.05, 1), (1.75, 1), (2.3, 0), (3.4, 0)), 0.24)
+    c.tilt, c.ears = 6 * big, -26 * big
+    c.lids = keys(t, (0, 0), (0.3, 0.3), (0.75, 1), (2.0, 1), (2.35, 0.5), (2.6, 0), (3.4, 0))
+    c.yaw = 9 * np.sin(2 * pi * (t - 2.45) * 3.6) * keys(t, (0, 0), (2.4, 0), (2.55, 1), (2.9, 0.5), (3.15, 0), (3.4, 0))
+    c.blink(2.95)
+
+
+@clip(2.0)
+def fluff(c, t):
+    """He shakes his feathers into place, all of them."""
+    on = keys(t, (0, 0), (0.25, 0), (0.42, 1), (1.05, 1), (1.45, 0), (2.0, 0))
+    shake = np.sin(2 * pi * (t - 0.3) * 6) * on
+    c.squash = keys(t, (0, 1), (0.25, 0.9), (0.5, 0.94), (1.05, 0.95), (1.35, 1.045), (1.65, 0.99), (2.0, 1))
+    c.yaw, c.lean, c.tilt = 15 * shake, 2.6 * np.sin(2 * pi * (t - 0.36) * 6) * on, 4 * np.sin(2 * pi * (t - 0.4) * 6) * on
+    for n, k in (("L", -1), ("R", 1)):
+        c.wings[n] = (rz(k * (3 + 21 * on + 7 * k * shake)), rz(k * 17 * on))
+    c.lids = keys(t, (0, 0), (0.2, 0), (0.32, 1), (1.1, 1), (1.3, 0), (2.0, 0))
+    c.blink(1.62)
+
+
+@clip(3.8)
+def peer(c, t):
+    """As owls do: who is it there, seen from one side and then the other."""
+    near = keys(t, (0, 0), (0.5, 1), (3.0, 1), (3.5, 0), (3.8, 0))
+    c.tilt = keys(t, (0, 0), (0.35, 0), (0.85, 34), (1.6, 34), (2.15, -36), (2.95, -36), (3.45, 0), (3.8, 0))
+    c.nod, c.squash = 5 * near, 1 + 0.03 * near
+    c.lean = keys(t, (0, 0), (0.35, 0), (0.85, -4), (1.6, -4), (2.15, 4), (2.95, 4), (3.45, 0), (3.8, 0))
+    c.ears = 10 * near
+    c.blink(1.15, 1.32, 2.6)
+
+
+@clip(3.2)
+def spin(c, t):
+    """The trick only an owl can do: his head goes all the way round."""
+    c.yaw = keys(t, (0, 0), (0.35, 26), (0.55, 26), (1.75, -372), (2.0, -360), (3.2, -360))
+    c.squash = keys(t, (0, 1), (0.35, 0.95), (0.7, 1.03), (1.75, 1.03), (1.95, 0.965), (2.2, 1), (3.2, 1))
+    c.ears = keys(t, (0, 0), (0.4, 0), (0.7, 12), (1.7, 12), (1.95, -8), (2.3, 0), (3.2, 0))
+    c.tilt = keys(t, (0, 0), (2.0, 0), (2.2, -9), (2.85, -9), (3.15, 0), (3.2, 0))
+    c.jaw = keys(t, (0, 0), (2.0, 0), (2.2, 0.65), (2.7, 0.4), (3.0, 0), (3.2, 0))
+    c.smile = (t > 2.1) & (t < 2.86)
+    c.lids = keys(t, (0, 0), (2.0, 0), (2.1, 1), (2.86, 1), (2.98, 0), (3.2, 0))
+
+
+@clip(3.4)
+def hug(c, t):
+    """The teddy, held close."""
+    on = keys(t, (0, 0), (0.6, 1), (2.6, 1), (3.15, 0), (3.4, 0))
+    c.reach("L", [-0.10, 0.33, 0.41], on, 0.22)
+    c.reach("R", [0.10, 0.40, 0.37], keys(t, (0, 0), (0.25, 0), (0.85, 1), (2.5, 1), (3.0, 0), (3.4, 0)), 0.26)
+    c.nod, c.tilt = 5 * on, on * (11 + 4 * np.sin(2 * pi * t * 0.8))
+    c.lean, c.squash = 3.2 * np.sin(2 * pi * t * 0.8) * on, 1 - 0.02 * on
+    c.ears = -16 * on
+    c.smile = (t > 0.62) & (t < 2.62)
+    c.lids = keys(t, (0, 0), (0.5, 0), (0.62, 1), (2.62, 1), (2.76, 0), (3.4, 0))
+
+
+@clip(3.6)
+def lift(c, t):
+    """The dumbbell, three times. The third takes some doing."""
+    up = keys(t, (0, 0), (0.25, 0), (0.7, 1), (1.05, 0.12), (1.5, 1), (1.85, 0.12), (2.15, 0.55), (2.35, 0.5), (2.7, 1), (3.0, 1), (3.4, 0), (3.6, 0))
+    c.wings["L"] = (mul(rz(-(3 + 20 * up)), rx(-34 * up)), mul(rx(-88 * up), rz(-8 * up)))
+    strain = keys(t, (0, 0), (1.9, 0), (2.2, 1), (2.6, 1), (2.8, 0), (3.6, 0))
+    c.look, c.yaw, c.lookup = -9 * up, -13 * np.clip(up * 1.4, 0, 1), -5 * up
+    c.lean, c.tilt = 3 * up, -5 * up + 1.4 * np.sin(2 * pi * t * 9) * strain
+    c.squash = 1 - 0.045 * strain + keys(t, (0, 0), (2.7, 0), (2.9, 0.04), (3.3, 0), (3.6, 0))
+    c.lids = 0.5 * strain + keys(t, (0, 0), (2.72, 0), (2.82, 1), (3.2, 1), (3.32, 0), (3.6, 0))
+    c.smile = (t > 2.8) & (t < 3.22)
+    c.ears = -14 * strain
+
+
+@clip(3.4)
+def tug(c, t):
+    """The balloon: he pulls it down twice and watches it swing."""
+    pull = keys(t, (0, 0), (0.35, 1), (0.75, 0.15), (1.1, 1), (1.5, 0.3), (2.6, 0.3), (3.1, 0), (3.4, 0))
+    seen = keys(t, (0, 0), (0.3, 1), (2.7, 1), (3.15, 0), (3.4, 0))
+    c.wings["L"] = (rz(-(3 + 34 * pull)), rz(-26 * pull))
+    c.yaw, c.tilt, c.nod = -20 * seen, -6 * seen, -9 * seen
+    c.look, c.lookup = -10 * seen, 10 * seen
+    c.squash = 1 - 0.03 * pull + 0.02 * seen
+    c.jaw = keys(t, (0, 0), (1.45, 0), (1.65, 0.7), (2.2, 0.45), (2.5, 0), (3.4, 0))
+    c.ears = 9 * seen
+    c.blink(2.35, 2.95)
+
+
+def five(side):
+    """Up to meet your finger, and a little proud of it."""
+
+    def make(c, t):
+        k = 1 if side == "R" else -1
+        up = keys(t, (0, 0), (0.1, -0.05), (0.32, 1), (1.05, 1), (1.6, 0), (2.0, 0))
+        clap = keys(t, (0, 0), (0.3, 0), (0.4, 1), (0.62, 0), (2.0, 0))
+        c.wings[side] = arm_up(side, 3 + 92 * up - 9 * clap, 58 * up + 10 * clap, 80 * up)
+        c.wings["L" if side == "R" else "R"] = (rz(-k * (3 + 13 * up)), rz(-k * 12 * up))
+        c.squash = keys(t, (0, 1), (0.12, 0.92), (0.34, 1.07), (0.46, 0.95), (0.68, 1.03), (0.95, 1), (2.0, 1))
+        c.lean, c.tilt, c.yaw = k * 4 * up, -k * 8 * up, k * 9 * up
+        c.jaw = keys(t, (0, 0), (0.3, 0), (0.42, 0.9), (0.9, 0.6), (1.3, 0), (2.0, 0))
+        c.ears = 12 * clap
+        c.smile = (t > 0.36) & (t < 1.36)
+        c.lids = keys(t, (0, 0), (0.24, 0), (0.36, 1), (1.36, 1), (1.48, 0), (2.0, 0))
+
+    make.__name__ = "five" + side
+    return make
+
+
+for side in "LR":
+    clip(2.0)(five(side))
 
 
 # ------------------------------------------------------------------ the .glb

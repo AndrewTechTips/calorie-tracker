@@ -39,8 +39,9 @@ export interface Room {
   aside?: number;
 }
 
-/** `fov`: the camera's vertical angle, in degrees. Both in metres. */
-export function frameOllie({ width, height, top, bottom, line = 0, hat = 0, dressing = false, aside = 0 }: Room, fov: number): { distance: number; targetX: number; targetY: number } {
+/** `fov`: the camera's vertical angle, in degrees. In metres; `feet`, where
+ *  he stands, in pixels from the stage's top. */
+export function frameOllie({ width, height, top, bottom, line = 0, hat = 0, dressing = false, aside = 0 }: Room, fov: number): { distance: number; targetX: number; targetY: number; feet: number } {
   const bubble = dressing ? DRESSING.bubble : BUBBLE_ROOM;
   const free = bottom - top;
   const tall = HEAD_TOP + hat;
@@ -55,6 +56,7 @@ export function frameOllie({ width, height, top, bottom, line = 0, hat = 0, dres
     distance: height / scale / (2 * Math.tan((fov * Math.PI) / 360)),
     targetX: aside / scale,
     targetY: (feet - height / 2) / scale,
+    feet,
   };
 }
 

@@ -229,7 +229,7 @@ test.describe("first-run onboarding", () => {
     await page.getByRole("button", { name: "Skip" }).click();
     await expect(dialog(page)).toHaveCount(0);
     expect(api.writes.some((w) => w.key === "PUT /targets")).toBe(false);
-    expect(api.calls).toContain("POST /targets/onboarding-complete");
+    await expect.poll(() => api.calls).toContain("POST /targets/onboarding-complete");
     await expect(page.getByRole("heading", { name: "Your first week" })).toBeVisible();
     await page.reload();
     await expect(page.locator("#view-dashboard")).toBeVisible();

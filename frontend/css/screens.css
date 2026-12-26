@@ -8594,9 +8594,9 @@
   border-radius: 0;
   overflow: hidden; /* structural guarantee against page-level scroll, independent of model-viewer's own touch-action handling */
   /* Prevents accidental double-tap-zoom/text-selection while poking Ollie or
-     tapping HUD buttons. Deliberately NOT applied to .ollie-3d-model itself
-     below — that element keeps touch-action: pan-y on purpose, see its own
-     comment. */
+     tapping HUD buttons. He himself takes every movement of a finger
+     (touch-action="none"): stroked up and down, he must not lose it to a
+     scroll that has nowhere to go. */
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -8659,59 +8659,13 @@
   -webkit-user-select: none;
 }
 /* ---------------------------------------------------------------------------
-   Ambient environment backdrop — index.html's #ollie-ambient-bg, an earlier
-   DOM sibling of .ollie-3d-stage at the same z-index:0, so it paints
-   underneath model-viewer's transparent canvas (no skybox-image is set —
-   environment-image="neutral" only feeds IBL lighting, it never becomes the
-   visible canvas background) without needing a higher stacking value.
-
-   This used to be three blurred CSS radial-gradient "color blobs" — flat,
-   abstract, and explicitly rejected in product review for not reading as a
-   real place. It's now a single self-hosted vector illustration
-   (assets/ollie_grove_bg.svg — a layered moonlit forest grove: starry sky,
-   moon with a baked-in glow, three parallax treeline silhouettes, and a
-   lit ground patch) painted as this element's background-image. A raster
-   photo from a third-party placeholder API was deliberately NOT used here:
-   this app has no build step to run image optimization on a fetched photo,
-   a stock photo can't be hand-matched to Ollie's owl/night-forest theme or
-   to a tall mobile aspect ratio without ugly cropping, and a hotlinked URL
-   is one more thing that can go dark or slow in production. A vector scene
-   ships in this repo, is a few KB, decodes once, and scales/crops
-   losslessly to any screen via background-size/position below — strictly
-   better on every axis (reliability, load time, thematic fit) than an
-   embedded photo would have been for this spot.
-   background-size: cover is what actually guarantees this element is filled
-   edge-to-edge with no gaps on every real device aspect ratio — an earlier
-   version of this rule used a flat `108% auto` (width-relative) instead,
-   which silently assumed the box would always be wider-per-height than the
-   art. That assumption breaks on a genuinely tall phone: this SVG's own
-   viewBox is 900×1600 (aspect 0.5625), but a real phone viewport like
-   390×844 is narrower still (aspect ≈0.46) — width-matching an image that's
-   relatively "wider" than the container under-shoots the required height,
-   and since background-position anchors to the bottom, the shortfall shows
-   up as a bare gap at the TOP, right behind the title/close-button header.
-   `cover` removes that whole class of bug by construction: it always scales
-   by whichever axis needs more growth to fully fill the box, so one axis
-   ends up an exact match and the other overflows (and gets center/bottom-
-   cropped) — full coverage on any aspect ratio, phone or desktop, with the
-   art's own proportions never stretched.
-   The box itself (not the image) now carries the small overscan instead:
-   `inset: -18px` makes this element a few px larger than its parent on
-   every side, so src/coach/ollie3d.ts's pointer-parallax transform (desktop-only,
-   gated on `(hover: hover) and (pointer: fine)` — touch devices never run
-   it — max 14px, see PARALLAX_MAX_PX) has real physical slack to pan
-   within without ever exposing .sheet-ollie-3d's own background at an edge.
-   Sizing the overscan on the box rather than baking extra percentage into
-   background-size keeps the cover calculation itself exact/gap-proof
-   regardless of aspect ratio — the two concerns (full coverage vs. parallax
-   headroom) no longer fight each other through the same property.
-   The illustration itself is the only thing painted here now — no runtime
-   WebGL/canvas cost, no layout thrash, fully compositor-driven for the one
-   thing (fireflies) that still animates, because the actual 60fps budget on
-   a mid-range phone belongs to the 3D render, not this backdrop. All
-   animation-duration here is silently squashed to 0.01ms by the blanket
-   prefers-reduced-motion rule near the top of this file, so no per-rule
-   override is needed. */
+   The grove behind Ollie (src/coach/Grove.tsx), in the colours of the hour:
+   data-sky is dawn, day, dusk or night, data-snow is winter. It is painted
+   once, under model-viewer's transparent canvas; what moves in it is moved by
+   transform and opacity only, for the frames belong to the 3D. The upper sky and
+   the ground stay deep at every hour: white words lie on both.
+   18px larger than the sheet on every side: src/coach/life.ts drifts it
+   towards a mouse. */
 .ollie-ambient-bg {
   position: absolute;
   inset: -18px;
@@ -8719,22 +8673,162 @@
   overflow: hidden;
   pointer-events: none;
   contain: layout style paint;
-  /* In public/assets/, so it is not hashed. The leading "/" tells Vite so; it
-     writes the address against its own `base` when it builds. */
-  background-image: url("/assets/ollie_grove_bg.svg");
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: cover;
-  /* Written by src/coach/ollie3d.ts's pointer-parallax handler (desktop-only —
-     gated on `(hover: hover) and (pointer: fine)`, so touch devices skip the
-     listener entirely and this property never moves on mobile at all). */
   will-change: transform;
+  --sky: #120c26, #241d49 32%, #3a2f5c 58%, #62456a 78%, #8a5b5c;
+  --far: #2e2850;
+  --middle: #1c1734;
+  --near: #0c0916;
+  --ground: #0b0f14;
+  --turf: #1f2438;
+  --drifts: #5d6a96;
+  --mist: rgba(122, 100, 160, 0.3);
+  --pool: rgba(255, 241, 214, 0.42);
+  --snow: #a9b4dc;
+  --mote: rgba(255, 214, 156, 0.95);
+  --orb: radial-gradient(circle at 35% 35%, #fffdf3, #f4e9c8 55%, #d8c89a);
+  --orb-size: 74px;
+  --glow: rgba(253, 243, 208, 0.42);
+  background: linear-gradient(var(--sky));
 }
-/* Fireflies — a small, fixed budget (12 spans, see index.html) of glowing
-   motes drifting up and fading, matching the owl/night theme. transform +
-   opacity only; nth-child spreads each one across a different horizontal
-   start/duration/delay so the set reads as organic rather than a visibly
-   tiled loop, without needing per-element inline styles. */
+.ollie-ambient-bg[data-sky="dawn"] {
+  --sky: #2b3570, #5a4f92 24%, #b06f9b 44%, #ee9c86 60%, #ffd3a0 74%;
+  --far: #7b5a8c;
+  --middle: #453a68;
+  --near: #1d1c3a;
+  --ground: #171a2e;
+  --turf: #4a4470;
+  --drifts: #b79ab8;
+  --mist: rgba(255, 205, 178, 0.42);
+  --pool: rgba(255, 222, 184, 0.4);
+  --snow: #f3cfd6;
+  --orb: radial-gradient(circle, #fffbe6, #ffe3a3 60%, #ffc98a);
+  --orb-size: 92px;
+  --glow: rgba(255, 214, 158, 0.6);
+}
+.ollie-ambient-bg[data-sky="day"] {
+  --sky: #235a9c, #3a7fc4 26%, #78b4e0 50%, #bfe0ec 68%, #e6f0dc 80%;
+  --far: #7fb0a6;
+  --middle: #3f7f6d;
+  --near: #174a3f;
+  --ground: #103a30;
+  --turf: #4f9a63;
+  --drifts: #dcebf2;
+  --mist: rgba(226, 243, 238, 0.45);
+  --pool: rgba(240, 255, 200, 0.3);
+  --snow: #ffffff;
+  --mote: rgba(255, 255, 255, 0.9);
+  --orb: radial-gradient(circle, #ffffff, #fff6cf 60%, #ffeaa0);
+  --orb-size: 78px;
+  --glow: rgba(255, 246, 204, 0.62);
+}
+.ollie-ambient-bg[data-sky="dusk"] {
+  --sky: #251c4c, #582f70 26%, #a5446f 46%, #e4734f 62%, #ffb65c 75%;
+  --far: #74365c;
+  --middle: #421f48;
+  --near: #190f2a;
+  --ground: #150e20;
+  --turf: #4a2542;
+  --drifts: #a8748f;
+  --mist: rgba(255, 158, 106, 0.36);
+  --pool: rgba(255, 204, 150, 0.4);
+  --snow: #e7b3c4;
+  --orb: radial-gradient(circle, #fff3c9, #ffcf75 55%, #ff9a55);
+  --orb-size: 100px;
+  --glow: rgba(255, 176, 96, 0.6);
+}
+.grove-stars { position: absolute; inset: 0; width: 100%; height: 62%; fill: #f6f1ff; }
+.ollie-ambient-bg:not([data-sky="night"]) .grove-stars { opacity: 0.35; }
+.grove-land {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(0, var(--floor, 72%), 0);
+  transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.grove-trees { position: absolute; bottom: calc(100% + 6px); left: 0; width: 100%; height: 36%; overflow: visible; }
+@media (max-height: 520px) {
+  .grove-trees { transform: scaleY(0.46); transform-origin: bottom; }
+}
+.grove-far { fill: var(--far); stroke: var(--far); }
+.grove-middle { fill: var(--middle); stroke: var(--middle); }
+.grove-near { fill: var(--near); stroke: var(--near); }
+.grove-trees g { stroke-width: 7; stroke-linejoin: round; }
+.grove-mist { stop-color: var(--mist); }
+.grove-mist-top { stop-color: var(--mist); stop-opacity: 0; }
+.grove-ground {
+  position: absolute;
+  top: -38px;
+  left: -30%;
+  width: 160%;
+  height: calc(100% + 38px);
+  border-radius: 50% 50% 0 0 / 46px 46px 0 0;
+  background:
+    radial-gradient(ellipse 190px 52px at 50% 40px, var(--pool), transparent),
+    linear-gradient(var(--turf), var(--ground) 170px);
+}
+/* On the boughs, the farther the fainter, and under his feet. */
+.grove-snow { display: none; fill: var(--snow); stroke: var(--snow); stroke-width: 5; }
+[data-snow] .grove-snow { display: block; }
+[data-snow] .grove-far .grove-snow { opacity: 0.4; }
+[data-snow] .grove-middle .grove-snow { opacity: 0.6; }
+[data-snow] .grove-near .grove-snow { opacity: 0.85; }
+.ollie-ambient-bg[data-sky][data-snow] { --turf: var(--drifts); }
+.grove-orb {
+  position: absolute;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  margin: calc(var(--orb-size) / -2);
+  top: var(--orb-y);
+  border-radius: 50%;
+  background: var(--orb);
+}
+/* Never behind the hearts, which are as high on a small phone as on a big one. */
+@media (min-height: 521px) {
+  .grove-orb { top: max(var(--orb-y), calc(env(safe-area-inset-top, 0px) + 196px)); }
+}
+.grove-orb::before {
+  content: "";
+  position: absolute;
+  inset: -110%;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--glow) 30%, transparent);
+  z-index: -1;
+}
+.grove-cloud {
+  position: absolute;
+  top: 22%;
+  left: -34%;
+  width: 154px;
+  height: 62px;
+  fill: #fff;
+  opacity: 0.86;
+  will-change: transform;
+  animation: grove-cloud 110s linear -46s infinite;
+}
+.grove-cloud + .grove-cloud { top: 36%; width: 112px; opacity: 0.55; animation-duration: 150s; animation-delay: -118s; }
+[data-sky="dawn"] .grove-cloud { fill: #ffd9cf; opacity: 0.42; }
+[data-sky="dusk"] .grove-cloud { fill: #ffb08a; opacity: 0.34; }
+@keyframes grove-cloud {
+  to { transform: translate3d(calc(100vw + 340px), 0, 0); }
+}
+/* A shooting star, twice a minute. */
+.grove-comet {
+  position: absolute;
+  top: 17%;
+  left: 8%;
+  width: 90px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, transparent, #fff);
+  opacity: 0;
+  animation: grove-comet 29s linear 9s infinite;
+}
+@keyframes grove-comet {
+  0% { transform: rotate(24deg) translateX(0) scaleX(0.3); opacity: 0; }
+  0.6% { opacity: 0.9; }
+  2.6% { transform: rotate(24deg) translateX(230px) scaleX(1); opacity: 0; }
+  100% { transform: rotate(24deg) translateX(230px); opacity: 0; }
+}
+/* Fireflies at night, seeds in the air by day; in winter it snows. */
 .ollie-ambient-particles {
   position: absolute;
   inset: 0;
@@ -8746,7 +8840,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 214, 156, 0.95), rgba(255, 214, 156, 0) 72%);
+  background: radial-gradient(circle, var(--mote), transparent 72%);
   opacity: 0;
   will-change: transform, opacity;
   animation: ollie-particle-rise 10s linear infinite;
@@ -8763,24 +8857,45 @@
 .ollie-ambient-particles span:nth-child(10) { left: 84%; --drift: -9px; animation-duration: 11s; animation-delay: -6.1s; }
 .ollie-ambient-particles span:nth-child(11) { left: 91%; --drift: 13px; animation-duration: 10s; animation-delay: -1.9s; }
 .ollie-ambient-particles span:nth-child(12) { left: 95%; --drift: -11px; animation-duration: 12.5s; animation-delay: -10.2s; }
+.ollie-ambient-particles span:nth-child(13) { left: 11%; --drift: 16px; animation-duration: 11.2s; animation-delay: -6.7s; }
+.ollie-ambient-particles span:nth-child(14) { left: 20%; --drift: -9px; animation-duration: 9.6s; animation-delay: -0.9s; }
+.ollie-ambient-particles span:nth-child(15) { left: 29%; --drift: 13px; animation-duration: 12.8s; animation-delay: -11.4s; }
+.ollie-ambient-particles span:nth-child(16) { left: 38%; --drift: -15px; animation-duration: 10.2s; animation-delay: -3.8s; }
+.ollie-ambient-particles span:nth-child(17) { left: 47%; --drift: 9px; animation-duration: 11.8s; animation-delay: -7.1s; }
+.ollie-ambient-particles span:nth-child(18) { left: 57%; --drift: -12px; animation-duration: 9.1s; animation-delay: -2.2s; }
+.ollie-ambient-particles span:nth-child(19) { left: 65%; --drift: 11px; animation-duration: 12.2s; animation-delay: -9.6s; }
+.ollie-ambient-particles span:nth-child(20) { left: 73%; --drift: -10px; animation-duration: 10.8s; animation-delay: -5s; }
+.ollie-ambient-particles span:nth-child(21) { left: 81%; --drift: 15px; animation-duration: 9.9s; animation-delay: -8.8s; }
+.ollie-ambient-particles span:nth-child(22) { left: 88%; --drift: -13px; animation-duration: 11.6s; animation-delay: -1.4s; }
 @keyframes ollie-particle-rise {
   0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
   12% { opacity: 0.85; }
   75% { opacity: 0.5; }
   100% { transform: translate3d(var(--drift, 10px), -220px, 0) scale(1); opacity: 0; }
 }
-/* The floor-light cue this used to be a separate `.ollie-ambient-ground`
-   radial-gradient div now lives baked into assets/ollie_grove_bg.svg itself
-   (its own moonlight-pool ellipse on the ground layer) — one less
-   independently-positioned DOM layer to keep in sync with Ollie's actual
-   foot pixel, since the art and the light source are drawn together.
-   Cinematic vignette — darkens the corners so Ollie reads as the lit focal
-   point of the grove instead of competing with the treeline for attention.
-   Single static paint, no animation. */
+[data-snow] .ollie-ambient-particles span { bottom: auto; top: -2%; width: 6px; height: 6px; background: radial-gradient(circle, #fff 30%, transparent 72%); animation-name: grove-snowfall; }
+[data-snow] .ollie-ambient-particles span:nth-child(3n) { width: 9px; height: 9px; }
+[data-snow] .ollie-ambient-particles span:nth-child(3n + 1) { width: 4px; height: 4px; }
+@keyframes grove-snowfall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  8% { opacity: 0.85; }
+  50% { transform: translate3d(calc(var(--drift) * 2), 46vh, 0); }
+  88% { opacity: 0.7; }
+  100% { transform: translate3d(calc(var(--drift) * -0.6), 92vh, 0); opacity: 0; }
+}
+/* The corners a little darker: he is what is lit. And under the questions
+   (--dock, their top), whose words are white: snow would put them out. */
 .ollie-ambient-vignette {
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse 82% 72% at 50% 45%, transparent 45%, rgba(5, 6, 10, 0.55) 100%);
+}
+[data-sky="day"] .ollie-ambient-vignette, [data-sky="dawn"] .ollie-ambient-vignette { opacity: 0.62; }
+.ollie-ambient-bg::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--dock, 100%) - 22px) 0 0;
+  background: linear-gradient(transparent, rgba(8, 14, 20, 0.62) 56px);
 }
 .ollie-3d-model {
   position: absolute;
@@ -8953,6 +9068,23 @@
 .ollie-pet-meter-fill-hunger { background: var(--c-calories); }
 .ollie-pet-meter-fill-hydration { background: var(--c-water); }
 
+/* He is being stroked (src/coach/life.ts): a heart now and then, from under
+   the finger. */
+.ollie-love {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  fill: #ff8fae;
+  opacity: 0;
+  animation: ollieLove 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes ollieLove {
+  0% { opacity: 0; transform: translateY(6px) scale(0.4); }
+  22% { opacity: 0.95; transform: translateY(-14px) scale(1.08); }
+  65% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(var(--drift, 0), -84px) scale(0.9); }
+}
+
 /* Floating "+" burst mount for a successful food/water log (PetHud.pulseFeed/
    pulseHydrate) — an absolutely-positioned overlay so particles can float
    up and fade without disturbing the HUD's own flex layout underneath.
@@ -9077,6 +9209,9 @@
 }
 @media (min-width: 800px) and (max-height: 779.98px) {
   .ollie-speech-bubble { max-width: 240px; } /* the hearts are beside him here */
+}
+@media (min-width: 640px) and (max-width: 899.98px) and (max-height: 520px) {
+  .ollie-speech-bubble { max-width: 196px; }
 }
 /* Without its library this is a plain element, and the bubble in it hung off
    the corner of the screen. */
@@ -9324,16 +9459,33 @@
   background: rgba(6, 7, 12, 0.62);
   color: rgba(255, 255, 255, 0.85);
 }
-.wardrobe-new {
-  position: absolute;
-  right: -3px; top: -5px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #ffd34d;
-  color: #2a1c00;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.2;
+/* In its box, which stirs now and then; tapped, the lid flies off and the thing
+   comes up out of it. */
+.wardrobe-box { display: block; width: 56px; height: 50px; overflow: visible; transform-origin: 50% 100%; }
+.is-wrapped { background: rgba(255, 211, 77, 0.16); }
+.is-wrapped .wardrobe-box { animation: wardrobe-stir 3.2s ease-in-out 0.8s infinite; }
+@keyframes wardrobe-stir {
+  0%, 70%, 100% { transform: none; }
+  75% { transform: rotate(-6deg) scale(1.04); }
+  80% { transform: rotate(5deg) scale(1.06); }
+  85% { transform: rotate(-4deg) scale(1.05); }
+  90% { transform: rotate(2deg); }
+}
+.is-opened .wardrobe-box { position: absolute; top: 9px; animation: wardrobe-boxgone 0.75s ease-in forwards; }
+.is-opened .wardrobe-lid { transform-box: fill-box; transform-origin: 100% 100%; animation: wardrobe-lid 0.55s cubic-bezier(0.2, 0.7, 0.4, 1) forwards; }
+.wardrobe-thing.is-opened .wardrobe-art { position: relative; z-index: 1; animation: wardrobe-out 0.8s cubic-bezier(0.25, 1.5, 0.5, 1) both; }
+@keyframes wardrobe-lid {
+  to { transform: translate(16px, -46px) rotate(58deg); opacity: 0; }
+}
+@keyframes wardrobe-boxgone {
+  0%, 45% { transform: none; opacity: 1; }
+  100% { transform: scale(0.6, 0.3); opacity: 0; }
+}
+@keyframes wardrobe-out {
+  0% { transform: translateY(20px) scale(0.2); opacity: 0; }
+  25% { opacity: 1; }
+  60% { transform: translateY(-10px) scale(1.18); }
+  100% { transform: none; }
 }
 /* One height whatever it says: he would step back and forth otherwise. */
 .wardrobe-about { height: 84px; padding: 6px 16px 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.82); }

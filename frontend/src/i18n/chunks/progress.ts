@@ -160,10 +160,27 @@ export const en = {
       "body": "Small rewards for showing up consistently — logging streaks, weigh-in habits, and other signs you're sticking with it. They're not a scorecard to obsess over, just a nod to the fact that consistency is what actually gets results."
     }
   },
+  "touch": {
+    "head1": "Mmm. Right there.",
+    "head2": "Don't stop, I'm almost asleep.",
+    "belly1": "Hahaha, that tickles!",
+    "belly2": "Not the belly! Okay, once more.",
+    "wing1": "High five!",
+    "wing2": "Up top! We make a good team.",
+    "teddy1": "This is Teddy. He's shy.",
+    "teddy2": "Teddy says hi.",
+    "dumbbell1": "Three reps. Were you counting?",
+    "dumbbell2": "Light warm-up. Very light.",
+    "balloon1": "It keeps trying to leave.",
+    "balloon2": "See how it dances?"
+  },
   "wardrobe": {
     "title": "Wardrobe",
     "done": "Done",
-    "new": "New",
+    "box": "A present",
+    "openIt": "A present: open it",
+    "oneBox": "A present for Ollie! Tap it to open it.",
+    "boxes": "Presents for Ollie! Tap them to open them.",
     "locked": "not his yet",
     "hint": "He has {{have}} of {{all}}. Tap one to put it on him; what is locked can be tried on.",
     "from": "From your badge “{{badge}}”.",
@@ -444,10 +461,27 @@ export const ro: Translation<typeof en> = {
       "body": "Recompense mici pentru constanță — serii de înregistrări, obiceiul de a te cântări și alte semne că te ții de plan. Nu sunt un scor de care să te agăți, ci doar o recunoaștere a faptului că, de fapt, constanța aduce rezultate."
     }
   },
+  "touch": {
+    "head1": "Mmm. Exact acolo.",
+    "head2": "Nu te opri, aproape am adormit.",
+    "belly1": "Hahaha, mă gâdili!",
+    "belly2": "Nu pe burtă! Bine, încă o dată.",
+    "wing1": "Bate palma!",
+    "wing2": "Sus palma! Facem echipă bună.",
+    "teddy1": "El e Teddy. E mai timid.",
+    "teddy2": "Teddy te salută.",
+    "dumbbell1": "Trei repetări. Ai numărat?",
+    "dumbbell2": "O încălzire ușoară. Foarte ușoară.",
+    "balloon1": "Tot vrea să plece.",
+    "balloon2": "Vezi cum dansează?"
+  },
   "wardrobe": {
     "title": "Garderoba",
     "done": "Gata",
-    "new": "Nou",
+    "box": "Cadou",
+    "openIt": "Un cadou: deschide-l",
+    "oneBox": "Un cadou pentru Ollie! Atinge-l ca să-l deschizi.",
+    "boxes": "Cadouri pentru Ollie! Atinge-le ca să le deschizi.",
     "locked": "nu e încă a lui",
     "hint": "Are {{have}} din {{all}}. Atinge ceva ca să-l îmbraci; ce e încuiat se poate proba.",
     "from": "De la realizarea ta „{{badge}}”.",

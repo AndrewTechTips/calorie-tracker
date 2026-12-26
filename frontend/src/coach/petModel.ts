@@ -219,8 +219,10 @@ let pokeCount = 0;
 let lastPokeAt = 0;
 
 /** What a poke on the 3D Ollie says: what you last did, a greeting, or,
- *  poked too often, exasperation and then silence. */
-export function recallLine(now = Date.now()): string | null {
+ *  poked too often, exasperation and then silence. `line`: what he has to say
+ *  to being touched just there. */
+export function recallLine(now = Date.now(), line?: string | null): string | null {
+  if (line) return line; // that is playing, not poking
   pokeCount = now - lastPokeAt > POKE_SPAM_WINDOW_MS ? 1 : pokeCount + 1;
   lastPokeAt = now;
   if (pokeCount > POKE_SILENCE_AFTER) return null;
@@ -232,7 +234,7 @@ export function recallLine(now = Date.now()): string | null {
   return translate(`aiCoach.${randomKey(POKE_GREETING_KEYS)}`);
 }
 
-PetController.setPokeResponder(() => recallLine());
+PetController.setPokeResponder((line) => recallLine(Date.now(), line));
 
 export const PetHud = {
   setHearts({ hearts, mood, max_hearts }: { hearts?: number; mood?: string | null; max_hearts?: number } = {}): void {
