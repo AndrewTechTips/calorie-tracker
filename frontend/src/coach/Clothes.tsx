@@ -12,10 +12,11 @@ export { lookOf };
 export const ClothesBehind = ({ look }: { look: Look }) => (look.body === "cape" ? <use href="#wear-cape" /> : null);
 
 export function Clothes({ look, wing }: { look: Look; wing?: string }) {
-  const { head, body, hand } = look;
+  const { head, face, body, hand } = look;
   return (
     <>
       {body && <use href={body === "cape" ? "#wear-cape-collar" : `#wear-${body}`} />}
+      {face && <use href={`#wear-${face}`} />}
       {head && <use href={`#wear-${head}`} />}
       {hand && <use className={wing} href={`#wear-${hand}`} />}
     </>

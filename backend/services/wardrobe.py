@@ -1,5 +1,5 @@
 """What Ollie can wear, and where it goes. The app has the same list, with the
-badge that brings each thing (frontend/src/coach/wardrobe.ts); a unit test there
+badge or the season that brings each thing (frontend/src/coach/wardrobe.ts); a unit test there
 compares the two.
 
 Which badges someone has is worked out in the app, so that is also who says what
@@ -7,9 +7,10 @@ is owned. It is only clothes: nothing here is worth protecting from its owner.
 """
 
 THINGS: dict[str, tuple[str, ...]] = {
-    "head": ("flower", "chef", "crown"),
-    "body": ("scarf", "medal", "cape"),
-    "hand": ("dumbbell", "balloon"),
+    "head": ("flower", "chef", "headphones", "crown", "santa"),
+    "face": ("sunglasses",),
+    "body": ("bowtie", "scarf", "medal", "cape"),
+    "hand": ("dumbbell", "teddy", "balloon"),
 }
 KNOWN = tuple(thing for things in THINGS.values() for thing in things)
 

@@ -254,7 +254,7 @@ async function warmUp(): Promise<void> {
 
 /** Downloaded only. Setting the coach up decodes his 3D model, which blocked
  *  the page for a sheet most sessions never open. The model and what draws it
- *  are 520 kB, a third of everything the app downloads: on a slow line, or a
+ *  are 600 kB, a third of everything the app downloads: on a slow line, or a
  *  saved one, they wait until he is asked for. */
 async function warmCoach(): Promise<void> {
   await Promise.all([styled(import("../coach/coachSheet")), import("../coach/coachInsight")]);

@@ -92,6 +92,18 @@ test.describe("an answer that comes after signing out", () => {
     await expect(page.locator("h1.greeting")).not.toContainText("Test User");
     expect(await cached(page)).not.toContain("Secret snack");
   });
+
+  test("the Progress tab keeps nothing that arrives after they have gone", async ({ page, api }) => {
+    api.weights = [{ id: "w1", log_date: dateOf(new Date()), weight_kg: 93.7, created_at: new Date().toISOString() }] as unknown as MockApi["weights"];
+    const release = hold(api, "GET /trends");
+    await openApp(page);
+    // Fetched by itself, soon after the start.
+    await expect.poll(() => api.calls.includes("GET /weight"), { timeout: 15_000 }).toBe(true);
+    await signOut(page);
+    release();
+    await page.waitForTimeout(1000);
+    expect(await page.locator("#view-progress").textContent()).not.toContain("93.7");
+  });
 });
 
 test.describe("a new day", () => {

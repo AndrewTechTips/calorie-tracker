@@ -195,6 +195,7 @@ for side, x in (("L", 45.5), ("R", 74.5)):
 
 # The head, its band and its tufts.
 add("head", ball(HEAD, HEAD_R, 36, 24), lambda p: FUR * (1 - 0.26 * smooth((HEAD[1] - 0.17 - p[:, 1]) / 0.14))[:, None])
+eyes = {}  # side -> its centre, and where it looks: the glasses sit before them
 OPEN = 140  # how far a lid turns up into the head
 TILT = rx(-12)  # the band sits higher in front
 
@@ -229,6 +230,7 @@ for side, k in (("L", -1), ("R", 1)):
     add("pupil" + side, cap(eye, look, eye_r + 0.001, 27, 20, 4, 0.004), INK, True)
     for h, v, r in ((0.17, 0.19, 8.5), (-0.17, -0.17, 3.6)):
         add("pupil" + side, cap(eye, unit(look + h * pa + v * np.cross(look, pa)), eye_r + 0.007, r, 12, 2, 0.002), WHITE, True)
+    eyes[side] = eye, u, across, over
     # The lid, made shut. At rest it is turned up into the head.
     add("lid" + side, cap(eye, u, eye_r + 0.016, 63, 24, 9), FUR * 0.95)
     lash = lambda T, e=eye, u=u, a=across, o=over: e + (eye_r + 0.014) * (cos(np.radians(60)) * u + sin(np.radians(60)) * (np.sin(np.radians(150) * (T - 0.5))[..., None] * a - np.cos(np.radians(150) * (T - 0.5))[..., None] * o))
@@ -386,6 +388,76 @@ def flower():
 
 wearing("flower", "head", *flower())
 
+
+
+def bezier(*q):
+    a, b, c, d = (np.asarray(x, float) for x in q)
+    return lambda T: ((1 - T) ** 3)[..., None] * a + (3 * T * (1 - T) ** 2)[..., None] * b + (3 * T**2 * (1 - T))[..., None] * c + (T**3)[..., None] * d
+
+
+def santa():
+    """It falls to the side away from what he holds, in front of his ear."""
+    at, turn = HEAD + [0, 0.282, 0.0], mul(rz(6), rx(-5))
+    fall = bezier([0, 0.0, 0], [0.0, 0.34, -0.03], [0.24, 0.40, 0.03], [0.285, 0.095, 0.135])
+    wide = lambda T: 0.158 * (1 - smooth(T * 0.98)) ** 0.75 + 0.026
+    folds = lambda p: SANTA * (1 - 0.22 * smooth((p[:, 0] - 0.12) / 0.16))[:, None]
+    fluff = lambda T: 0.056 + 0.005 * np.sin(2 * pi * 9 * T)
+    return [
+        (moved(tube(fall, wide, 18, 18, 1, FRONT), turn, at), lambda p: folds(p - at), "matt"),
+        (moved(tube(lambda T: np.stack([0.166 * np.sin(2 * pi * T), 0 * T, 0.166 * np.cos(2 * pi * T)], -1), fluff, 8, 36, 1, UP, True), turn, at), SNOW, "matt"),
+        (moved(ball([0.290, 0.062, 0.142], 0.064, 14, 9), turn, at), SNOW, "matt"),
+    ]
+
+
+SANTA, SNOW, EMBER = paint("#dd2f35", 0.82), paint("#ffffff", 0.95), paint("#ff6b4a", 0.85)
+wearing("santa", "head", *santa())
+
+
+def headphones():
+    """Over the top, in front of his ears, and a cup on each side."""
+    arch = lambda T: HEAD + np.stack([0.362 * np.sin(pi * (T - 0.5)), 0.368 * np.cos(pi * (T - 0.5)) - 0.01, 0.105 * np.cos(pi * (T - 0.5)) - 0.01], -1)
+    things = [(tube(arch, lambda T: 0.020 + 0.012 * np.sin(pi * T) ** 2, 8, 26, 1.0, FRONT), EMBER, "matt")]
+    for k in (-1, 1):
+        turn = mul(rz(-90 * k), ry(0))
+        cup = lambda out: HEAD + [k * out, -0.035, -0.012]
+        things += [(moved(disc_of(0.112, 0.036, 20, 1.0), turn, cup(0.325)), INK_SOFT, "matt"), (moved(disc_of(0.098, 0.034, 20, 0.9), turn, cup(0.368)), EMBER, "glossy"),
+                   (moved(disc_of(0.050, 0.010, 16), turn, cup(0.402)), CREAM, "matt")]
+    return things
+
+
+INK_SOFT = paint("#2b2a33")
+wearing("headphones", "head", *headphones())
+
+
+def sunglasses():
+    things, wide, tall, far = [], 0.147, 0.136, 0.198
+    pw = lambda x, e: np.sign(x) * np.abs(x) ** e
+    inner = []
+    for side, k in (("L", -1), ("R", 1)):
+        eye, u, across, over = eyes[side]
+
+        def at(a, q, off=0.0, eye=eye, u=u, across=across, over=over):
+            """Following the eye's roundness, a little squarer than a circle."""
+            x, y = q * wide * pw(np.cos(a), 0.78), q * tall * pw(np.sin(a), 0.78) + 0.014
+            z = np.sqrt(far**2 - x**2 - y**2) + off
+            return eye + x[..., None] * across + y[..., None] * over + z[..., None] * u
+
+        low, high = eye[1] - tall, eye[1] + tall
+        things += [
+            (surface(lambda U, V, at=at: at(2 * pi * U, V), 28, 6, lambda p, v, eye=eye: eye), lambda p, low=low, high=high: LENS_LOW + (LENS - LENS_LOW) * smooth((p[:, 1] - low) / (high - low) * 1.25)[:, None], "glossy"),
+            (tube(lambda T, at=at: at(2 * pi * T, np.ones_like(T)), lambda T: np.full_like(T, 0.0135), 7, 34, 1, u, True), INK_SOFT, "glossy"),
+        ]
+        inner.append(at(np.array(pi if k > 0 else 0.0), np.array(0.98)) + [0, 0.035, 0])
+        out = at(np.array(0.0 if k > 0 else pi), np.array(1.0))
+        things.append((tube(curve(out + [0, 0.03, 0], HEAD + [k * 0.352, 0.045, 0.12], HEAD + [k * 0.318, 0.03, -0.09]), lambda T: np.full_like(T, 0.012), 6, 10), INK_SOFT, "glossy"))
+    a, b = inner
+    things.append((tube(curve(a, (a + b) / 2 + [0, 0.018, 0.012], b), lambda T: np.full_like(T, 0.013), 6, 8), INK_SOFT, "glossy"))
+    return things
+
+
+LENS, LENS_LOW = paint("#2a1f4a"), paint("#ff7d4d", 0.9)
+wearing("sunglasses", "head", *sunglasses())
+
 NECK = P(60, 82.5)
 joint("scarfEnd", "body", P(50, 88, 24))
 wearing("scarf", "body", (tube(lambda T: round_him(2 * pi * T, 0.655 + 0.018 * np.cos(2 * pi * T), 0.022), lambda T: np.full_like(T, 0.062), 9, 34, 0.72, UP, True), TEAL, "matt"),
@@ -428,6 +500,23 @@ def star(U, V):
 
 wearing("medal", "medal", (surface(star, 40, 3, lambda p, v: disc), WHITE, "matt"))
 
+
+def bowtie():
+    at, lean = round_him(np.array(0.0), np.array(0.610), 0.048), rx(-12)
+    things = [(tube(lambda T: round_him(2 * pi * T, 0.665 - 0.045 * np.clip(np.cos(2 * pi * T), 0, 1) ** 3, 0.012), lambda T: np.full_like(T, 0.020), 6, 30, 0.6, UP, True), VIOLET_DARK, "matt")]
+    for k in (-1, 1):
+        # Narrow at the knot, full at the end.
+        flare = lambda d: np.stack([d[..., 0], d[..., 1] * (0.62 + 0.52 * smooth((k * d[..., 0] + 0.09) / 0.17)), d[..., 2] * (0.75 + 0.35 * smooth((k * d[..., 0] + 0.09) / 0.17))], -1)
+        things.append((moved(ball([k * 0.098, 0, 0], [0.095, 0.083, 0.040], 18, 11, 0.72, 0, flare), lean, at), VIOLET, "matt"))
+        for x, y in ((0.075, 0.018), (0.108, -0.035), (0.122, 0.044), (0.152, 0.004), (0.150, -0.055)):
+            things.append((moved(ball([k * x, y, 0.036], [0.0115, 0.0115, 0.010], 7, 4), lean, at), CREAM, "matt"))
+    things.append((moved(ball([0, 0, 0.012], [0.032, 0.040, 0.036], 12, 8, 0.75), lean, at), VIOLET_DARK, "matt"))
+    return things
+
+
+VIOLET, VIOLET_DARK = paint("#7a5cf0", 0.85), paint("#5a3fd0", 0.8)
+wearing("bowtie", "body", *bowtie())
+
 joint("cape", "body", P(60, 84, -20))
 
 
@@ -458,8 +547,36 @@ def dumbbell():
 
 wearing("dumbbell", "handL", *dumbbell())
 
-STRING, AWAY = 0.60, rz(9)  # how long, and leaning away from his head
+
+
+def teddy():
+    """Held round the middle, and upright like the balloon, whose joint it has."""
+    turn, at = mul(rz(8), ry(-14)), held + [-0.050, 0.065, 0.030]
+    fur, light, things = HONEY, HONEY_LIGHT, []
+    put = lambda c, r, colour, gloss="matt", nu=12, nv=8: things.append((moved(ball(np.multiply(c, BEAR), np.multiply(r, BEAR), nu, nv), turn, at), colour, gloss))
+    put([0, -0.030, 0], [0.082, 0.092, 0.070], fur, nu=16, nv=10)
+    put([0, -0.036, 0.022], [0.054, 0.064, 0.056], light)
+    put([0, 0.118, 0.006], [0.090, 0.080, 0.078], fur, nu=16, nv=10)
+    put([0, 0.098, 0.066], [0.040, 0.031, 0.030], light)
+    put([0, 0.110, 0.094], [0.014, 0.011, 0.009], INK, "glossy", 8, 5)
+    for k in (-1, 1):
+        put([k * 0.066, 0.182, 0], [0.035, 0.035, 0.022], fur, nu=10, nv=6)
+        put([k * 0.066, 0.182, 0.014], [0.021, 0.021, 0.013], light, nu=8, nv=5)
+        put([k * 0.035, 0.133, 0.075], [0.0115, 0.013, 0.009], INK, "glossy", 8, 5)
+        put([k * 0.088, 0.000, 0.022], [0.030, 0.050, 0.030], fur, nu=9, nv=6)
+        put([k * 0.052, -0.108, 0.042], [0.036, 0.034, 0.050], fur, nu=10, nv=6)
+        put([k * 0.052, -0.108, 0.082], [0.022, 0.021, 0.014], light, nu=8, nv=5)
+    # A ribbon at the neck.
+    things.append((moved(tube(lambda T: BEAR * np.stack([0.060 * np.sin(2 * pi * T), 0.050 + 0 * T, 0.054 * np.cos(2 * pi * T)], -1), lambda T: np.full_like(T, 0.018), 6, 18, 1, UP, True), turn, at), RED, "matt"))
+    return things
+
+
+BEAR = 1.18  # his size
+HONEY, HONEY_LIGHT = paint("#b9763f", 0.85), paint("#f0cf9f", 0.88)
 joint("balloon", "handL", held)
+wearing("teddy", "balloon", *teddy())
+
+STRING, AWAY = 0.60, rz(9)  # how long, and leaning away from his head
 
 
 def heart(U, V):

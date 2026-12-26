@@ -177,6 +177,7 @@ class Worn(BaseModel):
     """What he has on, one thing at most in each place."""
 
     head: Optional[str] = Field(default=None, max_length=20)
+    face: Optional[str] = Field(default=None, max_length=20)
     body: Optional[str] = Field(default=None, max_length=20)
     hand: Optional[str] = Field(default=None, max_length=20)
 

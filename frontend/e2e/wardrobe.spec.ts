@@ -6,6 +6,8 @@ import { expect, type MockApi, openApp, test, USER_ID, workoutSession } from "./
 
 const panel = (page: Page) => page.locator("#ollie-wardrobe");
 const thing = (page: Page, id: string) => page.locator(`.wardrobe-thing[data-thing="${id}"]`);
+/** The things of that tab. */
+const turnTo = (page: Page, tab: "head" | "body" | "hand") => page.locator(`.wardrobe-tabs button[data-tab="${tab}"]`).click();
 const says = (page: Page) => page.locator("#ollie-speech-bubble-text");
 const about = (page: Page) => page.locator("#ollie-wardrobe-about");
 const hanger = (page: Page) => page.locator("#ollie-wardrobe-btn");
@@ -13,8 +15,10 @@ const hanger = (page: Page) => page.locator("#ollie-wardrobe-btn");
 const wearing = (page: Page) =>
   page.locator("#ollie-home use[href^='#wear-']").evaluateAll((uses) => uses.map((use) => use.getAttribute("href")?.slice(6)));
 const sent = (api: MockApi) => api.writes.filter((w) => w.key === "PUT /pet/wardrobe").map((w) => w.body);
+/** And the present of the season, or these tests would go another way at the
+ *  end of the year: every list sent has it too. */
 const has = (api: MockApi, owned: string[], worn = {}) => {
-  api.pet = { ...api.pet, owned, worn };
+  api.pet = { ...api.pet, owned: [...owned, "santa"], worn };
 };
 const meals = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ id: `m${i}`, name: `Meal ${i}`, type: "meal", servings: 1, calories: 300, protein: 10, carbs: 30, fats: 5, weight_g: 100, created_at: new Date().toISOString() })) as unknown as MockApi["savedMeals"];
@@ -35,18 +39,20 @@ test("a thing goes on with a tap and off with another, one in each place, and is
   has(api, ["flower", "chef", "cape"]);
   await openApp(page);
   await openWardrobe(page);
-  await expect(page.locator(".wardrobe-count")).toHaveText("3 of 8");
+  await expect(about(page)).toContainText("He has 4 of 13.");
   await expect(page.locator(".ollie-bottom-dock")).toBeHidden();
   await thing(page, "flower").click();
   await expect(thing(page, "flower")).toHaveAttribute("aria-pressed", "true");
   await expect(says(page)).toHaveText("For me? I'm never taking it off.");
   await expect(about(page)).toContainText("First Hello");
+  await turnTo(page, "body");
   await thing(page, "cape").click();
+  await turnTo(page, "head");
   await thing(page, "chef").click();
   await expect(thing(page, "flower")).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "cape"], worn: { head: "chef", body: "cape" } });
+  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "santa", "cape"], worn: { head: "chef", body: "cape" } });
   await thing(page, "chef").click();
-  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "cape"], worn: { head: null, body: "cape" } });
+  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "santa", "cape"], worn: { head: null, body: "cape" } });
   await page.locator("#ollie-wardrobe-done").click();
   await expect(panel(page)).toBeHidden();
   await expect(page.locator("#ai-coach-suggestions")).toBeVisible();
@@ -80,11 +86,14 @@ test("a badge brings him something: he says so on the home screen, and a tap ope
   await openApp(page);
   await expect(page.locator(".oh-gift")).toBeVisible();
   await expect(page.locator("#ollie-aside")).toHaveText("I've got 2 new things to wear. Tap me!", { timeout: 10_000 });
-  await expect.poll(() => sent(api).at(-1)).toMatchObject({ owned: ["flower", "chef", "dumbbell"] });
+  await expect.poll(() => sent(api).at(-1)).toMatchObject({ owned: ["flower", "chef", "santa", "dumbbell"] });
   await page.locator("#status-banner").click();
   await expect(panel(page)).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator(".wardrobe-new")).toHaveCount(2);
+  await expect(page.locator(".wardrobe-new")).toHaveCount(1);
   await expect(thing(page, "chef")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".wardrobe-tabs button", { has: page.getByRole("img", { name: "something new" }) })).toHaveText(["Head", "Hand"]);
+  await turnTo(page, "hand");
+  await expect(thing(page, "dumbbell").locator(".wardrobe-new")).toBeVisible();
   await page.locator(".ollie-3d-close").click();
   // Seen: no longer news, here or after a reload.
   await expect(page.locator(".oh-gift")).toHaveCount(0);
@@ -135,6 +144,22 @@ test("a badge says what he gets, and once earned dresses him from there", async 
   await expect(panel(page)).toBeVisible({ timeout: 10_000 });
 });
 
+test("the first meal, and days of water, bring him something too", async ({ page, api }) => {
+  has(api, []);
+  const today = new Date();
+  api.trends = {
+    ...api.trends,
+    days: Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i);
+      const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+      return { date, calories: 0, protein: 0, carbs: 0, fats: 0, water_ml: i > 2 ? 2600 : 0, weight_kg: null, adherent: false };
+    }),
+  } as unknown as MockApi["trends"];
+  await openApp(page);
+  // Worked out from the Progress tab's data, with nobody opening it.
+  await expect.poll(() => sent(api).at(-1), { timeout: 15_000 }).toMatchObject({ owned: ["santa", "sunglasses"] });
+});
+
 test("a change the server refused is kept, and sent the next time", async ({ page, api }) => {
   has(api, ["flower"]);
   api.failWith.set("PUT /pet/wardrobe", { status: 503, detail: "Later" });
@@ -145,7 +170,7 @@ test("a change the server refused is kept, and sent the next time", async ({ pag
   await refused;
   api.failWith.delete("PUT /pet/wardrobe");
   await page.reload();
-  await expect.poll(() => sent(api)).toEqual([{ owned: ["flower"], worn: { head: "flower" } }]);
+  await expect.poll(() => sent(api)).toEqual([{ owned: ["flower", "santa"], worn: { head: "flower" } }]);
   expect(await wearing(page)).toEqual(["flower"]);
 });
 
@@ -178,18 +203,25 @@ for (const [lang, width, height] of [["ro", 412, 915], ["en", 360, 640], ["ro", 
       await openApp(page);
       await openWardrobe(page);
       const names = page.locator(".wardrobe-thing");
-      for (let i = 0; i < 8; i++) {
+      const things: { wide: number; w: number; h: number }[] = [];
+      const opening = await about(page).evaluate((e) => e.scrollHeight - e.clientHeight);
+      expect(opening).toBeLessThanOrEqual(1);
+      for (const [tab, count] of [["head", 6], ["body", 4], ["hand", 3]] as const) {
+      await turnTo(page, tab);
+      await expect(names).toHaveCount(count);
+      for (let i = 0; i < count; i++) {
         await names.nth(i).click();
         const fits = await about(page).evaluate((e) => [e.scrollHeight - e.clientHeight, e.getBoundingClientRect().bottom - innerHeight] as const);
         expect(fits[0], `text ${i}`).toBeLessThanOrEqual(1);
         expect(fits[1], `bottom ${i}`).toBeLessThanOrEqual(0);
       }
-      const things = await names.evaluateAll((all) =>
+      things.push(...await names.evaluateAll((all) =>
         all.map((e) => {
           const name = e.querySelector(".wardrobe-name") as HTMLElement;
           return { wide: name.getBoundingClientRect().width - e.clientWidth, w: e.clientWidth, h: e.clientHeight };
         }),
-      );
+      ));
+      }
       for (const { wide, w, h } of things) {
         expect(wide).toBeLessThanOrEqual(0);
         expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
@@ -219,8 +251,19 @@ test("in 3D: he comes dressed, and what he puts on is drawn on him", async ({ pa
       return [...on].sort();
     });
   await expect.poll(drawn).toEqual(["crown"]);
+  // All of him over the panel as soon as it is open, not at the first tap.
+  const feet = () =>
+    page.evaluate(() => {
+      const stage = document.getElementById("ollie-3d-model") as HTMLElement & { getCameraOrbit(): { radius: number }; getCameraTarget(): { y: number }; getFieldOfView(): number };
+      const { height, top } = stage.getBoundingClientRect();
+      const scale = height / (2 * Math.tan((stage.getFieldOfView() * Math.PI) / 360) * stage.getCameraOrbit().radius);
+      return top + height / 2 + stage.getCameraTarget().y * scale - (document.getElementById("ollie-wardrobe") as HTMLElement).getBoundingClientRect().top;
+    });
+  await expect.poll(feet, { timeout: 15_000 }).toBeLessThanOrEqual(0);
+  await turnTo(page, "body");
   await thing(page, "cape").click();
   await expect.poll(drawn).toEqual(["cape", "crown"]);
+  await turnTo(page, "head");
   await thing(page, "crown").click();
   await expect.poll(drawn).toEqual(["cape"]);
 });

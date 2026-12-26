@@ -47,7 +47,7 @@ export const fixtures = {
     hearts: 4,
     mood: "happy",
     max_hearts: 4,
-    owned: ["flower", "chef", "crown", "scarf", "medal", "cape", "dumbbell", "balloon"],
+    owned: ["flower", "chef", "headphones", "crown", "santa", "sunglasses", "bowtie", "scarf", "medal", "cape", "dumbbell", "teddy", "balloon"],
     worn: {},
   } as Schemas["PetStateResponse"],
   trends: { days: [], streak: 0 } as Schemas["TrendsResponse"],

@@ -17,9 +17,11 @@ import { fadeOutSkeleton, showSkeleton } from "../components/skeleton";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { runOrDeferDuringSwipe } from "../shell/swipeState";
+import { thisVisit } from "../data/accountStorage";
 import { cacheSessionUser } from "../data/persist";
 import { localDateStr } from "../lib/dates";
 import { ollieTaps } from "../coach/ollieTaps";
+import { checkBadges } from "../coach/wardrobe";
 import { getCachedSessions, loadWorkoutSessions } from "../train/index";
 import { renderAnalyticsInsights, resetAnalytics } from "./analytics";
 import { type BentoTile, setBentoHooks } from "./bentoHooks";
@@ -124,20 +126,20 @@ function renderFromCache() {
   setWeekHistoryOwner(cacheSessionUser());
   maybeSnapshotWeek(days, currentTargets);
   const body = getBody();
-  setMilestoneStats(
-    milestoneStats({
-      days,
-      targets: currentTargets,
-      logs: lastLogs,
-      bestStreak: bestStreak(totals, today),
-      weighInsCount: body.weights?.length || 0,
-      measurementsCount: body.measurements?.length || 0,
-      savedMealsCount: lastSavedMeals?.length || 0,
-      sessions: getCachedSessions(),
-      ollieTapCount: ollieTaps(),
-    }),
-    consistencyScore(days, streak),
-  );
+  const stats = milestoneStats({
+    days,
+    targets: currentTargets,
+    logs: lastLogs,
+    bestStreak: bestStreak(totals, today),
+    weighInsCount: body.weights?.length || 0,
+    measurementsCount: body.measurements?.length || 0,
+    savedMealsCount: lastSavedMeals?.length || 0,
+    sessions: getCachedSessions(),
+    ollieTapCount: ollieTaps(),
+  });
+  setMilestoneStats(stats, consistencyScore(days, streak));
+  // Ollie's clothes: only these days say how the water went.
+  checkBadges({ waterDays: stats.waterStreak, careDays: stats.petCareStreak });
   // The hero, the Calories and Macros sections and the retention note read
   // these. The store copies the days (syncLiveTotals patches them in place)
   // and ignores a paint that changes nothing.
@@ -186,6 +188,7 @@ export async function renderProgress(
   if (logs) lastLogs = logs;
   if (savedMeals) lastSavedMeals = savedMeals;
 
+  const here = thisVisit();
   const hadCache = !!lastTrends;
   // Cache first, and synchronously: a swipe toward this tab reaches here in a
   // microtask before the first frame, so the incoming pane already carries
@@ -200,6 +203,8 @@ export async function renderProgress(
       api.listMeasurements(),
       loadWorkoutSessions(),
     ]);
+    // Another account's by now: not on its tab, and nothing of it for its Ollie.
+    if (!here()) return;
     lastTrends = trends;
     setWeights(weights);
     setMeasurements(measurements);
@@ -210,7 +215,7 @@ export async function renderProgress(
   } catch (err) {
     // A cache hit means the user is looking at last-known-good data: no
     // toast over it, and never for the silent boot warm-up.
-    if (!hadCache && !silent) showToast((err as Error).message || t("toast.someDataFailed"), "error");
+    if (here() && !hadCache && !silent) showToast((err as Error).message || t("toast.someDataFailed"), "error");
   }
 }
 

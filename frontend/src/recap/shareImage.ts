@@ -99,9 +99,9 @@ function facts(ctx: Ctx, list: ShareCard["facts"], y: number): void {
 async function ollie(ctx: Ctx, x: number, y: number, height: number): Promise<void> {
   const drawing = (id: string) => document.getElementById(id)?.innerHTML ?? "";
   const part = (id: string) => drawing(`ollie-2d${id}`);
-  const { head, body, hand } = getWardrobe().worn;
+  const { head, face, body, hand } = getWardrobe().worn;
   const cape = body === "cape";
-  const clothes = [body && (cape ? "cape-collar" : body), head, hand].map((id) => (id ? drawing(`wear-${id}`) : "")).join("");
+  const clothes = [body && (cape ? "cape-collar" : body), face, head, hand].map((id) => (id ? drawing(`wear-${id}`) : "")).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="768" viewBox="-20 -32 160 192">${cape ? drawing("wear-cape") : ""}${part("-wing-l")}${part("-wing-r")}${part("")}${part("-eyes-happy")}${clothes}</svg>`;
   const image = new Image();
   image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;

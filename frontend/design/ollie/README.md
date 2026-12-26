@@ -33,7 +33,8 @@ One skinned mesh, two materials, colours in the vertices, no textures.
 1. `make_ollie.py`: the thing in 3D, and build. Look at it in every clip.
 2. `index.html`: `#wear-<thing>`, in the coordinates of `#ollie-2d`. What he holds moves with his
    left wing, so it is on the viewer's left in both.
-3. `src/coach/wardrobe.ts` (`THINGS`: its place, the badge that brings it, how tall a hat is),
+3. `src/coach/wardrobe.ts` (`THINGS`: its place, the badge or the season that brings it, how tall a
+   hat is; one from a season also needs its line in `wardrobe.season`),
    `CROP` in `src/coach/WardrobePanel.tsx`, `backend/services/wardrobe.py`.
 4. Its name and what he says in it, in both languages: `wardrobe` in `src/i18n/chunks/progress.ts`.
 

@@ -12,7 +12,7 @@
 import { frameOllie, HEAD_TOP, roomOn } from "./framing";
 import { recordOllieTap } from "./ollieTaps";
 import { bubbleLifetimeFor, dismissBubble, getBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble, subscribeBubble } from "./speechBubble";
-import { getWardrobe, type Look, lookOf, subscribeWardrobe, thing } from "./wardrobe";
+import { getWardrobe, type Look, lookOf, PLACES, subscribeWardrobe, thing } from "./wardrobe";
 
 /** The model-viewer API this file uses (the element is a CDN web component,
  *  loaded on demand by modelViewerLoader.ts). */
@@ -345,7 +345,7 @@ export const PetController = {
     });
 
     // The screen turned, the keyboard up, the sheet opened, a longer question
-    // typed: he moves over.
+    // typed, his wardrobe there or gone: he moves over.
     if (typeof ResizeObserver !== "undefined") {
       let timer: ReturnType<typeof setTimeout> | undefined;
       let wasOpen = false;
@@ -364,11 +364,14 @@ export const PetController = {
         wasOpen = open;
         if (open) later(opened);
       });
-      for (const node of [stageEl, document.getElementById("ollie-pet-hud"), document.getElementById("ai-coach-suggestions")?.parentElement]) if (node) sizes.observe(node);
+      const byId = (id: string) => document.getElementById(id);
+      for (const node of [stageEl, byId("ollie-pet-hud"), byId("ai-coach-suggestions")?.parentElement, byId("ollie-wardrobe")]) if (node) sizes.observe(node);
       // And down a little for a long answer (never jumping: he is in sight).
       cleanups.push(
         subscribeBubble(() => {
-          if (wasOpen && getBubble().phase === "shown") later(false);
+          const { phase } = getBubble();
+          // While he is dressed, back up again when it is gone: all of him.
+          if (wasOpen && (phase === "shown" || (phase === "hidden" && getWardrobe().open))) later(false);
         }),
       );
       cleanups.push(() => {
@@ -380,7 +383,7 @@ export const PetController = {
     cleanups.push(
       subscribeWardrobe(() => {
         const look = lookOf(getWardrobe());
-        if ((["head", "body", "hand"] as const).some((place) => (look[place] ?? null) !== (dressedIn[place] ?? null))) dress();
+        if (PLACES.some((place) => (look[place] ?? null) !== (dressedIn[place] ?? null))) dress();
       }),
     );
 

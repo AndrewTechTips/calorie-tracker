@@ -162,15 +162,19 @@ export const en = {
   },
   "wardrobe": {
     "title": "Wardrobe",
-    "count": "{{have}} of {{all}}",
     "done": "Done",
     "new": "New",
     "locked": "not his yet",
-    "hint": "Tap something to put it on him. What is locked can be tried on.",
+    "hint": "He has {{have}} of {{all}}. Tap one to put it on him; what is locked can be tried on.",
     "from": "From your badge “{{badge}}”.",
     "tryOn": "Just trying it on. Does it suit me?",
     "gets": "Ollie gets: {{thing}}",
     "dress": "Dress him up",
+    "tabs": { "head": "Head", "body": "Body", "hand": "Hand" },
+    "tabsLabel": "Where it goes",
+    "newIn": "something new",
+    "present": "A present for the holidays.",
+    "season": { "santa": "Comes in December, for everyone who visits him." },
     "things": {
       "flower": "Flower",
       "chef": "Chef's hat",
@@ -179,7 +183,12 @@ export const en = {
       "medal": "Medal",
       "cape": "Cape",
       "dumbbell": "Dumbbell",
-      "balloon": "Balloon"
+      "balloon": "Balloon",
+      "headphones": "Headphones",
+      "santa": "Santa hat",
+      "sunglasses": "Sunglasses",
+      "bowtie": "Bow tie",
+      "teddy": "Teddy bear"
     },
     "say": {
       "flower": "For me? I'm never taking it off.",
@@ -189,7 +198,12 @@ export const en = {
       "medal": "Gold! Well, half of it is yours.",
       "cape": "Stand back. I can almost fly now.",
       "dumbbell": "One more rep. For you.",
-      "balloon": "A heart, because you keep coming by."
+      "balloon": "A heart, because you keep coming by.",
+      "headphones": "This one's my favourite song. Every one is.",
+      "santa": "Ho, ho, hoo! That's owl for Merry Christmas.",
+      "sunglasses": "Cool, calm and hydrated.",
+      "bowtie": "The name's Ollie. Just Ollie.",
+      "teddy": "He's called Bruno. He says you're the best."
     }
   },
   "milestones": {
@@ -432,15 +446,19 @@ export const ro: Translation<typeof en> = {
   },
   "wardrobe": {
     "title": "Garderoba",
-    "count": "{{have}} din {{all}}",
     "done": "Gata",
     "new": "Nou",
     "locked": "nu e încă a lui",
-    "hint": "Atinge un lucru ca să-l îmbraci. Ce e încuiat se poate proba.",
+    "hint": "Are {{have}} din {{all}}. Atinge ceva ca să-l îmbraci; ce e încuiat se poate proba.",
     "from": "De la realizarea ta „{{badge}}”.",
     "tryOn": "Doar o probă. Îmi stă bine?",
     "gets": "Ollie primește: {{thing}}",
     "dress": "Îmbracă-l",
+    "tabs": { "head": "Cap", "body": "Corp", "hand": "Mână" },
+    "tabsLabel": "Unde se pune",
+    "newIn": "ceva nou",
+    "present": "Un cadou de sărbători.",
+    "season": { "santa": "Vine în decembrie, pentru oricine trece pe la el." },
     "things": {
       "flower": "Floare",
       "chef": "Bonetă",
@@ -449,7 +467,12 @@ export const ro: Translation<typeof en> = {
       "medal": "Medalie",
       "cape": "Pelerină",
       "dumbbell": "Ganteră",
-      "balloon": "Balon"
+      "balloon": "Balon",
+      "headphones": "Căști",
+      "santa": "Căciulă",
+      "sunglasses": "Ochelari",
+      "bowtie": "Papion",
+      "teddy": "Ursuleț"
     },
     "say": {
       "flower": "Pentru mine? N-o mai dau jos.",
@@ -459,7 +482,12 @@ export const ro: Translation<typeof en> = {
       "medal": "Aur! Mă rog, jumătate e a ta.",
       "cape": "Faceți loc. Acum aproape că zbor.",
       "dumbbell": "Încă o repetare. Pentru tine.",
-      "balloon": "O inimă, pentru că tot treci pe la mine."
+      "balloon": "O inimă, pentru că tot treci pe la mine.",
+      "headphones": "Asta e melodia mea preferată. Toate sunt.",
+      "santa": "Ho, ho, huu! Adică Crăciun fericit, pe limba bufnițelor.",
+      "sunglasses": "Relaxat, răcoros și hidratat.",
+      "bowtie": "Numele meu e Ollie. Doar Ollie.",
+      "teddy": "Îl cheamă Bruno. Zice că ești cel mai bun om."
     }
   },
   "milestones": {

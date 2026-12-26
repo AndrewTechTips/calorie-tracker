@@ -3436,6 +3436,8 @@ export interface components {
         Worn: {
             /** Body */
             body?: string | null;
+            /** Face */
+            face?: string | null;
             /** Hand */
             hand?: string | null;
             /** Head */

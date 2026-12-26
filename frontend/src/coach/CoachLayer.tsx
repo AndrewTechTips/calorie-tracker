@@ -405,6 +405,7 @@ function TopActions({ onHelp, onReset, onDressed }: { onHelp: () => void; onRese
         onClick={() => {
           if (open) return onDressed();
           stopVoiceInput();
+          PetController.dismissBubble(); // his hello, which was about the day
           setWardrobeOpen(true);
         }}
       >

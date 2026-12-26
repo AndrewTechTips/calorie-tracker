@@ -9,7 +9,8 @@ vi.mock("../../src/api/api", () => ({ api }));
 const store = new Map<string, string>();
 beforeEach(() => {
   vi.resetModules();
-  vi.useFakeTimers();
+  // Summer: nothing is given out for the season.
+  vi.useFakeTimers({ now: new Date(2027, 6, 10, 12) });
   store.clear();
   api.updateWardrobe.mockReset().mockResolvedValue({});
   vi.stubGlobal("localStorage", {
@@ -34,16 +35,18 @@ const sent = () => vi.advanceTimersByTimeAsync(1000);
 describe("the list", () => {
   it("each thing comes with a badge that exists, for the same amount, in three places", async () => {
     const { THINGS, earnedWith } = await visit();
-    const of = { taps: "ollieTapCount", savedMeals: "savedMealsCount", bestStreak: "bestStreak", workouts: "workoutsCount" } as const;
+    const of = { taps: "ollieTapCount", savedMeals: "savedMealsCount", bestStreak: "bestStreak", workouts: "workoutsCount", meals: "logsCount", waterDays: "waterStreak", careDays: "petCareStreak" } as const;
+    const none = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, meals: 0, waterDays: 0, careDays: 0 };
     const empty = Object.fromEntries(Object.values(of).map((key) => [key, 0]));
     for (const thing of THINGS) {
+      if (thing.season) continue;
       const badge = MILESTONE_DEFINITIONS.find(({ key }) => key === thing.badge);
       expect(badge?.target, thing.badge).toBe(thing.target);
       const stats = { ...empty, [of[thing.of]]: thing.target } as never;
       expect(badge?.value(stats), thing.badge).toBe(thing.target);
-      expect(earnedWith({ taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, [thing.of]: thing.target })).toContain(thing.id);
+      expect(earnedWith({ ...none, [thing.of]: thing.target }, "07-10")).toContain(thing.id);
     }
-    expect(new Set(THINGS.map(({ place }) => place))).toEqual(new Set(["head", "body", "hand"]));
+    expect(new Set(THINGS.map(({ place }) => place))).toEqual(new Set(["head", "face", "body", "hand"]));
   });
 
   it("is the server's, has a drawing, a 3D model, and words in both languages", async () => {
@@ -52,7 +55,7 @@ describe("the list", () => {
     const html = readFileSync("index.html", "utf8");
     const glb = readFileSync("src/coach/ollie.glb");
     const nodes = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()).nodes.map(({ name }: { name: string }) => name);
-    for (const { id, place } of THINGS) {
+    for (const { id, place, season } of THINGS) {
       const line = server.split("\n").find((l) => l.trim().startsWith(`"${place}": (`));
       expect(line).toContain(`"${id}"`);
       expect(html).toContain(`id="wear-${id}"`);
@@ -60,6 +63,7 @@ describe("the list", () => {
       for (const words of [progress.en, progress.ro]) {
         expect(words.wardrobe.things[id]).toBeTruthy();
         expect(words.wardrobe.say[id]).toBeTruthy();
+        if (season) expect((words.wardrobe.season as Record<string, string>)[id]).toBeTruthy();
       }
     }
     expect(server.match(/^ {4}"\w+": \((.*)\),$/gm)?.join().match(/"\w+"[,)]/g)).toHaveLength(THINGS.length);
@@ -87,6 +91,29 @@ describe("what is his", () => {
     w.checkBadges({ savedMeals: 0 });
     expect(news).toHaveBeenCalledTimes(1);
     expect(w.now().owned).toEqual(["chef"]);
+  });
+
+  it("a present of the season is for whoever comes by in it, New Year or not, and stays", async () => {
+    const { THINGS, inSeason, ...w } = await visit();
+    const season = THINGS.find(({ id }) => id === "santa")?.season as [string, string];
+    expect(["11-30", "12-01", "12-31", "01-01", "01-07", "01-08", "07-10"].map((day) => inSeason(season, day))).toEqual([false, true, true, true, true, false, false]);
+    expect(inSeason(["03-01", "04-30"], "04-30") && !inSeason(["03-01", "04-30"], "05-01")).toBe(true);
+    w.hearWardrobe(NONE);
+    expect(w.now().owned).toEqual([]);
+    vi.setSystemTime(new Date(2027, 11, 24, 23, 59));
+    w.hearWardrobe(NONE);
+    expect(w.now()).toMatchObject({ owned: ["santa"], fresh: ["santa"] });
+    vi.setSystemTime(new Date(2028, 1, 1));
+    w.checkBadges({ taps: 1 });
+    expect(w.now().owned).toEqual(["flower", "santa"]);
+  });
+
+  it("glasses go with any hat, in the same tab", async () => {
+    const { THINGS, tabOf, ...w } = await visit();
+    w.hearWardrobe({ owned: ["crown", "sunglasses"], worn: { head: "crown" } });
+    w.putOn("sunglasses");
+    expect(w.now().worn).toEqual({ head: "crown", face: "sunglasses" });
+    expect(THINGS.filter((one) => tabOf(one) === "head").map(({ id }) => id)).toContain("sunglasses");
   });
 
   it("goes on and off with a tap, one thing in each place, and is sent once they stop", async () => {

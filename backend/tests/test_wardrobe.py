@@ -50,7 +50,7 @@ def test_what_is_put_on_is_there_next_time_and_only_for_this_person(client, monk
     body = client.get("/pet/state").json()
     assert body == answer.json()
     assert body["owned"] == ["flower", "cape"]
-    assert body["worn"] == {"head": "flower", "body": "cape", "hand": None}
+    assert body["worn"] == {"head": "flower", "face": None, "body": "cape", "hand": None}
     assert body["hearts"] == 3
     other = next(row for row in db.tables["pet_state"] if row["user_id"] == "someone-else")
     assert other["owned"] == ["crown"] and other["worn"] == {"head": "crown"}
@@ -65,7 +65,7 @@ def test_only_what_is_known_owned_and_in_its_place_is_worn(client, monkeypatch):
     _db(monkeypatch, owned=[], worn={})
     body = _put(client, ["cape", "jetpack"], head="cape", body="scarf", hand="jetpack").json()
     assert body["owned"] == ["cape"]
-    assert body["worn"] == {"head": None, "body": None, "hand": None}
+    assert body["worn"] == {"head": None, "face": None, "body": None, "hand": None}
 
 
 def test_before_the_migration_it_says_so_and_nothing_breaks(client, monkeypatch):
@@ -92,5 +92,5 @@ def test_it_needs_someone_signed_in():
 def test_whatever_is_stored_comes_out_clean():
     assert owned_things(None) == [] and owned_things("cape") == []
     assert owned_things(["balloon", "flower", "flower"]) == ["flower", "balloon"]
-    assert worn_things("cape", list(KNOWN)) == {"head": None, "body": None, "hand": None}
+    assert worn_things("cape", list(KNOWN)) == {"head": None, "face": None, "body": None, "hand": None}
     assert worn_things({"head": ["flower"]}, list(KNOWN))["head"] is None

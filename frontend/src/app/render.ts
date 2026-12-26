@@ -88,7 +88,7 @@ function tellOthers(foodChanged: boolean): void {
   PetHud.render({ caloriesPct: share(eaten.calories, budget), waterPct: share(water.total_ml, water.target_ml) });
   // His face, on Progress too: not state.pet's, which is the hearts' alone.
   progress?.setPulsePet({ ...state.pet, mood: PetHud.getMood() });
-  if (foodChanged) checkBadges({ taps: ollieTaps(), workouts: getSessions().length, savedMeals: state.savedMeals.length, bestStreak: bestStreak(streakDays(), todayDate()) });
+  if (foodChanged) checkBadges({ taps: ollieTaps(), workouts: getSessions().length, savedMeals: state.savedMeals.length, meals: state.logs.length, bestStreak: bestStreak(streakDays(), todayDate()) });
 
   coachContext.push({
     caloriesLeft: left.calories,

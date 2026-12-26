@@ -3,7 +3,8 @@
 // is WardrobePanel.tsx, the drawings are index.html's #wear- symbols, and the
 // 3D ones are nodes of ollie.glb with the same names (ollie3d.ts).
 //
-// Each thing comes with a badge of the Progress tab. Badges are worked out from
+// Each thing comes with a badge of the Progress tab, or with a season: then it
+// is a present for whoever comes by. Badges are worked out from
 // what is there now, and some of that goes (a deleted meal), so what was once
 // earned is kept: here, and on the server (PUT /pet/wardrobe), which only ever
 // adds to it. A change that could not be sent waits and goes with the next one,
@@ -11,10 +12,30 @@
 import { api } from "../api/api";
 import type { components } from "../api/schema";
 import { onAccountChange, readAccountItem, thisVisit, writeAccountItem } from "../data/accountStorage";
+import { localDateStr } from "../lib/dates";
 
-export type Place = "head" | "body" | "hand";
-export type ThingId = "flower" | "chef" | "crown" | "scarf" | "medal" | "cape" | "dumbbell" | "balloon";
+/** One thing in each. `face` is worn together with any hat, and shown with them. */
+export const PLACES = ["head", "face", "body", "hand"] as const;
+export type Place = (typeof PLACES)[number];
+export type ThingId =
+  | "flower"
+  | "chef"
+  | "headphones"
+  | "crown"
+  | "santa"
+  | "sunglasses"
+  | "bowtie"
+  | "scarf"
+  | "medal"
+  | "cape"
+  | "dumbbell"
+  | "teddy"
+  | "balloon";
 export type Look = Partial<Record<Place, ThingId | null>>;
+/** The wardrobe's tabs. */
+export const TABS = ["head", "body", "hand"] as const;
+export type Tab = (typeof TABS)[number];
+export const tabOf = ({ place }: Thing): Tab => (place === "face" ? "head" : place);
 
 /** What the badges below are counted from. */
 export interface Counts {
@@ -22,28 +43,47 @@ export interface Counts {
   savedMeals: number;
   bestStreak: number;
   workouts: number;
+  meals: number;
+  /** Days in a row with the water target met, and with Ollie looked after.
+   *  From the Progress tab's data, which come a little after the rest. */
+  waterDays: number;
+  careDays: number;
 }
-export interface Thing {
-  id: ThingId;
-  place: Place;
-  /** The badge that brings it, how much of what: the same as in
-   *  progress/milestonesMath.ts (a unit test compares them). */
+/** The badge that brings it, how much of what: the same as in
+ *  progress/milestonesMath.ts (a unit test compares them). */
+interface FromBadge {
   badge: string;
   of: keyof Counts;
   target: number;
+  season?: undefined;
+}
+/** From one day of the year to another ("MM-DD"), both included: his for good
+ *  once somebody has come by in it. */
+interface FromSeason {
+  season: readonly [from: string, to: string];
+  badge?: undefined;
+}
+export type Thing = {
+  id: ThingId;
+  place: Place;
   /** How far over his own head it goes, in the model's metres. */
   height?: number;
-}
+} & (FromBadge | FromSeason);
 
 /** In the order they are shown: by place, the easiest first. */
 export const THINGS: readonly Thing[] = [
   { id: "flower", place: "head", badge: "ollieFirstHello", of: "taps", target: 1 },
   { id: "chef", place: "head", badge: "mealPrepper", of: "savedMeals", target: 5, height: 0.24 },
+  { id: "headphones", place: "head", badge: "consistentLifter", of: "workouts", target: 10 },
   { id: "crown", place: "head", badge: "streak30", of: "bestStreak", target: 30, height: 0.08 },
+  { id: "santa", place: "head", season: ["12-01", "01-07"], height: 0.2 },
+  { id: "sunglasses", place: "face", badge: "ollieHydration", of: "waterDays", target: 3 },
+  { id: "bowtie", place: "body", badge: "firstLog", of: "meals", target: 1 },
   { id: "scarf", place: "body", badge: "streak3", of: "bestStreak", target: 3 },
   { id: "medal", place: "body", badge: "streak7", of: "bestStreak", target: 7 },
   { id: "cape", place: "body", badge: "streak14", of: "bestStreak", target: 14 },
   { id: "dumbbell", place: "hand", badge: "firstWorkout", of: "workouts", target: 1 },
+  { id: "teddy", place: "hand", badge: "olliePerfectCaretaker", of: "careDays", target: 5 },
   { id: "balloon", place: "hand", badge: "ollieDevotedFriend", of: "taps", target: 25 },
 ];
 const byId = new Map<unknown, Thing>(THINGS.map((thing) => [thing.id, thing]));
@@ -75,7 +115,10 @@ function wornOf(worn: unknown, owned: readonly ThingId[]): Look {
   }
   return look;
 }
-export const earnedWith = (counts: Counts): ThingId[] => THINGS.filter(({ of, target }) => counts[of] >= target).map(({ id }) => id);
+/** `day`: "MM-DD". A season may go over New Year. */
+export const inSeason = ([from, to]: FromSeason["season"], day: string): boolean => (from <= to ? day >= from && day <= to : day >= from || day <= to);
+export const earnedWith = (counts: Counts, day: string): ThingId[] =>
+  THINGS.filter((one) => (one.season ? inSeason(one.season, day) : counts[one.of] >= one.target)).map(({ id }) => id);
 
 /** What is seen on him: what he has on, and over it what is tried on. */
 export function lookOf({ worn, trying }: Pick<Wardrobe, "worn" | "trying">): Look {
@@ -85,7 +128,7 @@ export function lookOf({ worn, trying }: Pick<Wardrobe, "worn" | "trying">): Loo
 // ------------------------------------------------------------- the store
 const KEY = "ironlog_wardrobe";
 const SEND_AFTER_MS = 700;
-const NOTHING: Counts = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0 };
+const NOTHING: Counts = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, meals: 0, waterDays: 0, careDays: 0 };
 const empty = (): Wardrobe => ({ owned: [], worn: {}, fresh: [], trying: null, open: false, counts: NOTHING });
 
 let state = empty();
@@ -184,7 +227,7 @@ export function checkBadges(moved: Partial<Counts>): void {
   const counts = { ...state.counts, ...moved };
   if (Object.keys(counts).some((key) => counts[key as keyof Counts] !== state.counts[key as keyof Counts])) set({ counts });
   if (!heard) return; // it may be his since long ago, on another phone
-  const news = earnedWith(counts).filter((id) => !state.owned.includes(id));
+  const news = earnedWith(counts, localDateStr().slice(5)).filter((id) => !state.owned.includes(id));
   if (!news.length) return;
   changed({ owned: known([...state.owned, ...news]), fresh: known([...state.fresh, ...news]) });
   tellNews?.();
