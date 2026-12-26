@@ -1,0 +1,695 @@
+"""Builds Ollie in 3D (a .glb) from the measures of his 2D drawing.
+
+    python3 make_ollie.py out.glb        (needs numpy; see README.md)
+
+One skinned mesh, two materials (matt, glossy), colours in the vertices, no
+textures: two draw calls. Every part hangs on ONE joint, except the wings,
+which bend. So nothing tears, and a hat hung on `head` follows him.
+
+Units: the drawing's 100 px are 1. He stands on y = 0 and looks along +z.
+"""
+import json
+import struct
+import sys
+from math import cos, pi, sin
+
+import numpy as np
+
+S = 1 / 100
+UP, RIGHT, FRONT = np.eye(3)[[1, 0, 2]]
+
+
+def P(x, y, z=0):
+    """A point of the drawing (120x152, y down), with a depth."""
+    return np.array([(x - 60) * S, (148 - y) * S, z * S])
+
+
+def paint(h, k=1.0):
+    """Linear light. k darkens: the viewer's light is stronger than paper."""
+    c = np.array([int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) * k
+
+
+FUR, BELLY = paint("#c7a98e", 0.74), paint("#f4f1e2", 0.92)
+GREY, WING, TIP = paint("#8c837b", 0.75), paint("#b3a599", 0.74), paint("#8f847b", 0.7)
+YELLOW, YELLOW_DARK = paint("#ffcc00"), paint("#eeb200", 0.95)
+INK, WHITE, BLUSH = paint("#1c0f03"), paint("#ffffff"), paint("#e39a80", 0.9)
+APPLE, LEAF, WATER, CAP = paint("#e5443a", 0.8), paint("#5fae4b", 0.8), paint("#7cc4f5", 0.85), paint("#2f6fed", 0.75)
+
+smooth = lambda x: (lambda u: u * u * (3 - 2 * u))(np.clip(x, 0, 1))
+unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-20)
+
+# ------------------------------------------------------------------ rotations
+def quat(axis, deg):
+    a = np.radians(np.asarray(deg, float)) / 2
+    return np.concatenate([np.sin(a)[..., None] * unit(np.asarray(axis, float)), np.cos(a)[..., None]], -1)
+
+
+def mul(*qs):
+    """The last one turns first."""
+    a = qs[0]
+    for b in qs[1:]:
+        av, aw, bv, bw = a[..., :3], a[..., 3:], b[..., :3], b[..., 3:]
+        a = np.concatenate([aw * bv + bw * av + np.cross(av, bv), aw * bw - (av * bv).sum(-1, keepdims=True)], -1)
+    return a
+
+
+def turned(q, v):
+    return v + 2 * np.cross(q[..., :3], np.cross(q[..., :3], v) + q[..., 3:] * v)
+
+
+rx, ry, rz = (lambda d: quat(RIGHT, d)), (lambda d: quat(UP, d)), (lambda d: quat(FRONT, d))
+
+
+# -------------------------------------------------------------------- surfaces
+def surface(f, nu, nv, inside):
+    """f(u, v): u goes round, v from end to end. `inside(points)` gives the
+    point of the part's core behind each one: normals look away from it."""
+    U, V = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1))
+    p, e, W = f(U, V), 1e-4, np.clip(V, 4e-3, 1 - 4e-3)
+    n = unit(np.cross(f(U + e, W) - f(U - e, W), f(U, W + e) - f(U, W - e)))
+    i = np.arange(nv)[:, None] * (nu + 1) + np.arange(nu)[None]
+    t = np.concatenate([np.stack([i, i + 1, i + nu + 1], -1).reshape(-1, 3), np.stack([i + 1, i + nu + 2, i + nu + 1], -1).reshape(-1, 3)])
+    p, n = p.reshape(-1, 3), n.reshape(-1, 3)
+    if ((p - inside(p, V.reshape(-1))) * n).sum() < 0:
+        n = -n
+    lost = np.linalg.norm(n, axis=1) < 0.5  # a pole, where the surface has no slope
+    n[lost] = unit(p - inside(p, V.reshape(-1)))[lost]
+    face = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    t = t[np.linalg.norm(face, axis=1) > 1e-9]
+    face = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    flip = (face * n[t].sum(1)).sum(1) < 0
+    t[flip] = t[flip][:, ::-1]
+    return p, n, t
+
+
+def ball(c, r, nu=16, nv=10, square=1.0, taper=0.0, bend=None):
+    """An ellipsoid; `square` < 1 is boxier, `taper` narrows its top."""
+    c, r = np.asarray(c, float), np.broadcast_to(np.asarray(r, float), 3)
+    pw = lambda x: np.sign(x) * np.abs(x) ** square
+
+    def f(U, V):
+        a, b = 2 * pi * U, pi * V
+        y, k = pw(np.cos(b)), 1 - taper * pw(np.cos(b))
+        d = np.stack([k * pw(np.sin(b)) * np.cos(a), y, k * pw(np.sin(b)) * np.sin(a)], -1) * r
+        return c + (bend(d) if bend else d)
+
+    return surface(f, nu, nv, lambda p, v: c)
+
+
+def tube(path, rad, nu=10, nv=16, flat=1.0, up=FRONT, closed=False):
+    """Follows path(t); `flat` squeezes it sideways; round ends if open."""
+
+    def f(U, V):
+        T = V if closed else np.clip((V - 0.15) / 0.7, 0, 1)
+        cap = 1 if closed else np.clip(np.minimum(V, 1 - V) / 0.15, 0, 1)
+        p, d = path(T), unit(path(T + 1e-3) - path(T - 1e-3))
+        r = rad(T) * np.sqrt(np.clip(1 - (1 - cap) ** 2, 0, 1))
+        if not closed:
+            p = p + d * (np.where(V < 0.5, -1, 1) * (1 - cap) * rad(T))[..., None]
+        s = unit(np.cross(d, up))
+        w = np.cross(s, d)
+        return p + r[..., None] * (np.cos(2 * pi * U)[..., None] * s * flat + np.sin(2 * pi * U)[..., None] * w)
+
+    return surface(f, nu, nv, lambda p, v: path(v if closed else np.clip((v - 0.15) / 0.7, 0, 1)))
+
+
+def cap(c, u, r, half, nu=22, nv=6, bulge=0.0):
+    """The part of a sphere within `half` degrees of the direction u."""
+    a1 = unit(np.cross(UP, u))
+    a2 = np.cross(u, a1)
+
+    def f(U, V):
+        b, a = np.radians(half) * V, 2 * pi * U
+        d = np.cos(b)[..., None] * u + np.sin(b)[..., None] * (np.cos(a)[..., None] * a1 + np.sin(a)[..., None] * a2)
+        return c + (r + bulge * (1 - V**4))[..., None] * d
+
+    return surface(f, nu, nv, lambda p, v: c)
+
+
+def curve(*q):
+    a, b, c = (np.asarray(x, float) for x in q)
+    return lambda T: ((1 - T) ** 2)[..., None] * a + (2 * T * (1 - T))[..., None] * b + (T**2)[..., None] * c
+
+
+# ---------------------------------------------------------- joints and the skin
+joints, parts = {}, []  # name -> (parent, position, how it rests)
+
+
+def joint(name, parent, at, rest=None):
+    joints[name] = (parent, np.asarray(at, float), rest or {})
+
+
+def add(on, mesh, colour, gloss=False):
+    """`on`: a joint, or a function of the points giving [(joint, weight)]."""
+    p, n, t = mesh
+    c = np.broadcast_to(colour(p) if callable(colour) else colour, p.shape)
+    parts.append((p, n, t, c, on(p) if callable(on) else [(on, np.ones(len(p)))], gloss))
+
+
+HIDDEN = dict(scale=np.full(3, 1e-4))
+BODY, BODY_R = P(60, 108), np.array([35, 37, 31]) * S
+HEAD, HEAD_R = P(60, 53), 32 * S
+
+joint("root", None, P(60, 148))
+joint("body", "root", P(60, 143))
+joint("tail", "body", P(60, 132, -26))
+joint("head", "body", P(60, 82))
+
+
+def fur(p):
+    """Baked shade: under the head, and towards the ground."""
+    under = smooth(1 - (np.linalg.norm(p - HEAD, axis=1) - HEAD_R) / 0.13)
+    return FUR * (1 - 0.34 * under - 0.16 * smooth((0.3 - p[:, 1]) / 0.25))[:, None]
+
+
+def body_z(x, y):
+    """The front of the torso, exactly as ball() below makes it."""
+    v = (y - BODY[1]) / BODY_R[1]
+    b = np.sign(v) * np.abs(v) ** (1 / 0.96)
+    k = (1 - 0.06 * v) * np.sqrt(np.clip(1 - b**2, 0, 1)) ** 0.96
+    return BODY[2] + BODY_R[2] * k * np.sqrt(np.clip(1 - ((x - BODY[0]) / (BODY_R[0] * k + 1e-9)) ** 2, 0, 1)) ** 1.0
+
+
+add("body", ball(BODY, BODY_R, 36, 24, 0.96, 0.06), fur)
+
+
+def belly(U, V):
+    a, edge = 2 * pi * U, np.clip((V - 0.75) / 0.25, 0, 1)
+    q = np.minimum(V / 0.75, 1) * 0.97 + edge * 0.03
+    x, y = 20 * S * q * np.cos(a), P(60, 113)[1] + 24 * S * q * np.sin(a)
+    return np.stack([x, y, body_z(x, y) + 0.013 * np.sqrt(1 - edge**2 * 0.999) - 0.008 * edge**2], -1)
+
+
+add("body", surface(belly, 36, 10, lambda p, v: BODY), lambda p: BELLY * (1 - 0.12 * smooth((0.24 - p[:, 1]) / 0.2) - 0.14 * smooth((p[:, 1] - 0.5) / 0.12))[:, None])
+add("tail", ball(P(60, 133, -29), np.array([9, 5.5, 12]) * S, 12, 8), TIP)
+
+for side, x in (("L", 45.5), ("R", 74.5)):
+    joint("foot" + side, "root", P(x, 143, 2))
+    for dx, dz in ((-5.4, 0), (0, 3), (5.4, 0)):
+        add("foot" + side, ball(P(x + dx, 144.6, 13 + dz), np.array([4.1, 3.4, 8]) * S, 10, 7), GREY)
+
+# The head, its band and its tufts.
+add("head", ball(HEAD, HEAD_R, 36, 24), lambda p: FUR * (1 - 0.26 * smooth((HEAD[1] - 0.17 - p[:, 1]) / 0.14))[:, None])
+OPEN = 140  # how far a lid turns up into the head
+TILT = rx(-12)  # the band sits higher in front
+
+
+def band(T):
+    a = 2 * pi * T
+    return HEAD + turned(TILT, np.stack([0.255 * np.sin(a), np.full_like(a, 0.195), 0.255 * np.cos(a)], -1))
+
+
+add("head", tube(band, lambda T: np.full_like(T, 3.8 * S), 8, 44, 0.8, turned(TILT, UP), True), YELLOW)
+add("head", ball(band(np.array(0.0)) + [0, 0.004, 0.028], [0.048, 0.048, 0.03], 14, 9), YELLOW)
+
+for side, k in (("L", -1), ("R", 1)):
+    a, b, c = P(60 + k * 16, 31, -3), P(60 + k * 23, 20, -4), P(60 + k * 32, 8, -5)
+    joint("tuft" + side, "head", a)
+    add("tuft" + side, tube(curve(a, b, c), lambda T: (7.8 * (1 - T) ** 0.8 + 1.3) * S, 12, 10), lambda p, a=a: TIP + (GREY - TIP) * smooth((p[:, 1] - a[1]) / 0.12)[:, None])
+
+    # An eye is a ball sunk in the head: lids and pupils only ever TURN about
+    # its centre, so they follow its surface at every angle.
+    yaw, pitch = np.radians(k * 25), np.radians(-3.5)
+    u = np.array([sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)])
+    eye, eye_r, rim = HEAD + 0.208 * u, 0.160, 0.139
+    across, over = unit(np.cross(UP, u)), np.cross(u, unit(np.cross(UP, u)))
+    joint("eye" + side, "head", eye)
+    joint("pupil" + side, "eye" + side, eye)
+    joint("lid" + side, "eye" + side, eye, dict(rotation=quat(across, -OPEN)))
+    add("eye" + side, cap(eye, u, eye_r, 66), WHITE, True)
+    ring = lambda T, c=HEAD + 0.2885 * u, a=across, o=over: c + (rim + 0.003) * (np.cos(2 * pi * T)[..., None] * a + np.sin(2 * pi * T)[..., None] * o)
+    add("eye" + side, tube(ring, lambda T: np.full_like(T, 0.0085), 6, 30, 1, u, True), INK, True)
+    look = unit(u + across * -k * 0.27 + over * 0.03)  # towards you, a little inwards
+    pa = unit(np.cross(UP, look))
+    add("pupil" + side, cap(eye, look, eye_r + 0.001, 27, 20, 4, 0.004), INK, True)
+    for h, v, r in ((0.17, 0.19, 8.5), (-0.17, -0.17, 3.6)):
+        add("pupil" + side, cap(eye, unit(look + h * pa + v * np.cross(look, pa)), eye_r + 0.007, r, 12, 2, 0.002), WHITE, True)
+    # The lid, made shut. At rest it is turned up into the head.
+    add("lid" + side, cap(eye, u, eye_r + 0.016, 63, 24, 9), FUR * 0.95)
+    lash = lambda T, e=eye, u=u, a=across, o=over: e + (eye_r + 0.014) * (cos(np.radians(60)) * u + sin(np.radians(60)) * (np.sin(np.radians(150) * (T - 0.5))[..., None] * a - np.cos(np.radians(150) * (T - 0.5))[..., None] * o))
+    add("lid" + side, tube(lash, lambda T: np.full_like(T, 0.0125), 6, 14, 1, u), INK, True)
+    # The smile of the drawing, shown instead of the eye.
+    joint("smile" + side, "head", HEAD + 0.32 * u, HIDDEN)
+    smile = lambda T, u=u, a=across, o=over: HEAD + 0.327 * unit(0.2885 * u + (0.105 * (2 * T - 1))[..., None] * a + (0.085 * (1 - (2 * T - 1) ** 2) - 0.035)[..., None] * o)
+    add("smile" + side, tube(smile, lambda T: np.full_like(T, 0.021), 8, 16, 1, u), INK, True)
+    # Shut: one soft line. Lids all the way down would be two big bulges.
+    joint("shut" + side, "head", HEAD + 0.32 * u, HIDDEN)
+    line = lambda T, u=u, a=across, o=over: HEAD + 0.325 * unit(0.2885 * u + (0.108 * (2 * T - 1))[..., None] * a - (0.030 + 0.034 * (1 - (2 * T - 1) ** 2))[..., None] * o)
+    add("shut" + side, tube(line, lambda T: np.full_like(T, 0.0145), 8, 14, 1, u), INK, True)
+    # Cheeks: they fill when he chews.
+    cheek = unit(np.array([k * 0.80, -0.40, 0.56]))
+    joint("cheek" + side, "head", HEAD + (HEAD_R - 0.02) * cheek)
+    add("cheek" + side, cap(HEAD, cheek, HEAD_R - 0.004, 8.5, 14, 4, 0.010), BLUSH)
+
+    # The wing: three bones, and three feathers for fingers.
+    q = [P(60 + k * 27, 93, 2), P(60 + k * 45, 107, 5), P(60 + k * 38, 131, 8)]
+    arm = curve(*q)
+    shoulder, elbow, wrist = q[0], arm(np.array(0.47)), arm(np.array(0.86))
+    joint("wing" + side, "body", shoulder)
+    joint("fore" + side, "wing" + side, elbow)
+    joint("hand" + side, "fore" + side, wrist)
+    along = arm(np.linspace(0, 1, 60))
+
+    def bend(p, s=side, along=along):
+        T = np.linspace(0, 1, 60)[np.linalg.norm(p[:, None] - along[None], axis=-1).argmin(1)]
+        e, h = smooth((T - 0.30) / 0.34), smooth((T - 0.74) / 0.22)
+        return [("wing" + s, 1 - e), ("fore" + s, e * (1 - h)), ("hand" + s, e * h)]
+
+    shade = lambda p, w=wrist: TIP + (WING - TIP) * smooth((p[:, 1] - w[1] + 0.06) / 0.22)[:, None]
+    add(bend, tube(arm, lambda T: (6.2 + 6.2 * np.sin(pi * np.clip(T * 0.8 + 0.1, 0, 1)) - 2.2 * T) * S, 12, 16, 0.62), shade)
+    down = unit(q[2] - q[1])
+    for spread, long in ((-1, 6.2), (0, 8.0), (1, 6.2)):
+        d = unit(down + spread * 0.42 * FRONT)
+        lie = lambda v, d=d: v[..., :1] * unit(np.cross(d, FRONT)) + v[..., 1:2] * d + v[..., 2:] * unit(np.cross(unit(np.cross(d, FRONT)), d))
+        add("hand" + side, ball(wrist + spread * 0.034 * FRONT + d * 0.055, [0.026, (long + 1.2) * S, 0.034], 10, 9, 1, 0, lie), TIP)
+    joint("bicep" + side, "wing" + side, arm(np.array(0.26)), HIDDEN)
+    add("bicep" + side, ball(arm(np.array(0.27)) + [k * 0.035, 0.012, 0.0], [0.062, 0.075, 0.066], 14, 9), WING)
+
+# The beak: two rounded wedges, the lower one opens.
+tip = lambda long, drop: lambda d: np.stack([d[..., 0] * (1 - 0.5 * np.clip(d[..., 2] / long, 0, 1)), d[..., 1] - drop * np.clip(d[..., 2] / long, 0, 1) ** 2, d[..., 2]], -1)
+beak = HEAD + [0, -0.150, 0.275]
+add("head", ball(beak + [0, 0.006, 0], [0.066, 0.042, 0.135], 16, 10, 1.1, 0, tip(0.135, 0.030)), YELLOW)
+joint("jaw", "head", beak + [0, -0.018, 0.01])
+add("jaw", ball(beak + [0, -0.026, -0.005], [0.050, 0.028, 0.100], 14, 8, 1.1, 0, tip(0.1, 0.012)), YELLOW_DARK)
+
+# What he is given: held in his right wing, unseen until a clip shows it.
+grip = joints["handR"][1] + np.array([-0.015, -0.07, 0.075])
+joint("apple", "handR", grip, HIDDEN)
+add("apple", ball(grip, [0.078, 0.072, 0.078], 16, 10, 1, -0.12), APPLE, True)
+add("apple", tube(curve(grip + [0, 0.05, 0], grip + [0.004, 0.08, 0], grip + [0.014, 0.10, 0]), lambda T: np.full_like(T, 0.008), 6, 5), GREY)
+add("apple", ball(grip + [0.040, 0.094, 0], [0.034, 0.010, 0.018], 8, 6), LEAF)
+joint("bottle", "handR", grip, HIDDEN)
+add("bottle", ball(grip, [0.052, 0.105, 0.052], 16, 10, 0.45), WATER, True)
+add("bottle", ball(grip + [0, 0.122, 0], [0.030, 0.030, 0.030], 12, 8, 0.5), CAP)
+
+names = list(joints)
+where = {n: joints[n][1] for n in names}
+
+# ---------------------------------------------------------------------- motion
+FPS = 30
+
+
+def keys(t, *kv):
+    """Eased between (time, value) pairs."""
+    kt, v = np.array(kv, float).T
+    i = np.clip(np.searchsorted(kt, t, "right") - 1, 0, len(kt) - 2)
+    u = np.clip((t - kt[i]) / (kt[i + 1] - kt[i]), 0, 1)
+    return v[i] + (v[i + 1] - v[i]) * u**3 * (u * (6 * u - 15) + 10)
+
+
+def spring(drive, loop, stiff=130.0, damp=9.0):
+    """What hangs on him (tufts, tail) lags behind and swings past."""
+    x = v = 0.0
+    out = np.zeros_like(drive)
+    for _ in range(3 if loop else 1):
+        for i, d in enumerate(drive):
+            for _ in range(4):
+                v += (stiff * (d - x) - damp * v) / (FPS * 4)
+                x += v / (FPS * 4)
+            out[i] = x
+    if not loop:  # still by the time the clip ends
+        out *= 1 - smooth((np.arange(len(out)) - len(out) + 1 + 0.35 * FPS) / (0.35 * FPS))
+    return out
+
+
+def wing_pose(side, target, out=0.12, end=None):
+    """The turns of shoulder and elbow that put the hand at `target`."""
+    s, e, h = where["wing" + side], where["fore" + side], where["hand" + side] + unit(where["hand" + side] - where["fore" + side]) * 0.06
+    h = where[end] if end else h
+    k = 1 if side == "R" else -1
+    rot = lambda w: quat(w if np.linalg.norm(w) > 1e-9 else UP, np.degrees(np.linalg.norm(w)))
+    hint = (s + np.asarray(target)) / 2 + np.array([k * out, -0.05, 0.04])
+
+    def miss(w):
+        qs, qe = rot(w[:3]), rot(w[3:])
+        el = s + turned(qs, e - s)
+        return np.concatenate([(el + turned(mul(qs, qe), h - e) - target) * 12, (el - hint) * 1.5, w * 0.06])
+
+    w = np.zeros(6)
+    for _ in range(60):
+        r = miss(w)
+        J = np.stack([(miss(w + d) - r) / 1e-5 for d in np.eye(6) * 1e-5], 1)
+        w = w - 0.6 * np.linalg.solve(J.T @ J + 1e-3 * np.eye(6), J.T @ r)
+    return rot(w[:3]), rot(w[3:])
+
+
+def between(a, b, k):
+    """From turn a to turn b, k from 0 to 1."""
+    k = np.asarray(k)[..., None]
+    if (a * b).sum(-1).max() < 0:
+        b = -b
+    return unit(a * (1 - k) + b * k)
+
+
+class Clip:
+    def __init__(self, seconds, loop=False):
+        self.t = np.linspace(0, seconds, round(seconds * FPS) + 1)
+        self.loop, self.tracks, z = loop, {}, np.zeros_like(self.t)
+        self.lids, self.smile, self.jaw, self.hop, self.squash = z, z > 1, z, z, z + 1
+        self.nod, self.yaw, self.tilt, self.look, self.lookup, self.ears, self.lean = z, z, z, z, z, z, z
+        self.wings = {s: (rz(z + k * 3), rz(z)) for s, k in (("L", -1), ("R", 1))}
+
+    def blink(self, *at):
+        self.lids = np.maximum(self.lids, sum(np.clip(1.25 * np.exp(-(((self.t - a) / 0.062) ** 2)), 0, 1) for a in at))
+
+    def show(self, name, on):
+        """A prop pops in and out."""
+        self.tracks[name, "scale"] = np.stack([np.maximum(on, 1e-4)] * 3, -1)
+
+    def reach(self, side, target, k, out=0.12, holding=None, upright=None):
+        """The wing goes to a point, k from 0 (hanging) to 1 (there). What it
+        is `holding` ends there, its top towards `upright`."""
+        qs, qe = wing_pose(side, np.asarray(target, float), out, holding)
+        if upright is not None:
+            back = mul(qs, qe) * [-1, -1, -1, 1]
+            to = unit(np.asarray(upright, float))
+            stand = mul(back, quat(np.cross(UP, to), np.degrees(np.arccos(to[1]))))
+            self.tracks[holding, "rotation"] = between(np.array([0, 0, 0, 1.0]), stand, k)
+        self.wings[side] = (between(self.wings[side][0], qs, k), between(self.wings[side][1], qe, k))
+
+    def finish(self):
+        T, t = self.tracks, self.t
+        s = self.squash
+        T["body", "scale"] = np.stack([1 / np.sqrt(s), s, 1 / np.sqrt(s)], -1)
+        T["body", "rotation"] = rz(self.lean)
+        if np.ptp(self.hop):
+            T["root", "translation"] = where["root"] + self.hop[:, None] * UP
+        T["head", "rotation"] = mul(ry(self.yaw), rx(self.nod), rz(self.tilt))
+        T["jaw", "rotation"] = rx(30 * self.jaw)
+        rate = lambda x: np.gradient(x, t)
+        push = np.clip(-(rate(self.hop) * 9 + rate(s) * 5), -26, 26)
+        sway = np.clip(-rate(self.tilt) * 0.10 - rate(self.yaw) * 0.05, -16, 16)
+        flick = spring(self.ears + push, self.loop)
+        side = spring(sway, self.loop)
+        T["tuftL", "rotation"], T["tuftR", "rotation"] = mul(rz(flick + side), rx(-self.nod * 0.2)), mul(rz(-flick + side), rx(-self.nod * 0.2))
+        T["tail", "rotation"] = mul(ry(side * 1.4), rx(spring(push * 0.9, self.loop)))
+        for n, k in (("L", -1), ("R", 1)):
+            lid = np.clip(self.lids, 0, 1)
+            # From the frame BEFORE the lid is that low: it moves on between frames.
+            shut = (np.maximum(lid, np.append(lid[1:], lid[-1])) > 0.72) & ~self.smile
+            seen = ~self.smile & ~shut
+            T["eye" + n, "scale"] = np.where(seen, 1, 1e-4)[:, None] * np.ones(3)
+            T["smile" + n, "scale"] = np.where(self.smile, 1, 1e-4)[:, None] * np.ones(3)
+            T["shut" + n, "scale"] = np.where(shut, 1, 1e-4)[:, None] * np.ones(3)
+            yaw = np.radians(k * 25)
+            T["lid" + n, "rotation"] = quat(np.array([cos(yaw), 0, -sin(yaw)]), -OPEN * (1 - lid))
+            T["pupil" + n, "rotation"] = mul(ry(self.look), rx(-self.lookup))
+            T["wing" + n, "rotation"], T["fore" + n, "rotation"] = self.wings[n]
+        return self
+
+
+CLIPS = {}
+
+
+def clip(seconds, loop=False):
+    def keep(make):
+        c = Clip(seconds, loop)
+        make(c, c.t)
+        CLIPS[make.__name__] = c.finish()
+        return make
+
+    return keep
+
+
+def arm_up(side, out, bend=0.0, palm=0.0):
+    """A wing raised sideways by `out`, its elbow bent further by `bend`, the
+    palm turned to you by `palm` (all in degrees, the same for both sides)."""
+    k = 1 if side == "R" else -1
+    return mul(rz(k * out), ry(-k * palm)), mul(ry(k * palm), rz(k * bend), ry(-k * palm))
+
+
+def breathe(c, t, period, depth):
+    w = 2 * pi * t / period
+    c.squash = 1 + depth * np.sin(w)
+    for n, k in (("L", -1), ("R", 1)):
+        c.wings[n] = (rz(k * (4 + 3 * np.sin(w - 0.8))), rz(k * (2 + 2 * np.sin(w - 1.3))))
+
+
+@clip(8, True)
+def idle(c, t):
+    breathe(c, t, 8 / 3, 0.016)
+    c.yaw = keys(t, (0, 0), (1.8, 0), (2.3, 17), (3.6, 17), (4.2, -12), (5.4, -12), (6.0, 0), (8, 0))
+    c.tilt = keys(t, (0, 0), (1.9, 0), (2.5, 9), (3.6, 9), (4.3, -4), (5.4, -4), (6.1, 0), (8, 0))
+    c.look = keys(t, (0, 0), (1.65, 0), (1.85, 10), (3.4, 10), (3.95, -10), (5.2, -10), (5.75, 0), (8, 0))
+    c.nod = 1.6 * np.sin(2 * pi * t / (8 / 3) - 0.7)
+    c.ears = keys(t, (0, 0), (6.5, 0), (6.62, 11), (6.75, 0), (6.9, 9), (7.1, 0), (8, 0))
+    c.blink(1.75, 4.0, 6.55, 6.85)
+
+
+@clip(6, True)
+def tired(c, t):
+    """Idle on a bad day: heavy lids, low ears. Sleepy, never in pain."""
+    breathe(c, t, 6, 0.024)
+    c.squash = c.squash - 0.035
+    c.lids = 0.42 + 0.07 * np.sin(2 * pi * t / 6) + keys(t, (0, 0), (2.4, 0), (3.2, 0.5), (3.9, 0.5), (4.5, 0), (6, 0))
+    c.nod = 9 + 3 * np.sin(2 * pi * t / 6 - 0.6) + keys(t, (0, 0), (2.4, 0), (3.5, 5), (4.1, -1), (4.8, 0), (6, 0))
+    c.tilt, c.ears, c.lookup = 3 * np.sin(2 * pi * t / 6), t * 0 - 24, t * 0 - 6
+
+
+@clip(4, True)
+def talking(c, t):
+    w = 2 * pi * t / 4
+    breathe(c, t, 2, 0.013)
+    c.jaw = np.clip(0.62 * np.sin(11 * w) + 0.42 * np.sin(7 * w + 1), 0, 1) * keys(t, (0, 1), (1.75, 1), (1.9, 0), (2.1, 0), (2.25, 1), (4, 1))
+    c.yaw, c.tilt, c.nod = 7 * np.sin(w), 4 * np.sin(2 * w), 3 * np.sin(4 * w)
+    c.ears = 5 * np.sin(4 * w)
+    c.reach("R", [0.52, 0.56, 0.26], keys(t, (0, 0), (0.5, 1), (1.6, 0.85), (2.1, 0), (4, 0)))
+    c.reach("L", [-0.52, 0.54, 0.26], keys(t, (0, 0), (2.1, 0), (2.6, 1), (3.4, 0.85), (4, 0)))
+    c.blink(1.0, 3.0)
+
+
+@clip(4, True)
+def thinking(c, t):
+    """A wing at his chin, eyes up: the answer is on its way."""
+    breathe(c, t, 2, 0.012)
+    c.reach("R", [0.09, 0.665, 0.37], t * 0 + 1, 0.16)
+    tap = 3.5 * np.clip(np.sin(2 * pi * t * 1.5), 0, 1)
+    c.wings["R"] = (c.wings["R"][0], mul(c.wings["R"][1], rx(-tap)))
+    c.nod, c.tilt = t * 0 - 3, 7 + 4 * np.sin(2 * pi * t / 4)
+    c.yaw = 5 * np.sin(2 * pi * t / 4 + 1)
+    c.look, c.lookup = 11 * np.sin(2 * pi * t / 4), t * 0 + 13
+    c.blink(1.4, 3.3)
+
+
+@clip(2.4)
+def wave(c, t):
+    c.squash = keys(t, (0, 1), (0.16, 0.94), (0.36, 1.05), (0.6, 1), (2.4, 1))
+    up = keys(t, (0, 0), (0.12, -0.06), (0.45, 1), (1.85, 1), (2.3, 0), (2.4, 0))
+    to = 22 * np.sin(2 * pi * (t - 0.45) * 2.1) * keys(t, (0, 0), (0.42, 0), (0.6, 1), (1.6, 1), (1.85, 0), (2.4, 0))
+    c.wings["R"] = arm_up("R", 3 + 96 * up, 56 * up + to, 80 * up)
+    c.tilt, c.yaw = keys(t, (0, 0), (0.45, -9), (1.8, -9), (2.4, 0)), keys(t, (0, 0), (0.45, 5), (1.8, 5), (2.4, 0))
+    c.jaw = keys(t, (0, 0), (0.4, 0), (0.6, 0.8), (1.0, 0.5), (1.3, 0.8), (1.7, 0), (2.4, 0))
+    c.smile = (t > 0.52) & (t < 1.8)
+    c.lids = keys(t, (0, 0), (0.42, 0), (0.52, 1), (1.8, 1), (1.92, 0), (2.4, 0))
+
+
+@clip(2.3)
+def celebrate(c, t):
+    jump = lambda a, d, h: np.where((t > a) & (t < a + d), 4 * h * ((t - a) / d) * (1 - (t - a) / d), 0)
+    c.hop = jump(0.28, 0.52, 0.27) + jump(0.98, 0.46, 0.18)
+    c.squash = keys(t, (0, 1), (0.20, 0.82), (0.34, 1.12), (0.58, 1.03), (0.80, 1.08), (0.90, 0.84), (1.02, 1.09), (1.24, 1.02), (1.42, 1.06), (1.54, 0.88), (1.74, 1.03), (2.0, 1), (2.3, 1))
+    up = keys(t, (0, 0), (0.18, -0.10), (0.42, 1), (1.62, 1), (2.1, 0), (2.3, 0))
+    flap = 13 * np.sin(2 * pi * t * 4.2) * keys(t, (0, 0), (0.4, 0), (0.5, 1), (1.5, 1), (1.65, 0), (2.3, 0))
+    for n, k in (("L", -1), ("R", 1)):
+        c.wings[n] = arm_up(n, 3 + 122 * up + flap, 16 * up + 0.8 * flap, 78 * up)
+    c.nod = keys(t, (0, 0), (0.18, 8), (0.42, -8), (1.6, -6), (2.0, 0), (2.3, 0))
+    c.tilt = 7 * np.sin(2 * pi * (t - 0.3) / 1.4) * keys(t, (0, 0), (0.3, 0), (0.5, 1), (1.5, 1), (1.7, 0), (2.3, 0))
+    c.jaw = keys(t, (0, 0), (0.3, 0), (0.45, 1), (1.55, 0.8), (1.8, 0), (2.3, 0))
+    c.smile = (t > 0.30) & (t < 1.75)
+    c.lids = keys(t, (0, 0), (0.2, 0), (0.3, 1), (1.75, 1), (1.87, 0), (2.3, 0))
+
+
+@clip(1.8)
+def react(c, t):
+    """Surprised, pleasantly: he had not seen you."""
+    c.squash = keys(t, (0, 1), (0.10, 0.90), (0.26, 1.08), (0.44, 0.985), (0.65, 1), (1.8, 1))
+    c.hop = np.where((t > 0.12) & (t < 0.38), 0.05 * np.sin(pi * (t - 0.12) / 0.26), 0)
+    c.yaw = keys(t, (0, 0), (0.12, 0), (0.36, -20), (0.8, -17), (1.2, 0), (1.8, 0))
+    c.tilt = keys(t, (0, 0), (0.36, 6), (0.8, 4), (1.15, 0), (1.45, -8), (1.8, 0))
+    c.look = keys(t, (0, 0), (0.85, 0), (1.0, 9), (1.25, 0), (1.8, 0))
+    c.ears = keys(t, (0, 0), (0.1, -10), (0.28, 20), (0.8, 12), (1.2, 0), (1.8, 0))
+    out = keys(t, (0, 0), (0.1, 0), (0.28, 1), (0.75, 0.75), (1.15, 0), (1.8, 0))
+    for n, k in (("L", -1), ("R", 1)):
+        c.wings[n] = (rz(k * (3 + 40 * out)), rz(k * 26 * out))
+    c.jaw = keys(t, (0, 0), (0.15, 0), (0.3, 0.7), (0.8, 0.4), (1.1, 0), (1.8, 0))
+    c.blink(0.95)
+
+
+@clip(3.6)
+def flex(c, t):
+    """Both arms up, and the muscle pops twice, each side admired in turn."""
+    up = keys(t, (0, 0), (0.16, -0.08), (0.55, 1), (2.9, 1), (3.35, 0), (3.6, 0))
+    pump = keys(t, (0, 0), (0.55, 0.2), (0.85, 1), (1.2, 0.35), (1.5, 1), (1.95, 1), (2.25, 0.35), (2.55, 1), (2.9, 0.8), (3.2, 0), (3.6, 0))
+    for n, k in (("L", -1), ("R", 1)):
+        c.wings[n] = arm_up(n, 3 + 80 * up, (62 + 38 * pump) * up, 25 * up)
+        c.tracks["bicep" + n, "scale"] = np.maximum(np.stack([0.85 + 0.3 * pump, 0.85 + 0.35 * pump, 0.85 + 0.3 * pump], -1) * np.clip(up, 0, 1)[:, None], 1e-4)
+    c.squash = keys(t, (0, 1), (0.16, 0.93), (0.55, 1.05), (0.85, 0.96), (1.2, 1.03), (1.5, 0.96), (1.95, 0.97), (2.25, 1.03), (2.55, 0.96), (2.9, 1), (3.3, 1.02), (3.6, 1))
+    c.yaw = keys(t, (0, 0), (0.55, 0), (0.85, 24), (1.75, 24), (2.2, -24), (2.85, -24), (3.3, 0), (3.6, 0))
+    c.tilt = keys(t, (0, 0), (0.85, -5), (1.75, -5), (2.2, 5), (2.85, 5), (3.3, 0), (3.6, 0))
+    c.lean = keys(t, (0, 0), (0.55, 0), (0.85, -4), (1.75, -4), (2.2, 4), (2.85, 4), (3.3, 0), (3.6, 0))
+    c.look = keys(t, (0, 0), (0.6, 0), (0.8, 9), (1.75, 9), (2.0, -9), (2.85, -9), (3.1, 0), (3.6, 0))
+    c.lids = keys(t, (0, 0), (0.5, 0), (0.75, 0.36), (2.9, 0.36), (3.2, 0), (3.6, 0))
+    c.blink(1.97)
+
+
+def fed(c, t, prop, bites):
+    """The wing brings it to the beak; the head goes to meet it."""
+    c.show(prop, keys(t, (0, 0), (0.15, 0), (0.35, 1.12), (0.45, 1), (bites[-1] + 0.1, 1), (bites[-1] + 0.28, 0), (t[-1], 0)))
+    at = keys(t, (0, 0), (0.25, 0), (0.75, 1), (bites[-1] + 0.15, 1), (bites[-1] + 0.65, 0), (t[-1], 0))
+    return at
+
+
+@clip(3)
+def eat(c, t):
+    at = fed(c, t, "apple", (0.95, 1.5))
+    c.reach("R", [0.085, 0.715, 0.41], at, 0.2, "apple", [0.1, 1, 0.1])
+    bite = sum(np.exp(-(((t - a) / 0.10) ** 2)) for a in (0.95, 1.5))
+    chew = keys(t, (0, 0), (1.55, 0), (1.7, 1), (2.45, 1), (2.6, 0), (3, 0))
+    c.nod = 12 * bite + 3 * chew * np.sin(2 * pi * t * 4)
+    c.yaw = 6 * np.clip(at, 0, 1)
+    c.jaw = np.clip(keys(t, (0, 0), (0.6, 0), (0.85, 1), (1.0, 0.1), (1.2, 0.15), (1.4, 1), (1.55, 0), (3, 0)) + 0.35 * chew * np.clip(np.sin(2 * pi * t * 4), 0, 1), 0, 1)
+    c.squash = 1 + 0.018 * chew * np.sin(2 * pi * t * 4) + keys(t, (0, 0), (2.45, 0), (2.6, -0.05), (2.75, 0.04), (3, 0))
+    for n in "LR":
+        c.tracks["cheek" + n, "scale"] = 1 + (0.55 * chew + 0.12 * chew * np.sin(2 * pi * t * 4))[:, None] * np.ones(3)
+    c.smile = (t > 1.62) & (t < 2.66)
+    c.lids = keys(t, (0, 0), (1.5, 0), (1.62, 1), (2.66, 1), (2.8, 0), (3, 0))
+
+
+@clip(3)
+def drink(c, t):
+    at = fed(c, t, "bottle", (0.9, 1.75))
+    c.reach("R", [0.105, 0.712, 0.425], at, 0.2, "bottle", [-0.72, 0.66, 0.0])
+    gulp = keys(t, (0, 0), (0.8, 0), (0.95, 1), (1.75, 1), (1.9, 0), (3, 0)) * np.sin(2 * pi * t * 3)
+    c.nod = keys(t, (0, 0), (0.55, 0), (0.9, -3), (1.75, -5), (2.1, 0), (3, 0)) + 1.5 * gulp
+    c.jaw = keys(t, (0, 0), (0.6, 0), (0.85, 0.55), (1.75, 0.5), (1.95, 0), (2.15, 0), (2.3, 0.8), (2.6, 0), (3, 0))
+    c.squash = 1 + 0.02 * gulp + keys(t, (0, 0), (2.0, 0), (2.15, -0.05), (2.35, 0.045), (2.6, 0), (3, 0))
+    c.ears = keys(t, (0, 0), (2.1, 0), (2.25, 16), (2.6, 0), (3, 0))
+    c.smile = (t > 0.95) & (t < 2.62)
+    c.lids = keys(t, (0, 0), (0.83, 0), (0.95, 1), (2.62, 1), (2.76, 0), (3, 0))
+
+
+# ------------------------------------------------------------------ the .glb
+class File:
+    def __init__(self):
+        self.data, self.views, self.accessors = bytearray(), [], []
+
+    def put(self, a, kind, normalised=False, target=None, bounds=False):
+        a = np.ascontiguousarray(a)
+        self.data += b"\0" * (-len(self.data) % 4)
+        view = dict(buffer=0, byteOffset=len(self.data), byteLength=a.nbytes)
+        if target:
+            view["target"] = target
+        if target == 34962:
+            view["byteStride"] = a.dtype.itemsize * a.shape[1]
+        self.views.append(view)
+        self.data += a.tobytes()
+        code = {"int8": 5120, "uint8": 5121, "int16": 5122, "uint16": 5123, "float32": 5126}[a.dtype.name]
+        d = dict(bufferView=len(self.views) - 1, componentType=code, count=len(a), type=kind)
+        if normalised:
+            d["normalized"] = True
+        if bounds:
+            width = 3 if kind == "VEC3" else 1
+            two = a.reshape(len(a), -1)[:, :width]
+            d["min"], d["max"] = two.min(0).tolist(), two.max(0).tolist()
+        self.accessors.append(d)
+        return len(self.accessors) - 1
+
+
+def thinned(t, v, tolerance):
+    """The keys that are needed: what lies on the line between two goes."""
+    keep, todo = {0, len(t) - 1}, [(0, len(t) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        u = ((t[a + 1 : b] - t[a]) / (t[b] - t[a]))[:, None]
+        off = np.abs(v[a] * (1 - u) + v[b] * u - v[a + 1 : b]).max(1)
+        if off.max() > tolerance:
+            m = a + 1 + int(off.argmax())
+            keep.add(m)
+            todo += [(a, m), (m, b)]
+    return sorted(keep)
+
+
+def build(path):
+    out = File()
+    points = np.concatenate([p[0] for p in parts])
+    centre, size = (points.max(0) + points.min(0)) / 2, float(np.abs(points - (points.max(0) + points.min(0)) / 2).max())
+    primitives, triangles = [], 0
+    four = lambda a, kind: np.concatenate([a, np.zeros((len(a), 1), a.dtype)], 1).astype(kind)
+    for gloss in (False, True):
+        mine = [p for p in parts if p[5] is gloss]
+        start = np.cumsum([0] + [len(p[0]) for p in mine])
+        p, n, c = (np.concatenate([m[i] for m in mine]) for i in (0, 1, 3))
+        t = np.concatenate([m[2] + s for m, s in zip(mine, start)])
+        J, W = np.zeros((len(p), 4), np.uint8), np.zeros((len(p), 4), np.uint8)
+        for m, s in zip(mine, start):
+            ws = np.stack([w for _, w in m[4]], 1)
+            wi = np.round(ws * 255).astype(int)
+            wi[np.arange(len(wi)), wi.argmax(1)] += 255 - wi.sum(1)
+            for i, (name, _) in enumerate(m[4]):
+                J[s : s + len(ws), i] = np.where(wi[:, i] > 0, names.index(name), 0)
+                W[s : s + len(ws), i] = wi[:, i]
+        triangles += len(t)
+        attributes = dict(
+            POSITION=out.put(four(np.round((p - centre) / size * 32767), np.int16), "VEC3", True, 34962, True),
+            NORMAL=out.put(four(np.round(n * 127), np.int8), "VEC3", True, 34962),
+            COLOR_0=out.put(np.concatenate([np.round(np.clip(c, 0, 1) * 255), np.full((len(c), 1), 255)], 1).astype(np.uint8), "VEC4", True, 34962),
+            JOINTS_0=out.put(J, "VEC4", False, 34962),
+            WEIGHTS_0=out.put(W, "VEC4", True, 34962),
+        )
+        primitives.append(dict(attributes=attributes, indices=out.put(t.astype(np.uint16).ravel(), "SCALAR", target=34963), material=int(gloss)))
+
+    inverse = np.zeros((len(names), 4, 4), np.float32)
+    nodes = []
+    for i, name in enumerate(names):
+        parent, at, rest = joints[name]
+        # Back from the whole numbers to his size, then to the joint.
+        inverse[i, [0, 1, 2], [0, 1, 2]], inverse[i, 3, :3], inverse[i, 3, 3] = size, centre - at, 1
+        node = dict(name=name, translation=(at - (where[parent] if parent else 0)).round(6).tolist())
+        node |= {k: np.asarray(v, float).round(6).tolist() for k, v in rest.items()}
+        children = [j for j, m in enumerate(names) if joints[m][0] == name]
+        nodes.append(node | (dict(children=children) if children else {}))
+    skin = dict(joints=list(range(len(names))), inverseBindMatrices=out.put(inverse.reshape(-1, 16), "MAT4"), skeleton=0)
+    nodes.append(dict(name="ollie", mesh=0, skin=0))
+
+    animations = []
+    for name, c in CLIPS.items():
+        samplers, channels, times = [], [], {}
+        for (on, what), v in c.tracks.items():
+            rest = joints[on][2].get(what, dict(rotation=[0, 0, 0, 1], scale=[1, 1, 1], translation=where[on])[what])
+            if np.abs(v - rest).max() < 1e-4:
+                continue
+            if what == "rotation":  # the short way from one key to the next
+                v = v * np.cumprod(np.where((np.diff(v, axis=0, prepend=v[:1]) ** 2).sum(1) > 2, -1, 1))[:, None]
+            # Eyes, smile and shut line change places at once, never half-way.
+            swap = what == "scale" and on[:-1] in ("eye", "smile", "shut")
+            k = [0, *(np.flatnonzero(np.diff(v[:, 0])) + 1)] if swap else thinned(c.t, v, dict(rotation=0.0018, scale=0.0025, translation=0.0008)[what])
+            when = c.t[k].astype(np.float32)
+            if when.tobytes() not in times:
+                times[when.tobytes()] = out.put(when, "SCALAR", bounds=True)
+            value = out.put(np.round(v[k] * 32767).astype(np.int16), "VEC4", True) if what == "rotation" else out.put(v[k].astype(np.float32), "VEC3")
+            samplers.append(dict(input=times[when.tobytes()], output=value, **(dict(interpolation="STEP") if swap else {})))
+            channels.append(dict(sampler=len(samplers) - 1, target=dict(node=names.index(on), path=what)))
+        animations.append(dict(name=name, samplers=samplers, channels=channels))
+
+    material = lambda name, rough: dict(name=name, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=rough))
+    doc = dict(
+        asset=dict(version="2.0", generator="design/ollie/make_ollie.py"),
+        extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"],
+        scene=0, scenes=[dict(nodes=[0, len(nodes) - 1])], nodes=nodes, skins=[skin],
+        meshes=[dict(name="ollie", primitives=primitives)], materials=[material("matt", 0.82), material("glossy", 0.2)],
+        animations=animations, accessors=out.accessors, bufferViews=out.views, buffers=[dict(byteLength=len(out.data) + -len(out.data) % 4)],
+    )
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    data = bytes(out.data) + b"\0" * (-len(out.data) % 4)
+    with open(path, "wb") as file:
+        file.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(data)))
+        file.write(struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(data), b"BIN\0") + data)
+    print(f"{path}: {triangles} triangles, {(28 + len(text) + len(data)) / 1000:.0f} kB, clips: {', '.join(f'{n} {c.t[-1]:g}s' for n, c in CLIPS.items())}")
+
+
+if __name__ == "__main__":
+    build(sys.argv[1])
