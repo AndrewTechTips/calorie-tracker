@@ -98,6 +98,8 @@ export function reset(): void {
 // --- The opening
 let introTimers: number[] = [];
 let introDone = false;
+/** Poked before he had said hello. */
+let answered = false;
 
 const after = (ms: number, fn: () => void) => introTimers.push(window.setTimeout(fn, ms));
 function clearIntro(): void {
@@ -132,6 +134,7 @@ export function playIntro(): void {
   const seen = seenBefore();
   const hello: Line = seen ? "auth.ollieWelcomeBack" : "auth.ollieWelcome";
   introDone = false;
+  answered = false;
   clearIntro();
   root.classList.remove("intro-done");
   reset();
@@ -156,8 +159,9 @@ export function playIntro(): void {
   // moods in style.css, which is what leaves the open eyes showing).
   after(beat * 1.45, () => setMood("awake"));
   after(beat * 2, () => {
-    // Not over his line about a password that is already being typed.
-    if (!ollie()?.classList.contains("is-hiding")) say(hello);
+    // Not over his line about a password that is already being typed, nor over
+    // his answer to a poke.
+    if (!answered && !ollie()?.classList.contains("is-hiding")) say(hello);
   });
   after(beat * 2.6, finishIntro);
 }
@@ -189,6 +193,7 @@ export function attachStage(section: HTMLElement): void {
   let lastAt = 0;
   part(".auth-ollie-svg")?.addEventListener("pointerdown", () => {
     react();
+    answered = true;
     const now = Date.now();
     pokes = now - lastAt > 6000 ? 1 : pokes + 1;
     lastAt = now;
