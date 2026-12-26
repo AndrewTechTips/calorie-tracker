@@ -577,9 +577,9 @@ distro==1.9.0 \
     --hash=sha256:2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed \
     --hash=sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2
     # via google-genai
-fastapi==0.168.1 \
-    --hash=sha256:8d1c9698383b146ec270dbe27d117371d899e0976f703e2b4c404eadc0308e3e \
-    --hash=sha256:d1fb01eb0cd91bb28f9363dd7b5f836e51d38df9d03361fe936d968354cb3d28
+fastapi==0.168.3 \
+    --hash=sha256:8e53f25ff06f116f30b2478938bce798b8456b2c0ae0d3ef91939ae423226fcb \
+    --hash=sha256:cf94ae7ed632d1aefcd67c57367eef87550e553be913298775648f731fcc6c02
     # via -r requirements.in
 fastembed==0.10.0 \
     --hash=sha256:1822bb6e61bbce2acd26176450b537fef984a03260a5260c870c001aa2712987 \
@@ -1474,9 +1474,9 @@ onnxruntime==1.32.0 \
     --hash=sha256:e36c187006e7a7c8b8d6d57f1a209dd63f52430dca6c282b177718ad6b841054 \
     --hash=sha256:efe7456952c243a05a53d5b8732953625144642c2f3989094277f6217f0c0c40
     # via fastembed
-openai==3.69.1 \
-    --hash=sha256:9ce03e0e959ea49749fc39a83320a37d1aac6ea944bdce38f09390eaa4355c2d \
-    --hash=sha256:ce440cf60d8b0725c9cfa0ca086c65eb76faeb98844a6d7a230bf22dfafb728f
+openai==3.74.1 \
+    --hash=sha256:9ec74ea45877387c6eb84c18eeedf2b7ca1327cd164d1a3abe1cb0d36cd28c6a \
+    --hash=sha256:d929e767ec9f855e329778ec1d2b10e6620808d7abe2665a70612ce3c33f63ba
     # via -r requirements.in
 opentelemetry-api==1.46.2 \
     --hash=sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16 \
@@ -1577,9 +1577,9 @@ pillow==13.0.0 \
     # via
     #   -r requirements.in
     #   fastembed
-postgrest==2.34.2 \
-    --hash=sha256:33e94d1cf3ccecf484c9727bc71cd7ce3972c09781256fcfbaef0793141f5c9b \
-    --hash=sha256:a20c007beca64342a130e69b24b8137153d6cba0da9a983b4c0d4b50795ed381
+postgrest==2.34.3 \
+    --hash=sha256:068bd8d9c46700bd3e4a1ebedccf4fa23aface470e053b6c844b1e4605fe019c \
+    --hash=sha256:aaa89239453d17393b713cc783fafd5a8c442bc248cae229f06abc8b68c6c520
     # via supabase
 propcache==0.5.4 \
     --hash=sha256:004e685b315646c410771836e72a44f143bbe624f29653a42687815069a303d5 \
@@ -2064,9 +2064,9 @@ pyyaml==6.0.5 \
     # via
     #   huggingface-hub
     #   uvicorn
-realtime==2.34.2 \
-    --hash=sha256:b409f14b1bbcf52e4d6096cc432ead861d90d5ef53155ac9da67875ef1f35281 \
-    --hash=sha256:f38e14f674086a57c8f51cfad1d0eeea16c094cb107c096309f9084b08b61e4a
+realtime==2.34.3 \
+    --hash=sha256:1b49bb79753ab069885c623456d97a5d13a941ea10609b757d8872225bf8a018 \
+    --hash=sha256:c9f4d4c5f89eb68d069312d9832cd82facc40773ce84e2e6550196166846b138
     # via supabase
 requests==2.34.2 \
     --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0 \
@@ -2094,21 +2094,21 @@ starlette==1.11.2 \
     --hash=sha256:1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc \
     --hash=sha256:90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1
     # via fastapi
-storage3==2.34.2 \
-    --hash=sha256:01caeab48d1b0413a2e7e842480b82e3edef774a8d17709e1d28dd29f45e688d \
-    --hash=sha256:a09ade06f594366943c3b1a32f4b09e6c3c2a5d7474c9bbc5b1748f4bd32f690
+storage3==2.34.3 \
+    --hash=sha256:554d356a0acefcba1e6b354ef7e276e7558af35130bb3095f49e5487ec1f7c65 \
+    --hash=sha256:c4b42fd82d23c69c21a72f82052e7546c03b44f0a6fc91d9ce2930e0451af285
     # via supabase
-supabase==2.34.2 \
-    --hash=sha256:bb7083407c46168871057949c709f4cb80668e7ceb44c5d5cdd74732effc504f \
-    --hash=sha256:db4b5642e62719efe823691377a891578cd20ff3c61eedab6ca0ac158a6265c4
+supabase==2.34.3 \
+    --hash=sha256:3de2223dbfbd87d4c2afb215aa12d87125b4807cfc453ae4a59ad1259264f754 \
+    --hash=sha256:57f334802957b75ba703db3487af37be18a39114866c460855dc04f508b50c0e
     # via -r requirements.in
-supabase-auth==2.34.2 \
-    --hash=sha256:045894322bdc68015f730d9ca6d05fbb90caa489366b80347616c7336a6efc83 \
-    --hash=sha256:b2404554ccf25fb18e3acb008d40a3c9b3526068cb9b44fe32e23cc003e06000
+supabase-auth==2.34.3 \
+    --hash=sha256:2a9f5ca10eba8954c33eef4b9778e9454c0f55f4aec4697089b975fac3765161 \
+    --hash=sha256:9d783586ef011ca060c9734fd643035df3eb13fd8835cff2d6e699cc8589e6af
     # via supabase
-supabase-functions==2.34.2 \
-    --hash=sha256:7a87ce6cb7eccc996cd5da8028cf0e55bfdec91b83c4116431eac5b6a9947715 \
-    --hash=sha256:ac8ae5860fe90af65550e75b659c383163a1dfd6b893c549e3a22acf2e2062b4
+supabase-functions==2.34.3 \
+    --hash=sha256:8d3d2dac96ff318704dda827e71e8d13fe3bffe7eafaf8a68a018d80f02e0811 \
+    --hash=sha256:b323acd71aac2c1884b123a19dbc0bd4f798d4a041daa4ea93f2a227a84b1313
     # via supabase
 tenacity==9.1.4 \
     --hash=sha256:6095a360c919085f28c6527de529e76a06ad89b23659fa881ae0649b867a9d55 \
@@ -2191,9 +2191,9 @@ urllib3==2.8.1 \
     # via
     #   requests
     #   sentry-sdk
-uvicorn==0.57.0 \
-    --hash=sha256:b43db6f4fd31710c256e4f026f06c04a3a299e41941894a5ceba3b96c137e374 \
-    --hash=sha256:f5e31b22f98a13f276241bfc971f639e6fc97b7e34019d9056f99e9eeac3f276
+uvicorn==0.58.0 \
+    --hash=sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e \
+    --hash=sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f
     # via -r requirements.in
 uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32' \
     --hash=sha256:021c94e41ec70a78f3d4f473e537291d01e2908fe1f73bd2c242d7bc0c469bf2 \
