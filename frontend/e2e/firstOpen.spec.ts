@@ -27,7 +27,7 @@ async function watch(page: Page) {
   });
   return { asked, before: () => asked.slice(0, early < 0 ? 0 : early) };
 }
-const OTHER_SCREENS = /\/assets\/(progress|discover|pantry|coachSheet|words-|mountLog|mountTools|ollie_model)|jsdelivr/;
+const OTHER_SCREENS = /\/assets\/(progress|discover|pantry|coachSheet|words-|mountLog|mountTools|ollie-)|jsdelivr/;
 
 test("the ring waits for nothing but its own files; the rest follows by itself", async ({ page, api: _api }) => {
   // Everything takes a while, as on a phone line: the order shows.
@@ -40,7 +40,7 @@ test("the ring waits for nothing but its own files; the rest follows by itself",
   await expect(page.locator("#hero-root .ring-wrap")).toBeVisible();
   expect(before().length).toBeGreaterThan(10);
   expect(before().filter((url) => OTHER_SCREENS.test(url))).toEqual([]);
-  for (const later of [/\/assets\/mountLog/, /\/assets\/progress-/, /\/assets\/discover-/, /\/assets\/coachSheet/, /ollie_model\.glb/]) {
+  for (const later of [/\/assets\/mountLog/, /\/assets\/progress-/, /\/assets\/discover-/, /\/assets\/coachSheet/, /ollie-.{8}\.glb/]) {
     await expect.poll(() => asked.some((url) => later.test(url)), { message: String(later), timeout: 15_000 }).toBe(true);
   }
 });
@@ -111,7 +111,7 @@ for (const [line, connection] of [
     await openApp(page);
     await expect.poll(() => asked.some((url) => /coachSheet/.test(url)), { timeout: 10_000 }).toBe(true);
     await page.waitForTimeout(1500);
-    expect(asked.filter((url) => /ollie_model|model-viewer/.test(url))).toEqual([]);
+    expect(asked.filter((url) => /\.glb|model-viewer/.test(url))).toEqual([]);
     await page.locator("#status-banner").click();
     await expect.poll(() => asked.some((url) => /model-viewer/.test(url))).toBe(true);
   });

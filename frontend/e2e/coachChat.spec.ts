@@ -43,7 +43,7 @@ async function settled(page: Page) {
 
 // Not loaded: the model is not under test here, and drawing it in software (a
 // CI machine has no GPU) starved the page until these tests timed out.
-test.beforeEach(({ page }) => page.route("**/ollie_model.glb", (route) => route.abort()));
+test.beforeEach(({ page }) => page.route("**/ollie-*.glb", (route) => route.abort()));
 
 test.describe("the AI Coach", () => {
   test("opens with today's insight, the quick questions, the recap chip and the hint", async ({ page, api: _api }) => {
@@ -69,7 +69,7 @@ test.describe("the AI Coach", () => {
   });
 
   for (const [what, blocked] of [
-    ["his model not loading", "**/ollie_model.glb"],
+    ["his model not loading", "**/ollie-*.glb"],
     ["the 3D library not loading", "**/model-viewer.min.js"],
   ] as const) test(`${what} does not take away what he says`, async ({ page, api }) => {
     await page.route(blocked, (route) => route.abort());
@@ -312,12 +312,12 @@ test.describe("Ollie's pet HUD", () => {
   test("a poke recalls the last log, counts for the milestones, and a tap on his bubble dismisses it", async ({ page, api: _api }) => {
     test.slow();
     // This one needs him: a bubble with no model to hang from stays hidden.
-    await page.unroute("**/ollie_model.glb");
+    await page.unroute("**/ollie-*.glb");
     await openApp(page);
     await page.locator("#water-add-btn").click();
     await openCoach(page);
     // The model's src is set on the first open (it starts released).
-    await expect(page.locator("#ollie-3d-model")).toHaveAttribute("src", "assets/ollie_model.glb");
+    await expect(page.locator("#ollie-3d-model")).toHaveAttribute("src", /ollie-[\w-]{8}\.glb$/);
     await poke(page);
     await expect(ollieSays(page)).toContainText("ml earlier? Still doing their thing.", { timeout: 15_000 });
     const bubble = page.locator("#ollie-speech-bubble");
@@ -331,7 +331,7 @@ test.describe("Ollie's pet HUD", () => {
 
   test("on a wide screen his line is not covered by the hearts and meters", async ({ page, api: _api }) => {
     test.slow();
-    await page.unroute("**/ollie_model.glb");
+    await page.unroute("**/ollie-*.glb");
     await page.setViewportSize({ width: 1280, height: 623 });
     await openApp(page);
     await openCoach(page);
@@ -346,13 +346,17 @@ test.describe("Ollie's pet HUD", () => {
     await expect.poll(gap).toBeGreaterThan(0);
   });
 
-  test("his mood dims the 3D stage", async ({ page, api }) => {
+  test("on a bad day he rests sleepy", async ({ page, api }) => {
+    test.slow();
+    await page.unroute("**/ollie-*.glb");
     api.pet = { hearts: 1, mood: "worried", max_hearts: 4 };
     await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00`));
     await openApp(page);
     await openCoach(page);
-    await expect(page.locator("#ollie-3d-stage")).toHaveAttribute("data-mood", "worried");
     await expect(page.locator("#ollie-pet-mood")).toHaveText("A bit worried");
+    // Once he has said hello and his opening line.
+    const clip = () => page.locator("#ollie-3d-model").evaluate((e) => (e as unknown as { animationName?: string }).animationName);
+    await expect.poll(clip, { timeout: 60_000 }).toBe("tired");
   });
 
   test("the help panel: what hearts mean, and four ways to close it", async ({ page, api }) => {

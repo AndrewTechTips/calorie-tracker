@@ -4,8 +4,11 @@
 `index.html`). There is no Blender file: to change him, change a number and build again.
 
 ```bash
-../backend/.venv/bin/python design/ollie/make_ollie.py ollie.glb
+../backend/.venv/bin/python design/ollie/make_ollie.py src/coach/ollie.glb
 ```
+
+The app plays the clips by name (`CLIPS` in `src/coach/ollie3d.ts`; a unit test compares the two)
+and frames him by the measures in `src/coach/framing.ts`: change those when his height changes.
 
 One skinned mesh, two materials, colours in the vertices, no textures.
 
@@ -16,10 +19,10 @@ One skinned mesh, two materials, colours in the vertices, no textures.
 | `thinking` (loop) | a reply is on its way |
 | `talking` (loop) | a reply lands |
 | `wave` | hello |
-| `react` | a pleasant surprise |
-| `celebrate` | two hops, wings up |
-| `flex` | poked |
-| `eat`, `drink` | food or water logged |
+| `react` | a start: something he saw is taken back |
+| `celebrate` | two hops, wings up: a best in the gym |
+| `flex` | poked, or a workout done |
+| `eat`, `drink` | food or water logged; also his hello, if his screen is opened right after |
 
 - A loop ends where it begins; a one-shot begins and ends as `idle` does.
 - What he wears hangs on one joint: `head`, `body` or `handR`.

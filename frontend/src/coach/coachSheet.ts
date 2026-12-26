@@ -24,8 +24,8 @@ export function openCoachSheet(): void {
   PetController.remount();
   openSheet("ai-coach-sheet");
   PetController.setState("idle");
-  // The flourish, and a recall of what was just logged, from a clean idle.
-  PetController.greet();
+  // His hello, and a recall of what was just logged, from a clean idle.
+  PetHud.greet();
   // He says it here: not once more on the home screen.
   PetHud.heard();
   void seedInsight(insight);

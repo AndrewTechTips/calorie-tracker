@@ -7,7 +7,8 @@ const controller = vi.hoisted(() => ({
   showTyping: vi.fn(),
   hideTyping: vi.fn(),
   reset: vi.fn(),
-  celebrate: vi.fn(),
+  answer: vi.fn(),
+  greet: vi.fn(),
   setPokeResponder: vi.fn(),
 }));
 const sendCoachChat = vi.hoisted(() => vi.fn());
@@ -151,6 +152,35 @@ describe("petModel", () => {
     expect(recallLine(now + POKE_SPAM_WINDOW_MS + 1)).toContain("petRecallFeedLine");
   });
 
+  it("greets with what goes with the last log, or a wave", async () => {
+    const { PetHud } = await import("../../src/coach/petModel");
+    const greets = () => controller.greet.mock.lastCall?.[0];
+    const hello = (later = 0) => {
+      PetHud.greet(Date.now() + later);
+      return greets();
+    };
+    PetHud.heard();
+    expect(hello()).toBe("wave");
+    PetHud.pulseFeed({ food_name: "Eggs" });
+    expect(controller.answer).toHaveBeenLastCalledWith(expect.stringContaining("Eggs"), "eat");
+    expect(hello()).toBe("eat");
+    expect(hello(6 * 60_000)).toBe("wave");
+    PetHud.pulseHydrate(250);
+    expect(hello()).toBe("drink");
+    PetHud.pulseWorkout({ sets: 9 });
+    expect(hello()).toBe("flex");
+    PetHud.pulseWorkout({ kind: "pr", exercise: "Squat", est: 100 });
+    expect(hello()).toBe("celebrate");
+    // Taken back: a start, and no meal to show off with.
+    PetHud.pulseHydrate(250);
+    PetHud.pulseUndo({ kind: "hydrate", amountMl: 250 });
+    expect(controller.answer).toHaveBeenLastCalledWith(expect.any(String), "react");
+    expect(hello()).toBe("wave");
+    PetHud.pulseHydrate(250);
+    PetHud.heard();
+    expect(hello()).toBe("wave");
+  });
+
   it("forgets an undone log only if it is the one he remembers", async () => {
     const { PetHud, getPet } = await import("../../src/coach/petModel");
     PetHud.pulseHydrate(250);
@@ -158,12 +188,12 @@ describe("petModel", () => {
     expect(getPet().lastAction).toEqual({ kind: "hydrate", amountMl: 250 });
     PetHud.pulseUndo({ kind: "feed", food: null });
     expect(getPet().lastAction).not.toBeNull();
-    controller.celebrate.mockClear();
+    controller.answer.mockClear();
     PetHud.pulseUndo({ kind: "hydrate", amountMl: 250 }, { quiet: true });
     expect(getPet().lastAction).toBeNull();
     expect(getPet().reaction).toBeNull();
     // Quiet: the user is already getting an error toast.
-    expect(controller.celebrate).not.toHaveBeenCalled();
+    expect(controller.answer).not.toHaveBeenCalled();
   });
 
   it("starts the next account from a clean slate", async () => {

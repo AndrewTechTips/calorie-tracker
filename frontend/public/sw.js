@@ -38,13 +38,13 @@ const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (
 //    every deploy, since index.html is what points at the new hashes. Always
 //    network-first.
 // 3. STABLE-NAME STATIC — everything else this origin serves: icons/*.png,
-//    and public/assets/ (ollie_model.glb, ollie_grove_bg.svg). Stale-while-
+//    and public/assets/ (ollie_grove_bg.svg, banners/). Stale-while-
 //    revalidate: served instantly from cache, refreshed in the background.
 //
 // Tier 3 is the one that is easy to miss. Vite copies public/ into dist/
 // VERBATIM, so public/assets/* lands in dist/assets/* right next to the hashed
 // bundles while carrying no hash of its own — a naive "/assets/ means
-// immutable" rule would pin the 3D model and its backdrop to whatever bytes a
+// immutable" rule would pin Ollie's backdrop and the covers to whatever bytes a
 // user first downloaded and no deploy would ever replace them. Hence matching
 // on the hash SHAPE rather than on the directory.
 //
@@ -54,8 +54,7 @@ const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (
 // weeklyRecap-BYiIjba-.js, discover-strings-_iOzP-Pz.js, dataDeletion-4OOBfp-A.js),
 // which is why this anchors to the END of the path rather than trying to split
 // the name: exactly 8 hash characters immediately before the extension.
-// ollie_model.glb and ollie_grove_bg.svg have no such segment and correctly
-// fall through to tier 3.
+// ollie_grove_bg.svg has no such segment and correctly falls through to tier 3.
 const IMMUTABLE_ASSET_RE = /\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
 
 // Hard ceiling on the shell cache, and the answer to "can this grow without

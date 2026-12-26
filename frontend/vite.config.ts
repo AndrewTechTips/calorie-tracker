@@ -33,13 +33,8 @@ export default defineConfig(({ mode }) => ({
   // at a stable, predictable URL — a hashed filename would break every
   // existing installed service worker's update check), manifest.json +
   // icons/ (referenced by exact filename from the OS/browser install
-  // flow, not just this app's own HTML), and assets/ollie_model.glb
-  // (named in src/coach/ as a plain string, so
-  // nothing would ever tell Vite to bundle it if it stayed in the
-  // processed source tree — see css/style.css's own comment on why
-  // ollie_grove_bg.svg sits in this same public/assets/ folder for the
-  // same reason, even though it COULD have been bundled via its CSS
-  // url() reference).
+  // flow, not just this app's own HTML), and assets/ (Ollie's backdrop and the
+  // profile covers, named in the code as plain strings).
   publicDir: "public",
 
   // What jsPDF would load to draw HTML, SVG and canvas, which the report never

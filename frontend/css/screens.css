@@ -8727,19 +8727,8 @@
   overflow: hidden;
   pointer-events: none;
   contain: layout style paint;
-  /* Root-absolute, not the old "../assets/..." relative path — this asset
-     now lives in frontend/public/assets/ (moved
-     there alongside ollie_model.glb since the glb is only ever referenced
-     via <model-viewer src="..."> in index.html, an attribute Vite's HTML
-     asset scanner doesn't recognize, so it has to be a plain publicDir
-     passthrough file rather than something Vite hashes via the module
-     graph — keeping this SVG in the same folder rather than splitting
-     "half of assets/ is processed, half isn't" across two directories).
-     A leading `/` here is what tells Vite's CSS pipeline "this is a public
-     file, don't try to resolve/hash it through the module graph" — Vite
-     rewrites it against vite.config.ts's own `base` at build time, so this
-     still resolves correctly under GitHub Pages regardless of whether the
-     site is served from a root domain or a project-page subpath. */
+  /* In public/assets/, so it is not hashed. The leading "/" tells Vite so; it
+     writes the address against its own `base` when it builds. */
   background-image: url("/assets/ollie_grove_bg.svg");
   background-repeat: no-repeat;
   background-position: center bottom;
@@ -8801,38 +8790,6 @@
   inset: 0;
   background: radial-gradient(ellipse 82% 72% at 50% 45%, transparent 45%, rgba(5, 6, 10, 0.55) 100%);
 }
-/* Idle-float wrapper — see index.html's own comment on #ollie-3d-float for
-   why this is a dedicated element rather than reusing .ollie-3d-stage or
-   #ollie-3d-model. Small, slow, continuous bob so Ollie reads as a living
-   creature at rest instead of a frozen render, without ever touching the
-   camera-controls transform on model-viewer itself. */
-.ollie-3d-float {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  animation: ollie-idle-bob 4.8s ease-in-out infinite;
-}
-@keyframes ollie-idle-bob {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -5px, 0); }
-}
-/* Objective 2 — "if his health is low, his default idle look/behavior
-   should reflect that." src/coach/OllieStage.tsx's data-mood (from
-   src/coach/petModel.ts with the exact server-judged mood string GET /pet/state already
-   returns — backend/services/pet_service.py's mood_for_hearts, the one
-   shared source of truth) writes this data-mood attribute onto
-   .ollie-3d-stage. Deliberately two cheap, static hooks rather than a
-   per-frame effect: a `filter` on .ollie-3d-model (never `transform` — see
-   that element's own comment on why nothing but model-viewer's camera-
-   controls may touch that property) and a slower `animation-duration` on
-   the bob loop above, both set once per mood change and left alone
-   otherwise, so this costs nothing against the 60fps render budget. */
-.ollie-3d-stage[data-mood="hungry"] .ollie-3d-model { filter: saturate(0.88) brightness(0.94); }
-.ollie-3d-stage[data-mood="hungry"] .ollie-3d-float { animation-duration: 6s; }
-.ollie-3d-stage[data-mood="worried"] .ollie-3d-model { filter: saturate(0.78) brightness(0.9) contrast(0.97); }
-.ollie-3d-stage[data-mood="worried"] .ollie-3d-float { animation-duration: 6.6s; }
-.ollie-3d-stage[data-mood="sick"] .ollie-3d-model { filter: grayscale(0.35) saturate(0.62) brightness(0.84); }
-.ollie-3d-stage[data-mood="sick"] .ollie-3d-float { animation-duration: 7.4s; }
 .ollie-3d-model {
   position: absolute;
   inset: 0;
@@ -8877,19 +8834,8 @@
   50% { transform: scale(0.92) translateY(5px); }
   100% { transform: scale(1); }
 }
-/* assets/ollie_model.glb ships 5 real baked skeletal-animation clips
-   (idle/headtwist/landing/fly/sleep — verified from the glb's own glTF
-   animations array). src/coach/ollie3d.ts's PetController drives all pet-state
-   motion (idle/thinking/talking/reaction) entirely through those clips via
-   model-viewer's animationName/play() API — there is deliberately no CSS
-   transform/rotate fallback animating this element: an earlier version of
-   this file DID drive a `transform` loop directly on `.ollie-3d-model`,
-   which is exactly what caused the "jumping" bug this rework fixed — a CSS
-   `transform` animation and model-viewer's own camera-controls transform
-   fighting for the same property on the same element. Nothing here may ever
-   set `transform`, `rotate`, or otherwise reposition/resize this element:
-   PetController's baked-clip playback is the only thing allowed to make
-   Ollie move. */
+/* Nothing here may move or resize .ollie-3d-model itself: what he does is in
+   his own clips (src/coach/ollie3d.ts), and a CSS transform fights the camera. */
 
 /* Top HUD bar — title + reset/close, floating over the scene. */
 .ollie-top-bar {
@@ -9127,7 +9073,7 @@
      out with empty space regardless of how little text it held — dropped so
      the bubble's width tracks its content down to a couple of characters. */
   width: max-content;
-  max-width: min(85vw, 240px);
+  max-width: min(85vw, 280px);
   padding: 10px 14px;
   border-radius: 12px;
   background: rgba(255, 252, 247, 0.97);
@@ -9136,6 +9082,9 @@
   line-height: 1.4;
   letter-spacing: -0.005em;
   box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+@media (min-width: 800px) and (max-height: 779.98px) {
+  .ollie-speech-bubble { max-width: 240px; } /* the hearts are beside him here */
 }
 /* Without its library this is a plain element, and the bubble in it hung off
    the corner of the screen. */

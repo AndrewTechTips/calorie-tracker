@@ -1,6 +1,8 @@
 // Ollie in 3D: the speech bubble's lifetime and the
 // controller's state machine, driven against a fake <model-viewer>.
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CLIPS } from "../../src/coach/ollie3d";
 
 class FakeClassList {
   set = new Set<string>();
@@ -17,15 +19,15 @@ class FakeClassList {
 
 class FakeModel extends EventTarget {
   loaded = false;
-  availableAnimations = ["idle", "talking", "celebrate", "flex", "react"];
+  availableAnimations: string[] = [...CLIPS];
   animationName = "idle";
   currentTime = 0;
   paused = true;
   duration = 6;
   cameraOrbit = "";
   updateComplete = Promise.resolve();
-  attrs = new Map<string, string>([["data-src", "assets/ollie_model.glb"]]);
-  dataset = { src: "assets/ollie_model.glb" };
+  attrs = new Map<string, string>([["data-src", "ollie.glb"]]);
+  dataset = { src: "ollie.glb" };
   plays: { clip: string; repetitions?: number }[] = [];
   getAttribute(name: string) {
     return this.attrs.get(name) ?? null;
@@ -154,7 +156,7 @@ describe("the 3D controller", () => {
     const { PetController, model } = await setup();
     expect(model.getAttribute("src")).toBeNull();
     PetController.remount();
-    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+    expect(model.getAttribute("src")).toBe("ollie.glb");
   });
 
   it("an open asked for before the stage rendered loads the model on attach", async () => {
@@ -162,7 +164,7 @@ describe("the 3D controller", () => {
     mod.PetController.remount();
     const model = new FakeModel();
     mod.PetController.attach({ model: model as never, stage: { classList: new FakeClassList() } as never, ambient: null });
-    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+    expect(model.getAttribute("src")).toBe("ollie.glb");
   });
 
   it("releases the model after a long close, never while the sheet is open, and a reopen cancels it", async () => {
@@ -171,17 +173,17 @@ describe("the 3D controller", () => {
     PetController.scheduleIdleTeardown();
     PetController.remount();
     vi.advanceTimersByTime(MODEL_IDLE_TEARDOWN_MS);
-    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+    expect(model.getAttribute("src")).toBe("ollie.glb");
     PetController.scheduleIdleTeardown();
     sheet.hidden = false;
     vi.advanceTimersByTime(MODEL_IDLE_TEARDOWN_MS);
-    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+    expect(model.getAttribute("src")).toBe("ollie.glb");
     sheet.hidden = true;
     PetController.scheduleIdleTeardown();
     vi.advanceTimersByTime(MODEL_IDLE_TEARDOWN_MS);
     expect(model.getAttribute("src")).toBeNull();
     PetController.remount();
-    expect(model.getAttribute("src")).toBe("assets/ollie_model.glb");
+    expect(model.getAttribute("src")).toBe("ollie.glb");
   });
 
   it("loops a state's clip, and does not restart one already playing", async () => {
@@ -189,6 +191,8 @@ describe("the 3D controller", () => {
     model.dispatchEvent(new Event("load"));
     expect(model.plays.at(-1)).toEqual({ clip: "idle", repetitions: Number.POSITIVE_INFINITY });
     PetController.setState("thinking");
+    expect(model.plays.at(-1)?.clip).toBe("thinking");
+    PetController.setState("talking");
     PetController.setState("talking");
     expect(model.plays.filter((p) => p.clip === "talking")).toHaveLength(1);
   });
@@ -230,36 +234,36 @@ describe("the 3D controller", () => {
   it("a log celebrated before the sheet was ever opened still leaves its line", async () => {
     const mod = await import("../../src/coach/ollie3d");
     const bubble = await import("../../src/coach/speechBubble");
-    mod.PetController.celebrate("Yum, eggs!");
+    mod.PetController.answer("Yum, eggs!", "eat");
     expect(bubble.getBubble()).toMatchObject({ phase: "shown", text: "Yum, eggs!" });
   });
 
   it("a reply on a model with no talking clip keeps a reaction's end from forcing idle", async () => {
     const { PetController, model } = await setup();
-    model.availableAnimations = ["idle", "celebrate"];
+    model.availableAnimations = ["idle", "eat"];
     model.dispatchEvent(new Event("load"));
-    PetController.celebrate("Yum!");
+    PetController.answer("Yum!", "eat");
     await flush();
     PetController.speak("Answer");
     model.dispatchEvent(new Event("finished"));
     expect(PetController.getState()).toBe("talking");
-    expect(model.plays.at(-1)?.clip).toBe("celebrate");
+    expect(model.plays.at(-1)?.clip).toBe("eat");
   });
 
-  it("a celebration interrupts a poke mid-flight", async () => {
+  it("a log answered interrupts a poke mid-flight", async () => {
     const { PetController, model } = await setup();
     model.dispatchEvent(new Event("load"));
     model.dispatchEvent(new Event("pointerdown"));
     await flush();
-    PetController.celebrate("Yum!");
+    PetController.answer("Yum!", "eat");
     await flush();
-    expect(model.plays.at(-1)).toEqual({ clip: "celebrate", repetitions: 1 });
+    expect(model.plays.at(-1)).toEqual({ clip: "eat", repetitions: 1 });
   });
 
   it("a reply that takes over during a reaction keeps the model when it ends", async () => {
     const { PetController, model } = await setup();
     model.dispatchEvent(new Event("load"));
-    PetController.celebrate("Yum!");
+    PetController.answer("Yum!", "eat");
     await flush();
     PetController.speak("Here's my answer");
     model.dispatchEvent(new Event("finished"));
@@ -292,6 +296,70 @@ describe("the 3D controller", () => {
     model.dispatchEvent(new Event("pointerdown"));
     await flush();
     expect(model.plays.filter((p) => p.clip === "flex")).toHaveLength(2);
+  });
+
+  it("his hello is seen to its end, and then he does what he was asked meanwhile", async () => {
+    const { PetController, model } = await setup();
+    model.dispatchEvent(new Event("load"));
+    PetController.greet();
+    // His opening line comes in the same instant.
+    PetController.showTyping();
+    await flush();
+    expect(model.plays.at(-1)).toEqual({ clip: "wave", repetitions: 1 });
+    model.dispatchEvent(new Event("finished"));
+    expect(model.plays.at(-1)).toEqual({ clip: "thinking", repetitions: Number.POSITIVE_INFINITY });
+    // A poke does not wait for it.
+    PetController.greet("eat");
+    await flush();
+    model.dispatchEvent(new Event("pointerdown"));
+    await flush();
+    expect(model.plays.at(-1)?.clip).toBe("flex");
+    PetController.speak("Hi");
+    expect(model.plays.at(-1)?.clip).toBe("talking");
+  });
+
+  it("a hello asked for while he is still loading comes once he is there", async () => {
+    const { PetController, model } = await setup();
+    model.availableAnimations = [];
+    PetController.greet("drink");
+    PetController.showTyping();
+    await flush();
+    expect(model.plays).toEqual([]);
+    model.availableAnimations = [...CLIPS];
+    model.dispatchEvent(new Event("load"));
+    await flush();
+    expect(model.plays.at(-1)).toEqual({ clip: "drink", repetitions: 1 });
+    model.dispatchEvent(new Event("finished"));
+    expect(model.plays.at(-1)?.clip).toBe("thinking");
+  });
+
+  it("...unless the sheet closed first", async () => {
+    const { PetController, model } = await setup();
+    PetController.greet();
+    PetController.reset();
+    model.dispatchEvent(new Event("load"));
+    await flush();
+    expect(model.plays.map((p) => p.clip)).toEqual(["idle"]);
+  });
+
+  it("on a bad day he rests sleepy, without breaking off what he is doing", async () => {
+    const { PetController, model } = await setup();
+    PetController.setTired(true);
+    model.dispatchEvent(new Event("load"));
+    expect(model.plays.at(-1)?.clip).toBe("tired");
+    PetController.setTired(false);
+    expect(model.plays.at(-1)?.clip).toBe("idle");
+    PetController.setState("thinking");
+    PetController.setTired(true);
+    expect(model.plays.at(-1)?.clip).toBe("thinking");
+    PetController.setState("idle");
+    expect(model.plays.at(-1)?.clip).toBe("tired");
+  });
+
+  it("the model has every movement the code asks for, and no other", () => {
+    const glb = readFileSync(new URL("../../src/coach/ollie.glb", import.meta.url));
+    const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as { animations: { name: string }[] };
+    expect(json.animations.map((a) => a.name).sort()).toEqual([...CLIPS].sort());
   });
 
   it("detach removes its listeners", async () => {

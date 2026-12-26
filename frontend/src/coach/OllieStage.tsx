@@ -7,8 +7,10 @@
 // none of it may be rendered from React or a re-render would undo it.
 import { type DetailedHTMLProps, type HTMLAttributes, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
-import { type ModelViewerElement, PetController } from "./ollie3d";
-import { getPet, subscribePet } from "./petModel";
+import OLLIE_GLB from "./ollie.glb?url";
+import { HEAD_TOP } from "./framing";
+import { CAMERA_MAX, CAMERA_MIN, type ModelViewerElement, PetController } from "./ollie3d";
+import { getPet, type Mood, subscribePet } from "./petModel";
 import { bubbleFadedOut, dismissBubble, getBubble, subscribeBubble } from "./speechBubble";
 
 declare module "react" {
@@ -18,6 +20,10 @@ declare module "react" {
     }
   }
 }
+
+/** The moods he looks sleepy in. Never ill or in pain: nobody is to feel
+ *  guilty about an owl. */
+const TIRED: ReadonlySet<Mood> = new Set(["worried", "sick"]);
 
 const speaking = () => getBubble().phase !== "hidden";
 /** How long a line waits for him to be there to say it. */
@@ -83,6 +89,8 @@ export function OllieStage() {
   const ambientRef = useRef<HTMLDivElement>(null);
   const missing = useOllieMissing(modelRef);
 
+  useLayoutEffect(() => PetController.setTired(TIRED.has(mood)), [mood]);
+
   // Layout effect: attached before the browser paints, so an open asked for
   // in the same task finds the model.
   useLayoutEffect(() => {
@@ -110,51 +118,47 @@ export function OllieStage() {
         <div className="ollie-ambient-vignette" />
       </div>
 
-      {/* data-mood dims and slows him on a bad day (CSS only, set once per
-          change). The stage owns the poke squash; .ollie-3d-float owns the
-          idle bob; the model itself is only ever moved by its own camera. */}
-      <div className="ollie-3d-stage" id="ollie-3d-stage" ref={stageRef} data-mood={mood}>
-        <div className="ollie-3d-float" id="ollie-3d-float">
-          {/* data-src, not src: ollie3d.ts sets src on the first open (and
-              drops it after a long close) so boot never decodes the model.
-              The orbit is locked near horizontal and snaps back; the 3D
-              bubble is a hotspot, so it follows his head as the camera
-              moves. data-position "0 1.72 0.08" was fitted by eye to this
-              model's real posed head (the bind-pose bounding box puts it at
-              his belly); a new .glb needs it refitted. data-normal faces the
-              camera: an upward normal failed model-viewer's facing test and
-              dimmed the bubble to 25% (CSS also pins --min-hotspot-opacity). */}
-          <model-viewer
-            ref={modelRef}
-            id="ollie-3d-model"
-            className="ollie-3d-model"
-            data-src="assets/ollie_model.glb"
-            alt={t("aiCoach.ollieAlt")}
-            camera-controls=""
-            disable-zoom=""
-            disable-pan=""
-            disable-tap=""
-            camera-target="auto auto auto"
-            touch-action="pan-y"
-            interaction-prompt="none"
-            environment-image="neutral"
-            shadow-intensity="1"
-            shadow-softness="0.65"
-            exposure="1.05"
-            camera-orbit="0deg 80deg 128%"
-            min-camera-orbit="-25deg 75deg 128%"
-            max-camera-orbit="25deg 85deg 128%"
-            field-of-view="30deg"
-            animation-name="idle"
-            animation-crossfade-duration="400"
-            autoplay={true}
-            loading="eager"
-          >
-            <div slot="hotspot-speech" className="ollie-speech-hotspot" data-position="0 1.72 0.08" data-normal="0 0 1">
-              {!missing && <SpeechBubble />}
-            </div>
-          </model-viewer>
-        </div>
+      {/* The stage owns the poke squash; the model itself is only ever moved
+          by its own camera and its own clips. */}
+      <div className="ollie-3d-stage" id="ollie-3d-stage" ref={stageRef}>
+        {/* data-src, not src: ollie3d.ts sets src on the first open (and
+            drops it after a long close) so boot never decodes the model.
+            The orbit is locked near horizontal and snaps back; the 3D
+            bubble is a hotspot, so it follows his head as the camera
+            moves. data-position is just over his headband, between
+            his ears; it does not follow a hop. data-normal faces the
+            camera: an upward normal failed model-viewer's facing test and
+            dimmed the bubble to 25% (CSS also pins --min-hotspot-opacity). */}
+        <model-viewer
+          ref={modelRef}
+          id="ollie-3d-model"
+          className="ollie-3d-model"
+          data-src={OLLIE_GLB}
+          alt={t("aiCoach.ollieAlt")}
+          camera-controls=""
+          disable-zoom=""
+          disable-pan=""
+          disable-tap=""
+          camera-target="0m 0.8m 0m"
+          touch-action="pan-y"
+          interaction-prompt="none"
+          environment-image="neutral"
+          shadow-intensity="1"
+          shadow-softness="0.65"
+          exposure="1.05"
+          camera-orbit="0deg 80deg 4m"
+          min-camera-orbit={CAMERA_MIN}
+          max-camera-orbit={CAMERA_MAX}
+          field-of-view="30deg"
+          animation-name="idle"
+          animation-crossfade-duration="400"
+          autoplay={true}
+          loading="eager"
+        >
+          <div slot="hotspot-speech" className="ollie-speech-hotspot" data-position={`0 ${HEAD_TOP} 0.2`} data-normal="0 0 1">
+            {!missing && <SpeechBubble />}
+          </div>
+        </model-viewer>
         {missing && (
           <div className="ollie-speech-alone">
             <SpeechBubble />

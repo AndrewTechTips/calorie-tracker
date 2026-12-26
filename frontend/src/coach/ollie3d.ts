@@ -1,5 +1,5 @@
 // The 3D Ollie (was js/ollie3d.js): the
-// <model-viewer> rendering assets/ollie_model.glb, his animation state
+// <model-viewer> rendering ollie.glb (built by design/ollie/), his animation state
 // machine, the tap-to-poke reaction, the camera snap-back, the backdrop
 // parallax and the idle teardown. No React import: the chat (chatStore.ts),
 // the pet (petModel.ts) and the coach sheet (coachSheet.ts) call it at any
@@ -9,8 +9,9 @@
 //
 // What Ollie SAYS when poked is petModel.ts's (setPokeResponder): this file
 // knows the mechanics, not the meaning.
+import { frameOllie, roomOn } from "./framing";
 import { recordOllieTap } from "./ollieTaps";
-import { bubbleLifetimeFor, dismissBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble } from "./speechBubble";
+import { bubbleLifetimeFor, dismissBubble, getBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble, subscribeBubble } from "./speechBubble";
 
 /** The model-viewer API this file uses (the element is a CDN web component,
  *  loaded on demand by modelViewerLoader.ts). */
@@ -22,45 +23,23 @@ export interface ModelViewerElement extends HTMLElement {
   paused?: boolean;
   duration?: number;
   cameraOrbit: string;
+  cameraTarget: string;
+  getFieldOfView(): number;
+  jumpCameraToGoal(): void;
   updateComplete: Promise<unknown>;
   play(options?: { repetitions?: number }): void;
 }
 
 export type PetState = "idle" | "thinking" | "talking";
-type ClipKey = PetState | "reaction" | "poke" | "greet";
+/** The movements ollie.glb has, by name. What each is for: design/ollie/README.md. */
+export const CLIPS = ["idle", "tired", "thinking", "talking", "wave", "react", "celebrate", "flex", "eat", "drink"] as const;
+export type Clip = (typeof CLIPS)[number];
 
-// Read from assets/ollie_model.glb's own animations (5 baked skeletal
-// clips). Re-check against `availableAnimations` after any model swap. Every
-// clip had its ROOT-BONE TRANSLATION removed before shipping: the speech
-// bubble is a hotspot on the rig, and a clip that moves the root drags it
-// off his head (one was measured sliding him ~10% of his height sideways).
-const ANIMATION_CLIPS: Record<ClipKey, string> = {
-  idle: "idle",
-  // No "thinking" clip: the calm gesture loop reads as "working on it" and
-  // keeps thinking and talking continuous.
-  thinking: "talking",
-  talking: "talking",
-  // A logged meal or drink: a wings-up cheer, the most-seen clip in the app.
-  reaction: "celebrate",
-  // A poke: the 6 s flex. The longest clip, deliberately: the one thing the
-  // user does for its own sake, and the tap lock below lets it finish.
-  poke: "flex",
-  // Opening the sheet: a short startled head-turn, not the cheer.
-  greet: "react",
-};
-/** If a future model names its clips differently: the closest match. */
-const STATE_NAME_HINTS: Record<ClipKey, string[]> = {
-  idle: ["idle", "breath", "rest"],
-  thinking: ["talking", "think", "look", "curious"],
-  talking: ["talking", "talk", "chat", "active"],
-  reaction: ["celebrate", "cheer", "wave"],
-  poke: ["flex", "curl", "bicep", "celebrate"],
-  greet: ["react", "look", "curious", "greet", "wave"],
-};
 const VALID_STATES: PetState[] = ["idle", "thinking", "talking"];
 
-/** Talking is a beat when a reply lands, never a lingering mode. */
-export const TALKING_PULSE_MS = 2500;
+/** Talking is a beat when a reply lands, never a lingering mode: the clip
+ *  once through. */
+export const TALKING_PULSE_MS = 4000;
 /** The floor of the poke lock: past a double-fired pointerdown, under the
  *  gap between two deliberate taps. Once the clip runs, the lock widens to
  *  its real length, so a spam-tapping finger cannot restart the flex from
@@ -69,20 +48,26 @@ export const TALKING_PULSE_MS = 2500;
 export const TAP_DEBOUNCE_MS = 620;
 /** A bound on waiting for model-viewer's updateComplete (see playOneShot). */
 const PLAY_SAFETY_TIMEOUT_MS = 120;
-/** The sheet closed this long releases the model's geometry and textures:
+/** The sheet closed this long releases the model's geometry and clips:
  *  longer than any "closed it by accident" gap, inside one sitting. A
  *  teardown and remount re-parses the GLB, so not on every close. */
 export const MODEL_IDLE_TEARDOWN_MS = 75000;
 /** A one-shot is held for its own clip length plus a margin, clamped, then
  *  forced back to idle if 'finished' never arrived (a superseded clip, a
- *  torn-down element). One constant could not fit clips of 2 s and 6 s. */
+ *  torn-down element). */
 export const REACTION_HOLD_MARGIN_MS = 140;
 export const REACTION_HOLD_MIN_MS = 700;
 export const REACTION_HOLD_MAX_MS = 7000;
 export const REACTION_HOLD_FALLBACK_MS = 2200;
-/** Where the restricted orbit snaps back to once the user lets go: a pet
- *  faces you, it is not a spinning product viewer. */
-const DEFAULT_CAMERA_ORBIT = "0deg 80deg 170%";
+/** How far the user may turn him. The distance is not theirs to change
+ *  (disable-zoom); it is framing.ts's, and these must only leave it free. */
+export const CAMERA_MIN = "-25deg 75deg 1m";
+export const CAMERA_MAX = "25deg 85deg 30m";
+const orbitAt = (distance: number) => `0deg 80deg ${distance.toFixed(3)}m`;
+/** After the viewer has taken in a new size itself (it waits a moment too). */
+const REFRAME_MS = 150;
+/** Once the user lets go of him he turns back: a pet faces you, it is not a
+ *  spinning product viewer. */
 const CAMERA_SNAP_BACK_DELAY_MS = 650;
 /** The backdrop's drift toward the pointer: a depth cue, kept small. */
 const PARALLAX_MAX_PX = 14;
@@ -114,6 +99,13 @@ let detachListeners: (() => void) | null = null;
 let availableAnimations: string[] = [];
 let currentState: PetState | null = "idle";
 let isAnimating = false;
+/** The one-shot in flight is his hello: what he is asked to do meanwhile
+ *  (his opening line comes in the same instant) waits for its end. */
+let isGreeting = false;
+/** A hello asked for before the model was there to give it. */
+let owedGreeting: Clip | null = null;
+/** A bad day: he rests sleepy. */
+let isTired = false;
 let pokeDebounceUntil = 0;
 let pokeResponder: (() => string | null) | null = null;
 let talkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -123,22 +115,38 @@ let cameraTimer: ReturnType<typeof setTimeout> | undefined;
 let idleTeardownTimer: ReturnType<typeof setTimeout> | null = null;
 let parallaxRaf = 0;
 const parallaxTarget = { x: 0, y: 0 };
+/** Straight at him, from as far as the screen asks for. */
+let facing = orbitAt(4);
 /** Non-null: the model is released and this is the path to put back. */
 let releasedSrc: string | null = null;
 /** The sheet asked for the model before the stage was rendered. */
 let wantsModel = false;
 
-function clipFor(key: ClipKey): string | null {
-  const exact = ANIMATION_CLIPS[key];
-  if (exact && availableAnimations.includes(exact)) return exact;
-  const hints = STATE_NAME_HINTS[key] || [];
-  return availableAnimations.find((name) => hints.some((hint) => name.toLowerCase().includes(hint))) || null;
+const has = (clip: Clip) => availableAnimations.includes(clip);
+const clipOf = (state: PetState): Clip => (state === "idle" && isTired ? "tired" : state);
+
+/** Puts the camera where he fits (framing.ts); at once, or gliding there. */
+function frame(jump: boolean) {
+  if (!model?.loaded || !stage) return;
+  const room = roomOn(stage);
+  if (!room) return;
+  const { distance, targetY } = frameOllie(room, model.getFieldOfView());
+  facing = orbitAt(distance);
+  model.cameraTarget = `0m ${targetY.toFixed(3)}m 0m`;
+  model.cameraOrbit = facing;
+  if (jump) void model.updateComplete.then(() => model?.jumpCameraToGoal());
 }
 
 function onLoad() {
   if (!model) return;
   availableAnimations = model.availableAnimations || [];
-  PetController.setState("idle");
+  frame(true);
+  const hello = owedGreeting;
+  owedGreeting = null;
+  // Not simply idle: he may have been asked something while he was loading.
+  // After his hello, though, not before it: he would come out of it half-way.
+  if (hello) PetController.react({ clip: hello, greeting: true });
+  else PetController.setState(currentState ?? "idle");
 }
 
 /** Abandons the one-shot in flight: its 'finished' listener, its safety
@@ -150,6 +158,7 @@ function interruptReaction() {
   reactionFinished = null;
   clearTimeout(reactionSafetyTimer);
   isAnimating = false;
+  isGreeting = false;
 }
 
 /** The squash on the stage wrapper (never the model element: only
@@ -167,7 +176,7 @@ function pokeBounce() {
  *  loses (a second poke used to flap forever). The wait is bounded: if a
  *  mixin never settles, a bare await would hang every later poke. Returns
  *  false when something else took the model over meanwhile. */
-async function playOneShot(clip: string): Promise<boolean> {
+async function playOneShot(clip: Clip): Promise<boolean> {
   if (!model) return false;
   const viewer = model;
   viewer.animationName = clip;
@@ -226,7 +235,7 @@ export const PetController = {
     // nudging the camera.
     on(viewer, "pointerdown", () => {
       recordOllieTap();
-      PetController.react({ clip: "poke", spamGuard: true, onSettled: speakPoke });
+      PetController.react({ clip: "flex", spamGuard: true, onSettled: speakPoke });
     });
     // Backgrounding the app pauses model-viewer's render loop, so a one-shot
     // in flight never fires 'finished'. Reset on the way out (and again on
@@ -262,10 +271,43 @@ export const PetController = {
         if ((event as CustomEvent<{ source?: string }>).detail?.source !== "user-interaction") return;
         clearTimeout(cameraTimer);
         cameraTimer = setTimeout(() => {
-          viewer.cameraOrbit = DEFAULT_CAMERA_ORBIT;
+          viewer.cameraOrbit = facing;
         }, CAMERA_SNAP_BACK_DELAY_MS);
       });
     });
+
+    // The screen turned, the keyboard up, the sheet opened, a longer question
+    // typed: he moves over.
+    if (typeof ResizeObserver !== "undefined") {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let wasOpen = false;
+      let mustJump = false;
+      const later = (jump: boolean) => {
+        clearTimeout(timer);
+        mustJump ||= jump; // his first line comes while the sheet's opening waits
+        timer = setTimeout(() => {
+          frame(mustJump);
+          mustJump = false;
+        }, REFRAME_MS);
+      };
+      const sizes = new ResizeObserver(() => {
+        const open = stageEl.offsetHeight > 0;
+        const opened = open && !wasOpen;
+        wasOpen = open;
+        if (open) later(opened);
+      });
+      for (const node of [stageEl, document.getElementById("ollie-pet-hud"), document.getElementById("ai-coach-suggestions")?.parentElement]) if (node) sizes.observe(node);
+      // And down a little for a long answer (never jumping: he is in sight).
+      cleanups.push(
+        subscribeBubble(() => {
+          if (wasOpen && getBubble().phase === "shown") later(false);
+        }),
+      );
+      cleanups.push(() => {
+        clearTimeout(timer);
+        sizes.disconnect();
+      });
+    }
 
     if (wantsModel) PetController.remount();
 
@@ -301,7 +343,7 @@ export const PetController = {
 
   /** Every close: releases the model after MODEL_IDLE_TEARDOWN_MS unless
    *  the sheet is reopened first. The WebGL context itself stays (it is
-   *  model-viewer's shared singleton); the scene, textures and clips go. */
+   *  model-viewer's shared singleton); the scene and its clips go. */
   scheduleIdleTeardown(): void {
     wantsModel = false;
     if (!model || releasedSrc) return;
@@ -319,11 +361,10 @@ export const PetController = {
   setState(next: PetState): void {
     if (!VALID_STATES.includes(next)) return;
     currentState = next;
-    if (!model) return;
-    const clip = clipFor(next);
-    if (!clip) return;
-    // thinking and talking share a clip: re-assigning it would snap and
-    // restart (there is nothing to crossfade against), so let it flow.
+    if (!model || isGreeting) return;
+    const clip = clipOf(next);
+    if (!has(clip)) return;
+    // Already playing: assigning it again would snap back to its start.
     if (model.animationName === clip && !model.paused) return;
     interruptReaction();
     model.animationName = clip;
@@ -335,10 +376,17 @@ export const PetController = {
     return currentState;
   },
 
-  /** A one-shot: a poke (`spamGuard`), a log celebrated, the sheet's greet.
-   *  The line shows at once, never after the clip. A poke inside the lock
-   *  only squashes; anything else always wins and starts fresh. */
-  react({ onSettled, clip: clipKey = "reaction", spamGuard = false }: { onSettled?: () => void; clip?: ClipKey; spamGuard?: boolean } = {}): void {
+  /** How he rests: as ever, or sleepy (OllieStage.tsx, from his mood). */
+  setTired(tired: boolean): void {
+    if (tired === isTired) return;
+    isTired = tired;
+    if (currentState === "idle" && !isAnimating) PetController.setState("idle");
+  },
+
+  /** A one-shot: a poke (`spamGuard`), a log celebrated, his hello
+   *  (`greeting`). The line shows at once, never after the clip. A poke inside
+   *  the lock only squashes; anything else always wins and starts fresh. */
+  react({ onSettled, clip, spamGuard = false, greeting = false }: { onSettled?: () => void; clip: Clip; spamGuard?: boolean; greeting?: boolean }): void {
     const now = performance.now();
     if (spamGuard && now < pokeDebounceUntil) {
       pokeBounce();
@@ -347,21 +395,25 @@ export const PetController = {
     if (spamGuard) pokeDebounceUntil = now + TAP_DEBOUNCE_MS;
     interruptReaction();
     onSettled?.();
-    if (!model || reducedMotion()) return;
-    pokeBounce();
-    const clip = clipFor(clipKey);
-    if (!clip) return;
+    if (reducedMotion()) return;
+    if (greeting && !availableAnimations.length) owedGreeting = clip;
+    if (!model) return;
+    if (!greeting) pokeBounce();
+    if (!has(clip)) return;
     const viewer = model;
     isAnimating = true;
+    isGreeting = greeting;
     playOneShot(clip)
       .then((started) => {
+        // Taken over by something else, which has its own flags by now.
         if (!started) return;
         const finished = () => {
           clearTimeout(reactionSafetyTimer);
           isAnimating = false;
+          isGreeting = false;
           if (reactionFinished === finished) reactionFinished = null;
-          // A reply that took over meanwhile keeps the model.
-          if (currentState !== "talking" && currentState !== "thinking") PetController.setState("idle");
+          // What he was asked to do meanwhile, if anything.
+          PetController.setState(currentState ?? "idle");
         };
         reactionFinished = finished;
         viewer.addEventListener("finished", finished, { once: true });
@@ -378,6 +430,7 @@ export const PetController = {
       .catch(() => {
         clearTimeout(reactionSafetyTimer);
         isAnimating = false;
+        isGreeting = false;
         reactionFinished = null;
       });
   },
@@ -407,15 +460,16 @@ export const PetController = {
     hideTyping();
   },
 
-  /** A log celebrated: the line at once, the cheer in the background. Safe
+  /** A log answered: the line at once, the movement in the background. Safe
    *  with the sheet closed: the line is there when it opens. */
-  celebrate(text: string): void {
-    PetController.react({ onSettled: () => showReactionBubble(text) });
+  answer(text: string, clip: Clip): void {
+    PetController.react({ clip, onSettled: () => showReactionBubble(text) });
   },
 
-  /** The sheet opening: the head-turn and what he last saw logged. */
-  greet(): void {
-    PetController.react({ clip: "greet", onSettled: speakPoke });
+  /** The sheet opening: a wave, or what goes with what was just logged, and
+   *  what he remembers of it. */
+  greet(clip: Clip = "wave"): void {
+    PetController.react({ clip, greeting: true, onSettled: speakPoke });
   },
 
   dismissBubble(): void {
@@ -426,6 +480,7 @@ export const PetController = {
   reset(): void {
     clearTimeout(talkTimer);
     interruptReaction();
+    owedGreeting = null;
     pokeDebounceUntil = 0;
     resetBubble();
     PetController.setState("idle");

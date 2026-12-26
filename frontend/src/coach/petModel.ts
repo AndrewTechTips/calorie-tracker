@@ -12,7 +12,7 @@
 // are today's calories and water as a share of target, computed by src/app/render.ts's
 // render() like every other dashboard number.
 import { translate } from "../i18n/runtime";
-import { PetController } from "./ollie3d";
+import { type Clip, PetController } from "./ollie3d";
 
 export type Mood = "happy" | "content" | "hungry" | "worried" | "sick";
 export const MOOD_KEYS: Record<Mood, string> = {
@@ -111,6 +111,8 @@ export interface Reaction {
   at: number;
   kind: BurstKind;
   undo: boolean;
+  /** What he does in 3D. */
+  clip: Clip;
   line: string;
   /** The same without a name in it, for where there is less room. */
   short?: string;
@@ -174,13 +176,17 @@ function syncMood(): boolean {
   return true;
 }
 
+const CLIP_FOR: Record<BurstKind, Clip> = { feed: "eat", hydrate: "drink", workout: "flex" };
+/** Later than this, a log is not what his hello is about. */
+const FRESH_MS = 5 * 60_000;
+
 let reactionId = 0;
 /** Both of him answer: the 3D one, if his sheet is open, and the one on the
  *  home screen, when it is next in front. */
-function react(kind: BurstKind, line: string, { undo = false, short }: { undo?: boolean; short?: string } = {}) {
+function react(kind: BurstKind, line: string, { undo = false, short, clip = undo ? "react" : CLIP_FOR[kind] }: { undo?: boolean; short?: string; clip?: Clip } = {}) {
   burst(kind, undo);
-  set({ reaction: { id: ++reactionId, at: Date.now(), kind, undo, line, short } });
-  PetController.celebrate(line);
+  set({ reaction: { id: ++reactionId, at: Date.now(), kind, undo, clip, line, short } });
+  PetController.answer(line, clip);
 }
 
 let burstId = 0;
@@ -260,7 +266,8 @@ export const PetHud = {
   /** A reaction, never a reward: hearts are judged on nutrition alone. */
   pulseWorkout(event: { kind?: string; sets?: number; volume?: number; routine?: string; exercise?: string; est?: number } = {}): void {
     set({ lastAction: { kind: "train", sets: Math.round(event.sets || 0) } });
-    const key = TRAIN_EVENT_LINES[event.kind || "session"] || randomKey(TRAIN_LINE_KEYS);
+    const best = TRAIN_EVENT_LINES[event.kind || "session"];
+    const key = best || randomKey(TRAIN_LINE_KEYS);
     react(
       "workout",
       translate(`aiCoach.${key}`, {
@@ -270,6 +277,7 @@ export const PetHud = {
         exercise: event.exercise || "",
         est: Math.round(event.est || 0),
       }),
+      best ? { clip: "celebrate" } : {},
     );
   },
   /** An undone or rolled-back log. If it was the one Ollie remembers, he
@@ -296,6 +304,11 @@ export const PetHud = {
           : short,
       { undo: true, short },
     );
+  },
+  /** His sheet opening: eating what was just logged, or a wave. */
+  greet(now = Date.now()): void {
+    const { reaction } = state;
+    PetController.greet(reaction && !reaction.undo && now - reaction.at < FRESH_MS ? reaction.clip : "wave");
   },
   /** In his own sheet he has already answered. */
   heard(): void {

@@ -75,6 +75,8 @@ test.describe("the summary", () => {
 
 test.describe("back after a few days", () => {
   test("Ollie is glad, and offers one thing; nothing about the time away", async ({ page, api }) => {
+    // Not under test: drawn by the processor, he can outlast the test.
+    await page.route("**/ollie-*.glb", (route) => route.abort());
     eaten(api, [5, 6, 7]);
     await openApp(page);
     await expect(line(page)).toHaveText("Welcome back! Good to see you.Add a meal");

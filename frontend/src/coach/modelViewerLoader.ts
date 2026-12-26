@@ -12,7 +12,7 @@
 
 // Google's <model-viewer> CDN script used to be an
 // unconditional <script type="module"> in index.html, so its ~250-300KB
-// (gzipped) plus assets/ollie_model.glb were paid on every cold boot,
+// (gzipped) plus Ollie's model were paid on every cold boot,
 // whether or not the user ever opened AI Coach. index.html no longer ships
 // that tag at all — this injects the exact same SRI-pinned script on
 // demand instead, the same dynamic-script-injection pattern src/auth/turnstile.ts

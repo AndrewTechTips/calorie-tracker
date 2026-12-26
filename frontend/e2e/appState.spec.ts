@@ -231,7 +231,7 @@ test.describe("a photo added while editing an entry", () => {
 test("Ollie's 3D model is downloaded ahead, once the app is idle", async ({ page, api: _api }) => {
   const asked: string[] = [];
   page.on("request", (r) => {
-    if (r.url().endsWith("/ollie_model.glb")) asked.push(r.url());
+    if (/\/ollie-[\w-]{8}\.glb$/.test(r.url())) asked.push(r.url());
   });
   await openApp(page);
   await expect.poll(() => asked.length, { timeout: 10_000 }).toBe(1);

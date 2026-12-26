@@ -20,8 +20,9 @@ Everything else that was planned is in the app. How it came to be is in the git 
     Keep it, or answer "try again" and give the scan back?
   - Cheaper at the same quality: a lower thinking level, a shorter path for a simple description,
     the image resolution sent. The separate pool for composite dishes had no calls in 19 days.
-- **A new 3D Ollie**, at the level of the 2D one. Under 460 kB, with the clips the code already plays
-  (idle, thinking, talking, a one-shot reaction). Accessories earned through badges come with him.
+- **Something for Ollie to wear.** Three places (head, body, hand), six to eight things to begin with,
+  earned through badges and chosen in a small row; the 2D Ollie wears them too. What hangs where is in
+  `frontend/design/ollie/`. Then: should the Ollie on the home screen move like the 3D one?
 
 ## Before a public launch
 
