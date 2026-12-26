@@ -9861,6 +9861,24 @@
 .ollie-help-row-icon { font-size: 21px; line-height: 1; flex-shrink: 0; margin-top: 1px; }
 .ollie-help-row h3 { margin: 0 0 3px; font-size: 13.5px; font-weight: 700; }
 .ollie-help-row p { margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); }
+.ollie-sounds {
+  width: 100%;
+  align-items: center;
+  margin: -4px 0 18px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+.ollie-sounds > span:nth-child(2) { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.78); }
+.ollie-sounds strong { display: block; font-size: 13.5px; color: #fff; }
+.ollie-sounds i { position: relative; flex-shrink: 0; width: 44px; height: 26px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); transition: background 0.2s; }
+.ollie-sounds i::before { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s var(--ease); }
+.ollie-sounds[aria-checked="true"] i { background: #ff6b4a; }
+.ollie-sounds[aria-checked="true"] i::before { transform: translateX(18px); }
 .ollie-help-got-it {
   width: 100%;
   padding: 13px;

@@ -75,6 +75,13 @@ const CAMERA_SNAP_BACK_DELAY_MS = 650;
 
 export const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** sounds.ts, once his sheet is loaded: this file comes with the first screen,
+ *  his sounds do not. */
+let sing: (clip: Clip) => void = () => {};
+export const setVoice = (voice: typeof sing): void => {
+  sing = voice;
+};
+
 function replayClass(node: HTMLElement, className: string) {
   node.classList.remove(className);
   void node.offsetWidth;
@@ -445,6 +452,7 @@ export const PetController = {
   hold(clip: Clip): boolean {
     if (!model || reducedMotion() || !has(clip)) return false;
     loop(clip);
+    sing(clip);
     isHeld = true;
     return true;
   },
@@ -488,6 +496,8 @@ export const PetController = {
   react({ onSettled, clip, spamGuard = false, greeting = false, quiet = false }: { onSettled?: () => void; clip: Clip; spamGuard?: boolean; greeting?: boolean; quiet?: boolean }): void {
     interruptReaction();
     onSettled?.();
+    // A hello still waiting for him to load is heard when he gives it.
+    if (!quiet && !(greeting && !availableAnimations.length && !reducedMotion())) sing(clip);
     if (reducedMotion()) return;
     if (greeting && !availableAnimations.length) owedGreeting = clip;
     if (!model) return;

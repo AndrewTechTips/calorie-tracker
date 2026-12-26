@@ -10,13 +10,14 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyn
 import { createPortal } from "react-dom";
 import { isBackdropTap } from "../components/backdrop";
 import { translate } from "../i18n/runtime";
-import { PetController } from "./ollie3d";
+import { PetController, setVoice } from "./ollie3d";
 import { isVoiceInputSupported, stopVoiceInput, toggleVoiceInput } from "../log/voiceInput";
-import { useT } from "../i18n";
+import { useChunkT, useT } from "../i18n";
 import { askQuick, submit, useChat } from "./chatStore";
 import { QUESTIONS } from "./coachInsight";
 import { OllieStage } from "./OllieStage";
 import { useWardrobe } from "./Clothes";
+import { play, setSounds, useSounds } from "./sounds";
 import { type BurstKind, endBurst, getPet, MOOD_KEYS, subscribePet } from "./petModel";
 import { setWardrobeOpen } from "./wardrobe";
 import { WardrobePanel } from "./WardrobePanel";
@@ -274,6 +275,26 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
 /** The panel fades out before it is hidden; under reduced motion at once. */
 const HELP_FADE_MS = 260;
 
+setVoice(play);
+
+function SoundSwitch() {
+  const t = useChunkT("progress");
+  const on = useSounds();
+  if (!t) return null;
+  return (
+    <button type="button" role="switch" aria-checked={on} className="ollie-help-row ollie-sounds" id="ollie-sounds" onClick={() => setSounds(!on)}>
+      <span className="ollie-help-row-icon" aria-hidden="true">
+        {on ? "🔊" : "🔇"}
+      </span>
+      <span>
+        <strong>{t("sounds.title")}</strong>
+        <span>{t("sounds.body")}</span>
+      </span>
+      <i aria-hidden="true" />
+    </button>
+  );
+}
+
 function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const pet = usePet();
@@ -381,6 +402,7 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
             </div>
           </div>
         </div>
+        <SoundSwitch />
         <button type="button" className="ollie-help-got-it" id="ollie-help-got-it" onClick={onClose}>
           {t("aiCoach.helpGotIt")}
         </button>

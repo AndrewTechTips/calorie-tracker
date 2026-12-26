@@ -11,6 +11,7 @@ import { fireConfetti } from "../lib/confetti";
 import { vibrate } from "../lib/haptics";
 import { shareOrSave } from "../lib/shareFile";
 import { useWardrobe } from "./Clothes";
+import { play } from "./sounds";
 import { type ModelViewerElement, PetController } from "./ollie3d";
 import { getWardrobe, lookOf, putOn, TABS, type Tab, THINGS, type Thing, type ThingId, tabOf, thing } from "./wardrobe";
 
@@ -89,6 +90,7 @@ function Camera() {
       if (!here() || !getWardrobe().open) return;
       const picture = photograph(viewer, place);
       flash(stage);
+      void play("shutter");
       vibrate([10, 40, 10]);
       if ((await shareOrSave(await picture, "Ollie")) === "saved") showToast(translate("recap.shareSaved"), "success");
     } catch {
@@ -155,6 +157,8 @@ export function WardrobePanel({ onClose }: { onClose: () => void }) {
     if (!on) return;
     if (owned.includes(one.id)) PetController.answer(translate(`wardrobe.say.${one.id}`), one.id === "dumbbell" ? "flex" : "celebrate");
     else PetController.answer(t("wardrobe.tryOn"), "wave");
+    // In place of the movement's own.
+    if (present) void play("present");
   };
 
   const about = picked && thing(picked);

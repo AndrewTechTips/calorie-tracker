@@ -1525,6 +1525,8 @@ export interface Chunk_progress {
   "progress.weightVerdictDown": "rate";
   "progress.weightVerdictSteady": never;
   "progress.weightVerdictUp": "rate";
+  "sounds.body": never;
+  "sounds.title": never;
   "touch.balloon1": never;
   "touch.balloon2": never;
   "touch.belly1": never;

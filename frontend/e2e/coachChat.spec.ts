@@ -403,6 +403,44 @@ test.describe("Ollie's pet HUD", () => {
     expect(consoleErrors).toEqual([]);
   });
 
+  test("his sounds are off until asked for, and then only his", async ({ page, api, consoleErrors }) => {
+    test.slow();
+    await page.unroute("**/ollie-*.glb");
+    api.pet = { ...api.pet, owned: ["santa"] };
+    await page.addInitScript(() => {
+      const w = window as unknown as { __notes: number };
+      w.__notes = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        w.__notes++;
+        return start.apply(this, args);
+      };
+    });
+    const notes = () => page.evaluate(() => (window as unknown as { __notes: number }).__notes);
+    await openApp(page);
+    await openCoach(page);
+    await isThere(page);
+    await poke(page);
+    expect(await notes()).toBe(0);
+    await page.locator("#ollie-help-btn").click();
+    await expect(page.locator("#ollie-sounds")).toHaveAttribute("aria-checked", "false");
+    await page.locator("#ollie-sounds").click();
+    // Heard at once.
+    await expect.poll(notes).toBeGreaterThan(0);
+    await page.locator("#ollie-help-got-it").click();
+    await page.reload();
+    await openCoach(page);
+    await page.locator("#ollie-help-btn").click();
+    await expect(page.locator("#ollie-sounds")).toHaveAttribute("aria-checked", "true");
+    await page.locator("#ollie-sounds").click();
+    await page.locator("#ollie-help-got-it").click();
+    const before = await notes();
+    await isThere(page);
+    await poke(page);
+    expect(await notes()).toBe(before);
+    expect(consoleErrors).toEqual([]);
+  });
+
   test("on a wide screen his line is not covered by the hearts and meters", async ({ page, api: _api }) => {
     test.slow();
     await page.unroute("**/ollie-*.glb");

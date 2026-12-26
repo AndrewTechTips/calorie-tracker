@@ -174,6 +174,10 @@ export const en = {
     "balloon1": "It keeps trying to leave.",
     "balloon2": "See how it dances?"
   },
+  "sounds": {
+    "title": "His sounds",
+    "body": "When you touch him. Only here, on his own screen."
+  },
   "wardrobe": {
     "title": "Wardrobe",
     "done": "Done",
@@ -476,6 +480,10 @@ export const ro: Translation<typeof en> = {
     "dumbbell2": "O încălzire ușoară. Foarte ușoară.",
     "balloon1": "Tot vrea să plece.",
     "balloon2": "Vezi cum dansează?"
+  },
+  "sounds": {
+    "title": "Sunetele lui",
+    "body": "Când îl atingi. Doar aici, pe ecranul lui."
   },
   "wardrobe": {
     "title": "Garderoba",
