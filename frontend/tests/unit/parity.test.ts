@@ -4,7 +4,7 @@
 // that file for how to regenerate it after a deliberate change.
 import { describe, expect, test } from "vitest";
 import fixture from "../../../backend/tests/data/frontend_parity.json";
-import { streakOn } from "../../src/dashboard/streak";
+import { streakOn, targetOn } from "../../src/dashboard/streak";
 import { calculateTargets } from "../../src/lib/nutritionMath";
 import { estimateCardio } from "../../src/train/cardioMath";
 
@@ -37,5 +37,11 @@ describe("Settings target calculator matches the backend's Mifflin-St Jeor const
 describe("the day streak matches streak_service.current_streak", () => {
   test.each(fixture.streaks)("$case", ({ days, today, expected }) => {
     expect(streakOn(new Map(days.map((day) => [day.date, day])), today)).toEqual(expected);
+  });
+});
+
+describe("the target a trimmed day is held to", () => {
+  test.each(fixture.judged)("$usual / $trimmed, $eaten eaten", ({ usual, trimmed, eaten, expected }) => {
+    expect(targetOn({ daily_calories: usual, temp_calorie_override: trimmed, temp_override_date: "2027-01-01" }, "2027-01-01", eaten)).toBe(expected);
   });
 });

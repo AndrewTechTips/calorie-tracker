@@ -114,6 +114,19 @@ def test_the_recap_counts_the_same_streak_and_days_as_progress():
     assert out["metrics"]["days_adherent"] == sum(d.adherent for d in trends.days) == 5
 
 
+def test_today_on_its_trimmed_target_counts_in_both():
+    from services.trends_service import compute_trends
+
+    logs = [_log(d, 2200) for d in WEEK[:-1]] + [_log(TODAY, 1800)]
+    summary = [_summary(d, 2200) for d in WEEK[:-1]]
+    for trimmed, good in ((None, 6), (1800, 7)):
+        trends = compute_trends(logs, [], [], retention_days=7, target_calories=2200, today=TODAY, summary_rows=summary, trimmed_today=trimmed)
+        out = r.compute_recap(
+            logs, [], [], summary, target_calories=2200, target_protein=160, target_water_ml=3000, today=TODAY, trimmed_today=trimmed,
+        )
+        assert trends.streak == out["metrics"]["streak"] == out["metrics"]["days_adherent"] == good
+
+
 def test_weekend_effect_fires_on_a_big_weekend_swing():
     logs = [_log(d, 3400 if d.weekday() in (5, 6) else 2050) for d in WEEK]
     out = _run(logs)

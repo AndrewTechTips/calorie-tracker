@@ -386,6 +386,7 @@ export interface CoreKeys {
   "header.settingsAriaLabel": never;
   "header.streak": "days";
   "ingredients.addBtn": never;
+  "ingredients.caloriesKept": "calories";
   "ingredients.duplicateAriaLabel": never;
   "ingredients.namePlaceholder": never;
   "ingredients.removeAriaLabel": never;
@@ -395,6 +396,7 @@ export interface CoreKeys {
   "ingredients.scaleRefLabel": never;
   "ingredients.scaleToggle": never;
   "ingredients.unnamed": never;
+  "ingredients.useMacroCalories": never;
   "install.button": never;
   "install.hint": never;
   "install.installedToast": never;

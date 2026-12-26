@@ -15,6 +15,7 @@ from services.db_tolerance import (
     describe_db_error,
     is_transient_db_error,
 )
+from services.effective_targets import judged_target, trimmed_target
 
 logger = logging.getLogger("pet_scheduler")
 
@@ -115,7 +116,7 @@ def _process_user(supabase, profile: dict, pet_row: dict | None, retention_days:
         good_day = pet_service.evaluate_day(
             has_food_logs=has_food_logs,
             calories=calories,
-            target_calories=target_calories,
+            target_calories=judged_target(target_calories, trimmed_target(profile, next_day), calories),
             water_ml=water_ml,
             target_water_ml=target_water_ml,
         )
@@ -340,7 +341,7 @@ def sweep() -> None:
     supabase = get_supabase()
     try:
         profiles = (
-            supabase.table("profiles").select("id,timezone,daily_calories,daily_water_ml").execute().data or []
+            supabase.table("profiles").select("id,timezone,daily_calories,daily_water_ml,temp_calorie_override,temp_override_date").execute().data or []
         )
     except Exception as exc:
         # The one query with no per-user fallback: without the profile rows

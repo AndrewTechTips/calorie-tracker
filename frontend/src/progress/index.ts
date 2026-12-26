@@ -29,7 +29,7 @@ import { getDetail, openDetail, resetDetail, setDetailOpenedHook } from "./detai
 import { consistencyScore, milestoneStats } from "./milestonesMath";
 import { resetMilestones, setMilestoneStats } from "./milestonesStore";
 import { resetPulse, setPulseMood } from "./pulse";
-import { bestStreak, type DayTotal, dayTotals, onTarget, streakOn } from "../dashboard/streak";
+import { bestStreak, type DayTotal, dayTotals, onTarget, streakOn, targetOn } from "../dashboard/streak";
 import type { TrendDay, TrendLog, TrendTargets } from "./trendsMath";
 import { remeasureTrendCharts, resetTrends, setTrends, setTrendsHooks } from "./trendsStore";
 import { maybeSnapshotWeek, setWeekHistoryOwner } from "./weekHistory";
@@ -122,7 +122,7 @@ function renderFromCache() {
   const totals = dayTotals(
     pastDays(today),
     days.map((d) => ({ log_date: d.date, calories: d.calories })),
-    currentTargets?.daily_calories || 0,
+    currentTargets,
     today,
   );
   const { days: streak, bridged } = streakOn(totals, today);
@@ -159,7 +159,6 @@ function renderFromCache() {
 export function syncLiveTotals(logs: TrendLog[]): void {
   lastLogs = logs;
   if (!lastTrends) return;
-  const targetCalories = currentTargets?.daily_calories || 0;
   const had = new Map(pastDays(lastTrends.days[lastTrends.days.length - 1]?.date ?? localDateStr()).map((day) => [day.date, day.target]));
   const byDate = new Map<string, { calories: number; protein: number; carbs: number; fats: number }>();
   for (const log of logs) {
@@ -176,7 +175,7 @@ export function syncLiveTotals(logs: TrendLog[]): void {
     day.protein = acc?.protein || 0;
     day.carbs = acc?.carbs || 0;
     day.fats = acc?.fats || 0;
-    day.adherent = onTarget(day.calories, had.get(day.date) ?? targetCalories);
+    day.adherent = onTarget(day.calories, had.get(day.date) ?? targetOn(currentTargets, day.date, day.calories));
   }
   renderFromCache();
 }

@@ -32,8 +32,8 @@ export function wentWell({ totals, calories, targets, water, streak, trained }: 
   const reached = (amount: number, target: number | null | undefined) => !!target && amount >= target;
   const good: Good[] = [];
   if (onTarget(totals.calories, calories)) good.push("target");
-  // Only a streak that today is part of.
-  if (streak >= STREAK_MIN && onTarget(totals.calories, targets.daily_calories)) good.push("streak");
+  // Only a streak that today is part of, on either of its targets (streak.ts).
+  if (streak >= STREAK_MIN && [calories, targets.daily_calories].some((target) => onTarget(totals.calories, target))) good.push("streak");
   if (reached(totals.protein, targets.daily_protein)) good.push("protein");
   if (trained) good.push("trained");
   if (reached(water.total_ml, water.target_ml)) good.push("water");

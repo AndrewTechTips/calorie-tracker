@@ -138,7 +138,7 @@ export const ro: Translation<typeof en> = {
     "empty": "Nimic înregistrat în această zi.",
     "savedPickerTitle": "Adaugă în {{date}}",
     "addingToDate": "Adaugi în {{date}}",
-    "savedPickerEmpty": "Nu ai mese salvate încă — salvează una din tabul Salvate mai întâi.",
+    "savedPickerEmpty": "Nu ai mese salvate încă. Salvează una din jurnal sau creează una în Cămara ta.",
     "loggedToDate": "Adăugat în {{date}}"
   },
   "logDay": {
@@ -864,6 +864,8 @@ export const ro: Translation<typeof en> = {
     "duplicateAriaLabel": "Duplică ingredientul",
     "removeAriaLabel": "Elimină ingredientul",
     "unnamed": "Ingredient",
+    "caloriesKept": "Caloriile rămân cum le-ai scris. Din macro ies {{calories}}.",
+    "useMacroCalories": "Folosește-le pe acelea",
     "scaleToggle": "Scalează după etichetă",
     "scaleRefLabel": "Eticheta indică",
     "scaleActualLabel": "Ai mâncat",

@@ -4,12 +4,9 @@ goal FOR TODAY", so the "Trim tomorrow" one-day override
 routers/coach.py's POST /coach/damage-control/trim-tomorrow) is honoured
 identically everywhere instead of each call site reimplementing the check.
 
-Deliberately NOT applied in routers/trends.py: the historical
-adherence/streak engine keeps a single stable definition of "an adherent
-day" (calories within ADHERENCE_TOLERANCE of profiles.daily_calories). The
-override is a soft, self-expiring nudge for the live dashboard — the ring,
-"calories left", the Damage Control card, the coach banner — not a
-retroactive redefinition of what counted as on-target on past days.
+Looking back at a day is judged_target's: "Trim tomorrow" is an offer, so a day
+that had one is good on either of the two targets. Whoever takes the app's
+advice must not lose the streak, or one of Ollie's hearts, for it.
 
 Pure and Supabase-free (takes an already-fetched profile dict + a date), so
 it's unit-tested alongside the deterministic Damage Control math in
@@ -32,18 +29,27 @@ def effective_calorie_target(profile: dict | None, local_today: date) -> float:
     brand-new row mid-self-heal — same defensive default the routers already
     use inline today).
     """
+    trimmed = trimmed_target(profile, local_today)
+    return usual_target(profile) if trimmed is None else trimmed
+
+
+def usual_target(profile: dict | None) -> float:
+    return float((profile or {}).get("daily_calories") or DEFAULT_DAILY_CALORIES)
+
+
+def trimmed_target(profile: dict | None, day: date) -> float | None:
+    """What "Trim tomorrow" made of `day`'s target; None if it is not its day."""
     profile = profile or {}
-    base = profile.get("daily_calories") or DEFAULT_DAILY_CALORIES
+    trimmed, on = profile.get("temp_calorie_override"), profile.get("temp_override_date")
+    # A date (rare) or an ISO string, as Supabase sends it.
+    return float(trimmed) if trimmed is not None and on is not None and str(on)[:10] == day.isoformat() else None
 
-    override = profile.get("temp_calorie_override")
-    override_date = profile.get("temp_override_date")
-    if override is None or override_date is None:
-        return float(base)
 
-    # override_date may arrive as a date (rare) or an ISO string (the usual
-    # shape back from Supabase) — normalise both to "YYYY-MM-DD" for the
-    # comparison rather than parsing, which keeps this dependency-free.
-    override_date_str = override_date.isoformat() if isinstance(override_date, date) else str(override_date)[:10]
-    if override_date_str == local_today.isoformat():
-        return float(override)
-    return float(base)
+def judged_target(usual: float, trimmed: float | None, calories: float) -> float:
+    """The target a day is held to: of the two, the one it came nearer to, each
+    measured against itself. The same rule is in the database
+    (sync_daily_calorie_summary_for, sql/migrations/0006) and in the app
+    (targetOn in frontend/src/dashboard/streak.ts)."""
+    if trimmed is None or abs(calories - trimmed) * usual >= abs(calories - usual) * trimmed:
+        return usual
+    return trimmed

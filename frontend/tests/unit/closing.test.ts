@@ -32,8 +32,9 @@ describe("what went well today", () => {
   it("a streak, only on a day that belongs to it, and from three days on", () => {
     expect(day(900, { streak: 12 })).toEqual(["logged"]);
     expect(day(2000, { streak: 2 })).toEqual(["target", "logged"]);
-    // On the trimmed target of today, which the streak does not go by.
-    expect(day(1500, { streak: 12, calories: 1500 })).toEqual(["target", "logged"]);
+    // Today's target was trimmed: either will do.
+    expect(day(1500, { streak: 12, calories: 1500 })).toEqual(["target", "streak", "logged"]);
+    expect(day(2000, { streak: 12, calories: 1500 })).toEqual(["streak", "logged"]);
   });
   it("nothing logged is a quiet day; what else was done still counts", () => {
     expect(day(0)).toEqual([]);

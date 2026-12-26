@@ -27,10 +27,23 @@ const daysBefore = (date: string, n: number) => new Date(at(date) - n * DAY_MS).
 
 export const onTarget = (calories: number, target: number): boolean => calories > 0 && target > 0 && Math.abs(calories - target) <= target * TOLERANCE;
 
+/** The account's targets, as far as they say what a day's calories should be. */
+export type Budget = Pick<components["schemas"]["TargetsResponse"], "daily_calories" | "temp_calorie_override" | "temp_override_date">;
+
+/** The target a day is held to. One that "Trim tomorrow" lowered is good on
+ *  either: the one it came nearer to, each measured against itself. The same
+ *  as judged_target in backend/services/effective_targets.py, which says why. */
+export function targetOn(budget: Budget | null | undefined, date: string, calories: number): number {
+  const usual = budget?.daily_calories ?? 0;
+  const trimmed = budget?.temp_override_date === date ? budget.temp_calorie_override : null;
+  if (trimmed == null || Math.abs(calories - trimmed) * usual >= Math.abs(calories - usual) * trimmed) return usual;
+  return trimmed;
+}
+
 /** `history`: the server's, with the target each day had. The meals of the
- *  last week are here, so its days are counted from them. `target`: today's,
- *  and that of a day the server has not heard of yet. */
-export function dayTotals(history: readonly DayTotal[], logs: readonly Logged[], target: number, today: string): Map<string, DayTotal> {
+ *  last week are here, so its days are counted from them. `budget`: for today,
+ *  and for a day the server has not heard of yet. */
+export function dayTotals(history: readonly DayTotal[], logs: readonly Logged[], budget: Budget | null | undefined, today: string): Map<string, DayTotal> {
   const days = new Map(history.map((day) => [day.date, day]));
   const eaten = new Map<string, number>();
   for (const { log_date, calories } of logs) eaten.set(log_date, (eaten.get(log_date) ?? 0) + calories);
@@ -38,7 +51,7 @@ export function dayTotals(history: readonly DayTotal[], logs: readonly Logged[],
     const date = daysBefore(today, n);
     const calories = eaten.get(date) ?? 0;
     const had = n === 0 ? undefined : days.get(date)?.target;
-    if (calories > 0) days.set(date, { date, calories, target: had ?? target });
+    if (calories > 0) days.set(date, { date, calories, target: had ?? targetOn(budget, date, calories) });
     else days.delete(date);
   }
   return days;

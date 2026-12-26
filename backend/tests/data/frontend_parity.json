@@ -758,6 +758,170 @@
       }
     }
   ],
+  "judged": [
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 0,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 1500,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 1800,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 1979,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 1980,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 1981,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 2100,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 2200,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": null,
+      "eaten": 2600,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 0,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 1500,
+      "expected": 1800
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 1800,
+      "expected": 1800
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 1979,
+      "expected": 1800
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 1980,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 1981,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 2100,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 2200,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 1800,
+      "eaten": 2600,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 0,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 1500,
+      "expected": 2000
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 1800,
+      "expected": 2000
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 1979,
+      "expected": 2000
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 1980,
+      "expected": 2000
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 1981,
+      "expected": 2000
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 2100,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 2200,
+      "expected": 2200
+    },
+    {
+      "usual": 2200,
+      "trimmed": 2000,
+      "eaten": 2600,
+      "expected": 2200
+    }
+  ],
   "streaks": [
     {
       "case": "",

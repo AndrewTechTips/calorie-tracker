@@ -107,13 +107,13 @@ describe("against the target", () => {
 
   test("within a tenth of it either way counts, by the whole day", () => {
     const logs = [...day("2026-12-20", 1000, 800), ...day("2026-12-21", 2201), ...day("2026-12-22", 2200)];
-    expect(weekAdherence(logs, 2000)).toEqual({ adherentDays: 2, loggedDays: 3 });
-    expect(weekAdherence(logs, 0)).toEqual({ adherentDays: 0, loggedDays: 0 });
+    expect(weekAdherence(logs, { daily_calories: 2000 })).toEqual({ adherentDays: 2, loggedDays: 3 });
+    expect(weekAdherence(logs, { daily_calories: 0 })).toEqual({ adherentDays: 0, loggedDays: 0 });
   });
 
   test("a day keeps the target it had", () => {
     const logs = [...day("2026-12-20", 1500), ...day("2026-12-21", 2000)];
-    expect(weekAdherence(logs, 2000, [{ date: "2026-12-20", target: 1500 }])).toEqual({ adherentDays: 2, loggedDays: 2 });
+    expect(weekAdherence(logs, { daily_calories: 2000 }, [{ date: "2026-12-20", target: 1500 }])).toEqual({ adherentDays: 2, loggedDays: 2 });
   });
 
   test("the biggest entry is one with calories", () => {

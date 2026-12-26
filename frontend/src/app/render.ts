@@ -76,7 +76,7 @@ function tellOthers(foodChanged: boolean): void {
     carbs: (targets.daily_carbs || 0) - eaten.carbs,
     fats: (targets.daily_fats || 0) - eaten.fats,
   };
-  const week = weekAdherence(state.logs, targets.daily_calories, pastDays());
+  const week = weekAdherence(state.logs, targets, pastDays());
   const top = biggest(logs);
 
   // Ollie. Past the target is only full; with no target there is nothing to
@@ -120,5 +120,5 @@ const pastDays = () => (state.targets?.recent_days ?? []).filter((day) => day.da
 /** The day streak: Ollie's, the header's and the one in Settings. */
 export function currentStreak(): number {
   const today = todayDate();
-  return streakOn(dayTotals(pastDays(), state.logs, state.targets?.daily_calories ?? 0, today), today).days;
+  return streakOn(dayTotals(pastDays(), state.logs, state.targets, today), today).days;
 }

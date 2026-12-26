@@ -137,7 +137,7 @@ export const en = {
     "empty": "Nothing logged this day.",
     "savedPickerTitle": "Log to {{date}}",
     "addingToDate": "Adding to {{date}}",
-    "savedPickerEmpty": "No saved meals yet — save one from the Saved tab first.",
+    "savedPickerEmpty": "No saved meals yet. Save one from your journal, or make one in Your Pantry.",
     "loggedToDate": "Logged to {{date}}"
   },
   "logDay": {
@@ -881,6 +881,8 @@ export const en = {
     "duplicateAriaLabel": "Duplicate ingredient",
     "removeAriaLabel": "Remove ingredient",
     "unnamed": "Ingredient",
+    "caloriesKept": "Your calories stay as typed. The macros add up to {{calories}}.",
+    "useMacroCalories": "Use the macros",
     "scaleToggle": "Scale from label",
     "scaleRefLabel": "Label says",
     "scaleActualLabel": "You ate",

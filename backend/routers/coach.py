@@ -21,7 +21,7 @@ from models import (
 from rate_limit import limiter
 from routers.day import get_day_context
 from services import ai_usage_service, coach_cache_service, damage_control_service, recap_service
-from services.effective_targets import effective_calorie_target
+from services.effective_targets import effective_calorie_target, trimmed_target, usual_target
 from services.gemini_service import (
     InvalidFoodInputError,
     chat_with_coach,
@@ -100,9 +100,7 @@ async def _build_user_stats(user_id: str) -> dict:
     profile_row = (profile.data if profile else None) or {}
     # Honour a live "Trim tomorrow" override for today (services/
     # effective_targets.py) — the chat's context and the dashboard then agree
-    # on today's goal. The streak/adherence math inside compute_trends still
-    # keys off this single scalar; that's fine (the override only ever equals
-    # today, and this feeds the coach's conversational context, not Progress).
+    # on today's goal.
     target_calories = effective_calorie_target(profile_row, day["date"])
 
     trends = compute_trends(
@@ -110,7 +108,8 @@ async def _build_user_stats(user_id: str) -> dict:
         water.data or [],
         weight.data or [],
         retention_days=retention_days,
-        target_calories=target_calories,
+        target_calories=usual_target(profile_row),
+        trimmed_today=trimmed_target(profile_row, day["date"]),
         today=day["date"],
         timezone_name=day["timezone"],
         summary_rows=summary.data or [],
@@ -213,7 +212,7 @@ async def _recap_inputs(user_id: str):
         get_day_context(supabase, user_id),
         run_in_threadpool(
             lambda: supabase.table("profiles")
-            .select("daily_calories,daily_protein,daily_water_ml")
+            .select("daily_calories,daily_protein,daily_water_ml,temp_calorie_override,temp_override_date")
             .eq("id", user_id)
             .maybe_single()
             .execute()
@@ -249,12 +248,10 @@ async def _recap_inputs(user_id: str):
     prof = (profile.data if profile else None) or {}
     return {
         "day": day,
-        # The PERSISTENT daily target, never a "Trim tomorrow" override — the
-        # recap is a historical adherence read (same invariant as
-        # routers/trends.py / the Progress screen), not a live dashboard
-        # surface. Keeping it raw means "an on-target day" means the same
-        # thing here as everywhere else.
-        "target_calories": prof.get("daily_calories") or 2200,
+        # The usual target; a trimmed one is good for its own day only, as on
+        # Progress (effective_targets.judged_target).
+        "target_calories": usual_target(prof),
+        "trimmed_today": trimmed_target(prof, day["date"]),
         "target_protein": prof.get("daily_protein") or 150,
         "target_water_ml": prof.get("daily_water_ml") or 3000,
         "logs": logs.data or [],
@@ -289,6 +286,7 @@ async def get_weekly_recap(request: Request, response: Response, language: str =
         inputs["weight"],
         inputs["summary"],
         target_calories=inputs["target_calories"],
+        trimmed_today=inputs["trimmed_today"],
         target_protein=inputs["target_protein"],
         target_water_ml=inputs["target_water_ml"],
         today=inputs["day"]["date"],

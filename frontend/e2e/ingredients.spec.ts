@@ -57,6 +57,28 @@ test.describe("one ingredient (the plain form)", () => {
     ]);
   });
 
+  test("calories typed off a label stay when the macros are filled in after them", async ({ page, api }) => {
+    await openApp(page);
+    const sheet = await openManual(page);
+    await sheet.locator("#manual-name").fill("Protein bar");
+    await fieldIn(page, 0, "weight_g").fill("60");
+    await fieldIn(page, 0, "calories").fill("198");
+    await fieldIn(page, 0, "protein").fill("20");
+    await fieldIn(page, 0, "carbs").fill("22");
+    const note = sheet.locator(".ingredient-calories-note");
+    await expect(note).toHaveCount(0); // 168: near enough
+    await fieldIn(page, 0, "fats").fill("9");
+    await expect(fieldIn(page, 0, "calories")).toHaveValue("198");
+    await expect(note).toContainText("The macros add up to 249.");
+    await note.getByRole("button", { name: "Use the macros" }).click();
+    await expect(fieldIn(page, 0, "calories")).toHaveValue("249");
+    await expect(note).toHaveCount(0);
+    await fieldIn(page, 0, "calories").fill("198");
+    await sheet.locator("#manual-submit-btn").click();
+    await expect.poll(() => api.logs.length).toBe(1);
+    expect(api.logs[0]).toMatchObject({ calories: 198, protein: 20, carbs: 22, fats: 9 });
+  });
+
   test("a resting zero clears on focus and comes back when left empty", async ({ page, api: _api }) => {
     await openApp(page);
     await openManual(page);

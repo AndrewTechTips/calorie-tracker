@@ -124,7 +124,7 @@ export function countBalancedDays(days: readonly TrendDay[], targets: TrendTarge
 }
 
 /** Days in a row that would have kept Ollie's hearts climbing: a log, the
- *  calories within the streak's ±10%, and the water target met (the same
+ *  calories on the target that day had, and the water target met (the same
  *  judgment as backend/services/pet_service.py's evaluate_day). */
 export function petCareStreak(days: readonly TrendDay[], targets: (TrendTargets & { daily_water_ml?: number | null }) | null | undefined): number {
   const calories = targets?.daily_calories || 0;
@@ -136,7 +136,7 @@ export function petCareStreak(days: readonly TrendDay[], targets: (TrendTargets 
     const hasLog = day.calories > 0;
     if (i === days.length - 1 && !hasLog) continue;
     if (!hasLog) break;
-    if (Math.abs(day.calories - calories) <= calories * TARGET_TOLERANCE && day.water_ml >= water) streak++;
+    if (day.adherent && day.water_ml >= water) streak++;
     else break;
   }
   return streak;

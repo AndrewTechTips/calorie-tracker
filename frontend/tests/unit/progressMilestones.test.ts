@@ -26,7 +26,7 @@ const day = (date: string, calories: number, rest: Partial<TrendDay> = {}): Tren
   fats: 0,
   water_ml: 0,
   calories_burned: 0,
-  adherent: false,
+  adherent: Math.abs(calories - 2000) <= 200,
   ...rest,
 });
 
@@ -113,6 +113,9 @@ describe("petCareStreak", () => {
   test("an unlogged earlier day breaks it even with the water met", () => {
     const d = days([2000, { water_ml: 2000 }], [0, { water_ml: 3000 }], [2000, { water_ml: 2000 }]);
     expect(petCareStreak(d, targets)).toBe(1);
+  });
+  test("a day is held to the target it had", () => {
+    expect(petCareStreak(days([1500, { water_ml: 2000, adherent: true }], [2000, { water_ml: 2000 }]), targets)).toBe(2);
   });
   test("short on water or on calories ends it; no target means no streak", () => {
     expect(petCareStreak(days([2000, { water_ml: 1999 }]), targets)).toBe(0);

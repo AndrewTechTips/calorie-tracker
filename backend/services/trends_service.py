@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 
 from models import DayTrend, TrendsResponse
 from services.daytime_service import local_today
+from services.effective_targets import judged_target
 from services.streak_service import current_streak, days_from_summary, on_target
 
 
@@ -37,6 +38,7 @@ def compute_trends(
     today: date,
     timezone_name: str = "UTC",
     summary_rows: list[dict] | None = None,
+    trimmed_today: float | None = None,
 ) -> TrendsResponse:
     """Pure aggregation: groups raw daily_logs/water_logs rows into one entry
     per calendar date (each row's own `log_date` — a real date in the user's
@@ -64,7 +66,8 @@ def compute_trends(
 
     summary_rows (daily_calorie_summary) carry the streak past the window, and
     each past day's own target: `target_calories` judges today, and days the
-    table does not know.
+    table does not know. `trimmed_today`: "Trim tomorrow"'s, if today is its day
+    (effective_targets.py).
 
     Kept side-effect-free and Supabase-independent on purpose so it's
     trivially unit-testable — see backend/tests/test_trends_service.py."""
@@ -93,7 +96,9 @@ def compute_trends(
 
     def target_on(day: str) -> float:
         known = summary.get(date.fromisoformat(day))
-        return known[1] if known and day != today.isoformat() else target_calories
+        if day == today.isoformat():
+            return judged_target(target_calories, trimmed_today, totals[day]["calories"] if day in totals else 0)
+        return known[1] if known else target_calories
 
     first_day = today - timedelta(days=retention_days - 1)
 

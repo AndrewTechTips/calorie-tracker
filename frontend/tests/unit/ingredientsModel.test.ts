@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k), translate: (k: string) => (k === "ingredients.unnamed" ? "Ingredient" : k) }));
 
-import { asImplicitIngredient, computeAggregate, createIngredientsModel, scaleRatio } from "../../src/log/ingredientsModel";
+import { asImplicitIngredient, computeAggregate, createIngredientsModel, macroCalories, scaleRatio } from "../../src/log/ingredientsModel";
 
 const seeded = (over = {}) => ({ food_name: "Rice", weight_g: 200, calories: 260, protein: 5, carbs: 56, fats: 0.6, fiber: 0.8, sugar: 0.2, sodium: 2, macro_source: "usda", ...over });
 type Model = ReturnType<typeof createIngredientsModel>;
@@ -102,6 +102,60 @@ describe("macros", () => {
     m.setMacro(0, "calories", 146);
     m.setMacro(0, "fiber", 3);
     expect(at(m, 0).ing).toMatchObject({ protein: 20, calories: 146, fiber: 3 });
+  });
+});
+
+describe("calories typed by hand", () => {
+  const typed = (calories: number) => {
+    const m = createIngredientsModel();
+    m.setMacro(0, "calories", calories);
+    m.setMacro(0, "protein", 20);
+    m.setMacro(0, "carbs", 7);
+    m.setMacro(0, "fats", 4);
+    return m;
+  };
+
+  test("stay as the macros are filled in after them, and are given up only when emptied", () => {
+    const m = typed(146);
+    expect(at(m, 0).ing.calories).toBe(146);
+    expect(macroCalories(at(m, 0))).toBeNull(); // 144: a label's rounding
+    m.setMacro(0, "calories", 0);
+    m.setMacro(0, "fats", 5);
+    expect(at(m, 0).ing.calories).toBe(153);
+  });
+
+  test("a figure far from the macros is said, and can be put right", () => {
+    const m = typed(460);
+    expect(at(m, 0).ing.calories).toBe(460);
+    expect(macroCalories(at(m, 0))).toBe(144);
+    m.takeMacroCalories(0);
+    expect(at(m, 0).ing.calories).toBe(144);
+    expect(macroCalories(at(m, 0))).toBeNull();
+    m.setMacro(0, "protein", 10);
+    expect(at(m, 0).ing.calories).toBe(104);
+  });
+
+  test("nothing is said before there are macros, nor of figures that were not typed", () => {
+    const m = createIngredientsModel();
+    m.setMacro(0, "calories", 300);
+    expect(macroCalories(at(m, 0))).toBeNull();
+    m.setMacro(0, "protein", 10); // the rest is still to come
+    expect(macroCalories(at(m, 0))).toBeNull();
+    m.setMacro(0, "fats", 40);
+    expect(macroCalories(at(m, 0))).toBe(400);
+    m.setIngredients([{ food_name: "Whisky", weight_g: 40, calories: 100, protein: 1, carbs: 0, fats: 0 }]);
+    expect(macroCalories(at(m, 0))).toBeNull();
+  });
+
+  test("a copy keeps them, and they go with the weight", () => {
+    const m = createIngredientsModel();
+    m.setIngredients([{ food_name: "Bar", weight_g: 100, calories: 400, protein: 30, carbs: 40, fats: 12 }]);
+    m.setMacro(0, "calories", 350);
+    m.duplicate(0);
+    m.setMacro(1, "protein", 31);
+    expect(at(m, 1).ing.calories).toBe(350);
+    m.setWeight(1, 50);
+    expect(at(m, 1).ing).toMatchObject({ calories: 175, protein: 15.5 });
   });
 });
 

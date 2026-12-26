@@ -71,6 +71,16 @@ BEHAVIOUR = [
      "set role service_role; insert into daily_logs (user_id, food_name, weight_g, calories, source, log_date, logged_at)"
      f" values ('{DAN}', 'x', 100, 700, 'manual', current_date - 9, now() - interval '9 days'); select cleanup_old_logs();"
      f" select calories from daily_calorie_summary where user_id = '{DAN}' and date = current_date - 9", "700"),
+    ("a day eaten to its trimmed target is held to that one",
+     f"set role service_role; update profiles set daily_calories = 2200, temp_calorie_override = 1900,"
+     f" temp_override_date = current_date - 1 where id = '{DAN}';"
+     " insert into daily_logs (user_id, food_name, weight_g, calories, source, log_date)"
+     f" select '{DAN}', 'x', 100, kcal, 'manual', day from (values (1880, current_date - 1), (1880, current_date - 2)) v(kcal, day);"
+     f" select string_agg(target::text, ' ' order by date) from daily_calorie_summary where user_id = '{DAN}' and date in (current_date - 1, current_date - 2)", "2200 1900"),
+    ("and one eaten to the usual target to the usual",
+     f"set role service_role; insert into daily_logs (user_id, food_name, weight_g, calories, source, log_date)"
+     f" values ('{DAN}', 'x', 100, 300, 'manual', current_date - 1);"
+     f" select target from daily_calorie_summary where user_id = '{DAN}' and date = current_date - 1", "2200"),
     ("while an entry deleted by hand still leaves its day",
      f"set role service_role; delete from daily_logs where user_id = '{DAN}' and log_date = current_date;"
      f" select count(*) from daily_calorie_summary where user_id = '{DAN}' and date = current_date", "0"),

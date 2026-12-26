@@ -28,6 +28,7 @@ import statistics
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
+from services.effective_targets import judged_target
 from services.streak_service import current_streak, days_from_summary, on_target
 from services.trends_service import parse_date
 
@@ -357,6 +358,7 @@ def compute_recap(
     timezone_name: str = "UTC",
     retention_days: int = 7,
     baseline_days: int = BASELINE_DAYS,
+    trimmed_today: float | None = None,
 ) -> dict:
     week_dates = [today - timedelta(days=i) for i in range(retention_days - 1, -1, -1)]
     week_start, week_end = week_dates[0], week_dates[-1]
@@ -364,8 +366,12 @@ def compute_recap(
     # Each day against the target it had, as on Progress (trends_service).
     summary = days_from_summary(summary_rows)
 
+    eaten_today = sum(row["calories"] or 0 for row in log_rows if row["log_date"] == today.isoformat())
+
     def target_on(day: date) -> float:
-        return summary[day][1] if day in summary and day != today else target_calories
+        if day == today:
+            return judged_target(target_calories, trimmed_today, eaten_today)
+        return summary[day][1] if day in summary else target_calories
 
     days = _aggregate_week(log_rows, water_rows, week_dates=week_dates, target_on=target_on)
     logged_days = [d for d in days if d["logged"]]

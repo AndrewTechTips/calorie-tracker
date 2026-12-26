@@ -146,6 +146,19 @@ def test_a_bad_day_costs_a_heart_and_a_new_user_starts_full(run):
     assert _pet_row(db, "new") == {"user_id": "new", "hearts": pet_service.MAX_HEARTS, "last_evaluated_date": "2026-09-27"}
 
 
+@pytest.mark.parametrize("eaten, hearts", [(1800, 4), (2200, 4), (1500, 2)])
+def test_a_day_eaten_to_its_trimmed_target_costs_no_heart(run, eaten, hearts):
+    yesterday = (MONDAY - timedelta(days=1)).isoformat()
+    db = run(FakePostgrest({
+        "profiles": [{**_profile("a", calories=2200), "temp_calorie_override": 1800, "temp_override_date": yesterday}],
+        "pet_state": [_pet("a", hearts=3, last_evaluated=(MONDAY - timedelta(days=2)).isoformat())],
+        "discover_challenges": [],
+        "daily_logs": [{"user_id": "a", "log_date": yesterday, "calories": eaten, "discover_recipe_id": None}],
+        "water_logs": [{"user_id": "a", "log_date": yesterday, "amount_ml": 3000}],
+    }))
+    assert _pet_row(db, "a")["hearts"] == hearts
+
+
 def test_each_user_is_scored_against_their_own_week_only(run):
     """One batched read spans both users' weeks. A Sunday cook in New York
     (still week 39) must not count toward the UTC user's week 40, and vice

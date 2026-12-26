@@ -23,7 +23,7 @@ import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef,
 import { flushSync } from "react-dom";
 import { roundTo1 } from "../lib/nutritionMath";
 import { useT } from "../i18n";
-import { type IngredientsModel, type Ingredient, type MacroField, type Row, scaleRatio } from "./ingredientsModel";
+import { type IngredientsModel, type Ingredient, type MacroField, macroCalories, type Row, scaleRatio } from "./ingredientsModel";
 import { isPresetActive, presetsFor, syncPortionScrollHints } from "./portionPresets";
 
 type T = ReturnType<typeof useT>;
@@ -308,6 +308,7 @@ function ScaleSection({ model, idx, row, t, container }: { model: IngredientsMod
 // not when four identical boxes sit two to a row.
 function FieldGrid(props: { model: IngredientsModel; idx: number; row: Row; t: T; scaleTool: boolean; container: () => Element | null }) {
   const { model, idx, row, t, scaleTool } = props;
+  const fromMacros = macroCalories(row);
   return (
     <>
       {scaleTool ? <ScaleSection {...props} /> : null}
@@ -350,6 +351,15 @@ function FieldGrid(props: { model: IngredientsModel; idx: number; row: Row; t: T
           </label>
         ))}
       </div>
+      {/* Last, so that it moves nothing being typed in as it comes and goes. */}
+      {fromMacros === null ? null : (
+        <p className="ingredient-calories-note">
+          <span>{t("ingredients.caloriesKept", { calories: fromMacros })}</span>
+          <button type="button" onClick={() => model.takeMacroCalories(idx)}>
+            {t("ingredients.useMacroCalories")}
+          </button>
+        </p>
+      )}
     </>
   );
 }

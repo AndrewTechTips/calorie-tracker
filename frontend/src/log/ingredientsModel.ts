@@ -67,6 +67,8 @@ export interface Row {
   key: number;
   ing: Ingredient;
   original: Ingredient | null;
+  /** The calories were typed by hand, off a label: the macros leave them. */
+  ownCalories: boolean;
   scale: ScaleTool | null;
   expanded: boolean;
 }
@@ -132,6 +134,16 @@ export function scaleRatio(row: Row): { ref: number; actual: number; ratio: numb
   return { ref, actual, ratio: ref > 0 && actual > 0 ? actual / ref : null };
 }
 
+/** What the macros come to, when that is too far from the calories typed to be
+ *  rounding or fiber; null when there is nothing to say. Too few is only said
+ *  once all three are in, or it would be said while they are being typed. */
+export function macroCalories({ ing, ownCalories }: Row): number | null {
+  const fromMacros = caloriesFromMacros(ing);
+  const apart = fromMacros - ing.calories;
+  const near = Math.abs(apart) <= ing.calories * 0.15;
+  return ownCalories && !near && (apart > 0 || (ing.protein && ing.carbs && ing.fats)) ? fromMacros : null;
+}
+
 export type IngredientsModel = ReturnType<typeof createIngredientsModel>;
 
 export function createIngredientsModel() {
@@ -140,6 +152,7 @@ export function createIngredientsModel() {
     key: nextKey++,
     ing,
     original: null,
+    ownCalories: false,
     scale: null,
     expanded: false,
     ...over,
@@ -251,14 +264,25 @@ export function createIngredientsModel() {
 
     /** A hand edit to a macro. With the scale tool open, it overrides the
      *  tool, which closes rather than clobbering the edit at the next weight
-     *  change. Protein, carbs or fats recompute the row's calories (4/4/9,
-     *  nutritionMath.js); calories and fiber are plain fields with no
-     *  reverse cascade, since one calorie figure cannot be un-mixed. */
+     *  change; a seeded row is rescaled from the edited numbers from then on.
+     *  Protein, carbs or fats recompute the row's calories (4/4/9) until the
+     *  calories are typed: a label's own figure is not ours to change (fiber,
+     *  polyols and rounding make it differ). Emptied, they are ours again. */
     setMacro(idx: number, field: MacroField, value: number): void {
       update(idx, (r) => {
         const ing = { ...r.ing, [field]: value };
-        if (field === "protein" || field === "carbs" || field === "fats") ing.calories = caloriesFromMacros(ing);
-        return { ...r, scale: null, ing };
+        const ownCalories = field === "calories" ? value > 0 : r.ownCalories;
+        if (!ownCalories && field !== "calories" && field !== "fiber") ing.calories = caloriesFromMacros(ing);
+        const original = r.original && ing.weight_g > 0 ? { ...ing } : r.original;
+        return { ...r, scale: null, ing, ownCalories, original };
+      });
+    },
+
+    /** Gives the calories back to the macros. */
+    takeMacroCalories(idx: number): void {
+      update(idx, (r) => {
+        const ing = { ...r.ing, calories: caloriesFromMacros(r.ing) };
+        return { ...r, ing, ownCalories: false, original: r.original && ing.weight_g > 0 ? { ...ing } : r.original };
       });
     },
 
@@ -291,7 +315,7 @@ export function createIngredientsModel() {
       const source = snapshot.rows[idx];
       if (!source) return;
       const rows = snapshot.rows.slice();
-      rows.splice(idx + 1, 0, row({ ...source.ing }, { original: source.original ? { ...source.original } : null, expanded: true }));
+      rows.splice(idx + 1, 0, row({ ...source.ing }, { original: source.original ? { ...source.original } : null, ownCalories: source.ownCalories, expanded: true }));
       commit(rows);
     },
 

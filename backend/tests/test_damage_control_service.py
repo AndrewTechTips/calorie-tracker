@@ -1,8 +1,10 @@
 from datetime import date
 
+import pytest
 
 from services import damage_control_service as dc
-from services.effective_targets import effective_calorie_target
+from services.effective_targets import effective_calorie_target, judged_target, trimmed_target
+from services.streak_service import on_target
 
 TODAY = date(2026, 9, 2)
 
@@ -176,3 +178,20 @@ def test_effective_target_falls_back_to_default_when_profile_or_column_missing()
 
 def test_effective_target_no_override_returns_daily_calories():
     assert effective_calorie_target({"daily_calories": 2450}, TODAY) == 2450
+
+
+# ---------------------------------------------------------------------------
+# judged_target — "Trim tomorrow" is an offer: either target will do
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("eaten, good", [
+    (900, False), (1600, False), (1650, True), (1800, True), (1979, True), (1985, True), (2200, True), (2400, True), (2450, False),
+])
+def test_a_trimmed_day_is_good_on_either_target(eaten, good):
+    assert on_target(eaten, judged_target(2200, 1800, eaten)) is good
+
+
+def test_only_its_own_day_was_trimmed():
+    profile = {"daily_calories": 2200, "temp_calorie_override": 1800, "temp_override_date": "2026-09-02"}
+    assert trimmed_target(profile, TODAY) == 1800
+    assert trimmed_target(profile, date(2026, 9, 1)) is None
+    assert judged_target(2200, None, 1800) == 2200

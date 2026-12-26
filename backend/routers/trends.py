@@ -10,6 +10,7 @@ from database import get_supabase
 from models import TrendsResponse
 from routers.day import get_day_context
 from services.db_tolerance import read_tolerant
+from services.effective_targets import trimmed_target, usual_target
 from services.trends_service import compute_trends
 
 router = APIRouter(prefix="/trends", tags=["trends"])
@@ -37,7 +38,7 @@ async def get_trends(user=Depends(get_current_user)):
     day, profile, logs, water, weight, summary, workouts = await asyncio.gather(
         get_day_context(supabase, user.id),
         run_in_threadpool(
-            lambda: supabase.table("profiles").select("daily_calories").eq("id", user.id).maybe_single().execute()
+            lambda: supabase.table("profiles").select("daily_calories,temp_calorie_override,temp_override_date").eq("id", user.id).maybe_single().execute()
         ),
         run_in_threadpool(
             lambda: supabase.table("daily_logs")
@@ -84,7 +85,7 @@ async def get_trends(user=Depends(get_current_user)):
         ),
     )
     # maybe_single() returns None outright (not .data=None) on no match.
-    target_calories = ((profile.data if profile else None) or {}).get("daily_calories") or 2200
+    profile_row = (profile.data if profile else None) or {}
 
     return compute_trends(
         logs.data or [],
@@ -92,7 +93,8 @@ async def get_trends(user=Depends(get_current_user)):
         weight.data or [],
         workouts.data or [],
         retention_days=retention_days,
-        target_calories=target_calories,
+        target_calories=usual_target(profile_row),
+        trimmed_today=trimmed_target(profile_row, day["date"]),
         today=day["date"],
         timezone_name=day["timezone"],
         summary_rows=summary.data or [],
