@@ -91,6 +91,8 @@ export const ro: Translation<typeof en> = {
     "dayPartEvening": "Seară",
     "overByLabel": "{{amount}}g peste obiectiv",
     "fiberBonusLabel": "{{amount}}g peste obiectivul de fibre — bine, e un bonus",
+    "proteinBonusLabel": "{{amount}}g peste obiectivul de proteine — obiectiv atins",
+    "targetReachedLabel": "Obiectiv atins",
     "macroDetailEmpty": "Nimic înregistrat azi încă."
   },
   "nutrients": {

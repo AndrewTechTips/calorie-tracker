@@ -313,8 +313,10 @@ export interface CoreKeys {
   "dashboard.macroDetailEmpty": never;
   "dashboard.overByLabel": "amount";
   "dashboard.protein": never;
+  "dashboard.proteinBonusLabel": "amount";
   "dashboard.statusBannerAriaLabel": never;
   "dashboard.swipeSave": never;
+  "dashboard.targetReachedLabel": never;
   "dashboard.todaysLog": never;
   "dashboard.water": never;
   "dashboard.waterCustom": never;

@@ -2267,18 +2267,17 @@ input[type="time"] {
 .macro-row.over-target .bar-fill { background: linear-gradient(90deg, var(--c-danger), var(--c-danger-light)); }
 .macro-warning { width: 15px; height: 15px; flex-shrink: 0; color: var(--c-danger); visibility: hidden; }
 .macro-warning.is-visible { visibility: visible; }
-/* No room for it beside four digits; the red figure and bar say the same. */
+/* No room for it beside four digits; the figure's colour says the same. */
 @media (max-width: 300px) { .macro-warning { display: none; } }
 .macro-warning svg { width: 100%; height: 100%; }
 
-/* Bonus target: for macros where going over the daily number is a genuinely
-   good outcome (fiber — see js/ui.js's BONUS_OVERAGE_MACROS), the same slot
-   used by the warning glyph above switches to a celebratory checkmark in the
-   macro's own color instead of the danger red triangle — going over fiber
-   should read as a small win, never as an alert. */
-.macro-row.bonus-target .macro-figure { color: var(--c-fiber); }
-.macro-row.bonus-target .bar-track { box-shadow: 0 0 0 1px rgba(var(--c-fiber-rgb), 0.35); }
-.macro-warning.macro-warning-bonus { color: var(--c-fiber); }
+/* An "at least" target reached (protein, fiber: day.ts's BONUS_MACROS): a check
+   in the macro's own colour where a budget passed shows the red warning. */
+.macro-row[data-macro="protein"] { --own: var(--c-protein); --own-rgb: var(--c-protein-rgb); }
+.macro-row[data-macro="fiber"] { --own: var(--c-fiber); --own-rgb: var(--c-fiber-rgb); }
+.macro-row.bonus-target .macro-figure { color: var(--own); }
+.macro-row.bonus-target .bar-track { box-shadow: 0 0 0 1px rgba(var(--own-rgb), 0.35); }
+.macro-warning.macro-warning-bonus { color: var(--own); }
 
 /* ---------------------------------------------------------------------------
    Status banner — tone-based coaching message under the gauges (on-pace,

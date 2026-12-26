@@ -1903,8 +1903,8 @@ port, run the smoke suite and section 13, then delete the legacy module in the s
       keep 90 days, never held more than the last 7 since it was added (2026-09-02); that, not
       only D1, is why the profile said "2 days logged" and the recap had no baseline. Migration
       0005; "Reset progress" now empties the totals too. What was lost cannot be recovered.
-- [ ] **4.5** Retention change, if approved: raise the window, make the dashboard request only
-      the days it shows, uncap the streak, update both cleanup paths and the Progress copy.
+- [x] **4.5** Retention: decided 2026-12-26, it stays 7 days, to spare the database. The day
+      totals keep reaching back 90 days (4.3b), and the streak with them.
 - [ ] **4.6** Turnstile on signup (S3): needs a site key from Cloudflare, an account only the owner
       can open. Done 2026-12-22: on its first 24 hours an account gets half of what costs money
       (4 photos, 4 descriptions, 2 corrections). Its age comes from Supabase Auth, not from
@@ -2177,6 +2177,10 @@ turned off.
         never calories, weight or a name. None for a quiet week.
       - An installed app takes up the new manifest by itself, a day or two after the update.
       - Android and desktop Chrome only: iOS has neither shortcuts nor share targets for web apps.
+- [x] **6.17** (2026-12-26) Protein past its target was red with a warning while Ollie praised it.
+      It is an "at least" target, as Progress already had it: from the target on, the figure is in
+      protein's own green with a check, like fiber (`BONUS_MACROS` in `src/dashboard/day.ts`).
+      Fiber's check now also comes on reaching the target, not only past it.
 
 **6D — Ollie, new (later, with the owner).** Blender through an MCP bridge, or a 2D character.
 Whatever is chosen: under 460 kB (today's model), and the clips the code already plays.
@@ -2389,6 +2393,7 @@ device, and the write flows.
    The double boot costs you Supabase requests on every app open today.
 2. **Log retention.** Keep 7 days, or extend (I suggest 400 days, which fits the free tier for
    up to roughly 100 active users, then needs Supabase Pro at $25 a month)?
+   *Decided 2026-12-26: 7 days.*
 3. **Name.** Vatra, Fier, Macrowl, or keep Iron Log.
 4. **Mistral vision fallback.** Remove it (my recommendation) or keep it with the warning note.
 5. **Frontend error visibility.** Sentry stays off per your earlier decision. Options: a

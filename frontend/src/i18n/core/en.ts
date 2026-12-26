@@ -90,6 +90,8 @@ export const en = {
     "dayPartEvening": "Evening",
     "overByLabel": "{{amount}}g over target",
     "fiberBonusLabel": "{{amount}}g past your fiber target — nice, that's a bonus",
+    "proteinBonusLabel": "{{amount}}g past your protein target — target reached",
+    "targetReachedLabel": "Target reached",
     "macroDetailEmpty": "Nothing logged yet today."
   },
   "nutrients": {

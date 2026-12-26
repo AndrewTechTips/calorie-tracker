@@ -132,6 +132,11 @@ function MacroRow({ macro, current, target, logs, open, onToggle }: MacroRowProp
   const { scale, over, bonus, excess } = macroState(macro, current, target);
   useEffect(() => animateNumber(`${macro}-current`, current), [macro, current]);
   const flagged = over || bonus;
+  const label = () => {
+    if (!bonus) return t("dashboard.overByLabel", { amount: excess });
+    if (excess < 1) return t("dashboard.targetReachedLabel");
+    return t(macro === "protein" ? "dashboard.proteinBonusLabel" : "dashboard.fiberBonusLabel", { amount: excess });
+  };
   return (
     <div className={`macro-row${over ? " over-target" : ""}${bonus ? " bonus-target" : ""}`} data-macro={macro}>
       <button type="button" className="macro-cell" aria-expanded={open} aria-controls={`${macro}-detail`} onClick={onToggle}>
@@ -150,7 +155,7 @@ function MacroRow({ macro, current, target, logs, open, onToggle }: MacroRowProp
             className={`macro-warning${flagged ? " is-visible" : ""}${BONUS_MACROS.has(macro) ? " macro-warning-bonus" : ""}`}
             id={`${macro}-warning`}
             role="img"
-            aria-label={flagged ? t(bonus ? "dashboard.fiberBonusLabel" : "dashboard.overByLabel", { amount: excess }) : undefined}
+            aria-label={flagged ? label() : undefined}
             aria-hidden={flagged ? undefined : true}
           >
             {BONUS_MACROS.has(macro) ? (

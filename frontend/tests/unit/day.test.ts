@@ -12,7 +12,11 @@ test("the ring: empty, part, full, over, and without a target", () => {
 
 test("a macro: over is a warning, or good news for fiber, and only with a target", () => {
   expect(macroState("protein", 75, 150)).toEqual({ scale: 0.5, over: false, bonus: false, excess: -75 });
-  expect(macroState("protein", 180, 150)).toEqual({ scale: 1, over: true, bonus: false, excess: 30 });
+  expect(macroState("protein", 180, 150)).toEqual({ scale: 1, over: false, bonus: true, excess: 30 });
+  expect(macroState("protein", 150, 150)).toEqual({ scale: 1, over: false, bonus: true, excess: 0 });
+  expect(macroState("protein", 149, 150)).toMatchObject({ over: false, bonus: false });
+  expect(macroState("protein", 10, 0)).toMatchObject({ over: false, bonus: false });
+  expect(macroState("carbs", 300, 240)).toEqual({ scale: 1, over: true, bonus: false, excess: 60 });
   expect(macroState("fiber", 42, 30)).toEqual({ scale: 1, over: false, bonus: true, excess: 12 });
   expect(macroState("fats", 70, 70)).toMatchObject({ over: false });
   expect(macroState("fats", 10, 0)).toMatchObject({ scale: 1, over: false });

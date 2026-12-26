@@ -111,24 +111,35 @@ test.describe("the ring", () => {
 });
 
 test.describe("the macros", () => {
-  test("each shows its figure and bar; over is flagged, except fiber, where more is good", async ({ page, api }) => {
-    api.logs = [food("Feast", 1500, 180, 120, 35, 42)];
+  test("each shows its figure and bar; a budget passed is a warning, protein or fiber reached is good", async ({ page, api }) => {
+    api.logs = [food("Feast", 1500, 180, 120, 77, 42)];
     await openApp(page);
-    for (const [macro, name, figure, target] of [["protein", "Protein", "180", "150"], ["carbs", "Carbs", "120", "240"], ["fats", "Fats", "35", "70"], ["fiber", "Fiber", "42", "30"]] as const) {
+    for (const [macro, name, figure, target] of [["protein", "Protein", "180", "150"], ["carbs", "Carbs", "120", "240"], ["fats", "Fats", "77", "70"], ["fiber", "Fiber", "42", "30"]] as const) {
       await expect(row(page, macro).locator(".macro-name")).toHaveText(name);
       await expect(page.locator(`#${macro}-current`)).toHaveText(figure);
       await expect(row(page, macro).locator(".macro-figure")).toHaveText(`${figure}/${target}g`);
     }
     const scale = (macro: string) => page.locator(`#bar-${macro}`).evaluate((e) => (e as HTMLElement).style.transform);
-    expect(await Promise.all(["protein", "carbs", "fats", "fiber"].map(scale))).toEqual(["scaleX(1)", "scaleX(0.5)", "scaleX(0.5)", "scaleX(1)"]);
-    await expect(row(page, "protein")).toHaveClass("macro-row over-target");
+    expect(await Promise.all(["protein", "carbs", "fats", "fiber"].map(scale))).toEqual(["scaleX(1)", "scaleX(0.5)", "scaleX(1)", "scaleX(1)"]);
+    await expect(row(page, "protein")).toHaveClass("macro-row bonus-target");
+    await expect(row(page, "fats")).toHaveClass("macro-row over-target");
     await expect(row(page, "carbs")).toHaveClass("macro-row");
     await expect(row(page, "fiber")).toHaveClass("macro-row bonus-target");
     await expect(page.locator("#protein-warning")).toHaveClass(/is-visible/);
-    await expect(page.locator("#protein-warning")).toHaveAccessibleName("30g over target");
+    await expect(page.locator("#protein-warning")).toHaveAccessibleName("30g past your protein target — target reached");
+    await expect(page.locator("#fats-warning")).toHaveAccessibleName("7g over target");
+    const colour = (macro: string) => row(page, macro).locator(".macro-figure").evaluate((e) => getComputedStyle(e).color);
+    expect(await Promise.all(["protein", "fats", "fiber"].map(colour))).toEqual(["rgb(51, 214, 166)", "rgb(255, 84, 112)", "rgb(139, 195, 74)"]);
     await expect(page.locator("#fiber-warning")).toHaveAccessibleName("12g past your fiber target — nice, that's a bonus");
     await expect(page.locator("#fiber-warning")).toHaveClass(/macro-warning-bonus/);
     await expect(page.locator("#carbs-warning")).not.toHaveClass(/is-visible/);
+  });
+
+  test("protein exactly on its target is reached, not passed", async ({ page, api }) => {
+    api.logs = [food("Chicken", 700, 150)];
+    await openApp(page);
+    await expect(row(page, "protein")).toHaveClass("macro-row bonus-target");
+    await expect(page.locator("#protein-warning")).toHaveAccessibleName("Target reached");
   });
 
   test("a tap or a key opens what drove it: the top six, merged by food", async ({ page, api }) => {
@@ -292,7 +303,7 @@ test.describe("in Romanian", () => {
     await openApp(page);
     await expect(page.locator("#ring-label")).toHaveText("kcal peste");
     await expect(page.locator(".macro-name")).toHaveText(["Proteine", "Carbohidrați", "Grăsimi", "Fibre"]);
-    await expect(page.locator("#protein-warning")).toHaveAccessibleName("30g peste obiectiv");
+    await expect(page.locator("#protein-warning")).toHaveAccessibleName("30g peste obiectivul de proteine — obiectiv atins");
     await page.locator("#end-day-btn").click();
     await expect(sheet(page).getByRole("heading", { level: 2 })).toHaveText("Rezumatul zilei");
     await expect(page.locator("#end-day-done-btn")).toHaveText("Gata — pe mâine");

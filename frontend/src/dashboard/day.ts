@@ -119,22 +119,24 @@ export function setRingPaceEnabled(enabled: boolean): void {
 }
 
 // ---------------------------------------------------------------- the macros
-/** Past these, more is good news rather than a warning. */
-export const BONUS_MACROS: ReadonlySet<Macro> = new Set<Macro>(["fiber"]);
+/** "At least this much", as on Progress (trendsMath.ts): reaching one is good
+ *  news, and so is going past it. Carbs and fats are budgets. */
+export const BONUS_MACROS: ReadonlySet<Macro> = new Set<Macro>(["protein", "fiber"]);
 
 export interface MacroState {
   scale: number;
+  /** A budget passed. */
   over: boolean;
+  /** An "at least" target reached, or passed. */
   bonus: boolean;
   /** Grams past the target. */
   excess: number;
 }
 export function macroState(macro: Macro, current: number, target: number): MacroState {
-  const over = target > 0 && current > target;
   return {
     scale: Math.min(current / (target || 1), 1),
-    over: over && !BONUS_MACROS.has(macro),
-    bonus: over && BONUS_MACROS.has(macro),
+    over: target > 0 && current > target && !BONUS_MACROS.has(macro),
+    bonus: target > 0 && current >= target && BONUS_MACROS.has(macro),
     excess: Math.round(current - target),
   };
 }
