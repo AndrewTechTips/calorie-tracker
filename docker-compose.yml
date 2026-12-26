@@ -76,7 +76,7 @@ services:
   backup:
     # pg_dump reads databases older than itself, never newer ones: raise this
     # when Supabase moves past it.
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: ironlog-backup
     profiles: ["backup"]
     restart: unless-stopped
