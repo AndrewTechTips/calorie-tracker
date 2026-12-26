@@ -174,6 +174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report */
+        post: operations["report_client_errors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/coach/chat": {
         parameters: {
             query?: never;
@@ -425,7 +442,7 @@ export interface paths {
         };
         /**
          * Discover Activity
-         * @description Read-time "closing the loop" rollup for the Discover tab (Phase 2):
+         * @description Read-time "closing the loop" rollup for the Discover tab:
          *     the "X of N cooked" counter + the "Your rotation" re-log rail, both
          *     derived from daily_logs.discover_recipe_id over the retained window (no
          *     new table — see services/discover_service.py's module docstring).
@@ -457,7 +474,7 @@ export interface paths {
         };
         /**
          * Discover Challenge
-         * @description The active weekly Discover challenge (Phase 3, "The Payoff") + this
+         * @description The active weekly Discover challenge ("The Payoff") + this
          *     user's live progress toward it.
          *
          *     `progress` is recomputed here from daily_logs on every read — the same
@@ -469,7 +486,7 @@ export interface paths {
          *     it. `completed` flips true as soon as progress reaches target;
          *     `heart_awarded` only once the sweep has actually applied the heal.
          *
-         *     Degrades gracefully on a project that hasn't run the Phase 2/3
+         *     Degrades gracefully on a project that hasn't run its
          *     migrations: an absent discover_recipe_id column -> progress 0, an absent
          *     discover_challenges table -> no completion/badges, but the correct
          *     challenge and its copy still render.
@@ -860,7 +877,7 @@ export interface paths {
          * @description Instantly writes a saved meal into today's daily_logs. No AI call at all —
          *     this is the 'fast logging' path.
          *
-         *     The optional body is Phase 2's "closing the loop" hook: the Discover
+         *     The optional body is the "closing the loop" hook: the Discover
          *     recipe-log path (frontend/js/discover.js) sends
          *     {"discover_recipe_id": "<recipe id>"} so the resulting row is tagged as
          *     a Discover "cook" for GET /discover/activity. Every other caller (the
@@ -1218,7 +1235,7 @@ export interface paths {
         /**
          * Complete Onboarding
          * @description Marks the first-run onboarding as done for this account, on every
-         *     device (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the
+         *     device. Idempotent: a second call keeps the
          *     first timestamp, so finishing on two devices at once cannot move it.
          *
          *     On a database older than the onboarding the column does not
@@ -1426,7 +1443,7 @@ export interface paths {
         head?: never;
         /**
          * Update Cardio
-         * @description Phase 5.3 — edit a cardio entry, and RE-PRICE it.
+         * @description Edit a cardio entry, and RE-PRICE it.
          *
          *     This is the "computed once, never again" gap. A cardio row's kcal was
          *     written once, at POST time, from the equations and the bodyweight that were
@@ -1509,7 +1526,7 @@ export interface paths {
          *     session, and returns the whole recomputed session, exactly as add_set does.
          *
          *     Each segment is priced INDEPENDENTLY by services/cardio_service.py and the
-         *     results are summed. That is the point of segments (Phase 3.5): a warm-up at
+         *     results are summed. That is the point of segments: a warm-up at
          *     5 km/h flat and twenty minutes at 6 km/h and 8% incline are physiologically
          *     different efforts, and pricing the average of them would understate the work
          *     by more than the warm-up was worth. Each segment keeps its own provenance,
@@ -1693,7 +1710,10 @@ export interface components {
              * @default
              */
             context_text: string;
-            /** Image */
+            /**
+             * Image
+             * Format: binary
+             */
             image: string;
             /**
              * Language
@@ -1764,8 +1784,8 @@ export interface components {
         };
         /**
          * CardioSegmentCreate
-         * @description One constant-effort stretch. A whole cardio effort is a LIST of these
-         *     (Phase 3.5): a warm-up, the work, a cool-down — each with its own console
+         * @description One constant-effort stretch. A whole cardio effort is a LIST of these:
+         *     a warm-up, the work, a cool-down — each with its own console
          *     readings, priced separately and summed. A single-segment list is the
          *     ordinary case and needs no special handling anywhere.
          */
@@ -1781,7 +1801,7 @@ export interface components {
         };
         /**
          * CardioUpdate
-         * @description Phase 5.3 — correcting a cardio entry after the fact.
+         * @description Correcting a cardio entry after the fact.
          *
          *     Every field is optional and only what is sent is changed, exactly like
          *     WorkoutSetUpdate. The important part is what happens on the server: the row
@@ -1815,6 +1835,31 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "coach";
+        };
+        /** ClientError */
+        ClientError: {
+            /**
+             * Browser
+             * @default
+             */
+            browser: string;
+            /**
+             * Build
+             * @default
+             */
+            build: string;
+            /** Message */
+            message: string;
+            /**
+             * Screen
+             * @default
+             */
+            screen: string;
+            /**
+             * Stack
+             * @default
+             */
+            stack: string;
         };
         /** CoachChatRequest */
         CoachChatRequest: {
@@ -3556,6 +3601,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BootstrapResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_client_errors_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientError"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

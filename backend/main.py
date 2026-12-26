@@ -17,7 +17,7 @@ from auth import warm_signing_keys
 from config import get_settings
 from database import get_supabase
 from rate_limit import limiter
-from routers import account, ai_usage, analytics, barcode, bootstrap, coach, day, discover, foods, logs, meals, measurements, notifications, pet, routines, scan, targets, trends, water, weight, workouts
+from routers import account, ai_usage, analytics, barcode, bootstrap, client_errors, coach, day, discover, foods, logs, meals, measurements, notifications, pet, routines, scan, targets, trends, water, weight, workouts
 from services import ai_cost_service, corpus_embedding, schema_version
 from services.cleanup_service import start_scheduler
 from services.notification_scheduler import register_job as register_notification_job
@@ -298,6 +298,7 @@ app.include_router(ai_usage.router)
 app.include_router(notifications.router)
 app.include_router(pet.router)
 app.include_router(bootstrap.router)
+app.include_router(client_errors.router)
 
 
 @app.get("/", tags=["health"])

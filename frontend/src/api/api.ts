@@ -305,4 +305,7 @@ export const api = {
 
   // Ollie's hearts
   getPetState: () => request<S["PetStateResponse"]>("/pet/state"),
+
+  // What broke in the app (src/app/errorReports.ts)
+  reportFault: (fault: S["ClientError"]) => request("/client-errors", { method: "POST", json: fault }),
 };

@@ -218,6 +218,7 @@
           },
           "image": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "Image",
             "type": "string"
           },
@@ -437,7 +438,7 @@
         "type": "object"
       },
       "CardioSegmentCreate": {
-        "description": "One constant-effort stretch. A whole cardio effort is a LIST of these\n(Phase 3.5): a warm-up, the work, a cool-down — each with its own console\nreadings, priced separately and summed. A single-segment list is the\nordinary case and needs no special handling anywhere.",
+        "description": "One constant-effort stretch. A whole cardio effort is a LIST of these:\na warm-up, the work, a cool-down — each with its own console\nreadings, priced separately and summed. A single-segment list is the\nordinary case and needs no special handling anywhere.",
         "properties": {
           "duration_minutes": {
             "exclusiveMinimum": 0.0,
@@ -465,7 +466,7 @@
         "type": "object"
       },
       "CardioUpdate": {
-        "description": "Phase 5.3 — correcting a cardio entry after the fact.\n\nEvery field is optional and only what is sent is changed, exactly like\nWorkoutSetUpdate. The important part is what happens on the server: the row\nis RE-PRICED from whatever its inputs are after the edit, against the\ncurrent bodyweight and the current equations — see routers/workouts.py's\nupdate_cardio for why that matters and what it closes.\n\n`net` is here for the same reason CardioCreate carries it: the stored\nfigure's basis is part of what an edit can change, and a row that silently\nkept its old basis after being re-priced would be worse than one that could\nnot be edited at all.",
+        "description": "Correcting a cardio entry after the fact.\n\nEvery field is optional and only what is sent is changed, exactly like\nWorkoutSetUpdate. The important part is what happens on the server: the row\nis RE-PRICED from whatever its inputs are after the edit, against the\ncurrent bodyweight and the current equations — see routers/workouts.py's\nupdate_cardio for why that matters and what it closes.\n\n`net` is here for the same reason CardioCreate carries it: the stored\nfigure's basis is part of what an edit can change, and a row that silently\nkept its old basis after being re-priced would be worse than one that could\nnot be edited at all.",
         "properties": {
           "duration_minutes": {
             "anyOf": [
@@ -542,6 +543,45 @@
           "content"
         ],
         "title": "ChatTurn",
+        "type": "object"
+      },
+      "ClientError": {
+        "properties": {
+          "browser": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Browser",
+            "type": "string"
+          },
+          "build": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Build",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "screen": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Screen",
+            "type": "string"
+          },
+          "stack": {
+            "default": "",
+            "maxLength": 1500,
+            "title": "Stack",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ClientError",
         "type": "object"
       },
       "CoachChatRequest": {
@@ -4878,6 +4918,58 @@
         ]
       }
     },
+    "/client-errors": {
+      "post": {
+        "operationId": "report_client_errors_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientError"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "client-errors"
+        ]
+      }
+    },
     "/coach/chat": {
       "post": {
         "description": "One turn of the capped free-text Coach chat — the interactive\ncounterpart to the zero-cost preset insights in frontend/js/aiCoach.js.\nGated by this user's own daily chat allowance\n(services/ai_usage_service.py, feature \"coach_chat\" — see config.py's\ncoach_chat_daily_limit, which now bounds how hard one user can lean on\nthe free tier rather than what they can spend). Runs on the FREE text\ntier (gemini_service._generate_free_text — Groq first for latency,\nMistral behind it for headroom), so this feature has no recurring API\ncost at all and cannot eat the scan budget. No proactive \"at capacity\"\ngate, unlike the photo-scan route: the free tier's own 429 is what the\ncandidate walk reacts to, and there is no per-user quota to pre-check. Chat history is never\nstored server-side — the client resends it each turn (see models.py's\nCoachChatRequest), and gemini_service trims it to the most recent turns\nbefore it reaches the model.",
@@ -5370,7 +5462,7 @@
     },
     "/discover/activity": {
       "get": {
-        "description": "Read-time \"closing the loop\" rollup for the Discover tab (Phase 2):\nthe \"X of N cooked\" counter + the \"Your rotation\" re-log rail, both\nderived from daily_logs.discover_recipe_id over the retained window (no\nnew table — see services/discover_service.py's module docstring).\n\nBecause daily_logs is retention-capped (settings.retention_days, 7 by\ndefault), `cooked_count` is \"cooked recently\", not all-time — the same\nwindow cap streaks and trends already carry, and an accepted consequence\nof the deliberate one-nullable-column design.\n\nDegrades to an all-zero payload (never 500s) on a project whose\ndaily_logs table hasn't had the discover_recipe_id migration run yet —\nsame graceful-pre-migration posture as db_tolerance.write_tolerant.",
+        "description": "Read-time \"closing the loop\" rollup for the Discover tab:\nthe \"X of N cooked\" counter + the \"Your rotation\" re-log rail, both\nderived from daily_logs.discover_recipe_id over the retained window (no\nnew table — see services/discover_service.py's module docstring).\n\nBecause daily_logs is retention-capped (settings.retention_days, 7 by\ndefault), `cooked_count` is \"cooked recently\", not all-time — the same\nwindow cap streaks and trends already carry, and an accepted consequence\nof the deliberate one-nullable-column design.\n\nDegrades to an all-zero payload (never 500s) on a project whose\ndaily_logs table hasn't had the discover_recipe_id migration run yet —\nsame graceful-pre-migration posture as db_tolerance.write_tolerant.",
         "operationId": "discover_activity_discover_activity_get",
         "parameters": [
           {
@@ -5420,7 +5512,7 @@
     },
     "/discover/challenge": {
       "get": {
-        "description": "The active weekly Discover challenge (Phase 3, \"The Payoff\") + this\nuser's live progress toward it.\n\n`progress` is recomputed here from daily_logs on every read — the same\nread-time rollup GET /discover/activity uses — so the bar reflects a\njust-logged cook immediately. Completion's side effects (stamping\ncompleted_at, healing one Ollie heart, banking the badge) are the sweep's\njob (services/pet_scheduler.py, every 30 min), never this endpoint's:\nit's read-only, so the reward can't be triggered by a client hammering\nit. `completed` flips true as soon as progress reaches target;\n`heart_awarded` only once the sweep has actually applied the heal.\n\nDegrades gracefully on a project that hasn't run the Phase 2/3\nmigrations: an absent discover_recipe_id column -> progress 0, an absent\ndiscover_challenges table -> no completion/badges, but the correct\nchallenge and its copy still render.",
+        "description": "The active weekly Discover challenge (\"The Payoff\") + this\nuser's live progress toward it.\n\n`progress` is recomputed here from daily_logs on every read — the same\nread-time rollup GET /discover/activity uses — so the bar reflects a\njust-logged cook immediately. Completion's side effects (stamping\ncompleted_at, healing one Ollie heart, banking the badge) are the sweep's\njob (services/pet_scheduler.py, every 30 min), never this endpoint's:\nit's read-only, so the reward can't be triggered by a client hammering\nit. `completed` flips true as soon as progress reaches target;\n`heart_awarded` only once the sweep has actually applied the heal.\n\nDegrades gracefully on a project that hasn't run its\nmigrations: an absent discover_recipe_id column -> progress 0, an absent\ndiscover_challenges table -> no completion/badges, but the correct\nchallenge and its copy still render.",
         "operationId": "discover_challenge_discover_challenge_get",
         "parameters": [
           {
@@ -6641,7 +6733,7 @@
     },
     "/meals/{meal_id}/log": {
       "post": {
-        "description": "Instantly writes a saved meal into today's daily_logs. No AI call at all —\nthis is the 'fast logging' path.\n\nThe optional body is Phase 2's \"closing the loop\" hook: the Discover\nrecipe-log path (frontend/js/discover.js) sends\n{\"discover_recipe_id\": \"<recipe id>\"} so the resulting row is tagged as\na Discover \"cook\" for GET /discover/activity. Every other caller (the\nSaved Meals quick-log button, offline write replay) sends no body and\nthe row's discover_recipe_id stays null.",
+        "description": "Instantly writes a saved meal into today's daily_logs. No AI call at all —\nthis is the 'fast logging' path.\n\nThe optional body is the \"closing the loop\" hook: the Discover\nrecipe-log path (frontend/js/discover.js) sends\n{\"discover_recipe_id\": \"<recipe id>\"} so the resulting row is tagged as\na Discover \"cook\" for GET /discover/activity. Every other caller (the\nSaved Meals quick-log button, offline write replay) sends no body and\nthe row's discover_recipe_id stays null.",
         "operationId": "log_saved_meal_meals__meal_id__log_post",
         "parameters": [
           {
@@ -7945,7 +8037,7 @@
     },
     "/targets/onboarding-complete": {
       "post": {
-        "description": "Marks the first-run onboarding as done for this account, on every\ndevice (UPGRADE_PLAN.md Phase 2.6). Idempotent: a second call keeps the\nfirst timestamp, so finishing on two devices at once cannot move it.\n\nOn a database older than the onboarding the column does not\nexist; that is reported as stored=False rather than an error, and the\nfrontend falls back to remembering it on the device.",
+        "description": "Marks the first-run onboarding as done for this account, on every\ndevice. Idempotent: a second call keeps the\nfirst timestamp, so finishing on two devices at once cannot move it.\n\nOn a database older than the onboarding the column does not\nexist; that is reported as stored=False rather than an error, and the\nfrontend falls back to remembering it on the device.",
         "operationId": "complete_onboarding_targets_onboarding_complete_post",
         "parameters": [
           {
@@ -8555,7 +8647,7 @@
         ]
       },
       "patch": {
-        "description": "Phase 5.3 — edit a cardio entry, and RE-PRICE it.\n\nThis is the \"computed once, never again\" gap. A cardio row's kcal was\nwritten once, at POST time, from the equations and the bodyweight that were\ncurrent at that instant — and then there was no way to change it. Not\nbecause the number was protected, but because no edit path existed at all:\na user who logged 20 minutes when they meant 40, or picked the wrong\nmachine, or typed a split into a watts field, had exactly two options —\ndelete the whole entry and start again, or live with a wrong figure folded\ninto their session total, their dashboard burn and their 7-day average.\n\nSo this does not patch the stored kcal. It patches the INPUTS and runs the\nsame `cardio_service.estimate_cardio` the create path runs, against the\nuser's current bodyweight, and writes the answer together with its fresh\nprovenance — `equation_id` and `is_estimate` are recomputed too, because a\ncorrection that moves a treadmill from 6 km/h to 16 km/h moves it from the\nwalking equation to the running one, and a row that kept its old\n`equation_id` would be lying about how its own number was reached.\n\nThe whole recomputed session comes back, exactly as add_set and add_cardio\ndo — one call reconciles the row, the session's burn and everything reading\nit.",
+        "description": "Edit a cardio entry, and RE-PRICE it.\n\nThis is the \"computed once, never again\" gap. A cardio row's kcal was\nwritten once, at POST time, from the equations and the bodyweight that were\ncurrent at that instant — and then there was no way to change it. Not\nbecause the number was protected, but because no edit path existed at all:\na user who logged 20 minutes when they meant 40, or picked the wrong\nmachine, or typed a split into a watts field, had exactly two options —\ndelete the whole entry and start again, or live with a wrong figure folded\ninto their session total, their dashboard burn and their 7-day average.\n\nSo this does not patch the stored kcal. It patches the INPUTS and runs the\nsame `cardio_service.estimate_cardio` the create path runs, against the\nuser's current bodyweight, and writes the answer together with its fresh\nprovenance — `equation_id` and `is_estimate` are recomputed too, because a\ncorrection that moves a treadmill from 6 km/h to 16 km/h moves it from the\nwalking equation to the running one, and a row that kept its old\n`equation_id` would be lying about how its own number was reached.\n\nThe whole recomputed session comes back, exactly as add_set and add_cardio\ndo — one call reconciles the row, the session's burn and everything reading\nit.",
         "operationId": "update_cardio_workouts_cardio__cardio_id__patch",
         "parameters": [
           {
@@ -8942,7 +9034,7 @@
     },
     "/workouts/sessions/{session_id}/cardio": {
       "post": {
-        "description": "Logs one cardio effort — possibly several segments — against an existing\nsession, and returns the whole recomputed session, exactly as add_set does.\n\nEach segment is priced INDEPENDENTLY by services/cardio_service.py and the\nresults are summed. That is the point of segments (Phase 3.5): a warm-up at\n5 km/h flat and twenty minutes at 6 km/h and 8% incline are physiologically\ndifferent efforts, and pricing the average of them would understate the work\nby more than the warm-up was worth. Each segment keeps its own provenance,\nso a treadmill interval priced by the ACSM walking equation and an elliptical\nstretch priced from a MET band never get presented as equally certain.\n\nBodyweight is resolved ONCE for the whole request and passed into every\nsegment — it cannot change between a warm-up and a cool-down, and reading it\nper segment would be one Supabase round trip per interval.",
+        "description": "Logs one cardio effort — possibly several segments — against an existing\nsession, and returns the whole recomputed session, exactly as add_set does.\n\nEach segment is priced INDEPENDENTLY by services/cardio_service.py and the\nresults are summed. That is the point of segments: a warm-up at\n5 km/h flat and twenty minutes at 6 km/h and 8% incline are physiologically\ndifferent efforts, and pricing the average of them would understate the work\nby more than the warm-up was worth. Each segment keeps its own provenance,\nso a treadmill interval priced by the ACSM walking equation and an elliptical\nstretch priced from a MET band never get presented as equally certain.\n\nBodyweight is resolved ONCE for the whole request and passed into every\nsegment — it cannot change between a warm-up and a cool-down, and reading it\nper segment would be one Supabase round trip per interval.",
         "operationId": "add_cardio_workouts_sessions__session_id__cardio_post",
         "parameters": [
           {

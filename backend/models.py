@@ -799,13 +799,13 @@ class WorkoutSessionUpdate(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Cardio (Phase 3) — see services/cardio_service.py for the equations and
+# Cardio — see services/cardio_service.py for the equations and
 # sql/schema.sql's cardio_sessions for why this is its own table rather than a
 # widening of workout_sets.
 # ---------------------------------------------------------------------------
 class CardioSegmentCreate(BaseModel):
-    """One constant-effort stretch. A whole cardio effort is a LIST of these
-    (Phase 3.5): a warm-up, the work, a cool-down — each with its own console
+    """One constant-effort stretch. A whole cardio effort is a LIST of these:
+    a warm-up, the work, a cool-down — each with its own console
     readings, priced separately and summed. A single-segment list is the
     ordinary case and needs no special handling anywhere."""
 
@@ -828,7 +828,7 @@ class CardioCreate(BaseModel):
 
 
 class CardioUpdate(BaseModel):
-    """Phase 5.3 — correcting a cardio entry after the fact.
+    """Correcting a cardio entry after the fact.
 
     Every field is optional and only what is sent is changed, exactly like
     WorkoutSetUpdate. The important part is what happens on the server: the row
@@ -868,7 +868,7 @@ class CardioResponse(BaseModel):
     equation_id: Optional[str] = None
     is_estimate: bool = False
     # "net" | "gross" — which basis calories_burned is on. Optional because a
-    # project that has not applied the Phase 5 column yet simply has no value
+    # project that has not added the column yet simply has no value
     # here; every such row is net (see routers/workouts.py's _cardio_net_kcal).
     basis: Optional[str] = None
     logged_at: datetime
@@ -1379,7 +1379,7 @@ class ExerciseResult(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Discover activity (GET /discover/activity, Phase 2 "closing the loop") —
+# Discover activity (GET /discover/activity, "closing the loop") —
 # a read-time rollup of daily_logs.discover_recipe_id over the retained
 # window (services/discover_service.py). No new table: same "computed on
 # read, no second source of truth" principle as trends_service.compute_trends.
@@ -1407,7 +1407,7 @@ class DiscoverActivityResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Discover weekly challenge (GET /discover/challenge, Phase 3 "The Payoff").
+# Discover weekly challenge (GET /discover/challenge, "The Payoff").
 # `progress` is recomputed live from daily_logs on every read (same read-time
 # rollup as DiscoverActivityResponse), so the bar reflects a just-logged cook
 # immediately rather than waiting for pet_scheduler.py's 30-minute sweep. The
@@ -1457,3 +1457,14 @@ class BootstrapResponse(BaseModel):
     pet: Optional[PetStateResponse] = None
     weekly_plan: Optional[list[WeeklyPlanDayResponse]] = None
     failed: list[str] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# What broke in the app (routers/client_errors.py)
+# ---------------------------------------------------------------------------
+class ClientError(BaseModel):
+    message: str = Field(min_length=1, max_length=300)
+    stack: str = Field(default="", max_length=1500)
+    screen: str = Field(default="", max_length=40)
+    build: str = Field(default="", max_length=40)
+    browser: str = Field(default="", max_length=200)

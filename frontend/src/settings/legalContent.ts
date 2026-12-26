@@ -87,7 +87,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "How long we keep your data",
           paragraphs: [
             "Food and water logs are automatically deleted after <strong>7 days</strong> on a rolling basis — this is a deliberate design choice, not a bug. Weight logs are kept indefinitely so you can see a long-term trend, since that's the point of tracking weight. Your account, targets, and saved meals are kept until you delete them or delete your account.",
-            "In case the database is ever lost, a copy of it is made each night and kept on our server in Germany for up to 15 days, then deleted. Data you delete is gone from the app at once, but may remain in those copies until they expire. They are used only to recover from such a loss. The server also keeps a log of its errors for 14 days, which can contain your account's number or the name of a food.",
+            "In case the database is ever lost, a copy of it is made each night and kept on our server in Germany for up to 15 days, then deleted. Data you delete is gone from the app at once, but may remain in those copies until they expire. They are used only to recover from such a loss. The server also keeps a log of its errors for 14 days, which can contain your account's number or the name of a food. When something breaks in the app itself, the log also gets what broke, on which screen and in which browser, without your name, your account or anything you logged.",
           ],
         },
         {
@@ -175,7 +175,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "Cât timp păstrăm datele tale",
           paragraphs: [
             "Jurnalele de mese și apă sunt șterse automat după <strong>7 zile</strong>, în mod continuu — aceasta este o decizie de design deliberată, nu o eroare. Jurnalele de greutate sunt păstrate pe termen nelimitat, pentru a putea vedea o tendință pe termen lung, acesta fiind scopul urmăririi greutății. Contul, obiectivele și mesele salvate sunt păstrate până când le ștergi sau îți ștergi contul.",
-            "Pentru cazul în care baza de date s-ar pierde, facem în fiecare noapte o copie a ei, păstrată pe serverul nostru din Germania cel mult 15 zile, apoi ștearsă. Datele pe care le ștergi dispar imediat din aplicație, dar pot rămâne în aceste copii până expiră. Copiile sunt folosite doar pentru a recupera datele după o astfel de pierdere. Serverul păstrează și un jurnal al erorilor sale timp de 14 zile, în care pot apărea numărul contului tău sau numele unui aliment.",
+            "Pentru cazul în care baza de date s-ar pierde, facem în fiecare noapte o copie a ei, păstrată pe serverul nostru din Germania cel mult 15 zile, apoi ștearsă. Datele pe care le ștergi dispar imediat din aplicație, dar pot rămâne în aceste copii până expiră. Copiile sunt folosite doar pentru a recupera datele după o astfel de pierdere. Serverul păstrează și un jurnal al erorilor sale timp de 14 zile, în care pot apărea numărul contului tău sau numele unui aliment. Când se strică ceva în aplicație, în jurnal ajung și ce s-a stricat, pe ce ecran și în ce browser, fără numele tău, contul tău sau ce ai notat.",
           ],
         },
         {
@@ -236,7 +236,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "Automatic deletion",
           paragraphs: [
             "Independent of anything you do manually: food and water logs are automatically deleted on a rolling 7-day basis as part of normal operation, described in our Privacy Policy.",
-            "In case the database is ever lost, a copy of it is made each night and kept on our server in Germany for up to 15 days, then deleted. Data you delete is gone from the app at once, but may remain in those copies until they expire. They are used only to recover from such a loss. The server also keeps a log of its errors for 14 days, which can contain your account's number or the name of a food.",
+            "In case the database is ever lost, a copy of it is made each night and kept on our server in Germany for up to 15 days, then deleted. Data you delete is gone from the app at once, but may remain in those copies until they expire. They are used only to recover from such a loss. The server also keeps a log of its errors for 14 days, which can contain your account's number or the name of a food. When something breaks in the app itself, the log also gets what broke, on which screen and in which browser, without your name, your account or anything you logged.",
           ],
         },
       ],
@@ -269,7 +269,7 @@ const LEGAL_DOCS: Record<LegalDocId, Record<"en" | "ro", LegalDoc>> = {
           heading: "Ștergere automată",
           paragraphs: [
             "Independent de orice acțiune manuală: jurnalele de mese și apă sunt șterse automat, continuu, după 7 zile, ca parte a funcționării normale, descrisă în Politica noastră de confidențialitate.",
-            "Pentru cazul în care baza de date s-ar pierde, facem în fiecare noapte o copie a ei, păstrată pe serverul nostru din Germania cel mult 15 zile, apoi ștearsă. Datele pe care le ștergi dispar imediat din aplicație, dar pot rămâne în aceste copii până expiră. Copiile sunt folosite doar pentru a recupera datele după o astfel de pierdere. Serverul păstrează și un jurnal al erorilor sale timp de 14 zile, în care pot apărea numărul contului tău sau numele unui aliment.",
+            "Pentru cazul în care baza de date s-ar pierde, facem în fiecare noapte o copie a ei, păstrată pe serverul nostru din Germania cel mult 15 zile, apoi ștearsă. Datele pe care le ștergi dispar imediat din aplicație, dar pot rămâne în aceste copii până expiră. Copiile sunt folosite doar pentru a recupera datele după o astfel de pierdere. Serverul păstrează și un jurnal al erorilor sale timp de 14 zile, în care pot apărea numărul contului tău sau numele unui aliment. Când se strică ceva în aplicație, în jurnal ajung și ce s-a stricat, pe ce ecran și în ce browser, fără numele tău, contul tău sau ce ai notat.",
           ],
         },
       ],

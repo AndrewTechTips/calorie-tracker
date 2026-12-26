@@ -1,5 +1,4 @@
-// Where the app starts (index.html loads it; was js/app.js until UPGRADE_PLAN.md
-// Phase 3.9d). It only connects: each part asks for what it needs from the
+// Where the app starts (index.html loads it). It only connects: each part asks for what it needs from the
 // others through its init, given here, so none has to import them all.
 //
 // No lazily loaded module may import this file: the build would then put what
@@ -8,6 +7,7 @@ import { couldNotOpen } from "./components/couldNotOpen";
 import { api } from "./api/api";
 import { followNotifications } from "./app/destination";
 import { maybeShowTabTip } from "./app/firstRun";
+import { initErrorReports } from "./app/errorReports";
 import { analyticsContext, initLazy, loadCoach, loadDiscover, loadMealSuggester, loadPantry, loadProgress, loadSettings, pantry } from "./app/lazy";
 import { loadAll, retryToast, waitForHome, watchTheDay } from "./app/load";
 import { render } from "./app/render";
@@ -57,6 +57,8 @@ import { initViews, subscribeView, switchView, viewEl } from "./shell/views";
 import { showHeader } from "./shell/whoIsIn";
 import { initTrain, loadWorkoutSessions, onTrainTabOpened, setOpenTrainTab } from "./train/index";
 
+
+initErrorReports();
 
 // Before anything is on the screen.
 initTheme();
