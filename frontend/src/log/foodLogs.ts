@@ -177,8 +177,9 @@ export function sendQueuedLog({ id, payload, tempId }: Pick<QueuedWrite, "id" | 
 
 // ------------------------------------------------------------ what is loaded
 /** The server's logs, asked for at `asked`, and with them the ones it did not
- *  have yet; without the ones deleted here. */
-export async function withUnsent(loaded: readonly FoodLog[], asked: number): Promise<FoodLog[]> {
+ *  have yet; without the ones deleted here. `before`: what was shown then. One
+ *  changed since is newer than the answer. */
+export async function withUnsent(loaded: readonly FoodLog[], asked: number, before: readonly FoodLog[] = host.get()): Promise<FoodLog[]> {
   const waiting = ((await listQueuedWrites()) as QueuedWrite[]).filter((w) => w.type === "createLog");
   const here = new Map(host.get().map((l) => [l.id, l]));
   const going = new Set([...deleted, ...pendingDeletes()]);
@@ -188,7 +189,12 @@ export async function withUnsent(loaded: readonly FoodLog[], asked: number): Pro
   );
   const has = new Set([...queued, ...loaded].map((l) => l.id));
   const onTheWay = [...here.values()].filter((l) => !has.has(l.id) && (inFlight.has(l.id) || (arrivals.get(l.id) ?? 0) >= asked));
-  return [...onTheWay, ...queued.reverse(), ...loaded.filter((l) => !isTemp(l.id))].filter((l) => !going.has(l.id));
+  const unchanged = new Set(before);
+  const newest = (l: FoodLog) => {
+    const shown = here.get(l.id);
+    return shown && !unchanged.has(shown) ? shown : l;
+  };
+  return [...onTheWay, ...queued.reverse(), ...loaded.filter((l) => !isTemp(l.id)).map(newest)].filter((l) => !going.has(l.id));
 }
 
 /** Boot: finishes the deletes an earlier visit did not get to. */

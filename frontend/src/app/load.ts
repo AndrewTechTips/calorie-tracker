@@ -10,6 +10,7 @@ import { type AppState, setDayState, state, turnPage } from "../data/appState";
 import { adoptCachedSlice, cachedBootSlice, fetchBootSlice } from "../data/cacheBridge";
 import { type BootSlice, BOOT_SLICES } from "../data/queryClient";
 import { t } from "../i18n";
+import { withLaterGlasses } from "../dashboard/water";
 import { localDateStr } from "../lib/dates";
 import { finishDeletes, withUnsent } from "../log/foodLogs";
 import { mountManualForm } from "../log/manualMount";
@@ -46,12 +47,15 @@ export interface Loaded {
 }
 
 export async function loadAll(): Promise<Loaded> {
+  await copyRead;
+  if (!currentAccount()) return { fresh: false };
+  // At once, what was there last time; what the server says goes over it.
+  const copyFrom = state.targets ? null : await showCopy(thisVisit());
   const slow = setTimeout(() => {
     if (currentAccount()) showToast(t("toast.connectingServer"), "default");
   }, SLOW_SERVER_MS);
   await backendUp;
   clearTimeout(slow);
-  await copyRead;
   if (!currentAccount()) return { fresh: false }; // signed out while it waited
   const here = thisVisit();
 
@@ -67,13 +71,8 @@ export async function loadAll(): Promise<Loaded> {
     if (signedOut) showToast(signedOut, "error");
     return { fresh: false };
   }
-  let keptFrom: number | null = null;
-  if (failed.targets && failed.logs && failed.water) {
-    if (!state.targets) keptFrom = await showCopy(here, asked);
-    if (!here()) return { fresh: false };
-  } else if (!failed.targets && !failed.logs) {
-    writeAccountItem(LAST_SYNCED_KEY, String(asked));
-  }
+  const unreachable = failed.targets && failed.logs && failed.water;
+  if (!failed.targets && !failed.logs) writeAccountItem(LAST_SYNCED_KEY, String(asked));
   // Opened, or pulled down, on a new day that the server cannot confirm.
   if (failed.dayState) turnPage();
 
@@ -81,7 +80,7 @@ export async function loadAll(): Promise<Loaded> {
   void warmUp();
 
   const failure = failed.targets ?? failed.logs ?? failed.water ?? failed.savedMeals;
-  if (keptFrom !== null) showToast(t("toast.showingOfflineSnapshot", { time: ago(keptFrom) }), "default");
+  if (unreachable && copyFrom !== null) showToast(t("toast.showingOfflineSnapshot", { time: ago(copyFrom) }), "default");
   else if (failure) retryToast(failure.message || t("toast.someDataFailed"), () => void loadAll());
   return { fresh: !failed.targets && !failed.logs };
 }
@@ -90,7 +89,8 @@ type Boot = components["schemas"]["BootstrapResponse"];
 type Failures = Partial<Record<BootSlice, Error>>;
 
 /** Puts what the server has into the state. A part it could not give fails
- *  alone, and leaves what was there. */
+ *  alone, and leaves what was there. The screen is in use meanwhile: what was
+ *  changed there since is newer than the answer, and stays. */
 async function fetchAll(here: () => boolean, asked: number): Promise<{ failed: Failures; signedOut: string | null }> {
   // One request for all of it. A server from before that route answers 404
   // (the two deploy separately): each part is asked for on its own.
@@ -101,6 +101,7 @@ async function fetchAll(here: () => boolean, asked: number): Promise<{ failed: F
     throw err;
   });
   const failed: Failures = {};
+  const before = { ...state };
   // Through the shared cache: another asking meanwhile gets the same answer.
   const part = async <T>(slice: BootSlice, key: keyof Boot, alone: () => Promise<T>, put: (value: T) => unknown) => {
     try {
@@ -117,19 +118,21 @@ async function fetchAll(here: () => boolean, asked: number): Promise<{ failed: F
   };
   await Promise.all([
     part("targets", "targets", api.getTargets, (targets) => {
-      state.targets = targets;
+      if (state.targets === before.targets) state.targets = targets;
     }),
     part("logs", "logs", () => api.listLogs(), async (logs) => {
-      const all = await withUnsent(logs, asked);
+      const all = await withUnsent(logs, asked, before.logs);
       if (here()) state.logs = all;
     }),
     part("water", "water", api.getTodayWater, (water) => {
-      state.water = water;
+      state.water = withLaterGlasses(water, before.water);
     }),
     part("savedMeals", "saved_meals", api.listSavedMeals, (meals) => {
-      state.savedMeals = meals;
+      if (state.savedMeals === before.savedMeals) state.savedMeals = meals;
     }),
-    part("dayState", "day", api.getDayState, (day) => setDayState(day)),
+    part("dayState", "day", api.getDayState, (day) => {
+      if (state.dayState === before.dayState) setDayState(day);
+    }),
     part("pet", "pet", api.getPetState, (pet) => {
       state.pet = pet;
       PetHud.setHearts(pet);
@@ -142,14 +145,14 @@ async function fetchAll(here: () => boolean, asked: number): Promise<{ failed: F
   return { failed, signedOut };
 }
 
-// ------------------------------------------------------- opened with no server
+// ------------------------------------------------------- before the server answers
 /** When the server was last heard from. The copy's own times move with each
  *  thing logged offline. */
 const LAST_SYNCED_KEY = "ironlog_last_synced";
 
 /** Shows this account's copy from last time. When that was, or null if there
  *  is none. */
-async function showCopy(here: () => boolean, asked: number): Promise<number | null> {
+async function showCopy(here: () => boolean): Promise<number | null> {
   if (!cachedBootSlice("targets")) return null;
   let newest = 0;
   let dayHeardAt = 0;
@@ -163,8 +166,12 @@ async function showCopy(here: () => boolean, asked: number): Promise<number | nu
   }
   if (state.dayState) setDayState(state.dayState, new Date(dayHeardAt));
   PetHud.setHearts(state.pet);
-  const logs = await withUnsent(state.logs, asked);
-  if (here()) state.logs = logs;
+  turnPage();
+  // With its photos, or they come in a moment later.
+  const [logs] = await Promise.all([withUnsent(state.logs, Date.now()), refreshThumbnailCache()]);
+  if (!here()) return null;
+  state.logs = logs;
+  render();
   return Number(readAccountItem(LAST_SYNCED_KEY, { adopt: false })) || newest;
 }
 

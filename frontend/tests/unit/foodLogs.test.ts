@@ -37,7 +37,7 @@ vi.mock("../../src/i18n", () => ({ t: (k: string) => k }));
 vi.mock("../../src/log/scanThumbs", () => ({ refreshThumbnailCache: () => {} }));
 
 import { setAccount } from "../../src/data/accountStorage";
-import { deleteLog, type FoodLog, findLog, finishDeletes, initFoodLogs, logFood, sendQueuedLog, withUnsent } from "../../src/log/foodLogs";
+import { deleteLog, type FoodLog, findLog, finishDeletes, initFoodLogs, logFood, sendQueuedLog, showChanged, withUnsent } from "../../src/log/foodLogs";
 import { markDelete, pendingDeletes } from "../../src/log/pendingDeletes";
 
 let logs: FoodLog[] = [];
@@ -87,6 +87,14 @@ test("a reload asked for before the answer came keeps it; one after does not ins
   expect(ids()).toEqual(["real"]);
   logs = await withUnsent([], Date.now() + 1);
   expect(ids()).toEqual([]);
+});
+
+test("a log changed since the server was asked is not changed back by its answer", async () => {
+  logs = [row("a"), row("b")];
+  const before = logs;
+  showChanged("a", { calories: 500 });
+  logs = await withUnsent([row("a"), row("b", { calories: 70 })], 0, before);
+  expect(logs.map((l) => l.calories)).toEqual([500, 70]);
 });
 
 test("what waits in the queue is shown, newest first, over what the server has", async () => {

@@ -123,6 +123,8 @@ const limitReached = () => t("toast.waterLimitReached", { max: MAX_DAILY_WATER_M
 // while it still waits in the offline queue.
 const sentAs = new Map<string, string>();
 const deleted = new Set<string>();
+/** Glasses with a request out. */
+const sending = new Set<string>();
 
 async function deleteOnServer(id: string): Promise<void> {
   const sent = isTemp({ id }) ? sentAs.get(id) : id;
@@ -138,13 +140,26 @@ async function deleteOnServer(id: string): Promise<void> {
 
 /** A glass sent (now, or from the offline queue) is on the server: its row
  *  takes its real id. If the day was reloaded meanwhile without it, it is
- *  added. */
+ *  added; if with it, there is one too many. */
 export function waterSynced(tempId: string, saved: WaterEntry): void {
   sentAs.set(tempId, saved.id);
   if (deleted.has(tempId)) return;
   const water = host.get();
-  if (water.entries.some((e) => e.id === tempId)) edit(tempId, () => saved);
+  if (water.entries.some((e) => e.id === saved.id)) host.set(waterWithout(water, tempId));
+  else if (water.entries.some((e) => e.id === tempId)) edit(tempId, () => saved);
   else host.set(waterWith(water, saved));
+}
+
+/** The server's day, with what was added or taken off here since it was
+ *  asked for, when the day was `before`. */
+export function withLaterGlasses(loaded: Water, before: Water): Water {
+  const had = new Set(before.entries.map((e) => e.id));
+  // A temporary id from an earlier visit is not kept: that glass was sent
+  // then, or is in the queue, which adds it.
+  const later = host.get().entries.filter((e) => sending.has(e.id) || !had.has(e.id));
+  let water = later.reduceRight((day, e) => waterWith(day, e), loaded);
+  for (const id of deleted) water = waterWithout(water, sentAs.get(id) ?? id);
+  return water;
 }
 
 /** A glass the server will not take. */
@@ -167,6 +182,7 @@ export async function addWater(amount: number): Promise<void> {
     total_ml: water.total_ml + amount,
     entries: [{ id, amount_ml: amount, logged_at: new Date().toISOString() }, ...water.entries],
   });
+  sending.add(id);
   splash();
   PetHud.pulseHydrate(amount);
   showToast(t("toast.waterLogged", { amount: amount.toLocaleString() }), "success");
@@ -193,6 +209,8 @@ export async function addWater(amount: number): Promise<void> {
     // are English only.
     if (status === 409) showToast(host.dayEnded() ? t("day.loggingLockedToast") : limitReached(), "error");
     else showToast(message || t("toast.couldNotLogWaterReverted"), "error");
+  } finally {
+    sending.delete(id);
   }
 }
 

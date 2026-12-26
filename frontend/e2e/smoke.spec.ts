@@ -288,9 +288,9 @@ test("an offline cold start shows this account's last dashboard", async ({ page,
 
   api.down = true;
   await page.reload();
-  // The reachability wait gives up after ~12 s, then the cache is rendered.
-  await expect(page.locator("#log-list")).toContainText("Cached oats", { timeout: 25_000 });
-  await expect(page.locator("#toast")).toContainText(/last synced data/i);
+  // At once, and once the wait for the server is given up (~12 s), how old it is.
+  await expect(page.locator("#log-list")).toContainText("Cached oats");
+  await expect(page.locator("#toast")).toContainText(/last synced data/i, { timeout: 25_000 });
 });
 
 test("signing out deletes the account's cached dashboard", async ({ page, api: _api }) => {
