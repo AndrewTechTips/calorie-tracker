@@ -17,6 +17,7 @@ import { initAuth } from "./auth/session";
 import { setDamageControlHooks } from "./coach/damageModel";
 import { openFastingSheet } from "./coach/fastingModel";
 import { PetHud } from "./coach/petModel";
+import { checkBadges } from "./coach/wardrobe";
 import { isBackdropTap } from "./components/backdrop";
 import { closeSheet, initSheetDragToDismiss, initSheetEscape, openSheet } from "./components/sheets";
 import { showToast } from "./components/toast";
@@ -56,6 +57,7 @@ import { initTabSwipe } from "./shell/tabSwipe";
 import { initViews, subscribeView, switchView, viewEl } from "./shell/views";
 import { showHeader } from "./shell/whoIsIn";
 import { initTrain, loadWorkoutSessions, onTrainTabOpened, setOpenTrainTab } from "./train/index";
+import { getSessions, subscribeSessions } from "./train/sessionsStore";
 
 
 initErrorReports();
@@ -102,8 +104,9 @@ async function changeDay(request: () => Promise<DayState>): Promise<void> {
   render();
 }
 initOllie();
+subscribeSessions(() => checkBadges({ workouts: getSessions().length }));
 initDay({
-  openCoach: () => shellHost.openCoach(),
+  openCoach: (at) => shellHost.openCoach(at),
   openTargets: () => shellHost.openSettings("targets"),
   endDay: () => changeDay(api.endDay),
   reopenDay: () => changeDay(api.reopenDay),
@@ -232,7 +235,7 @@ async function openSettings(section?: "targets"): Promise<void> {
 }
 
 initShell({
-  openCoach: () => void loadCoach().then((mod) => mod.openCoachSheet()).catch(couldNotOpen),
+  openCoach: (at) => void loadCoach().then((mod) => mod.openCoachSheet(at)).catch(couldNotOpen),
   openFasting: () => void openFastingSheet().catch(couldNotOpen),
   openSettings: (section) => void openSettings(section).catch(couldNotOpen),
   add: (choice) => void addFood(choice).catch(couldNotOpen),

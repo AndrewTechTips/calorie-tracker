@@ -15,7 +15,7 @@ export type Targets = S["TargetsResponse"];
 export type SavedMeal = S["SavedMealResponse"];
 export type CustomFood = S["CustomFoodResponse"];
 export type DayState = S["DayStateResponse"];
-export type Pet = Pick<S["PetStateResponse"], "hearts" | "mood" | "max_hearts">;
+export type Pet = Pick<S["PetStateResponse"], "hearts" | "mood" | "max_hearts" | "owned" | "worn">;
 
 export interface AppState {
   /** Null until this account's have loaded: nothing is drawn before. */

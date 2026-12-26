@@ -8,6 +8,9 @@ import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
+import { ThingArt } from "../coach/WardrobePanel";
+import { getWardrobe, thingFor } from "../coach/wardrobe";
+import { shellHost } from "../shell/shellHost";
 import { openCardInfo } from "./cardInfo";
 import { usePT } from "./i18n";
 import { evaluateMilestones, MILESTONE_TIER_ICONS, type MilestoneState, milestoneFor, shelfOrder } from "./milestonesMath";
@@ -250,6 +253,7 @@ export function MilestoneSheet() {
   const state = stats && detailKey ? milestoneFor(stats, detailKey) : null;
   const name = state ? milestoneText(state.def.key) : "";
   const tier = state?.def.tier;
+  const gift = state && thingFor(state.def.key);
   return (
     <Sheet id="milestone-detail-sheet" open={detailOpen && !!state} onClose={closeMilestone} label={name} sheetClassName="sheet glass milestone-detail-sheet">
       <div className={cx("milestone-detail-icon", state?.earned && "earned")} id="milestone-detail-icon" data-tier={tier} aria-hidden="true">
@@ -277,6 +281,24 @@ export function MilestoneSheet() {
           {state ? `${state.shown.toLocaleString()} / ${state.def.target.toLocaleString()}` : ""}
         </span>
       </div>
+      {gift && (
+        <div className="milestone-gift" id="milestone-gift">
+          <ThingArt id={gift.id} />
+          <span>{pt("wardrobe.gets", { thing: translate(`wardrobe.things.${gift.id}`) })}</span>
+          {(state.earned || getWardrobe().owned.includes(gift.id)) && (
+            <button
+              type="button"
+              className="milestone-gift-dress"
+              onClick={() => {
+                closeMilestone();
+                shellHost.openCoach("wardrobe");
+              }}
+            >
+              {pt("wardrobe.dress")}
+            </button>
+          )}
+        </div>
+      )}
       <SheetClose className="btn btn-ghost-sm sheet-close">{t("common.cancel")}</SheetClose>
     </Sheet>
   );

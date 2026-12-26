@@ -30,6 +30,20 @@ describe("frameOllie", () => {
     expect(at(HEAD_TOP)).toBeCloseTo(room.top + 84);
   });
 
+  it("with a tall hat he steps back, and the hat is under the line", () => {
+    const room = { width: 412, height: 915, top: 128, bottom: 560 };
+    const { at } = pixels({ ...room, hat: 0.24 });
+    expect(at(HEAD_TOP + 0.24)).toBeGreaterThanOrEqual(room.top + 83);
+    expect(at(0)).toBeLessThanOrEqual(room.bottom + 1);
+  });
+
+  it("while he is dressed all of him is in sight on the smallest phone too, in a hat", () => {
+    const room = { width: 320, height: 568, top: 126, bottom: 349, hat: 0.24, dressing: true };
+    const { at } = pixels(room);
+    expect(at(0)).toBeLessThanOrEqual(room.bottom + 1);
+    expect(at(HEAD_TOP + 0.24)).toBeGreaterThanOrEqual(room.top + 57);
+  });
+
   it("steps down for a long answer where there is no room for it, and only there", () => {
     const small = { width: 320, height: 568, top: 128, bottom: 340 };
     expect(pixels({ ...small, line: 120 }).at(HEAD_TOP)).toBeCloseTo(small.top + 134);

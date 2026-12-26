@@ -45,6 +45,8 @@ export interface CoreKeys {
   "aiCoach.helpHydrateTitle": never;
   "aiCoach.helpIntro": never;
   "aiCoach.helpTitle": never;
+  "aiCoach.helpWardrobeBody": never;
+  "aiCoach.helpWardrobeTitle": never;
   "aiCoach.insightNoLogs": never;
   "aiCoach.insightOnTrack": "left";
   "aiCoach.insightOverCalories": "over";
@@ -61,6 +63,10 @@ export interface CoreKeys {
   "aiCoach.petFeedLine2": "food";
   "aiCoach.petFeedLine3": "food";
   "aiCoach.petFeedLine4": "food";
+  "aiCoach.petGiftHereLine": never;
+  "aiCoach.petGiftLine": never;
+  "aiCoach.petGiftShort": never;
+  "aiCoach.petGiftsLine": "count";
   "aiCoach.petHunger": never;
   "aiCoach.petHydrateLine1": "amount";
   "aiCoach.petHydrateLine2": never;
@@ -92,6 +98,7 @@ export interface CoreKeys {
   "aiCoach.petUndoFeedLine": "food";
   "aiCoach.petUndoGeneric": never;
   "aiCoach.petUndoHydrateLine": "amount";
+  "aiCoach.petWardrobeLine": never;
   "aiCoach.petWaterGoalLine": never;
   "aiCoach.qCaloriesLeft": never;
   "aiCoach.qStreak": never;
@@ -101,6 +108,7 @@ export interface CoreKeys {
   "aiCoach.qWeightForecast": never;
   "aiCoach.recapLabel": never;
   "aiCoach.title": never;
+  "aiCoach.wardrobeAriaLabel": never;
   "aiUsage.capped": never;
   "aiUsage.cappedMonthly": never;
   "aiUsage.featureCoachChat": never;
@@ -1517,6 +1525,32 @@ export interface Chunk_progress {
   "progress.weightVerdictDown": "rate";
   "progress.weightVerdictSteady": never;
   "progress.weightVerdictUp": "rate";
+  "wardrobe.count": "all" | "have";
+  "wardrobe.done": never;
+  "wardrobe.dress": never;
+  "wardrobe.from": "badge";
+  "wardrobe.gets": "thing";
+  "wardrobe.hint": never;
+  "wardrobe.locked": never;
+  "wardrobe.new": never;
+  "wardrobe.say.balloon": never;
+  "wardrobe.say.cape": never;
+  "wardrobe.say.chef": never;
+  "wardrobe.say.crown": never;
+  "wardrobe.say.dumbbell": never;
+  "wardrobe.say.flower": never;
+  "wardrobe.say.medal": never;
+  "wardrobe.say.scarf": never;
+  "wardrobe.things.balloon": never;
+  "wardrobe.things.cape": never;
+  "wardrobe.things.chef": never;
+  "wardrobe.things.crown": never;
+  "wardrobe.things.dumbbell": never;
+  "wardrobe.things.flower": never;
+  "wardrobe.things.medal": never;
+  "wardrobe.things.scarf": never;
+  "wardrobe.title": never;
+  "wardrobe.tryOn": never;
 }
 
 export interface ChunkKeys {

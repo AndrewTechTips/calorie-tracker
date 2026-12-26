@@ -12,6 +12,7 @@
 // rendered from here, so a re-render cannot undo an animation in flight.
 import { type CSSProperties, useLayoutEffect, useEffect, useRef } from "react";
 import { translate } from "../i18n/runtime";
+import { Clothes, ClothesBehind, useWorn } from "../coach/Clothes";
 import { useLocale, usePT } from "./i18n";
 import { computeMomentum } from "./momentumMath";
 import { observePulse, paintPulse, usePulseMood } from "./pulse";
@@ -20,6 +21,7 @@ import { dayState, liveWeekCounts, MOMENTUM_DEFAULT_TARGET, todayFraction, weekd
 
 function OllieWitness() {
   const mood = usePulseMood();
+  const look = useWorn();
   return (
     // Composed from the shared <symbol> set at the top of index.html, the
     // same owl as the landing screen's. <use> content renders into a shadow
@@ -27,6 +29,7 @@ function OllieWitness() {
     // brows) is its own <use>: the .po-* selectors can only match these.
     <div className="pulse-ollie" id="pulse-ollie" data-mood={mood ?? "happy"} aria-hidden="true">
       <svg className="pulse-ollie-svg" viewBox="0 0 120 152" aria-hidden="true" focusable="false">
+        <ClothesBehind look={look} />
         <use className="po-wing po-wing-l" href="#ollie-2d-wing-l" />
         <use className="po-wing po-wing-r" href="#ollie-2d-wing-r" />
         <use className="po-base" href="#ollie-2d" />
@@ -34,6 +37,7 @@ function OllieWitness() {
         <use className="po-eyes po-eyes-happy" href="#ollie-2d-eyes-happy" />
         <use className="po-eyes po-eyes-sick" href="#ollie-2d-eyes-sick" />
         <use className="po-brows" href="#ollie-2d-brows" />
+        <Clothes look={look} wing="po-wing po-wing-l" />
       </svg>
     </div>
   );

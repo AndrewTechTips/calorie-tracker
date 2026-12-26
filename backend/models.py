@@ -1,6 +1,6 @@
 import re
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -168,6 +168,25 @@ class PetStateResponse(BaseModel):
     hearts: int
     mood: str  # derived server-side from hearts, see services/pet_service.mood_for_hearts
     max_hearts: int  # services/pet_service.MAX_HEARTS — one source of truth, not a frontend-hardcoded 4
+    # services/wardrobe.py. None: this database has nowhere to keep them yet.
+    owned: Optional[list[str]] = None
+    worn: Optional["Worn"] = None
+
+
+class Worn(BaseModel):
+    """What he has on, one thing at most in each place."""
+
+    head: Optional[str] = Field(default=None, max_length=20)
+    body: Optional[str] = Field(default=None, max_length=20)
+    hand: Optional[str] = Field(default=None, max_length=20)
+
+
+class WardrobeUpdate(BaseModel):
+    """A name the server does not know is left out, not refused: the app may be
+    a version ahead of it."""
+
+    owned: list[Annotated[str, Field(max_length=20)]] = Field(max_length=40)
+    worn: Worn
 
 
 # ---------------------------------------------------------------------------

@@ -160,6 +160,38 @@ export const en = {
       "body": "Small rewards for showing up consistently — logging streaks, weigh-in habits, and other signs you're sticking with it. They're not a scorecard to obsess over, just a nod to the fact that consistency is what actually gets results."
     }
   },
+  "wardrobe": {
+    "title": "Wardrobe",
+    "count": "{{have}} of {{all}}",
+    "done": "Done",
+    "new": "New",
+    "locked": "not his yet",
+    "hint": "Tap something to put it on him. What is locked can be tried on.",
+    "from": "From your badge “{{badge}}”.",
+    "tryOn": "Just trying it on. Does it suit me?",
+    "gets": "Ollie gets: {{thing}}",
+    "dress": "Dress him up",
+    "things": {
+      "flower": "Flower",
+      "chef": "Chef's hat",
+      "crown": "Crown",
+      "scarf": "Scarf",
+      "medal": "Medal",
+      "cape": "Cape",
+      "dumbbell": "Dumbbell",
+      "balloon": "Balloon"
+    },
+    "say": {
+      "flower": "For me? I'm never taking it off.",
+      "chef": "Chef Ollie. Today's special: whatever you're having.",
+      "crown": "A whole month. You did the work, I got the crown.",
+      "scarf": "Warm neck, warm heart.",
+      "medal": "Gold! Well, half of it is yours.",
+      "cape": "Stand back. I can almost fly now.",
+      "dumbbell": "One more rep. For you.",
+      "balloon": "A heart, because you keep coming by."
+    }
+  },
   "milestones": {
     "title": "Milestones",
     "sectionMicro": "Earned through consistency.",
@@ -396,6 +428,38 @@ export const ro: Translation<typeof en> = {
     "achievements": {
       "title": "Realizări",
       "body": "Recompense mici pentru constanță — serii de înregistrări, obiceiul de a te cântări și alte semne că te ții de plan. Nu sunt un scor de care să te agăți, ci doar o recunoaștere a faptului că, de fapt, constanța aduce rezultate."
+    }
+  },
+  "wardrobe": {
+    "title": "Garderoba",
+    "count": "{{have}} din {{all}}",
+    "done": "Gata",
+    "new": "Nou",
+    "locked": "nu e încă a lui",
+    "hint": "Atinge un lucru ca să-l îmbraci. Ce e încuiat se poate proba.",
+    "from": "De la realizarea ta „{{badge}}”.",
+    "tryOn": "Doar o probă. Îmi stă bine?",
+    "gets": "Ollie primește: {{thing}}",
+    "dress": "Îmbracă-l",
+    "things": {
+      "flower": "Floare",
+      "chef": "Bonetă",
+      "crown": "Coroană",
+      "scarf": "Fular",
+      "medal": "Medalie",
+      "cape": "Pelerină",
+      "dumbbell": "Ganteră",
+      "balloon": "Balon"
+    },
+    "say": {
+      "flower": "Pentru mine? N-o mai dau jos.",
+      "chef": "Bucătarul Ollie. Meniul zilei: ce mănânci și tu.",
+      "crown": "O lună întreagă. Tu ai muncit, eu port coroana.",
+      "scarf": "Gât cald, inimă caldă.",
+      "medal": "Aur! Mă rog, jumătate e a ta.",
+      "cape": "Faceți loc. Acum aproape că zbor.",
+      "dumbbell": "Încă o repetare. Pentru tine.",
+      "balloon": "O inimă, pentru că tot treci pe la mine."
     }
   },
   "milestones": {

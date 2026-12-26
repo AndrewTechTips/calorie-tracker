@@ -9,9 +9,10 @@
 //
 // What Ollie SAYS when poked is petModel.ts's (setPokeResponder): this file
 // knows the mechanics, not the meaning.
-import { frameOllie, roomOn } from "./framing";
+import { frameOllie, HEAD_TOP, roomOn } from "./framing";
 import { recordOllieTap } from "./ollieTaps";
 import { bubbleLifetimeFor, dismissBubble, getBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble, subscribeBubble } from "./speechBubble";
+import { getWardrobe, type Look, lookOf, subscribeWardrobe, thing } from "./wardrobe";
 
 /** The model-viewer API this file uses (the element is a CDN web component,
  *  loaded on demand by modelViewerLoader.ts). */
@@ -25,6 +26,7 @@ export interface ModelViewerElement extends HTMLElement {
   cameraOrbit: string;
   cameraTarget: string;
   getFieldOfView(): number;
+  updateHotspot(config: { name: string; position?: string }): void;
   jumpCameraToGoal(): void;
   updateComplete: Promise<unknown>;
   play(options?: { repetitions?: number }): void;
@@ -125,14 +127,79 @@ let wantsModel = false;
 const has = (clip: Clip) => availableAnimations.includes(clip);
 const clipOf = (state: PetState): Clip => (state === "idle" && isTired ? "tired" : state);
 
+// ------------------------------------------------------------- what he wears
+/** Each thing is a node of ollie.glb, wear_<id> (one hung on two joints has
+ *  another, wear_<id>_1), and there it is a speck: if model-viewer ever hides
+ *  its scene from us, he simply has nothing on. */
+const WORN = /^wear_([a-z]+)/;
+const SPECK = 1e-4;
+const POP_MS = 320;
+interface SceneNode {
+  name: string;
+  visible: boolean;
+  scale: { setScalar(value: number): void };
+}
+interface Scene {
+  traverse(fn: (node: SceneNode) => void): void;
+  queueRender?(): void;
+}
+const hatOf = ({ head }: Look): number => (head && thing(head).height) || 0;
+const sceneOf = (viewer: ModelViewerElement): Scene | undefined => {
+  const key = Object.getOwnPropertySymbols(viewer).find((symbol) => symbol.description === "scene");
+  return key && (viewer as unknown as Record<symbol, Scene>)[key];
+};
+let dressedIn: Look = {};
+let popping = 0;
+
+/** Puts on him what is worn now, or held up to him. What was not there a
+ *  moment ago pops on, unless he only just came (`still`). */
+function dress(still = false) {
+  if (!model?.loaded) return;
+  const scene = sceneOf(model);
+  if (!scene) return;
+  const look = lookOf(getWardrobe());
+  const before = Object.values(dressedIn);
+  const on = new Set(Object.values(look).filter(Boolean));
+  const arriving: SceneNode[] = [];
+  scene.traverse((node) => {
+    const id = WORN.exec(node.name)?.[1];
+    if (!id) return;
+    const wearing = on.has(id as never);
+    node.visible = wearing;
+    node.scale.setScalar(wearing ? 1 : SPECK);
+    if (wearing && !still && !before.includes(id as never)) arriving.push(node);
+  });
+  const hat = hatOf(look);
+  if (still || hat !== hatOf(dressedIn)) {
+    model.updateHotspot({ name: "hotspot-speech", position: `0 ${(HEAD_TOP + hat).toFixed(2)} 0.2` });
+    if (!still) frame(false);
+  }
+  dressedIn = look;
+  cancelAnimationFrame(popping);
+  if (arriving.length && !reducedMotion()) {
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, now - start) / POP_MS);
+      // Past its size and back to it.
+      const back = t - 1;
+      const size = 1 + 2.7 * back ** 3 + 1.7 * back ** 2;
+      for (const node of arriving) node.scale.setScalar(Math.max(SPECK, size));
+      scene.queueRender?.();
+      if (t < 1) popping = requestAnimationFrame(step);
+    };
+    step(start);
+  }
+  scene.queueRender?.();
+}
+
 /** Puts the camera where he fits (framing.ts); at once, or gliding there. */
 function frame(jump: boolean) {
   if (!model?.loaded || !stage) return;
   const room = roomOn(stage);
   if (!room) return;
-  const { distance, targetY } = frameOllie(room, model.getFieldOfView());
+  const { distance, targetX, targetY } = frameOllie({ ...room, hat: hatOf(lookOf(getWardrobe())) }, model.getFieldOfView());
   facing = orbitAt(distance);
-  model.cameraTarget = `0m ${targetY.toFixed(3)}m 0m`;
+  model.cameraTarget = `${targetX.toFixed(3)}m ${targetY.toFixed(3)}m 0m`;
   model.cameraOrbit = facing;
   if (jump) void model.updateComplete.then(() => model?.jumpCameraToGoal());
 }
@@ -140,6 +207,7 @@ function frame(jump: boolean) {
 function onLoad() {
   if (!model) return;
   availableAnimations = model.availableAnimations || [];
+  dress(true);
   frame(true);
   const hello = owedGreeting;
   owedGreeting = null;
@@ -309,6 +377,13 @@ export const PetController = {
       });
     }
 
+    cleanups.push(
+      subscribeWardrobe(() => {
+        const look = lookOf(getWardrobe());
+        if ((["head", "body", "hand"] as const).some((place) => (look[place] ?? null) !== (dressedIn[place] ?? null))) dress();
+      }),
+    );
+
     if (wantsModel) PetController.remount();
 
     const detach = () => {
@@ -467,9 +542,9 @@ export const PetController = {
   },
 
   /** The sheet opening: a wave, or what goes with what was just logged, and
-   *  what he remembers of it. */
-  greet(clip: Clip = "wave"): void {
-    PetController.react({ clip, greeting: true, onSettled: speakPoke });
+   *  what he remembers of it (or `line`). */
+  greet(clip: Clip = "wave", line?: string): void {
+    PetController.react({ clip, greeting: true, onSettled: line ? () => showReactionBubble(line) : speakPoke });
   },
 
   dismissBubble(): void {

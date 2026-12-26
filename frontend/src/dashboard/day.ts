@@ -35,7 +35,7 @@ export const MACROS = ["protein", "carbs", "fats", "fiber"] as const;
 export type Macro = (typeof MACROS)[number];
 
 interface Host {
-  openCoach(): void;
+  openCoach(at?: "wardrobe"): void;
   openTargets(): void;
   /** Both reject with the server's error. */
   endDay(): Promise<void>;

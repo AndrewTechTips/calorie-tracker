@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLIPS } from "../../src/coach/ollie3d";
 
+vi.mock("../../src/api/api", () => ({ api: { updateWardrobe: () => Promise.resolve({}) } }));
+
 class FakeClassList {
   set = new Set<string>();
   add(c: string) {
@@ -17,6 +19,9 @@ class FakeClassList {
   }
 }
 
+/** What model-viewer keeps its scene under. */
+const SCENE = Symbol("scene");
+
 class FakeModel extends EventTarget {
   loaded = false;
   availableAnimations: string[] = [...CLIPS];
@@ -29,6 +34,18 @@ class FakeModel extends EventTarget {
   attrs = new Map<string, string>([["data-src", "ollie.glb"]]);
   dataset = { src: "ollie.glb" };
   plays: { clip: string; repetitions?: number }[] = [];
+  /** As in ollie.glb: a speck, until he wears it. The cape hangs on two joints. */
+  things = ["wear_chef", "wear_crown", "wear_cape", "wear_cape_1", "body"].map((name) => {
+    const node = { name, visible: true, size: name === "body" ? 1 : 1e-4, scale: { setScalar: (size: number) => Object.assign(node, { size }) } };
+    return node;
+  });
+  [SCENE] = { traverse: (fn: (node: unknown) => void) => this.things.forEach(fn), queueRender: () => {} };
+  hotspot = "";
+  updateHotspot({ position }: { position: string }) {
+    this.hotspot = position;
+  }
+  getFieldOfView = () => 40;
+  wearing = () => this.things.filter(({ visible, size }) => visible && size > 0.5).map(({ name }) => name);
   getAttribute(name: string) {
     return this.attrs.get(name) ?? null;
   }
@@ -61,18 +78,20 @@ beforeEach(() => {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => storage.set(k, v),
   });
-  vi.stubGlobal("requestAnimationFrame", (fn: () => void) => setTimeout(fn, 0));
+  vi.stubGlobal("requestAnimationFrame", (fn: (now: number) => void) => setTimeout(() => fn(performance.now()), 0));
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
 async function setup() {
-  (await import("../../src/data/accountStorage")).setAccount("alice");
+  const { currentAccount, setAccount } = await import("../../src/data/accountStorage");
+  if (!currentAccount()) setAccount("alice");
   const mod = await import("../../src/coach/ollie3d");
   const bubble = await import("../../src/coach/speechBubble");
   const model = new FakeModel();
-  const stage = { classList: new FakeClassList(), offsetWidth: 0 } as unknown as HTMLElement;
+  const stage = { classList: new FakeClassList(), offsetWidth: 0, getBoundingClientRect: () => ({ width: 0, height: 0 }) } as unknown as HTMLElement;
   const detach = mod.PetController.attach({ model: model as unknown as never, stage, ambient: null });
   await vi.advanceTimersByTimeAsync(0);
   return { ...mod, bubble, model, stage, detach };
@@ -376,5 +395,51 @@ describe("the 3D controller", () => {
     expect(reactionHoldMs(Number.NaN)).toBe(REACTION_HOLD_FALLBACK_MS);
     expect(reactionHoldMs(0.1)).toBe(REACTION_HOLD_MIN_MS);
     expect(reactionHoldMs(60)).toBe(REACTION_HOLD_MAX_MS);
+  });
+
+  describe("what he wears", () => {
+    const dressed = async () => {
+      const { hearWardrobe, putOn } = await import("../../src/coach/wardrobe");
+      (await import("../../src/data/accountStorage")).setAccount("alice");
+      hearWardrobe({ owned: ["chef", "crown", "cape"], worn: { head: "crown" } });
+      const s = await setup();
+      s.PetController.remount();
+      s.model.loaded = true;
+      s.model.dispatchEvent(new Event("load"));
+      return { ...s, putOn };
+    };
+
+    it("is on him as he comes, both halves of a thing at once, and nothing else", async () => {
+      const { model, putOn } = await dressed();
+      expect(model.wearing()).toEqual(["wear_crown", "body"]);
+      putOn("cape");
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(model.wearing()).toEqual(["wear_crown", "wear_cape", "wear_cape_1", "body"]);
+      putOn("crown");
+      expect(model.wearing()).toEqual(["wear_cape", "wear_cape_1", "body"]);
+    });
+
+    it("raises what he says over a tall hat", async () => {
+      const { model, putOn } = await dressed();
+      const height = () => Number(model.hotspot.split(" ")[1]);
+      const crown = height();
+      putOn("chef");
+      expect(height()).toBeGreaterThan(crown);
+      putOn("chef");
+      expect(height()).toBeLessThan(crown);
+    });
+
+    it("a model-viewer that hides its scene leaves him as he is", async () => {
+      const { hearWardrobe } = await import("../../src/coach/wardrobe");
+      (await import("../../src/data/accountStorage")).setAccount("alice");
+      hearWardrobe({ owned: ["crown"], worn: { head: "crown" } });
+      const { model, PetController } = await setup();
+      Object.defineProperty(model, SCENE, { value: undefined });
+      delete (model as unknown as Record<symbol, unknown>)[SCENE];
+      PetController.remount();
+      model.loaded = true;
+      expect(() => model.dispatchEvent(new Event("load"))).not.toThrow();
+      expect(model.wearing()).toEqual(["body"]);
+    });
   });
 });

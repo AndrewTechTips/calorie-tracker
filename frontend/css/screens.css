@@ -8848,7 +8848,7 @@
   align-items: center;
   justify-content: space-between;
 }
-.ollie-top-bar-title {
+.ollie-top-bar .ollie-top-bar-title {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
@@ -9219,6 +9219,185 @@
   padding: 28px 14px max(20px, var(--safe-bottom));
   background: linear-gradient(to top, rgba(6, 7, 12, 0.75) 0%, rgba(6, 7, 12, 0.45) 55%, transparent 100%);
 }
+/* ---------------------------------------------------------------------------
+   Ollie's wardrobe (src/coach/WardrobePanel.tsx), where the questions are: a
+   rail with his things hanging on it. Fixed colours like the rest of this
+   sheet, which is dark in both themes. What moves is .wardrobe-in, never the
+   panel itself: the camera is set from where that one begins (framing.ts).
+--------------------------------------------------------------------------- */
+.ollie-wardrobe {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 10;
+  padding: 0 0 max(16px, var(--safe-bottom));
+  color: #fff;
+  background: linear-gradient(to top, rgba(6, 7, 12, 0.86) 0%, rgba(6, 7, 12, 0.62) 72%, transparent 100%);
+}
+.wardrobe-in { max-width: 860px; margin: 0 auto; animation: wardrobe-in 0.32s var(--ease); }
+@keyframes wardrobe-in { from { opacity: 0; transform: translateY(26px); } }
+.wardrobe-head { display: flex; align-items: center; gap: 10px; padding: 22px 16px 10px; }
+.wardrobe-head h3 { margin: 0; min-width: 0; font-family: var(--font-display); font-size: 17px; font-weight: 700; line-height: 1.2; }
+.wardrobe-count { font-size: 12.5px; color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
+.wardrobe-done {
+  flex-shrink: 0;
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff6b4a, #ff8a5c);
+  color: #17100c;
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform 0.15s var(--ease);
+}
+.wardrobe-done:active { transform: scale(var(--press-scale)); }
+.wardrobe-row {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 16px 16px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  /* The rail. It stays while the things go by. */
+  background: linear-gradient(#e2b27c, #a9713c 60%, #7d4f27) 0 4px / 100% 5px no-repeat;
+}
+.wardrobe-row::-webkit-scrollbar { display: none; }
+.wardrobe-thing {
+  position: relative;
+  flex: 0 0 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.11);
+  color: #fff;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s var(--ease);
+}
+/* Its hook, over the rail. */
+.wardrobe-thing::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: -15px;
+  width: 9px; height: 14px;
+  margin-left: -5px;
+  border: 2px solid #d5dae3;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  border-radius: 9px 9px 9px 0;
+}
+.wardrobe-thing.is-next-place { margin-left: 12px; }
+.wardrobe-thing:active { transform: scale(0.95); }
+.wardrobe-thing:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wardrobe-thing.is-on { border-color: #ffd34d; background: rgba(255, 211, 77, 0.2); }
+.wardrobe-art { display: block; width: 56px; height: 50px; transform-origin: 50% 0; }
+.wardrobe-thing.is-on .wardrobe-art { animation: wardrobe-swing 0.7s var(--ease); }
+@keyframes wardrobe-swing {
+  25% { transform: rotate(9deg); }
+  55% { transform: rotate(-6deg); }
+  80% { transform: rotate(3deg); }
+}
+.wardrobe-thing.is-locked .wardrobe-art { opacity: 0.42; filter: saturate(0.35); }
+.wardrobe-thing.is-locked.is-on .wardrobe-art { opacity: 1; filter: none; }
+.wardrobe-name { font-size: 12.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.wardrobe-thing.is-locked .wardrobe-name { color: rgba(255, 255, 255, 0.72); }
+.wardrobe-lock {
+  position: absolute;
+  right: 5px; top: 5px;
+  width: 21px; height: 21px;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(6, 7, 12, 0.62);
+  color: rgba(255, 255, 255, 0.85);
+}
+.wardrobe-new {
+  position: absolute;
+  right: -3px; top: -5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ffd34d;
+  color: #2a1c00;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* One height whatever it says: he would step back and forth otherwise. */
+.wardrobe-about { height: 84px; padding: 6px 16px 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.82); }
+.wardrobe-about p { margin: 0; }
+.wardrobe-badge { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: #fff; }
+.wardrobe-badge span { color: #ffd34d; white-space: nowrap; }
+.wardrobe-track { height: 5px; margin: 5px 0 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.wardrobe-track div { height: 100%; border-radius: 3px; background: #ffd34d; transform-origin: 0 50%; transition: transform 0.4s var(--ease); }
+.ollie-hud-btn.is-on { background: #ffd34d; color: #2a1c00; }
+#ollie-wardrobe-btn { position: relative; }
+#ollie-wardrobe-btn.has-news::after {
+  content: "";
+  position: absolute;
+  right: 1px; top: 1px;
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  border: 2px solid #14141a;
+  background: #ffd34d;
+}
+@media (min-width: 760px) { .wardrobe-row { justify-content: safe center; } }
+/* A short screen: less air, and no bar under the numbers, or there would be no
+   room for him. */
+@media (max-height: 700px) {
+  .ollie-wardrobe { padding-bottom: max(8px, var(--safe-bottom)); }
+  .wardrobe-head { padding: 6px 16px 4px; }
+  .wardrobe-done { min-height: 36px; }
+  .wardrobe-row { padding-bottom: 5px; }
+  .wardrobe-thing { flex-basis: 76px; gap: 3px; padding: 6px 4px 5px; }
+  .wardrobe-art { width: 47px; height: 42px; }
+  .wardrobe-about { height: 60px; padding-top: 3px; line-height: 1.35; }
+  .wardrobe-track { display: none; }
+}
+@media (max-width: 300px) { .wardrobe-about { height: 78px; } }
+/* A phone on its side: beside him, on two rails. */
+@media (max-height: 560px) and (min-width: 560px) {
+  .ollie-wardrobe { left: 50%; background: rgba(6, 7, 12, 0.6); border-radius: 22px 0 0 0; }
+  .wardrobe-row {
+    flex-wrap: wrap;
+    row-gap: 22px;
+    background: linear-gradient(#e2b27c, #a9713c 3px, #7d4f27 5px, transparent 5px) 0 4px / 100% 98px repeat-y;
+  }
+  .wardrobe-thing { flex: 0 0 calc(25% - 6px); height: 76px; }
+  .wardrobe-thing.is-next-place { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .wardrobe-in, .wardrobe-art { animation: none !important; } }
+
+/* What a badge brings him, in its sheet. */
+.milestone-gift {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(var(--c-carbs-rgb), 0.12);
+  font-size: 14px;
+  font-weight: 600;
+}
+.milestone-gift .wardrobe-art { width: 46px; height: 42px; flex-shrink: 0; }
+.milestone-gift-dress {
+  min-height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--c-calories), #ff8a5c);
+  color: #17100c;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.milestone-gift-dress:active { transform: scale(var(--press-scale)); }
+
 .ai-coach-suggestions {
   display: flex;
   gap: 10px;

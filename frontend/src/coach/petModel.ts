@@ -13,6 +13,7 @@
 // render() like every other dashboard number.
 import { translate } from "../i18n/runtime";
 import { type Clip, PetController } from "./ollie3d";
+import { getWardrobe, setNewsResponder } from "./wardrobe";
 
 export type Mood = "happy" | "content" | "hungry" | "worried" | "sick";
 export const MOOD_KEYS: Record<Mood, string> = {
@@ -103,7 +104,7 @@ function randomKey(keys: readonly string[]): string {
   return key;
 }
 
-export type BurstKind = "feed" | "hydrate" | "workout";
+export type BurstKind = "feed" | "hydrate" | "workout" | "gift";
 export type LastAction = { kind: "feed"; food: string | null } | { kind: "hydrate"; amountMl: number } | { kind: "train"; sets: number } | null;
 
 export interface Reaction {
@@ -176,7 +177,7 @@ function syncMood(): boolean {
   return true;
 }
 
-const CLIP_FOR: Record<BurstKind, Clip> = { feed: "eat", hydrate: "drink", workout: "flex" };
+const CLIP_FOR: Record<BurstKind, Clip> = { feed: "eat", hydrate: "drink", workout: "flex", gift: "celebrate" };
 /** Later than this, a log is not what his hello is about. */
 const FRESH_MS = 5 * 60_000;
 
@@ -198,6 +199,20 @@ function burst(kind: BurstKind, undo = false) {
 export function endBurst(id: number): void {
   set({ bursts: state.bursts.filter((b) => b.id !== id) });
 }
+
+/** After what he says to the thing that brought it. */
+export const NEWS_AFTER_MS = 4500;
+let newsTimer: ReturnType<typeof setTimeout> | undefined;
+setNewsResponder(() => {
+  clearTimeout(newsTimer);
+  newsTimer = setTimeout(() => {
+    const { fresh, open } = getWardrobe();
+    if (!fresh.length || open) return; // seen by now, or signed out
+    const here = document.getElementById("ai-coach-sheet")?.hidden === false;
+    if (here) react("gift", translate("aiCoach.petGiftHereLine"));
+    else react("gift", translate(fresh.length > 1 ? "aiCoach.petGiftsLine" : "aiCoach.petGiftLine", { count: fresh.length }), { short: translate("aiCoach.petGiftShort") });
+  }, NEWS_AFTER_MS);
+});
 
 let lostKey = 0;
 let pokeCount = 0;
@@ -305,9 +320,14 @@ export const PetHud = {
       { undo: true, short },
     );
   },
-  /** His sheet opening: eating what was just logged, or a wave. */
-  greet(now = Date.now()): void {
+  /** His sheet opening: eating what was just logged, or a wave. Opened at his
+   *  wardrobe, that is what he talks about. */
+  greet({ wardrobe = false, now = Date.now() } = {}): void {
     const { reaction } = state;
+    if (wardrobe) {
+      PetController.greet("wave", translate("aiCoach.petWardrobeLine"));
+      return;
+    }
     PetController.greet(reaction && !reaction.undo && now - reaction.at < FRESH_MS ? reaction.clip : "wave");
   },
   /** In his own sheet he has already answered. */

@@ -42,7 +42,14 @@ export const fixtures = {
   } as Schemas["TargetsResponse"],
   water: { total_ml: 0, target_ml: 2500, entries: [] } as Schemas["WaterSummaryResponse"],
   day: { date: TODAY, ended: false } as Schemas["DayStateResponse"],
-  pet: { hearts: 4, mood: "happy", max_hearts: 4 } as Schemas["PetStateResponse"],
+  // All his clothes already his: none of them is news in a test about something else.
+  pet: {
+    hearts: 4,
+    mood: "happy",
+    max_hearts: 4,
+    owned: ["flower", "chef", "crown", "scarf", "medal", "cape", "dumbbell", "balloon"],
+    worn: {},
+  } as Schemas["PetStateResponse"],
   trends: { days: [], streak: 0 } as Schemas["TrendsResponse"],
   insights: {
     forecast: { data_sufficient: false, method: "insufficient", anomaly_window_days: 14 },
@@ -302,6 +309,11 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
     "GET /meals": () => api.savedMeals,
     "GET /day": () => api.day,
     "GET /pet/state": () => api.pet,
+    "PUT /pet/wardrobe": (_route, body) => {
+      api.writes.push({ key: "PUT /pet/wardrobe", body });
+      api.pet = { ...api.pet, ...(body as Schemas["WardrobeUpdate"]) };
+      return api.pet;
+    },
     "GET /routines/weekly-plan": () => api.plan,
     "GET /notifications/preferences": () => api.notificationPrefs,
     "GET /foods/popular": () => ({ names: [] }),

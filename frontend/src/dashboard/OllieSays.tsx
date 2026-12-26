@@ -9,6 +9,8 @@
 // a render never cuts a movement short. Nothing about him moves for ever: he
 // is next to the bottom bar, whose blur would be computed again every frame.
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { Clothes, ClothesBehind, useWardrobe } from "../coach/Clothes";
+import type { Look } from "../coach/wardrobe";
 import { useT } from "../i18n";
 import { setAddOpen } from "../shell/shellHost";
 import type { CalorieStatus } from "./calorieStatus";
@@ -24,15 +26,27 @@ const faceFor = (day: Day, { icon }: CalorieStatus): Face => (day.ended ? "aslee
 
 /** The shared drawing (index.html's #ollie-2d symbols). A <use> is a shadow
  *  tree, so each part that moves or changes is one of its own. */
-function Owl() {
+function Owl({ look, gift }: { look: Look; gift: boolean }) {
   return (
     <svg className="oh-svg" viewBox="0 0 120 152" aria-hidden="true" focusable="false">
+      <ClothesBehind look={look} />
       <use className="oh-wing oh-wing-l" href="#ollie-2d-wing-l" />
       <use className="oh-wing oh-wing-r" href="#ollie-2d-wing-r" />
       <use href="#ollie-2d" />
       <use className="oh-eyes oh-eyes-open" href="#ollie-2d-eyes-open" />
       <use className="oh-eyes oh-eyes-happy" href="#ollie-2d-eyes-happy" />
       <use className="oh-eyes oh-eyes-asleep" href="#ollie-2d-eyes-sick" />
+      <Clothes look={look} wing="oh-wing oh-wing-l" />
+      {/* Something in his wardrobe that nobody has looked at yet. */}
+      {gift && (
+        <g className="oh-gift">
+          <rect x="78" y="114" width="36" height="33" rx="5" fill="#ff6b4a" />
+          <path d="M96 114v33" stroke="#ffd34d" strokeWidth="7" />
+          <rect x="74" y="106" width="44" height="13" rx="4" fill="#ff8a5c" />
+          <path d="M96 106v13" stroke="#ffd34d" strokeWidth="7" />
+          <path d="M96 105C84 104 82 92 89 92c5 0 7 8 7 13 0-5 2-13 7-13 7 0 5 12-7 13z" fill="none" stroke="#ffd34d" strokeWidth="4.5" strokeLinejoin="round" />
+        </g>
+      )}
       <path className="oh-snore" d="M96 24h9l-9 11h9M108 4h7l-7 9h7" />
       {/* What he is given: a bite, or a drop. */}
       <g className="oh-bite">
@@ -48,6 +62,8 @@ function Owl() {
 export function OllieSays({ day, status }: { day: Day; status: CalorieStatus }) {
   const t = useT();
   const saying = useSyncExternalStore(subscribeSaying, getSaying);
+  const { worn, fresh } = useWardrobe();
+  const gift = fresh.length > 0;
   const owl = useRef<HTMLSpanElement>(null);
   const aside = useRef<HTMLSpanElement>(null);
   const line = saying?.lines[0] ?? "";
@@ -83,10 +99,10 @@ export function OllieSays({ day, status }: { day: Day; status: CalorieStatus }) 
       data-tone={status.tone}
       data-face={faceFor(day, status)}
       aria-labelledby="status-banner-text status-banner-open"
-      onClick={() => (welcome ? setAddOpen(true) : dayHost.openCoach())}
+      onClick={() => (welcome ? setAddOpen(true) : dayHost.openCoach(gift ? "wardrobe" : undefined))}
     >
       <span className="ollie-home" id="ollie-home" ref={owl} aria-hidden="true">
-        <Owl />
+        <Owl look={worn} gift={gift} />
       </span>
       <span className="ollie-bubble glass" data-aside={line ? "" : undefined}>
         <span className="ollie-line" id="status-banner-text">
@@ -99,7 +115,7 @@ export function OllieSays({ day, status }: { day: Day; status: CalorieStatus }) 
         </span>
       </span>
       <span id="status-banner-open" hidden>
-        {welcome ? "" : t("dashboard.statusBannerAriaLabel")}
+        {welcome ? "" : t(gift ? "aiCoach.petGiftLine" : "dashboard.statusBannerAriaLabel")}
       </span>
     </button>
   );

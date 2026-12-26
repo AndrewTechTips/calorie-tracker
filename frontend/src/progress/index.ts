@@ -17,10 +17,9 @@ import { fadeOutSkeleton, showSkeleton } from "../components/skeleton";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { runOrDeferDuringSwipe } from "../shell/swipeState";
-import { readAccountItem } from "../data/accountStorage";
 import { cacheSessionUser } from "../data/persist";
 import { localDateStr } from "../lib/dates";
-import { OLLIE_TAP_COUNT_KEY } from "../coach/ollieTaps";
+import { ollieTaps } from "../coach/ollieTaps";
 import { getCachedSessions, loadWorkoutSessions } from "../train/index";
 import { renderAnalyticsInsights, resetAnalytics } from "./analytics";
 import { type BentoTile, setBentoHooks } from "./bentoHooks";
@@ -54,10 +53,6 @@ let lastSavedMeals: SavedMeal[] | null = null;
 /** The islands are mounted: the skeleton may go. Before that, fading it
  *  would show an empty tab for a moment. */
 let islandsReady = false;
-
-// Lifetime taps on Ollie: the ollieFirstHello and ollieDevotedFriend
-// milestones.
-const getOllieTapCount = () => Number(readAccountItem(OLLIE_TAP_COUNT_KEY)) || 0;
 
 // ---------------------------------------------------------------------------
 // The shared detail sheet (DetailSheet.tsx). A bento tile opens it on its
@@ -139,7 +134,7 @@ function renderFromCache() {
       measurementsCount: body.measurements?.length || 0,
       savedMealsCount: lastSavedMeals?.length || 0,
       sessions: getCachedSessions(),
-      ollieTapCount: getOllieTapCount(),
+      ollieTapCount: ollieTaps(),
     }),
     consistencyScore(days, streak),
   );

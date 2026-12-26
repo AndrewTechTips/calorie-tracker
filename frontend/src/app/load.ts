@@ -5,6 +5,7 @@ import { api, type RequestError, warmBackend } from "../api/api";
 import type { components } from "../api/schema";
 import OLLIE_GLB from "../coach/ollie.glb?url";
 import { PetHud } from "../coach/petModel";
+import { hearWardrobe } from "../coach/wardrobe";
 import { showToast } from "../components/toast";
 import { currentAccount, readAccountItem, thisVisit, writeAccountItem } from "../data/accountStorage";
 import { type AppState, setDayState, state, turnPage } from "../data/appState";
@@ -137,6 +138,7 @@ async function fetchAll(here: () => boolean, asked: number): Promise<{ failed: F
     part("pet", "pet", api.getPetState, (pet) => {
       state.pet = pet;
       PetHud.setHearts(pet);
+      hearWardrobe(pet, asked);
     }),
     // On this device, and quick: the journal is drawn with its photos.
     refreshThumbnailCache(),
@@ -252,7 +254,7 @@ async function warmUp(): Promise<void> {
 
 /** Downloaded only. Setting the coach up decodes his 3D model, which blocked
  *  the page for a sheet most sessions never open. The model and what draws it
- *  are 430 kB, a third of everything the app downloads: on a slow line, or a
+ *  are 520 kB, a third of everything the app downloads: on a slow line, or a
  *  saved one, they wait until he is asked for. */
 async function warmCoach(): Promise<void> {
   await Promise.all([styled(import("../coach/coachSheet")), import("../coach/coachInsight")]);

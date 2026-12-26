@@ -2436,6 +2436,9 @@ input[type="time"] {
   100% { transform: translateY(2px) scale(0.2); opacity: 0; }
 }
 .oh-bite, .oh-drop { transform-origin: 60px 68px; }
+/* Something new in his wardrobe: it lands beside him, and stays. */
+.oh-gift { transform-box: view-box; transform-origin: 96px 147px; animation: ollie-gift 0.6s var(--ease-bounce); }
+@keyframes ollie-gift { from { transform: translateY(-30px) scale(0.3); opacity: 0; } }
 @keyframes ollie-flap-l { 50% { transform: rotate(38deg); } }
 @keyframes ollie-flap-r { 50% { transform: rotate(-38deg); } }
 

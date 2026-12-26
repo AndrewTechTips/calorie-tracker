@@ -11,12 +11,15 @@ import { createPortal } from "react-dom";
 import { isBackdropTap } from "../components/backdrop";
 import { translate } from "../i18n/runtime";
 import { PetController } from "./ollie3d";
-import { isVoiceInputSupported, toggleVoiceInput } from "../log/voiceInput";
+import { isVoiceInputSupported, stopVoiceInput, toggleVoiceInput } from "../log/voiceInput";
 import { useT } from "../i18n";
 import { askQuick, submit, useChat } from "./chatStore";
 import { QUESTIONS } from "./coachInsight";
 import { OllieStage } from "./OllieStage";
+import { useWardrobe } from "./Clothes";
 import { type BurstKind, endBurst, getPet, MOOD_KEYS, subscribePet } from "./petModel";
+import { setWardrobeOpen } from "./wardrobe";
+import { WardrobePanel } from "./WardrobePanel";
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -51,6 +54,7 @@ const BURSTS: Record<BurstKind, { className: string; glyph: string }> = {
   feed: { className: "", glyph: "🍽" },
   hydrate: { className: " is-hydrate", glyph: "💧" },
   workout: { className: " is-workout", glyph: "🏋" },
+  gift: { className: "", glyph: "🎁" },
 };
 /** Longer than .ollie-pet-burst-particle's 2.2 s animation, so animationend
  *  normally wins; this only catches the case where it never fires. */
@@ -136,7 +140,7 @@ function PetHudView() {
 
 const capitalised = (key: string) => `${key[0]?.toUpperCase()}${key.slice(1)}`;
 
-function Dock({ onRecap }: { onRecap: () => void }) {
+function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
   const t = useT();
   const chat = useChat();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -196,12 +200,12 @@ function Dock({ onRecap }: { onRecap: () => void }) {
         key={chat.userLine?.key ?? 0}
         className={`ollie-user-bubble${chat.userLine && !reduced ? " show" : ""}`}
         id="ollie-user-bubble"
-        hidden={!chat.userLine}
+        hidden={!chat.userLine || hidden}
       >
         {chat.userLine?.text}
       </div>
 
-      <div className="ollie-bottom-dock">
+      <div className="ollie-bottom-dock" hidden={hidden}>
         {/* biome-ignore lint/a11y/useSemanticElements: a row of chips, not a form fieldset */}
         <div className="ai-coach-suggestions" id="ai-coach-suggestions" role="group" aria-label={t("aiCoach.chatSuggestionsAriaLabel")}>
           {QUESTIONS.map((q) => {
@@ -367,6 +371,15 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
               <p id="ollie-help-hearts-body">{t("aiCoach.helpHeartsBody", { max: pet.maxHearts })}</p>
             </div>
           </div>
+          <div className="ollie-help-row">
+            <span className="ollie-help-row-icon" aria-hidden="true">
+              👑
+            </span>
+            <div>
+              <h3>{t("aiCoach.helpWardrobeTitle")}</h3>
+              <p>{t("aiCoach.helpWardrobeBody")}</p>
+            </div>
+          </div>
         </div>
         <button type="button" className="ollie-help-got-it" id="ollie-help-got-it" onClick={onClose}>
           {t("aiCoach.helpGotIt")}
@@ -378,10 +391,33 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
 
 // ---------------------------------------------------------------- top bar
 
-function TopActions({ onHelp, onReset }: { onHelp: () => void; onReset: () => void }) {
+function TopActions({ onHelp, onReset, onDressed }: { onHelp: () => void; onReset: () => void; onDressed: () => void }) {
   const t = useT();
+  const { open, fresh } = useWardrobe();
   return (
     <>
+      <button
+        type="button"
+        className={`icon-btn ollie-hud-btn${open ? " is-on" : ""}${fresh.length ? " has-news" : ""}`}
+        id="ollie-wardrobe-btn"
+        aria-label={t("aiCoach.wardrobeAriaLabel")}
+        aria-expanded={open}
+        onClick={() => {
+          if (open) return onDressed();
+          stopVoiceInput();
+          setWardrobeOpen(true);
+        }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M9.6 7.2A2.4 2.4 0 1 1 12 9.6v1.9M12 11.5l8.4 5.4c1.2.8.7 2.6-.8 2.6H4.4c-1.5 0-2-1.8-.8-2.6z"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
       <button type="button" className="icon-btn ollie-hud-btn" id="ollie-help-btn" aria-label={t("aiCoach.helpAriaLabel")} onClick={onHelp}>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
@@ -422,15 +458,33 @@ const subscribeHelp = (fn: () => void) => {
   };
 };
 
-export function CoachLayerIsland({ hosts, onReset, onRecap }: { hosts: CoachHosts; onReset: () => void; onRecap: () => void }) {
+export function CoachLayerIsland({
+  hosts,
+  onReset,
+  onRecap,
+  onDressed,
+}: {
+  hosts: CoachHosts;
+  onReset: () => void;
+  onRecap: () => void;
+  /** The wardrobe is closed, back to the questions. */
+  onDressed: () => void;
+}) {
+  const dressing = useWardrobe().open;
   const open = useSyncExternalStore(subscribeHelp, () => helpOpen);
   const close = useRef(() => setHelpOpen(false)).current;
   return (
     <>
       {createPortal(<OllieStage />, hosts.stage)}
-      {createPortal(<TopActions onHelp={() => setHelpOpen(true)} onReset={onReset} />, hosts.actions)}
+      {createPortal(<TopActions onHelp={() => setHelpOpen(true)} onReset={onReset} onDressed={onDressed} />, hosts.actions)}
       <PetHudView />
-      {createPortal(<Dock onRecap={onRecap} />, hosts.dock)}
+      {createPortal(
+        <>
+          <Dock hidden={dressing} onRecap={onRecap} />
+          <WardrobePanel onClose={onDressed} />
+        </>,
+        hosts.dock,
+      )}
       {createPortal(<HelpOverlay open={open} onClose={close} />, hosts.help)}
     </>
   );

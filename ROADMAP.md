@@ -20,9 +20,8 @@ Everything else that was planned is in the app. How it came to be is in the git 
     Keep it, or answer "try again" and give the scan back?
   - Cheaper at the same quality: a lower thinking level, a shorter path for a simple description,
     the image resolution sent. The separate pool for composite dishes had no calls in 19 days.
-- **Something for Ollie to wear.** Three places (head, body, hand), six to eight things to begin with,
-  earned through badges and chosen in a small row; the 2D Ollie wears them too. What hangs where is in
-  `frontend/design/ollie/`. Then: should the Ollie on the home screen move like the 3D one?
+- **Ollie on the home screen**: should he move like the 3D one? Pre-rendered, if at all: the 3D view
+  itself is too much to have there all the time.
 
 ## Before a public launch
 

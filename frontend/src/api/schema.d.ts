@@ -1041,9 +1041,9 @@ export interface paths {
         };
         /**
          * Get Pet State
-         * @description Ollie's persistent health. `hearts` is read-only from the frontend's
-         *     perspective — it's only ever written by services/pet_scheduler.py's daily
-         *     sweep, judged against this user's own real daily_logs/water_logs, never
+         * @description Ollie's persistent health, and his clothes. `hearts` is read-only from the
+         *     frontend's perspective — it's only ever written by services/pet_scheduler.py's
+         *     daily sweep, judged against this user's own real daily_logs/water_logs, never
          *     by a direct client write. Hunger/hydration meters aren't served here at
          *     all: the frontend computes those live from data it already has loaded
          *     (today's calories vs. target, today's water total vs. target) — see
@@ -1051,6 +1051,28 @@ export interface paths {
          */
         get: operations["get_pet_state_pet_state_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pet/wardrobe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Wardrobe
+         * @description What he has and what he has on. What was once earned stays his: `owned`
+         *     is added to, never taken from, so a device that knows less (or nothing yet)
+         *     cannot empty the wardrobe.
+         */
+        put: operations["update_wardrobe_pet_wardrobe_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2611,6 +2633,9 @@ export interface components {
             max_hearts: number;
             /** Mood */
             mood: string;
+            /** Owned */
+            owned?: string[] | null;
+            worn?: components["schemas"]["Worn"] | null;
         };
         /** PushSubscriptionCreate */
         PushSubscriptionCreate: {
@@ -3117,6 +3142,16 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * WardrobeUpdate
+         * @description A name the server does not know is left out, not refused: the app may be
+         *     a version ahead of it.
+         */
+        WardrobeUpdate: {
+            /** Owned */
+            owned: string[];
+            worn: components["schemas"]["Worn"];
+        };
         /** WaterLogCreate */
         WaterLogCreate: {
             /**
@@ -3393,6 +3428,18 @@ export interface components {
             rpe?: number | null;
             /** Weight Kg */
             weight_kg?: number | null;
+        };
+        /**
+         * Worn
+         * @description What he has on, one thing at most in each place.
+         */
+        Worn: {
+            /** Body */
+            body?: string | null;
+            /** Hand */
+            hand?: string | null;
+            /** Head */
+            head?: string | null;
         };
     };
     responses: never;
@@ -4942,6 +4989,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PetStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_wardrobe_pet_wardrobe_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WardrobeUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

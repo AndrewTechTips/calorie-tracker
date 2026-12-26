@@ -42,7 +42,7 @@ export function goalsMet({ targets, logs }: Pick<Day, "targets" | "logs">, water
   return met;
 }
 
-const BEATS: Record<Reaction["kind"], Beat> = { feed: "eat", hydrate: "drink", workout: "hop" };
+const BEATS: Record<Reaction["kind"], Beat> = { feed: "eat", hydrate: "drink", workout: "hop", gift: "cheer" };
 
 /** `fresh`: the goals this very thing met. */
 export function answerTo({ id, kind, undo, line, short }: Reaction, fresh: ReadonlySet<Goal>): Saying {

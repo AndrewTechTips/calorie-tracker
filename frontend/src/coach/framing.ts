@@ -16,6 +16,9 @@ const LEAST_OF_HIM = 70;
 /** Never smaller than this (pixels to a metre): with less room than that, his
  *  feet go behind the questions rather than he out of reach. */
 const SMALLEST = 128;
+/** The same two while he is being dressed: he says one line at a time then, and
+ *  it is all of him that they want to see. */
+const DRESSING = { bubble: 58, smallest: 88 };
 const LARGEST = 300;
 
 export interface Room {
@@ -26,20 +29,30 @@ export interface Room {
   bottom: number;
   /** How tall the line he is saying is; 0 when he says nothing. */
   line?: number;
+  /** How far over his head his hat goes, in metres. */
+  hat?: number;
+  /** His wardrobe is open. */
+  dressing?: boolean;
+  /** How far left of the stage's middle what is free has its own, in pixels:
+   *  on a phone on its side the wardrobe is beside him. */
+  aside?: number;
 }
 
 /** `fov`: the camera's vertical angle, in degrees. Both in metres. */
-export function frameOllie({ width, height, top, bottom, line = 0 }: Room, fov: number): { distance: number; targetY: number } {
+export function frameOllie({ width, height, top, bottom, line = 0, hat = 0, dressing = false, aside = 0 }: Room, fov: number): { distance: number; targetX: number; targetY: number } {
+  const bubble = dressing ? DRESSING.bubble : BUBBLE_ROOM;
   const free = bottom - top;
-  const scale = Math.min(LARGEST, Math.max(SMALLEST, Math.min(width / WINGSPAN, (free - BUBBLE_ROOM) / HEAD_TOP)));
+  const tall = HEAD_TOP + hat;
+  const scale = Math.min(LARGEST, Math.max(dressing ? DRESSING.smallest : SMALLEST, Math.min(width / WINGSPAN, (free - bubble) / tall)));
   // On a tall screen he stands a little over the questions, not on them.
-  const spare = Math.max(0, free - BUBBLE_ROOM - HEAD_TOP * scale);
+  const spare = Math.max(0, free - bubble - tall * scale);
   // A long answer on a small screen: he steps down, or its first lines would be
   // behind the hearts.
-  const over = Math.max(BUBBLE_ROOM, Math.min(line + 14, free - LEAST_OF_HIM));
-  const feet = Math.max(bottom - spare * 0.3, top + over + HEAD_TOP * scale);
+  const over = Math.max(bubble, Math.min(line + 14, free - LEAST_OF_HIM));
+  const feet = Math.max(bottom - spare * 0.3, top + over + tall * scale);
   return {
     distance: height / scale / (2 * Math.tan((fov * Math.PI) / 360)),
+    targetX: aside / scale,
     targetY: (feet - height / 2) / scale,
   };
 }
@@ -49,15 +62,23 @@ export function roomOn(stage: HTMLElement): Room | null {
   const box = stage.getBoundingClientRect();
   if (!box.width || !box.height) return null;
   const hud = document.getElementById("ollie-pet-hud")?.getBoundingClientRect();
-  const dock = document.getElementById("ai-coach-suggestions")?.getBoundingClientRect();
-  const middle = box.left + box.width / 2;
+  // The questions, or his wardrobe in their place.
+  const rectOf = (id: string) => document.getElementById(id)?.getBoundingClientRect();
+  const wardrobe = rectOf("ollie-wardrobe");
+  const dressing = !!wardrobe?.height;
+  const beside = dressing && wardrobe.left - box.left > box.width / 3;
+  const dock = dressing ? wardrobe : rectOf("ai-coach-suggestions");
+  const width = beside ? wardrobe.left - box.left : box.width;
+  const middle = box.left + width / 2;
   // On a wide screen the hearts are beside him, not over him.
   const over = hud?.height && hud.right > middle ? hud.bottom - box.top : 0;
   return {
-    width: box.width,
+    width,
     height: box.height,
     top: over + 8,
-    bottom: (dock?.height ? dock.top - box.top : box.height) - 8,
+    bottom: (dock?.height && !beside ? dock.top - box.top : box.height) - 8,
+    dressing,
+    aside: (box.width - width) / 2,
     line: document.getElementById("ollie-speech-bubble")?.offsetHeight,
   };
 }

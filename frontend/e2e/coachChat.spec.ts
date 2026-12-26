@@ -65,7 +65,7 @@ test.describe("the AI Coach", () => {
     await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
       "A few free-form questions a day — tap a suggestion or type your own.",
     );
-    await expect(input(page)).toHaveAttribute("placeholder", "Ask about your progress, goals, or nutrition…");
+    await expect(input(page)).toHaveAttribute("placeholder", "Ask me…");
   });
 
   for (const [what, blocked] of [

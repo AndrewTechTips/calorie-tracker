@@ -55,9 +55,9 @@
 // press settles them. Until then a back press leaves the app, the browser's
 // own behaviour, which is the least surprising thing it can do.
 
-const OVERLAY_SELECTOR = ".sheet-overlay, .fullscreen-view, #photo-lightbox, #ollie-help-overlay";
+const OVERLAY_SELECTOR = ".sheet-overlay, .fullscreen-view, #photo-lightbox, #ollie-wardrobe, #ollie-help-overlay";
 // Close controls for surfaces that have no [data-close="<id>"] button.
-const OWN_CLOSE_SELECTOR = ".fullscreen-view-close, .cook-close, .photo-lightbox-close, #ollie-help-close";
+const OWN_CLOSE_SELECTOR = ".fullscreen-view-close, .cook-close, .photo-lightbox-close, #ollie-wardrobe-done, #ollie-help-close";
 import { syncedUrl } from "../router/routes";
 import { getView, subscribeView, switchView } from "./views";
 

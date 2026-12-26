@@ -1,7 +1,8 @@
 // What the header's buttons and the + menu do. src/main.ts, which can do it
 // all, says so through initShell; the view is loaded separately (mountShell).
 export interface ShellHost {
-  openCoach(): void;
+  /** Ollie; or his wardrobe, open. */
+  openCoach(at?: "wardrobe"): void;
   openFasting(): void;
   /** With one of its sections open, when it is that one they are after. */
   openSettings(section?: "targets"): void;

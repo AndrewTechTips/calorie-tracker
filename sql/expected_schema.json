@@ -135,8 +135,10 @@
   "nutrition_corpus.updated_at": "timestamp with time zone not null default now()",
   "pet_state.hearts": "smallint not null default 4",
   "pet_state.last_evaluated_date": "date",
+  "pet_state.owned": "text[] not null default '{}'::text[]",
   "pet_state.updated_at": "timestamp with time zone not null default now()",
   "pet_state.user_id": "uuid not null",
+  "pet_state.worn": "jsonb not null default '{}'::jsonb",
   "profiles.activity_level": "text not null default 'moderate'::text",
   "profiles.age": "integer",
   "profiles.avatar_url": "text",
@@ -532,7 +534,8 @@
   "3": "function_permissions",
   "4": "match_the_files",
   "5": "keep_daily_totals",
-  "6": "trimmed_days"
+  "6": "trimmed_days",
+  "7": "wardrobe"
  },
  "policies": {
   "ai_feature_usage.ai_feature_usage_owner_read": "r | public | (auth.uid() = user_id)",

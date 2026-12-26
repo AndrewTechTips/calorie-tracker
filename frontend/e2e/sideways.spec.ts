@@ -138,6 +138,13 @@ test.describe("rows that scroll sideways", () => {
     await lettingThePageScroll(page, "#past-weeks-list");
   });
 
+  test("Ollie's wardrobe: its row lets go of a finger going down, as any other", async ({ page }) => {
+    await openApp(page);
+    await page.locator("#status-banner").click();
+    await page.locator("#ollie-wardrobe-btn").click();
+    await expect(page.locator(".wardrobe-row")).toHaveCSS("touch-action", "pan-x pan-y");
+  });
+
   test("Progress → Calories: from the suggested targets the sheet scrolls", async ({ page, api }) => {
     api.insights = {
       forecast: { data_sufficient: false, method: "regression", anomaly_window_days: 14, projections: [], anomalies: [] },

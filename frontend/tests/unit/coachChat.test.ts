@@ -156,7 +156,7 @@ describe("petModel", () => {
     const { PetHud } = await import("../../src/coach/petModel");
     const greets = () => controller.greet.mock.lastCall?.[0];
     const hello = (later = 0) => {
-      PetHud.greet(Date.now() + later);
+      PetHud.greet({ now: Date.now() + later });
       return greets();
     };
     PetHud.heard();

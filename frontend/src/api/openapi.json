@@ -2253,6 +2253,30 @@
           "mood": {
             "title": "Mood",
             "type": "string"
+          },
+          "owned": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owned"
+          },
+          "worn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Worn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3742,6 +3766,29 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "WardrobeUpdate": {
+        "description": "A name the server does not know is left out, not refused: the app may be\na version ahead of it.",
+        "properties": {
+          "owned": {
+            "items": {
+              "maxLength": 20,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Owned",
+            "type": "array"
+          },
+          "worn": {
+            "$ref": "#/components/schemas/Worn"
+          }
+        },
+        "required": [
+          "owned",
+          "worn"
+        ],
+        "title": "WardrobeUpdate",
+        "type": "object"
+      },
       "WaterLogCreate": {
         "properties": {
           "amount_ml": {
@@ -4582,6 +4629,49 @@
           }
         },
         "title": "WorkoutSetUpdate",
+        "type": "object"
+      },
+      "Worn": {
+        "description": "What he has on, one thing at most in each place.",
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "hand": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand"
+          },
+          "head": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head"
+          }
+        },
+        "title": "Worn",
         "type": "object"
       }
     }
@@ -7305,7 +7395,7 @@
     },
     "/pet/state": {
       "get": {
-        "description": "Ollie's persistent health. `hearts` is read-only from the frontend's\nperspective — it's only ever written by services/pet_scheduler.py's daily\nsweep, judged against this user's own real daily_logs/water_logs, never\nby a direct client write. Hunger/hydration meters aren't served here at\nall: the frontend computes those live from data it already has loaded\n(today's calories vs. target, today's water total vs. target) — see\nCLAUDE.md's Ollie section for why.",
+        "description": "Ollie's persistent health, and his clothes. `hearts` is read-only from the\nfrontend's perspective — it's only ever written by services/pet_scheduler.py's\ndaily sweep, judged against this user's own real daily_logs/water_logs, never\nby a direct client write. Hunger/hydration meters aren't served here at\nall: the frontend computes those live from data it already has loaded\n(today's calories vs. target, today's water total vs. target) — see\nCLAUDE.md's Ollie section for why.",
         "operationId": "get_pet_state_pet_state_get",
         "parameters": [
           {
@@ -7348,6 +7438,66 @@
           }
         },
         "summary": "Get Pet State",
+        "tags": [
+          "pet"
+        ]
+      }
+    },
+    "/pet/wardrobe": {
+      "put": {
+        "description": "What he has and what he has on. What was once earned stays his: `owned`\nis added to, never taken from, so a device that knows less (or nothing yet)\ncannot empty the wardrobe.",
+        "operationId": "update_wardrobe_pet_wardrobe_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WardrobeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PetStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Wardrobe",
         "tags": [
           "pet"
         ]

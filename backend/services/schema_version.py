@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 # The newest file in sql/migrations/, which the server's image does not contain
 # (tests/test_migrations.py keeps the two the same).
-LATEST_MIGRATION = 6
+LATEST_MIGRATION = 7
 
 
 async def warn_if_behind() -> None:

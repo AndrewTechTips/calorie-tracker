@@ -1,6 +1,7 @@
 // Draws the picture of the week, 1080x1920: a phone's screen, which is what
 // stories and statuses are. Always dark, whichever theme the app is in: it is
 // seen outside it.
+import { getWardrobe } from "../coach/wardrobe";
 import { getLocale, t } from "../i18n/runtime";
 import type { ShareCard } from "./shareCard";
 
@@ -93,14 +94,20 @@ function facts(ctx: Ctx, list: ShareCard["facts"], y: number): void {
   });
 }
 
-/** Happy, from the same drawing as everywhere (index.html's #ollie-2d). */
+/** Happy and in his clothes, from the same drawings as everywhere (index.html's
+ *  #ollie-2d and #wear-). With room around him, for a hat or a balloon. */
 async function ollie(ctx: Ctx, x: number, y: number, height: number): Promise<void> {
-  const part = (id: string) => document.getElementById(`ollie-2d${id}`)?.innerHTML ?? "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="608" viewBox="0 0 120 152">${part("-wing-l")}${part("-wing-r")}${part("")}${part("-eyes-happy")}</svg>`;
+  const drawing = (id: string) => document.getElementById(id)?.innerHTML ?? "";
+  const part = (id: string) => drawing(`ollie-2d${id}`);
+  const { head, body, hand } = getWardrobe().worn;
+  const cape = body === "cape";
+  const clothes = [body && (cape ? "cape-collar" : body), head, hand].map((id) => (id ? drawing(`wear-${id}`) : "")).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="768" viewBox="-20 -32 160 192">${cape ? drawing("wear-cape") : ""}${part("-wing-l")}${part("-wing-r")}${part("")}${part("-eyes-happy")}${clothes}</svg>`;
   const image = new Image();
   image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   await image.decode();
-  ctx.drawImage(image, x, y, (height * 120) / 152, height);
+  const unit = height / 152;
+  ctx.drawImage(image, x - 20 * unit, y - 32 * unit, 160 * unit, 192 * unit);
 }
 
 export async function drawShareImage(card: ShareCard, dates: string): Promise<File> {

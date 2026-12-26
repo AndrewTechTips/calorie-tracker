@@ -12,11 +12,12 @@ import { resetChat, resetConversation, seedInsight } from "./chatStore";
 import { CoachLayerIsland, resizeComposer, setHelpOpen } from "./CoachLayer";
 import { computeInsight } from "./coachInsight";
 import { PetHud } from "./petModel";
+import { setWardrobeOpen } from "./wardrobe";
 
 const insight = () => computeInsight();
 
 /** Also the dashboard's status line's, which is a preview of the same coach. */
-export function openCoachSheet(): void {
+export function openCoachSheet(at?: "wardrobe"): void {
   // Fire-and-forget: model-viewer and the .glb, unless src/app/load.ts's idle
   // warm-up already fetched them (memoised either way).
   import("./modelViewerLoader").then((mod) => mod.lazyLoadModelViewer()).catch(() => {});
@@ -25,10 +26,12 @@ export function openCoachSheet(): void {
   openSheet("ai-coach-sheet");
   PetController.setState("idle");
   // His hello, and a recall of what was just logged, from a clean idle.
-  PetHud.greet();
+  const wardrobe = at === "wardrobe";
+  setWardrobeOpen(wardrobe);
+  PetHud.greet({ wardrobe });
   // He says it here: not once more on the home screen.
   PetHud.heard();
-  void seedInsight(insight);
+  if (!wardrobe) void seedInsight(insight); // or once it is closed
   // scrollHeight reads 0 while the sheet was [hidden].
   resizeComposer();
 }
@@ -49,6 +52,10 @@ export function initCoachChat(): void {
     mountIsland(hudHost, CoachLayerIsland, {
       hosts: { stage: stageHost, actions, dock, help },
       onReset: () => resetConversation(insight),
+      onDressed: () => {
+        setWardrobeOpen(false);
+        void seedInsight(insight);
+      },
       onRecap: () => void openWeeklyRecapSheet().catch(couldNotOpen),
     });
 
@@ -63,6 +70,7 @@ export function initCoachChat(): void {
       PetController.scheduleIdleTeardown();
       PetHud.heard();
       setHelpOpen(false);
+      setWardrobeOpen(false);
     }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   }
 }

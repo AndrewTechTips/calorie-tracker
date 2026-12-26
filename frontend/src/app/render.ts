@@ -1,13 +1,15 @@
 // Draws what changed in the state (src/data/appState.ts), everywhere it
 // shows (was js/app.js's render). Every change to the state ends here.
+import { ollieTaps } from "../coach/ollieTaps";
 import { PetHud } from "../coach/petModel";
+import { checkBadges } from "../coach/wardrobe";
 import { fadeOutSkeleton } from "../components/skeleton";
 import { biggest, weekAdherence } from "../dashboard/adherence";
 import { openedBefore, wasAway } from "../dashboard/comeback";
 import { showDay } from "../dashboard/day";
 import { showJournal } from "../dashboard/journal";
 import { paintLogAgain } from "../dashboard/logAgain";
-import { dayTotals, streakOn } from "../dashboard/streak";
+import { bestStreak, dayTotals, streakOn } from "../dashboard/streak";
 import { showWater } from "../dashboard/water";
 import { calorieTarget, state, todayDate, todaysLogs, todaysTotals } from "../data/appState";
 import { publishState } from "../data/cacheBridge";
@@ -16,6 +18,7 @@ import { syncFoodNames } from "../log/foodNames";
 import { setDayLockContext } from "../log/scan";
 import { feedReadyNow, renderPantry } from "../pantry/library";
 import { showHeader } from "../shell/whoIsIn";
+import { getSessions } from "../train/sessionsStore";
 import { coachContext, discoverContext, progress, suggesterContext, suggesterDayLock } from "./lazy";
 
 /** What a change can touch. */
@@ -85,6 +88,7 @@ function tellOthers(foodChanged: boolean): void {
   PetHud.render({ caloriesPct: share(eaten.calories, budget), waterPct: share(water.total_ml, water.target_ml) });
   // His face, on Progress too: not state.pet's, which is the hearts' alone.
   progress?.setPulsePet({ ...state.pet, mood: PetHud.getMood() });
+  if (foodChanged) checkBadges({ taps: ollieTaps(), workouts: getSessions().length, savedMeals: state.savedMeals.length, bestStreak: bestStreak(streakDays(), todayDate()) });
 
   coachContext.push({
     caloriesLeft: left.calories,
@@ -118,7 +122,5 @@ function tellOthers(foodChanged: boolean): void {
 const pastDays = () => (state.targets?.recent_days ?? []).filter((day) => day.date < todayDate());
 
 /** The day streak: Ollie's, the header's and the one in Settings. */
-export function currentStreak(): number {
-  const today = todayDate();
-  return streakOn(dayTotals(pastDays(), state.logs, state.targets, today), today).days;
-}
+export const currentStreak = (): number => streakOn(streakDays(), todayDate()).days;
+const streakDays = () => dayTotals(pastDays(), state.logs, state.targets, todayDate());

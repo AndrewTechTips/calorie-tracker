@@ -6,6 +6,10 @@ One skinned mesh, two materials (matt, glossy), colours in the vertices, no
 textures: two draw calls. Every part hangs on ONE joint, except the wings,
 which bend. So nothing tears, and a hat hung on `head` follows him.
 
+What he can wear is in the same file, each thing a mesh of its own named
+`wear_<thing>`, so small it cannot be seen until the app shows it
+(src/coach/wear3d.ts).
+
 Units: the drawing's 100 px are 1. He stands on y = 0 and looks along +z.
 """
 import json
@@ -283,6 +287,194 @@ joint("bottle", "handR", grip, HIDDEN)
 add("bottle", ball(grip, [0.052, 0.105, 0.052], 16, 10, 0.45), WATER, True)
 add("bottle", ball(grip + [0, 0.122, 0], [0.030, 0.030, 0.030], 12, 8, 0.5), CAP)
 
+# --------------------------------------------------------- what he can wear
+# Each hangs on one joint and is stiff; what should swing has a joint for it.
+wear = {}  # name -> (joint, [(mesh, colour, material)])
+RED, RED_DARK, TEAL, CREAM = paint("#e2453c", 0.8), paint("#b92f2c", 0.75), paint("#23a893", 0.8), paint("#fbeedb", 0.9)
+GOLD, ROYAL, STEEL, PINK = paint("#ffc23a"), paint("#3a6df0", 0.8), paint("#59616e", 0.7), paint("#ff7fa5", 0.9)
+
+
+def wearing(name, on, *things):
+    wear.setdefault(name, []).append((on, things))
+
+
+def ring(at, rx_, rz_, r, flat=1.0, turn=None, nu=8, nv=40):
+    """A band lying round `at`."""
+    lie = lambda T: np.stack([rx_ * np.sin(2 * pi * T), np.zeros_like(T), rz_ * np.cos(2 * pi * T)], -1)
+    up = UP if turn is None else turned(turn, UP)
+    return tube(lambda T: at + (lie(T) if turn is None else turned(turn, lie(T))), lambda T: np.full_like(T, r), nu, nv, flat, up, True)
+
+
+def moved(mesh, turn, at):
+    """A mesh made round the origin, turned and put in its place."""
+    return turned(turn, mesh[0]) + at, turned(turn, mesh[1]), mesh[2]
+
+
+def round_him(a, y, off):
+    """A point just outside the torso: a = 0 is his front."""
+    v = np.clip((y - BODY[1]) / BODY_R[1], -1, 1)
+    b = np.sign(v) * np.abs(v) ** (1 / 0.96)
+    k = (1 - 0.06 * v) * np.sqrt(np.clip(1 - b**2, 0, 1)) ** 0.96
+    return np.stack([(BODY_R[0] * k + off) * np.sin(a), y, (BODY_R[2] * k + off) * np.cos(a)], -1)
+
+
+def disc_of(r, half, nu=26, soft=0.35):
+    """A coin round the y axis, its rim rounded."""
+    line = np.array([[0, 1], [1 - soft * half / r, 1], [1 - 0.12 * half / r, 0.72], [1, 0], [1 - 0.12 * half / r, -0.72], [1 - soft * half / r, -1], [0, -1]])
+
+    def f(U, V):
+        at = np.linspace(0, 1, len(line))
+        q, h = r * np.interp(V, at, line[:, 0]), half * np.interp(V, at, line[:, 1])
+        return np.stack([q * np.sin(2 * pi * U), h, q * np.cos(2 * pi * U)], -1)
+
+    return surface(f, nu, 6, lambda p, v: np.zeros(3))
+
+
+def crown():
+    """Five points, inside and out."""
+    turn, at = mul(rz(-9), rx(-8)), HEAD + [0.012, 0.272, 0.0]
+    peak = lambda U: np.abs(((U * 5) % 1) * 2 - 1)
+
+    def f(U, V):
+        a, out = 2 * pi * U, V < 0.5
+        h = np.where(out, V * 2, 2 - V * 2)
+        y = h * (0.085 + 0.075 * peak(U))
+        r = 0.146 + 0.10 * y + np.where(out, 0.007, -0.007) * np.clip((1 - h) * 6, 0, 1)
+        return np.stack([r * np.sin(a), y, r * np.cos(a)], -1)
+
+    def core(p, v):
+        a, r = np.arctan2(p[:, 0], p[:, 2]), 0.146 + 0.10 * p[:, 1]
+        return np.stack([r * np.sin(a), p[:, 1], r * np.cos(a)], -1)
+
+    things = [(surface(f, 40, 6, core), GOLD, "metal"), (ring(np.zeros(3), 0.147, 0.147, 0.013, nu=6, nv=28), GOLD, "metal")]
+    for i in range(5):
+        a = 2 * pi * i / 5
+        things.append((ball([0.163 * sin(a), 0.168, 0.163 * cos(a)], 0.017, 8, 5), GOLD, "metal"))
+        b = a + pi / 5
+        things.append((ball([0.155 * sin(b), 0.045, 0.155 * cos(b)], [0.019, 0.022, 0.019], 8, 5), (RED, ROYAL)[i % 2], "glossy"))
+    return [(moved(m, turn, at), c, g) for m, c, g in things]
+
+
+wearing("crown", "head", *crown())
+
+hat = HEAD + [0, 0.262, -0.01]
+wearing("chef", "head", *[(moved(m, rz(7), hat), c, "matt") for m, c in (
+    (ball([0, 0.075, 0], [0.142, 0.085, 0.142], 22, 7, 0.35), CREAM),
+    (ball([0, 0.235, 0], [0.165, 0.125, 0.165], 20, 9), WHITE * 0.93),
+    *((ball([0.112 * sin(a), 0.205 + 0.012 * (i % 2), 0.112 * cos(a)], [0.098, 0.092, 0.098], 12, 8), WHITE * 0.93) for i, a in enumerate(np.arange(6) * pi / 3)),
+)])
+
+
+def flower():
+    u = unit(np.array([-0.60, 0.60, 0.60]))
+    a1 = unit(np.cross(UP, u))
+    a2 = np.cross(u, a1)
+    lie = lambda v: v[..., :1] * a1 + v[..., 1:2] * a2 + v[..., 2:] * u
+    at = HEAD + (HEAD_R + 0.030) * u
+    things = [(ball(at + 0.022 * u, 0.034, 14, 9), YELLOW, "matt")]
+    for i in range(6):
+        a = 2 * pi * i / 6
+        d = cos(a) * a1 + sin(a) * a2
+        petal = lambda v, a=a: lie(np.stack([v[..., 0] * cos(a) - v[..., 1] * sin(a), v[..., 0] * sin(a) + v[..., 1] * cos(a), v[..., 2] + 2.2 * v[..., 0] ** 2], -1))
+        things.append((ball(at + 0.066 * d, [0.052, 0.038, 0.014], 10, 5, 1, 0, petal), lambda p, at=at: PINK + (CREAM - PINK) * smooth(1 - (np.linalg.norm(p - at, axis=1) - 0.02) / 0.05)[:, None], "matt"))
+    for a in (-0.5, -1.15):
+        d = -cos(a) * a1 + sin(a) * a2
+        leaf = lambda v, d=d: v[..., :1] * d + v[..., 1:2] * np.cross(u, d) + v[..., 2:] * u
+        things.append((ball(at + 0.105 * d - 0.014 * u, [0.055, 0.026, 0.009], 8, 5, 1, 0, leaf), LEAF, "matt"))
+    return things
+
+
+wearing("flower", "head", *flower())
+
+NECK = P(60, 82.5)
+joint("scarfEnd", "body", P(50, 88, 24))
+wearing("scarf", "body", (tube(lambda T: round_him(2 * pi * T, 0.655 + 0.018 * np.cos(2 * pi * T), 0.022), lambda T: np.full_like(T, 0.062), 9, 34, 0.72, UP, True), TEAL, "matt"),
+        (ball(round_him(np.array(-0.36), np.array(0.63), 0.075), [0.062, 0.058, 0.042], 14, 9), TEAL * 0.92, "matt"))
+
+
+def tail(a, low, off, wide):
+    """A flat end of the scarf: down over the belly, wider as it goes."""
+
+    def f(U, V):
+        q, T = 2 * pi * U, np.clip((V - 0.04) / 0.92, 0, 1)
+        shut = np.sqrt(np.clip(1 - np.clip(np.abs(V - 0.5) * 2 - 0.92, 0, 1) ** 2 / 0.08**2, 0, 1))
+        w = (0.045 + (wide - 0.045) * smooth(T * 1.4)) * (0.55 + 0.45 * shut)
+        mid = -0.36 + (a + 0.36) * T
+        lift = off + 0.035 * (1 - T) ** 2 + 0.019 * np.sin(q) * shut
+        return round_him(mid + w * np.sign(np.cos(q)) * np.abs(np.cos(q)) ** 0.6 / 0.33, 0.630 + (low - 0.630) * V, lift)
+
+    core = lambda p, v: round_him(-0.36 + (a + 0.36) * np.clip((v - 0.04) / 0.92, 0, 1), p[:, 1], off + 0.035 * (1 - np.clip((v - 0.04) / 0.92, 0, 1)) ** 2)
+    band = lambda p: np.where((np.abs((p[:, 1] - low) / (0.630 - low) - 0.22) < 0.09)[:, None], CREAM, TEAL)
+    return surface(f, 14, 14, core), band, "matt"
+
+
+wearing("scarf", "scarfEnd", tail(-0.66, 0.335, 0.026, 0.058), tail(-0.20, 0.285, 0.044, 0.062))
+
+joint("medal", "body", round_him(np.array(0.0), np.array(0.62), 0.03))
+droop = lambda T: 0.665 - 0.155 * np.clip(np.cos(2 * pi * T), 0, 1) ** 5
+wearing("medal", "body", (tube(lambda T: round_him(2 * pi * T, droop(T), 0.006), lambda T: np.full_like(T, 0.024), 6, 46, 0.4, UP, True), ROYAL, "matt"))
+disc = round_him(np.array(0.0), np.array(0.430), 0.024)
+tilted = lambda v: turned(rx(-14), v)
+wearing("medal", "medal", (moved(disc_of(0.084, 0.016), rx(76), disc), GOLD * 0.82, "glossy"),
+        (tube(lambda T: disc + tilted(np.stack([0.066 * np.sin(2 * pi * T), 0.066 * np.cos(2 * pi * T), np.full_like(T, 0.017)], -1)), lambda T: np.full_like(T, 0.008), 5, 24, 1, turned(rx(-14), FRONT), True), GOLD, "metal"),
+        (ball(disc + [0, 0.086, 0.004], [0.020, 0.016, 0.012], 10, 6), GOLD, "metal"))
+
+
+def star(U, V):
+    a = 2 * pi * U
+    r = 0.046 * (1 - 0.52 * np.abs(((U * 5) % 1) * 2 - 1)) * V
+    return disc + tilted(np.stack([r * np.sin(a), r * np.cos(a), 0.018 + 0.012 * (1 - V)], -1))
+
+
+wearing("medal", "medal", (surface(star, 40, 3, lambda p, v: disc), WHITE, "matt"))
+
+joint("cape", "body", P(60, 84, -20))
+
+
+def cloth(U, V):
+    a = pi + np.radians(118) * (2 * U - 1)
+    fold = V * (0.028 * np.cos(9 * np.pi * U) + 0.03 * np.cos(2 * a))
+    wide = 0.265 + 0.30 * V**0.8 + fold
+    deep = 0.235 + 0.20 * V**0.9 + fold
+    return np.stack([wide * np.sin(a), 0.685 - 0.60 * V + 0.02 * V * np.cos(9 * np.pi * U), deep * np.cos(a)], -1)
+
+
+wearing("cape", "cape", (surface(cloth, 40, 8, lambda p, v: p * [0, 1, 0]), lambda p: RED_DARK + (RED - RED_DARK) * smooth(p[:, 1] / 0.4)[:, None], "cloth"))
+wearing("cape", "body", (tube(lambda T: round_him(2 * pi * T, 0.67 - 0.035 * np.clip(np.cos(2 * pi * T), 0, 1) ** 3, 0.018), lambda T: np.full_like(T, 0.032), 7, 32, 0.8, UP, True), RED, "matt"),
+        (ball(round_him(np.array(0.0), np.array(0.622), 0.055), [0.040, 0.040, 0.020], 16, 8), GOLD, "metal"))
+
+# In his left hand: the right one feeds him and waves.
+held = joints["handL"][1] + np.array([-0.020, -0.070, 0.070])
+
+
+def dumbbell():
+    turn = mul(ry(-32), rz(90))
+    plate = lambda y, r, h: (disc_of(r, h, 20)[0] + [0, y, 0], *disc_of(r, h, 20)[1:])
+    things = [(tube(lambda T: np.stack([T * 0, 0.26 * (T - 0.5), T * 0], -1), lambda T: np.full_like(T, 0.017), 8, 6), STEEL * 1.5, "metal")]
+    for k in (-1, 1):
+        things += [(plate(k * 0.095, 0.082, 0.021), RED, "matt"), (plate(k * 0.133, 0.062, 0.018), STEEL, "matt")]
+    return [(moved(m, turn, held), c, g) for m, c, g in things]
+
+
+wearing("dumbbell", "handL", *dumbbell())
+
+STRING, AWAY = 0.60, rz(9)  # how long, and leaning away from his head
+joint("balloon", "handL", held)
+
+
+def heart(U, V):
+    """The drawn outline, puffed up."""
+    a, r = 2 * pi * U, np.sin(pi * V)
+    x = np.sin(a) ** 3
+    y = (13 * np.cos(a) - 5 * np.cos(2 * a) - 2 * np.cos(3 * a) - np.cos(4 * a)) / 16
+    return np.stack([0.158 * r * x, STRING + 0.150 + 0.150 * r * (y + 0.06) + 0.012 * (1 - r), 0.082 * np.cos(pi * V)], -1)
+
+
+wearing("balloon", "balloon",
+        (moved(surface(heart, 36, 14, lambda p, v: np.array([0, STRING + 0.150, 0])), AWAY, held), PINK * [1, 0.75, 0.85], "glossy"),
+        (moved(ball([0, STRING, 0], [0.016, 0.014, 0.016], 8, 5), AWAY, held), PINK * 0.8, "matt"),
+        (moved(tube(lambda T: np.stack([0.018 * np.sin(5 * T), -0.05 + (STRING + 0.05) * T, 0.012 * np.sin(7 * T)], -1), lambda T: np.full_like(T, 0.0055), 4, 14), AWAY, held), CREAM, "matt"))
+
 names = list(joints)
 where = {n: joints[n][1] for n in names}
 
@@ -348,6 +540,7 @@ class Clip:
         self.loop, self.tracks, z = loop, {}, np.zeros_like(self.t)
         self.lids, self.smile, self.jaw, self.hop, self.squash = z, z > 1, z, z, z + 1
         self.nod, self.yaw, self.tilt, self.look, self.lookup, self.ears, self.lean = z, z, z, z, z, z, z
+        self.wind = z  # what the air does to a cape; a loop sets it
         self.wings = {s: (rz(z + k * 3), rz(z)) for s, k in (("L", -1), ("R", 1))}
 
     def blink(self, *at):
@@ -396,7 +589,21 @@ class Clip:
             T["lid" + n, "rotation"] = quat(np.array([cos(yaw), 0, -sin(yaw)]), -OPEN * (1 - lid))
             T["pupil" + n, "rotation"] = mul(ry(self.look), rx(-self.lookup))
             T["wing" + n, "rotation"], T["fore" + n, "rotation"] = self.wings[n]
+        self.hang(push, side, rate)
         return self
+
+    def hang(self, push, side, rate):
+        """What he wears swings. A balloon stays upright whatever the wing
+        does, and is late to follow it."""
+        T = self.tracks
+        lag = spring(np.clip(-push * 0.8, -5, 22) + side, self.loop, 60, 7)
+        T["cape", "rotation"] = mul(rx(np.clip(3 + 3 * self.wind + lag, -2, 30) - 3), rz(1.5 * self.wind + side * 0.5))
+        T["scarfEnd", "rotation"] = mul(rz(1.5 * self.wind + side * 1.1), rx(-np.clip(lag, 0, 22)))
+        T["medal", "rotation"] = mul(rz(side * 1.3 + 0.8 * self.wind), rx(-np.clip(lag, 0, 14)))
+        arm = mul(T["body", "rotation"], *self.wings["L"])
+        hand = turned(T["body", "rotation"], where["wingL"] - where["body"] + turned(self.wings["L"][0], where["foreL"] - where["wingL"] + turned(self.wings["L"][1], where["balloon"] - where["foreL"])))
+        late = spring(np.clip(rate(hand[:, 0]) * 14, -24, 24), self.loop, 45, 6) + 2.5 * self.wind
+        T["balloon", "rotation"] = mul(arm * [-1, -1, -1, 1], rz(late))
 
 
 CLIPS = {}
@@ -421,7 +628,7 @@ def arm_up(side, out, bend=0.0, palm=0.0):
 
 def breathe(c, t, period, depth):
     w = 2 * pi * t / period
-    c.squash = 1 + depth * np.sin(w)
+    c.squash, c.wind = 1 + depth * np.sin(w), np.sin(w)
     for n, k in (("L", -1), ("R", 1)):
         c.wings[n] = (rz(k * (4 + 3 * np.sin(w - 0.8))), rz(k * (2 + 2 * np.sin(w - 1.3))))
 
@@ -615,6 +822,7 @@ def thinned(t, v, tolerance):
 def build(path):
     out = File()
     points = np.concatenate([p[0] for p in parts])
+    # (what he wears has whole numbers of its own, see `dressed` below)
     centre, size = (points.max(0) + points.min(0)) / 2, float(np.abs(points - (points.max(0) + points.min(0)) / 2).max())
     primitives, triangles = [], 0
     four = lambda a, kind: np.concatenate([a, np.zeros((len(a), 1), a.dtype)], 1).astype(kind)
@@ -651,6 +859,31 @@ def build(path):
         node |= {k: np.asarray(v, float).round(6).tolist() for k, v in rest.items()}
         children = [j for j, m in enumerate(names) if joints[m][0] == name]
         nodes.append(node | (dict(children=children) if children else {}))
+    look = {"matt": 0, "glossy": 1, "metal": 2, "cloth": 3}
+    meshes = [dict(name="ollie", primitives=primitives)]
+    for name, on_joints in wear.items():
+        for on in dict.fromkeys(j for j, _ in on_joints):
+            things = [x for j, xs in on_joints if j == on for x in xs]
+            every = np.concatenate([m[0] for m, _, _ in things])
+            mid = (every.max(0) + every.min(0)) / 2
+            big = float(np.abs(every - mid).max())
+            dressed = []
+            for kind in dict.fromkeys(g for _, _, g in things):
+                mine = [x for x in things if x[2] == kind]
+                start = np.cumsum([0] + [len(m[0]) for m, _, _ in mine])
+                p, n = (np.concatenate([m[i] for m, _, _ in mine]) for i in (0, 1))
+                c = np.concatenate([np.broadcast_to(c(m[0]) if callable(c) else c, m[0].shape) for m, c, _ in mine])
+                t = np.concatenate([m[2] + s for (m, _, _), s in zip(mine, start)])
+                triangles += len(t)
+                dressed.append(dict(attributes=dict(
+                    POSITION=out.put(four(np.round((p - mid) / big * 32767), np.int16), "VEC3", True, 34962, True),
+                    NORMAL=out.put(four(np.round(n * 127), np.int8), "VEC3", True, 34962),
+                    COLOR_0=out.put(np.concatenate([np.round(np.clip(c, 0, 1) * 255), np.full((len(c), 1), 255)], 1).astype(np.uint8), "VEC4", True, 34962),
+                ), indices=out.put(t.astype(np.uint16).ravel(), "SCALAR", target=34963), material=look[kind]))
+            meshes.append(dict(name=name, primitives=dressed))
+            nodes.append(dict(name=f"wear_{name}", scale=[1e-4] * 3, children=[len(nodes) + 1]))
+            nodes[names.index(on)].setdefault("children", []).append(len(nodes) - 1)
+            nodes.append(dict(mesh=len(meshes) - 1, translation=(mid - where[on]).round(6).tolist(), scale=[big] * 3))
     skin = dict(joints=list(range(len(names))), inverseBindMatrices=out.put(inverse.reshape(-1, 16), "MAT4"), skeleton=0)
     nodes.append(dict(name="ollie", mesh=0, skin=0))
 
@@ -674,12 +907,12 @@ def build(path):
             channels.append(dict(sampler=len(samplers) - 1, target=dict(node=names.index(on), path=what)))
         animations.append(dict(name=name, samplers=samplers, channels=channels))
 
-    material = lambda name, rough: dict(name=name, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=rough))
+    material = lambda name, rough, metal=0, both=False: dict(name=name, doubleSided=both, pbrMetallicRoughness=dict(metallicFactor=metal, roughnessFactor=rough))
     doc = dict(
         asset=dict(version="2.0", generator="design/ollie/make_ollie.py"),
         extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"],
         scene=0, scenes=[dict(nodes=[0, len(nodes) - 1])], nodes=nodes, skins=[skin],
-        meshes=[dict(name="ollie", primitives=primitives)], materials=[material("matt", 0.82), material("glossy", 0.2)],
+        meshes=meshes, materials=[material("matt", 0.82), material("glossy", 0.2), material("metal", 0.28, 1), material("cloth", 0.7, 0, True)],
         animations=animations, accessors=out.accessors, bufferViews=out.views, buffers=[dict(byteLength=len(out.data) + -len(out.data) % 4)],
     )
     text = json.dumps(doc, separators=(",", ":")).encode()
