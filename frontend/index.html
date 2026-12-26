@@ -280,7 +280,7 @@
 <!-- ======================= MAIN APP ======================= -->
 <div id="app" class="app" hidden>
 
-  <!-- The header and the bottom bar are React (src/shell/, Phase 3.8g), which
+  <!-- The header and the bottom bar are React (src/shell/), which
        fills these two. -->
   <header class="app-header" id="header-root"></header>
 
@@ -310,6 +310,8 @@
       <div class="skeleton-block skeleton-row"></div>
     </div>
 
+    <!-- Side by side on a computer; no box of their own on a phone. -->
+    <div class="view-side">
     <!-- The calorie ring and the macros: src/dashboard/Hero.tsx, which also
          draws the status line and End day in their own roots below. -->
     <div id="hero-root"></div>
@@ -321,10 +323,11 @@
 
     <!-- The water card and its sheet: src/dashboard/WaterCard.tsx. Above
          Ollie's words, away from the bottom bar: the water never stops moving,
-         and near the bar every frame of it has the bar's blur computed again
-         (UPGRADE_PLAN.md 6.8). -->
+         and near the bar every frame of it has the bar's blur computed again.
+         -->
     <div id="water-root"></div>
-
+    </div>
+    <div class="view-main">
     <div id="status-root"></div>
 
     <!-- Plan-first prompt (src/train/weeklyPlan.ts renders it) — only shown
@@ -353,7 +356,7 @@
            or sort row, a day holds three to five entries. -->
       <div id="journal-root"></div>
     </section>
-
+    </div>
   </main>
 
   <!-- ---------- DISCOVER VIEW ---------- -->
@@ -368,8 +371,7 @@
     </div>
 
     <!-- Tonight's pick and the rail, the weekly challenge, the
-         Recipes / Workouts / Products tabs and their panels: React since
-         Phase 3.3 (src/discover/mount.tsx's DiscoverView). -->
+         Recipes / Workouts / Products tabs and their panels: React (src/discover/mount.tsx's DiscoverView). -->
     <div id="discover-root"></div>
   </main>
 
@@ -384,19 +386,19 @@
        log it documents rather than beside meal *templates*. -->
   <main id="view-saved" class="view" hidden>
     <!-- The heading (the way back, the name and its ⓘ, + Recipe and + New) is
-         React: src/pantry/PantryScreen.tsx (Phase 3.5a), portalled here. -->
+         React: src/pantry/PantryScreen.tsx, portalled here. -->
     <div class="pantry-head-root" id="pantry-head-root"></div>
     <!-- Ready now (the user's own saved meals ranked against what is left
-         today) is React: src/pantry/ReadyNowBand.tsx (Phase 3.5b). -->
+         today) is React: src/pantry/ReadyNowBand.tsx. -->
     <div class="pantry-ready-root" id="pantry-ready-root"></div>
 
-    <!-- The filter chips and the list are React: src/pantry/PantryScreen.tsx
-         (Phase 3.5a). See src/pantry/pantryModel.ts for the order. -->
+    <!-- The filter chips and the list are React: src/pantry/PantryScreen.tsx.
+         See src/pantry/pantryModel.ts for the order. -->
     <div class="pantry-list-root" id="pantry-list-root"></div>
   </main>
 
   <!-- ---------- PROGRESS VIEW ---------- -->
-  <!-- ======================= TRAIN (Phase 1) =======================
+  <!-- ======================= TRAIN =======================
        The bottom-nav tab that replaced Saved meals. Three zones, top to
        bottom, in the order a lifter actually needs them (see
        src/train/TrainTab.tsx):
@@ -412,7 +414,7 @@
        lives here, its day detail and routine list moved into the two sheets
        below. -->
   <main id="view-train" class="view" hidden>
-    <!-- The Train tab is React since Phase 3.2f: src/train/TrainTab.tsx
+    <!-- The Train tab is React: src/train/TrainTab.tsx
          renders its four zones (Today, this week, coverage, recent) here,
          mounted at the boot warm-up or on the first visit. -->
     <div id="train-root"></div>
@@ -435,23 +437,27 @@
       <div class="skeleton-block skeleton-row"></div>
     </div>
 
+    <!-- Side by side on a computer; no box of their own on a phone. -->
+    <div class="view-side">
     <!-- The Sunday check-in and the Momentum hero (with Ollie, the live
-         witness) are React (src/progress/Momentum.tsx, Weeks.tsx,
-         Phase 3.4e). The host draws no box. -->
+         witness) are React (src/progress/Momentum.tsx, Weeks.tsx).
+         The host draws no box. -->
     <div class="progress-hero-root" id="progress-hero-root"></div>
 
     <!-- The target-review nudge and the bento (four glanceable tiles, each
          opening #progress-detail-sheet on its domain) are React
-         (src/progress/Bento.tsx, Phase 3.4c). The host draws no box. -->
+         (src/progress/Bento.tsx). The host draws no box. -->
     <div class="progress-bento-root" id="progress-bento-root"></div>
-
+    </div>
+    <div class="view-main">
     <!-- Milestones: the card, its trophy shelf and the badge sheet are React
-         (src/progress/Milestones.tsx, Phase 3.4d). The host draws no box. -->
+         (src/progress/Milestones.tsx). The host draws no box. -->
     <div class="progress-milestones-root" id="progress-milestones-root"></div>
 
     <!-- The past-weeks rack and the retention note: React
-         (src/progress/Weeks.tsx, Phase 3.4e), in a host that draws no box. -->
+         (src/progress/Weeks.tsx), in a host that draws no box. -->
     <div class="progress-weeks-root" id="progress-weeks-root"></div>
+    </div>
   </main>
 
   <nav class="bottom-nav" id="nav-root"></nav>
@@ -465,7 +471,7 @@
 <div id="scan-sheet" class="sheet-overlay" hidden>
   <div class="sheet glass">
     <div class="sheet-handle"></div>
-    <!-- The sheet's contents are React: src/log/ScanSheet.tsx (Phase 3.7d3). -->
+    <!-- The sheet's contents are React: src/log/ScanSheet.tsx. -->
     <div id="scan-root" class="ollie-react-host"></div>
   </div>
 </div>
@@ -475,7 +481,7 @@
   <div class="sheet glass">
     <div class="sheet-handle"></div>
     <!-- The title, the day picker, the Smart Tools row and the form are React:
-         src/log/ManualForm.tsx (Phase 3.7c), mounted here. -->
+         src/log/ManualForm.tsx, mounted here. -->
     <div id="manual-root" class="ollie-react-host"></div>
     <!-- Shared by the manual name field and the scan review's (see
          #scan-result-name): one suggestion source, populated by src/log/foodNames.ts from
@@ -487,11 +493,11 @@
 
 <!-- ======================= SMART MEAL SUGGESTER ======================= -->
 <!-- The Smart Meal Suggester (#meal-suggester-sheet) is React:
-     src/coach/MealSuggesterSheet.tsx (Phase 3.6b), mounted here on first use. -->
+     src/coach/MealSuggesterSheet.tsx, mounted here on first use. -->
 <div id="meal-suggester-root"></div>
 
 <!-- The intermittent fasting sheet (#fasting-sheet) is React:
-     src/coach/FastingSheet.tsx (Phase 3.6a), opened from #fasting-header-btn. -->
+     src/coach/FastingSheet.tsx, opened from #fasting-header-btn. -->
 
 <!-- ======================= AI COACH SHEET ======================= -->
 <!-- "Immersive Overlay" Virtual-Pet architecture (src/coach/ollie3d.ts's
@@ -618,11 +624,11 @@
 
 <!-- ======================= WEEKLY RECAP ("Your week") ======================= -->
 <!-- The "Your week" recap sheet (#weekly-recap-sheet) is React:
-     src/recap/WeeklyRecap.tsx (Phase 3.4f), mounted here on first open. -->
+     src/recap/WeeklyRecap.tsx, mounted here on first open. -->
 <div id="weekly-recap-root" hidden></div>
 
 <!-- The add/edit measurement sheet is src/progress/BodySections.tsx's
-     MeasurementSheet (Phase 3.4a), portalled to the end of <body>. -->
+     MeasurementSheet, portalled to the end of <body>. -->
 
 <!-- ======================= WORKOUT DIARY (fullscreen) =======================
      This app's first non-tab, non-sheet top-level surface — see
@@ -630,29 +636,29 @@
      tab's "Calendar", never via switchView(), so the bottom-nav's own
      active-tab state is untouched. -->
 <!-- The Workout Diary (month calendar + the selected day) is rendered here
-     by src/train/WorkoutDiary.tsx (Phase 3.2b), the first time it opens. It
+     by src/train/WorkoutDiary.tsx, the first time it opens. It
      stays at this position so the session view below still stacks above it. -->
 <div id="workout-diary-root"></div>
 
-<!-- The session logger is src/train/SessionLogger.tsx (Phase 3.2e), mounted the
+<!-- The session logger is src/train/SessionLogger.tsx, mounted the
      first time a session is opened. It stays at this position, after the diary,
      so it stacks above it. -->
 <div id="workout-session-root"></div>
 
-<!-- ======================= CARDIO (Phase 3) =======================
+<!-- ======================= CARDIO =======================
      Machine first, because the machine decides which inputs matter: a treadmill
      is speed and incline, a bike is watts, a rower is a split. Asking for
      "duration and activity" — which is all the old flat-MET path could use —
      throws away the readings the user is literally looking at on the console.
      Inputs and the live estimate are rendered by src/train/CardioSheet.tsx. -->
-<!-- The sheet itself is src/train/CardioSheet.tsx (Phase 3.2c), mounted on first open. -->
+<!-- The sheet itself is src/train/CardioSheet.tsx, mounted on first open. -->
 
 <!-- The weekly plan's sheets (one weekday, My routines, the routine picker and
-     editor) are src/train/RoutineSheets.tsx (Phase 3.2d), mounted with the
+     editor) are src/train/RoutineSheets.tsx, mounted with the
      Train tab. -->
 
 <!-- The Pantry's per-item sheet (#pantry-item-sheet) is React:
-     src/pantry/PantryScreen.tsx's ItemSheet (Phase 3.5a). -->
+     src/pantry/PantryScreen.tsx's ItemSheet. -->
 
 <!-- ======================= SAVE FAVORITE CHOICE SHEET ======================= -->
 <!-- Opened by tapping the bookmark icon on a today's-log row — the row has
@@ -661,7 +667,7 @@
      instead. See src/log/saveMeal.ts. -->
 
 <!-- A past day's sheet, "From Saved", "Save as…" and a saved food's editor:
-     React, src/log/SmallSheets.tsx (Phase 3.8f). -->
+     React, src/log/SmallSheets.tsx. -->
 <div id="small-sheets-root" hidden></div>
 
 <!-- The Settings sheet is React (src/settings/SettingsSheet.tsx), mounted on first open. -->
@@ -682,20 +688,20 @@
 <!-- ======================= TARGET CALCULATOR ======================= -->
 <!-- ======================= RECIPE BUILDER ======================= -->
 <!-- The recipe builder (#recipe-sheet) is React: src/pantry/ReadyNowBand.tsx's
-     RecipeSheet (Phase 3.5b). -->
+     RecipeSheet. -->
 
 <!-- The shared Progress detail sheet (#progress-detail-sheet), the "About this
      card" sheet and the measurement sheet are React: src/progress/DetailSheet.tsx
-     (Phase 3.4f) mounts here and portals all three to the end of <body>. -->
+     mounts here and portals all three to the end of <body>. -->
 <div id="progress-detail-root" hidden></div>
 
 <!-- The milestone sheet (#milestone-detail-sheet) is React: src/progress/Milestones.tsx. -->
 
 <!-- The "About this card" sheet (#card-info-sheet-overlay) is React:
-     src/progress/CardInfoSheet.tsx, Phase 3.4b. -->
+     src/progress/CardInfoSheet.tsx. -->
 
 <!-- The Pantry info sheet (#pantry-info-sheet-overlay) is React:
-     src/pantry/PantryScreen.tsx's InfoSheet (Phase 3.5a). -->
+     src/pantry/PantryScreen.tsx's InfoSheet. -->
 
 <!-- ======================= PHOTO LIGHTBOX ======================= -->
 <!-- The full-screen meal photo: src/log/PhotoViewer.tsx, mounted on first open. -->
@@ -736,8 +742,8 @@
      steady line), the deflation line, and the three locus-of-control actions
      are all built from server-computed numbers — no AI. role="status", not
      "alert": this is reassurance, not an emergency. -->
-<!-- The Damage Control card is React: src/coach/DamageControlCard.tsx (Phase
-     3.6a), mounted here the first time it is needed, with the fasting sheet. -->
+<!-- The Damage Control card is React: src/coach/DamageControlCard.tsx,
+     mounted here the first time it is needed, with the fasting sheet. -->
 <div id="damage-control-root"></div>
 
 <!-- Nothing else loads here. Each of these is fetched the first time it is

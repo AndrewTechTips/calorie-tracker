@@ -1,5 +1,5 @@
 // The Sunday check-in, the past-weeks rack and the retention note
-// (UPGRADE_PLAN.md Phase 3.4e; were progress.js's renderSundayCheckin,
+// (were progress.js's renderSundayCheckin,
 // renderPastWeeks and dismissSundayCheckin over static markup). Same ids and
 // classes. The weeks themselves are weekHistory.ts's.
 import { useEffect, useRef, type TransitionEvent } from "react";
@@ -167,7 +167,7 @@ export function RetentionNote() {
   const pt = usePT();
   return (
     <p className="retention-note" id="progress-retention-note">
-      {days ? pt("progress.retentionNote", { days: days.length }) : ""}
+      {days?.length ? pt("progress.retentionNote", { days: days.length }) : ""}
     </p>
   );
 }

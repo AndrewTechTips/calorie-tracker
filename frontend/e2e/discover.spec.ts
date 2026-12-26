@@ -1,5 +1,5 @@
-// The Discover tab, ported to React one part at a time (UPGRADE_PLAN.md Phase
-// 3.3), end to end on the production build against the mocked API. Each test
+// The Discover tab, ported to React one part at a time,
+// end to end on the production build against the mocked API. Each test
 // pins a row of that part's parity checklist.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
@@ -31,7 +31,7 @@ async function recordToasts(page: Page) {
 const toastsShown = (page: Page) => page.evaluate(() => (window as unknown as { __toasts: string[] }).__toasts);
 
 // ---------------------------------------------------------------------------
-// Phase 3.3a: the Workouts and Products panels and their detail sheets.
+// The Workouts and Products panels and their detail sheets.
 // ---------------------------------------------------------------------------
 const PUSH_PULL: Schemas["WorkoutPlanResult"] = {
   id: "ppl",
@@ -421,7 +421,7 @@ test.describe("Discover → Workouts and Products in Romanian", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Phase 3.3b: the recipe search, shelves and collections, and the recipe
+// The recipe search, shelves and collections, and the recipe
 // detail sheet.
 // ---------------------------------------------------------------------------
 function recipe(id: string, name: string, extra: Partial<Schemas["RecipeResult"]> = {}): Schemas["RecipeResult"] {
@@ -770,7 +770,7 @@ test.describe("Discover → Recipes in Romanian", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Phase 3.3c: Tonight's pick and "More that fit right now". The fixtures are
+// Tonight's pick and "More that fit right now". The fixtures are
 // spaced well beyond the daily jitter (±0.02) and none is a breakfast or a
 // long cook, so the ranking holds at any hour the suite runs. Against 1000
 // kcal / 60 g protein left: bowl 0.77, salmon 0.68, pasta 0.63, salad 0.52,
@@ -991,7 +991,7 @@ test.describe("Discover → Tonight's pick in Romanian", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Phase 3.3d: the cooked counter, the rotation and the weekly challenge.
+// The cooked counter, the rotation and the weekly challenge.
 // ---------------------------------------------------------------------------
 function rotationEntry(recipe_id: string, times_cooked: number): Schemas["DiscoverRotationEntry"] {
   return { recipe_id, times_cooked, last_cooked_at: new Date().toISOString() };
@@ -1207,7 +1207,7 @@ test.describe("Discover → activity and challenge in Romanian", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Phase 3.3e: cook mode, the type tabs and the media warm-up.
+// Cook mode, the type tabs and the media warm-up.
 // ---------------------------------------------------------------------------
 const PASTA_BAKE = recipe("pasta-bake", "Pasta bake", {
   tags: ["romanian"],
@@ -1268,6 +1268,12 @@ async function openCook(page: Page, api: MockApi, recipes = [SARMALE, PASTA_BAKE
 }
 
 test.describe("Discover → cook mode", () => {
+  test("on a computer it comes in a window", async ({ page, api }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openCook(page, api);
+    expect(await cookSheet(page).locator("> .sheet").evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight])).toEqual([480, 752]);
+  });
+
   test("get ready: the portion scales the macros per serving and the ingredients per batch", async ({ page, api }) => {
     await openCook(page, api);
     await expect(page.getByRole("dialog", { name: "Pasta bake" })).toBeVisible();

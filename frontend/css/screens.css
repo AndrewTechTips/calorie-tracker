@@ -79,7 +79,6 @@
   100% { transform: scale(1); opacity: 1; }
 }
 .brand h1 { font-size: 24px; margin-bottom: 6px; }
-.brand-sub { color: var(--text-muted); font-size: 13.5px; }
 
 /* ---------------------------------------------------------------------------
    Pull-string pendant lamp — dark/light theme toggle (see app.js for the
@@ -2527,7 +2526,7 @@
   .profile-logout-icon-btn:hover { color: #fff; background: rgba(var(--c-calories-rgb), 0.72); border-color: rgba(255, 255, 255, 0.4); }
 }
 /* ---------------------------------------------------------------------------
-   Zone 1 — the Momentum hero (Progress tab redesign, Phase 1). Replaces the
+   Zone 1 — the Momentum hero (Progress tab redesign). Replaces the
    old .streak-card flame banner. One compact bento surface: a 0-100 score
    dial, the retention window as a 7-cell day row, and Ollie's one-line
    read. Glance-first — the tier word and the row both answer "how's it
@@ -2711,7 +2710,7 @@
   50% { transform: scale(1.24); opacity: 0; }
 }
 
-/* --- Phase 1: The Pulse — the hero's one orchestrated entrance. Fired once
+/* --- The Pulse — the hero's one orchestrated entrance. Fired once
    per Progress open by src/progress/pulse.ts's IntersectionObserver (observePulse), which
    also re-arms it on tab-away. `.is-entering` is the un-transitioned "from"
    state; `.is-entered` switches the transitions on so the compositor carries
@@ -2800,7 +2799,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Phase 3 — Ollie, the 2D live witness on The Pulse. Inline-SVG owl in
+   Ollie, the 2D live witness on The Pulse. Inline-SVG owl in
    .momentum-top; never <model-viewer>. `data-mood` (the server-judged mood
    string, set from src/progress/index.ts's setPulsePet) drives both the expression
    (pure display toggles between the eye groups) and a tint that mirrors
@@ -2889,7 +2888,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Zone 2 (Phase 2) — the Sunday check-in card + the "Past weeks" rack.
+   Zone 2 — the Sunday check-in card + the "Past weeks" rack.
    Reuses Zone 1's .momentum-day / .momentum-week vocabulary; adds the "set"
    (finished / locked) treatment and a compact "mini" strip for rack rows.
 --------------------------------------------------------------------------- */
@@ -2969,13 +2968,13 @@
 .momentum-week.is-mini .momentum-day { height: 24px; border-radius: 5px; }
 .momentum-week.is-mini .momentum-day-label { display: none; }
 
-/* Phase 4 — the "rack" is a horizontal shelf now: compact week cards,
+/* The "rack" is a horizontal shelf now: compact week cards,
    newest leftmost, one flat scroll with a hidden bar + proximity snap. Bleeds
    to the app edge (like .discover-recommended-strip) via --app-h-pad so the
    last card peeks. touch-action: BOTH axes, like every row that scrolls
    sideways here: pan-x because .view allows only pan-y, pan-y because pan-x
    alone means a finger that lands on the row cannot scroll the page up or
-   down at all (UPGRADE_PLAN.md 6.3, e2e/sideways.spec.ts). */
+   down at all (e2e/sideways.spec.ts). */
 .past-weeks-list {
   display: flex;
   gap: 10px;
@@ -3050,7 +3049,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sunday-checkin { transition: none; }
-  .past-week-row.is-fresh { animation: none; }
 }
 
 /* #view-progress (below) supplies the 16px rhythm between every card via
@@ -3183,10 +3181,6 @@
 .bento-macro-fill[data-macro="fiber"] { background: var(--c-fiber); }
 .bento-macro-pct { font-size: 10.5px; color: var(--text-muted); text-align: right; }
 
-/* Milestones — de-accordion'd: a plain always-open .glass-strong card. It
-   reuses .progress-card + [data-accent="achievements"] chrome as before. */
-.progress-milestones .milestone-groups { margin-top: 2px; }
-
 /* The shared detail sheet. .sheet gives it the slide-up + internal scroll;
    these style the head row and the per-section blocks the moved content
    sits in. */
@@ -3276,24 +3270,11 @@
    two "grouped-by-quiet-eyebrow-label" surfaces in this app read as one
    consistent pattern rather than two different design systems. */
 .progress-group { display: flex; flex-direction: column; gap: 16px; }
-.progress-group + .progress-group {
-  margin-top: 12px;
-  padding-top: 28px;
-  border-top: 1px solid var(--glass-border);
-}
 /* Same staggered-rise entrance as the Settings groups (see
    @keyframes settings-group-in) — general-sibling chaining again, not
    nth-child, so it can't be thrown off by the ungrouped #momentum-hero
    sitting before the first .progress-group. */
 #view-progress.view-entrance .progress-group { animation: settings-group-in 0.4s var(--ease) backwards; }
-#view-progress .progress-group ~ .progress-group { animation-delay: 0.05s; }
-#view-progress .progress-group ~ .progress-group ~ .progress-group { animation-delay: 0.1s; }
-#view-progress .progress-group ~ .progress-group ~ .progress-group ~ .progress-group { animation-delay: 0.15s; }
-/* The tab runs 6 groups deep (This week, Analysis, Training, Projection,
-   Body, Achievements) before the stagger settles — general-sibling
-   combinators match "at least N preceding siblings", not "exactly N", so
-   this one rule also covers the 6th group without needing its own tier. */
-#view-progress .progress-group ~ .progress-group ~ .progress-group ~ .progress-group ~ .progress-group { animation-delay: 0.2s; }
 
 /* ---------------------------------------------------------------------------
    Premium band — every card in the tab, not just a chosen few. This used to
@@ -3562,51 +3543,6 @@
   .section-heading:has(.progress-card-stat-pill) > .card-icon-badge { display: none; }
 }
 .progress-card.expanded .accordion-chevron { transform: rotate(180deg); }
-
-/* Progressive-disclosure "About this card" info icon — see
-   #card-info-sheet-overlay in index.html and js/progress.js's
-   initCardInfoSheets(). Deliberately a plain SIBLING of the accordion header
-   button, never nested inside it: a <button> cannot legally contain another
-   <button>, and stacking two independently-tappable controls inside one
-   would also be an accessibility trap even where the HTML allowed it.
-   REAL flow layout, not position:absolute — an earlier version floated this
-   button over the header at a fixed offset, which looked fine until a
-   header's own trailing stat pill (e.g. "Medie: 941 / 2,635" on the calorie
-   card) ran long enough to render underneath it. Now grouped with the
-   accordion chevron inside .progress-card-header-actions (the RIGHT column
-   of the list-item layout) instead of floating loose in the row, so both
-   trailing controls move as one unit and stay vertically centered against
-   the (now-wrappable, variable-height) title/badge column beside them. One
-   shared rule for every context .card-info-btn appears in (the accordion
-   wrap below, Workout Diary's plain .section-heading, and the streak
-   banner) since they're all plain flex rows now — nothing left to
-   special-case. */
-.progress-card-header-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  /* Right inset for the whole row, .progress-card-header-actions included —
-     the accordion header button carries its own left inset (20px, to
-     match) but no right one (see its own comment), since
-     .progress-card.accordion zeroes the card's own padding and nothing
-     else was insetting this wrap's right edge from the card's rounded
-     corner. Without this, the actions group sat flush against that corner:
-     on the >20-char titles/pill strings common here, the fixed-radius curve
-     clipped straight across the info button's circle instead of it sitting
-     visibly inside the card like every other edge does. box-sizing isn't
-     needed — this is a flex row with no explicit width, so padding just
-     adds to its content width like normal. */
-  padding-right: 20px;
-}
-.progress-card-header-wrap .progress-card-header {
-  /* Was width: 100% (correct back when this button was the wrap's only
-     child) — flex: 1 + min-width: 0 is what actually lets it cede real
-     width to the actions group's own flex slot instead of both fighting
-     over the same 100%. */
-  flex: 1;
-  min-width: 0;
-  width: auto;
-}
 /* RIGHT column of the list-item layout — info action + expand chevron as
    one small flex row, vertically centered against the LEFT icon / MIDDLE
    title+badge column via the wrap's own `align-items: center` above. */
@@ -3678,35 +3614,6 @@
   grid-template-rows: 0fr;
 }
 .progress-card.expanded .progress-card-panel { grid-template-rows: 1fr; }
-/* min-height: 0 is load-bearing, not decorative — see .settings-accordion's
-   own comment for why a grid item's default min-height:auto is exactly what
-   stops the 0fr state from ever reaching true 0. `contain: paint` tells the
-   browser nothing outside this box's border-box can ever need repainting as
-   a result of what happens inside it (the clip-path reveal below included),
-   limiting paint invalidation to just this card on a stack of ~10
-   backdrop-filter cards. */
-.progress-card-panel-inner { overflow: hidden; min-height: 0; contain: paint; }
-.progress-card-panel-content {
-  padding: 0 20px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
-  /* will-change is deliberately NOT declared here as a static property —
-     see .progress-card.is-toggling below for why, and .progress-card[data-
-     accent]'s own entrance-keyframe comment above for the identical
-     reasoning applied to this tab's other animation. A card sitting
-     collapsed (or expanded and idle) 99% of the time has no business
-     permanently owning a promoted compositing layer. */
-}
-.progress-card.expanded .progress-card-panel-content { opacity: 1; transform: translateY(0); transition-delay: 0.12s; }
-/* Every direct child inside a collapsible panel must be able to shrink below
-   its own content size, or a wide chart/list can quietly force the card
-   wider than its neighbors while still visually "collapsed" to 0 height. */
-.progress-card-panel-content > * { min-width: 0; }
 
 /* ---------------------------------------------------------------------------
    Scoped GPU promotion for the ONE card currently mid-FLIP (see
@@ -3738,7 +3645,6 @@
    harmless no-op hint on the expand path, which never touches this
    element's clip-path. */
 .progress-card.is-toggling { will-change: clip-path; }
-.progress-card.is-toggling .progress-card-panel-inner { will-change: clip-path; }
 .progress-card.is-toggling .progress-card-panel-heavy { will-change: transform; }
 
 /* Applied by progress.js's beginAccordionToggle, for the duration of one
@@ -3764,12 +3670,6 @@
    catalog, never genuinely heavy). `contain: paint` scopes any repaint this
    subtree still needs to itself, never its ancestors. */
 .progress-card-panel-heavy { contain: paint; }
-
-/* Quick-action row (weight's log form, measurements' +Add) — deliberately
-   OUTSIDE the collapsible panel: logging a weigh-in or adding a measurement
-   is a one-tap action a user reaches for constantly, not a "review" they
-   should have to expand a card to get to. */
-.progress-card-quickbar { padding: 0 20px 16px; }
 
 /* Icon badge, used both in the accordion header button (.progress-card-header)
    and the one static header that isn't an accordion (Workout Diary's plain
@@ -4056,7 +3956,7 @@
   color: var(--text-muted);
 }
 
-/* Phase 4 — the trophy SHELF: one flat horizontal scroll (progress.js's
+/* The trophy SHELF: one flat horizontal scroll (progress.js's
    renderMilestones). Ordered [2–3 closest unearned, w/ ring + X/Y] · divider ·
    [earned] · [rest of the locked, most-progressed first]. Hidden bar +
    proximity snap; bleeds to the milestones card's inner edges (its own 20px
@@ -4272,7 +4172,7 @@
   .milestone-badge.just-earned, .milestone-badge.just-earned::before, .milestone-badge.just-earned .milestone-badge-medallion { animation: none; }
 }
 
-/* Phase 3 — a thin tier-coloured progress ring on the medallion of LOCKED
+/* A thin tier-coloured progress ring on the medallion of LOCKED
    badges only (--progress 0–1, set per badge in progress.js's
    renderMilestones), so the trophy case shows momentum at a glance: which
    locked ones you're close to. Only appears once there's real progress
@@ -4293,7 +4193,7 @@
   mask: radial-gradient(farthest-side, #0000 calc(100% - 4.5px), #000 calc(100% - 3.5px));
 }
 
-/* Phase 3 — the plain-word weight-trend verdict. Full-width row under the
+/* The plain-word weight-trend verdict. Full-width row under the
    number, inside .weight-current-stat's flex-wrap so it sits above that
    block's divider instead of floating below it. Goal-agnostic: no
    colour-by-direction (a bulker wants "up"), just a calm muted sentence. */
@@ -4609,7 +4509,7 @@
 /* The rows past the third are not laid out until "show more" asks for them
    (src/components/collapsibleList.ts sets .tucked). The weight history is
    never trimmed, so opening its sheet laid out every weigh-in of the
-   account's life under a list that shows three (UPGRADE_PLAN.md 6.2). */
+   account's life under a list that shows three. */
 .tucked > :nth-child(n + 4 of li:not(.empty-state)) { display: none; }
 /* CRITICAL: every flex-column list this class is ever applied to (.log-list,
    .day-history-list, .top-foods-list — the milestones grid is exempt, see
@@ -4659,7 +4559,6 @@
 .list-collapse-toggle:active { transform: scale(var(--press-scale)); }
 .list-collapse-chevron { width: 15px; height: 15px; transition: transform 0.3s var(--ease); }
 .list-collapse-toggle[aria-expanded="true"] .list-collapse-chevron { transform: rotate(180deg); }
-.discover-placeholder { margin-top: 30vh; }
 /* The "just added/edited" pulse animates a pseudo-element's opacity + scale
    only (both GPU-composited) instead of box-shadow/background/border-color on
    the real item — animating those paint properties forces the browser to
@@ -4699,8 +4598,8 @@
    Full-screen meal photo (src/log/PhotoViewer.tsx). Not a sheet: a media
    viewer on a fixed near-black field in both themes, as any photo viewer
    does, because a photo reads truest against neutral dark. These rules were
-   lost with the old tutorial's in Phase 2.6b, and the photo opened unstyled
-   at the bottom of the page until 3.9c put them back.
+   once deleted along with another feature's, and the photo opened unstyled at
+   the bottom of the page.
 --------------------------------------------------------------------------- */
 .photo-lightbox {
   position: fixed;
@@ -4998,7 +4897,6 @@
 .quota-bar-fill { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: 999px; background: var(--c-water); transition: transform 0.5s var(--ease), background-color 0.3s; }
 .quota-bar-fill.warning { background: var(--c-carbs); }
 .quota-bar-fill.danger { background: var(--c-danger); }
-.quota-bar-label { font-size: 11.5px; color: var(--text-dim); }
 
 /* Settings → AI Limits (frontend/js/aiUsage.js) — one compact row per
    per-user AI feature quota (GET /ai-usage), reusing .quota-bar/-track/
@@ -5192,7 +5090,7 @@
 .pill-tabs.pill-tabs-pending { pointer-events: none; opacity: 0.6; transition: opacity 0.2s var(--ease); }
 
 /* ---------------------------------------------------------------------------
-   THE PANTRY LIST — Saved tab cards + additive filter chips (Phase 2).
+   THE PANTRY LIST — Saved tab cards + additive filter chips.
    Replaces the .pill-tabs strip and the .log-item rows that used to render
    here. See index.html's #saved-filter-chips comment for why the tabs went,
    and js/macroMark.js for the mark that now fills the icon column.
@@ -5380,7 +5278,7 @@
   flex-shrink: 0;
 }
 .pantry-mark svg { display: block; }
-/* A real scan photo (Phase 4) fills the same circle the macro mark draws, so
+/* A real scan photo fills the same circle the macro mark draws, so
    the tile column stays one shape down a mixed list. Circular rather than the
    rounded square a photo would naturally want: the mark IS a ring, and
    matching the photo to it costs one crop, whereas boxing the mark would mean
@@ -5473,7 +5371,7 @@
 .pantry-card.is-custom .pantry-cal { color: var(--text-muted); }
 
 /* ---------------------------------------------------------------------------
-   WEAR — Phase 3. A card gains presence as its own log count rises, so a meal
+   WEAR. A card gains presence as its own log count rises, so a meal
    you actually live on stops looking identical to one saved in March and never
    touched. Three tiers, each ADDING one thing to the last rather than swapping
    a look: tier 1 is the resting card, tier 2 lifts the surface and warms the
@@ -5521,7 +5419,7 @@
 .pantry-card-hit[data-wear="3"] { padding-left: 15px; }
 
 /* ---------------------------------------------------------------------------
-   THE MONTH'S ROTATION — Phase 5, and the last piece of the Pantry. The one
+   THE MONTH'S ROTATION. The one
    reflective moment on this tab: a short, past-tense note about the month that
    just finished, sitting at the END of the library where you find it after
    scrolling your own pantry rather than being announced at the top.
@@ -5592,7 +5490,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   TIME BANDS — Phase 3. Headers between runs of cards, derived from when each
+   TIME BANDS. Headers between runs of cards, derived from when each
    meal actually gets logged (js/savedMealStats.js). A rule with a name on it
    rather than a section heading: these separate parts of ONE library, and
    anything heavier would read as four stacked screens. Only appears once
@@ -5671,7 +5569,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Saved > "Ready now" — Phase 1 of the Pantry redesign (src/pantry/ReadyNowBand.tsx).
+   Saved > "Ready now" (src/pantry/ReadyNowBand.tsx).
    The same client-side ranking that used to sit in a collapsed pill BELOW
    the tabs; it now sits directly under the heading as the first content on
    the tab. See index.html's own comment on #ready-now for why this is a
@@ -6066,7 +5964,7 @@
 .discover-recommended-strip .discover-card { flex: 0 0 148px; }
 
 /* ---------------------------------------------------------------------------
-   "Closing the loop" activity (Phase 2, js/discover.js renderActivity):
+   "Closing the loop" activity (js/discover.js renderActivity):
    the "X of N cooked" progress counter and the "Your rotation" re-log rail.
    Token-only so it tracks every theme; the rail itself reuses
    .discover-recommended / .discover-recommended-strip above.
@@ -6112,7 +6010,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Weekly challenge — "The Payoff" (Phase 3, js/discover.js renderChallenge).
+   Weekly challenge — "The Payoff" (js/discover.js renderChallenge).
    One rotating weekly goal in the Discover "Today" zone; completing it heals
    an Ollie heart + banks a badge (applied server-side by the pet sweep —
    this card only reads that state). Token-only so it tracks every theme, and
@@ -7171,14 +7069,6 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
-/* Static placeholder children of #discover-recipes-grid — see that
-   element's own comment in index.html for why these need no JS to appear
-   or disappear. cursor: default (not .discover-card's own pointer) since
-   these aren't real buttons and never will be tapped. */
-.discover-card-skeleton { cursor: default; pointer-events: none; }
-.discover-card-skeleton-image { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--radius-lg); }
-.discover-card-skeleton-line { height: 11px; border-radius: 4px; }
-.discover-card-skeleton-line + .discover-card-skeleton-line { margin-top: 6px; }
 .discover-card-tags { display: flex; gap: 4px; flex-wrap: wrap; }
 .discover-card-tag {
   font-size: 9.5px;
@@ -8663,7 +8553,6 @@
      grid's own cells benefit from more room than the rest of the app's
      single-column content does. Untouched below this breakpoint, so mobile
      stays exactly as fluid as it already was. */
-  .fullscreen-view-body { max-width: 800px; width: 100%; margin: 0 auto; }
   /* A phone's rear camera and a laptop webcam frame very differently — the
      narrower 4/3 default (tuned for holding a phone up to a barcode) leaves
      a lot of dead space top/bottom in this sheet's centered desktop dialog.
@@ -8727,7 +8616,7 @@
      declaration order (same specificity) — see that rule's own comment. */
   animation: ollie-immersive-in 0.45s var(--ease);
 }
-/* Perf audit Phase 0 — #ai-coach-sheet is .sheet-overlay's one exception to
+/* #ai-coach-sheet is .sheet-overlay's one exception to
    "every sheet blurs the scrim behind it" (see .sheet-overlay's own comment
    above). .sheet-ollie-3d is a fullscreen opaque takeover — height:100dvh,
    width:100%, and a fully opaque radial-gradient background right above —
@@ -8839,7 +8728,7 @@
   pointer-events: none;
   contain: layout style paint;
   /* Root-absolute, not the old "../assets/..." relative path — this asset
-     now lives in frontend/public/assets/ (Vite perf audit Phase 1: moved
+     now lives in frontend/public/assets/ (moved
      there alongside ollie_model.glb since the glb is only ever referenced
      via <model-viewer src="..."> in index.html, an attribute Vite's HTML
      asset scanner doesn't recognize, so it has to be a plain publicDir
@@ -9076,7 +8965,9 @@
 }
 /* On a wide screen Ollie's head, and the bubble on it, reach up into the middle
    of the bar: it keeps to its corner there. */
-@media (min-width: 800px) {
+/* Wide and low, whether the whole screen or his window on a small laptop: beside
+   him, or they would cover what he says. */
+@media (min-width: 800px) and (max-height: 779.98px) {
   .ollie-pet-hud { right: auto; width: 280px; }
 }
 .ollie-pet-hearts { display: flex; gap: 3px; }
@@ -9150,7 +9041,7 @@
   animation: olliePetBurst 2.2s var(--ease) forwards;
 }
 .ollie-pet-burst-particle.is-hydrate { left: auto; right: 60px; color: var(--c-water); }
-/* Phase 4.2 — a finished workout. Centred between the two meters rather than
+/* A finished workout. Centred between the two meters rather than
    over either of them, because unlike a meal or a glass of water it does not
    fill one: hearts are judged by nutrition adherence alone (pet_scheduler.py),
    and a burst sitting on the hunger bar would imply a workout moved it. */
@@ -9478,7 +9369,7 @@
   backdrop-filter: blur(20px) saturate(160%); /* no manual -webkit- pair — see .glass's own comment near the top of this file */
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
-/* Perf audit Phase 0 — thins (never removes) the AI Coach sheet's remaining
+/* Thins (never removes) the AI Coach sheet's remaining
    concurrent backdrop-filter layers on small viewports: .ollie-floating-input
    (blur 20px, the heaviest one left after #ai-coach-sheet's own scrim blur
    was dropped above) and the HUD's icon buttons + hunger/hydration readout
@@ -11094,9 +10985,6 @@
    scale below doesn't sit with an odd gap when there's no history to quote. */
 .wd-ghost-hint { margin: -2px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
 
-.wd-session-actions { display: flex; gap: 10px; margin-top: 14px; }
-.wd-session-actions .btn { flex: 1; }
-
 /* Rest timer — a floating strip pinned to the bottom of the fullscreen
    Workout Diary view. `position: absolute` against `.fullscreen-view`
    (the nearest positioned ancestor — `.fullscreen-view-body` sets none)
@@ -11221,8 +11109,8 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Weekly Plan (src/train/WeekStrip.tsx, RoutineSheets.tsx) — Phase 2 of the openGym-inspired
-   upgrade. Reuses existing components heavily: .wd-set-list/.wd-set-row for
+   Weekly Plan (src/train/WeekStrip.tsx, RoutineSheets.tsx).
+   Reuses existing components heavily: .wd-set-list/.wd-set-row for
    the routine-management list, .wd-exercise-search-results/.wd-exercise-result
    for both the routine picker and the editor's exercise search, .field/
    .add-form for the editor's name field, .section-action-btn for the
@@ -11482,7 +11370,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Estimated 1RM (Phase 3, js/workoutDiary.js) — a compact stat card inside
+   Estimated 1RM (js/workoutDiary.js) — a compact stat card inside
    the active-exercise panel. The sparkline reuses .chart-line/.chart-dot
    from js/charts.js's drawTrendLine() unchanged, scoped under .onerm-chart
    with its own accent instead of .trend-chart's protein-green.
@@ -11517,35 +11405,6 @@
 @media (prefers-reduced-motion: reduce) {
   .wd-onerm-pr-shine { animation: none; }
 }
-
-/* Workout Diary card's "Weekly Plan" secondary action — a tinted-outline
-   pill in the card's own accent (matching .btn-feature's "tool" language
-   elsewhere in this file) instead of the bare, edge-to-edge .btn-ghost-sm
-   text every sheet's Cancel/Close button uses. That shared class reads fine
-   for a dismiss action, but sitting directly under a real .btn-primary CTA
-   with the exact same "no border, no fill" treatment it read as an inert
-   afterthought rather than its own tappable action. margin-top (not relying
-   on any gap from a sibling) is what actually separates it from
-   #workout-diary-open-btn above — neither button carries its own spacing
-   otherwise. */
-.workout-diary-plan-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(var(--c-calories-rgb), 0.28);
-  background: rgba(var(--c-calories-rgb), 0.07);
-  color: var(--c-calories);
-  font-size: 13.5px;
-}
-.workout-diary-plan-btn svg { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; }
-.workout-diary-plan-btn:active { background: rgba(var(--c-calories-rgb), 0.16); }
-@media (hover: hover) and (pointer: fine) {
-  .workout-diary-plan-btn:hover { background: rgba(var(--c-calories-rgb), 0.13); border-color: rgba(var(--c-calories-rgb), 0.45); }
-}
 /* #workout-diary-card-summary's own line-height/spacing — the only current
    user of .progress-card-stat (the muscle map's own hint line
    has its own dedicated class), so this can be tuned for its specific job: a
@@ -11555,7 +11414,7 @@
 .progress-card-stat { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; }
 #workout-diary-card-summary { margin: 2px 0 18px; }
 
-/* The Muscle Heatmap's six bars lived here until Phase 4.1. They were replaced
+/* The Muscle Heatmap's six bars lived here once. They were replaced
    by src/train/MuscleMap.tsx's inline-SVG body map in the Train tab — see the
    MUSCLE MAP section near the end of this file. `.fill-workout` went with them;
    it had no other user. */
@@ -11876,10 +11735,10 @@
 }
 
 /* ===========================================================================
-   TRAIN TAB (Phase 1) — src/train/TrainTab.tsx since Phase 3.2f
+   TRAIN TAB — src/train/TrainTab.tsx
    The bottom-nav destination that replaced Saved meals. Built on the app's
    existing vocabulary (.glass-strong, the workout accent, .log-list) rather
-   than a new one: Phase 4 gives Workouts its own visual identity, and doing
+   than a new one: WORKOUTS IDENTITY below gives it its own look, and doing
    that here would mean redesigning a surface whose layout is still settling.
    =========================================================================== */
 
@@ -12053,7 +11912,7 @@
 /* --- Zone 3: recent ------------------------------------------------------- */
 #train-recent-list .log-item { cursor: pointer; }
 
-/* --- The Pantry's back button (Phase 1.2) --------------------------------- */
+/* --- The Pantry's back button --------------------------------- */
 /* Sits before the heading inside .section-heading-title, which is already a
    flex row, so it needs no layout of its own beyond not shrinking. */
 .pantry-back-btn {
@@ -12077,7 +11936,7 @@
 }
 
 /* ===========================================================================
-   SET-ENTRY STEPPERS (Phase 2.3) — src/train/SessionLogger.tsx (Stepper)
+   SET-ENTRY STEPPERS — src/train/SessionLogger.tsx (Stepper)
    =========================================================================== */
 /* Value on its own row, the two buttons side by side beneath it — NOT the
    obvious `[-] [value] [+]`. Two of these sit side by side at 375px, which
@@ -12136,7 +11995,7 @@
 .wd-stepper input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* ===========================================================================
-   WORKOUT SESSION LOGGER (Phase 2.1/2.4/2.5) — #workout-session-view
+   WORKOUT SESSION LOGGER — #workout-session-view
    Three fixed regions inside the fullscreen surface: a header that never
    scrolls away, a body that does, and a pinned footer holding the controls.
    =========================================================================== */
@@ -12203,7 +12062,7 @@
 .ws-header-icon-btn svg { width: 19px; height: 19px; }
 .ws-header-icon-btn:active { transform: scale(var(--press-scale)); }
 
-/* --- the rest timer, now IN the header (Phase 2.5) ------------------------ */
+/* --- the rest timer, now IN the header ------------------------ */
 /* It used to be absolutely positioned over the bottom of the view, where it
    covered the set list and the primary action it was timing. In the header it
    is always visible, never overlaps anything, and reflows nothing when it
@@ -12218,7 +12077,7 @@
   border: 1px solid rgba(var(--c-calories-rgb), 0.24);
 }
 
-/* --- the exercise rail (Phase 2.4) ---------------------------------------- */
+/* --- the exercise rail ---------------------------------------- */
 .ws-rail {
   display: flex;
   gap: 6px;
@@ -12297,7 +12156,7 @@
 .ws-finish-btn { margin: 0; }
 
 /* ===========================================================================
-   CARDIO SHEET (Phase 3) — src/train/CardioSheet.tsx
+   CARDIO SHEET — src/train/CardioSheet.tsx
    =========================================================================== */
 /* Machine first and visually first, because it is the choice that determines
    which fields appear below it. */
@@ -12412,7 +12271,7 @@
 .train-today-actions .btn { flex: 1; margin: 0; }
 
 /* ===========================================================================
-   WORKOUTS IDENTITY (Phase 4.4) — .wk-card and friends
+   WORKOUTS IDENTITY — .wk-card and friends
    Workouts used to dress in Progress's clothes: #workout-diary-view and the
    Train tab both reached for .progress-card / .glass / .analytics-stat, so the
    one part of the app that is about moving weight looked exactly like the part
@@ -12476,7 +12335,7 @@
 .wk-card#wd-day-detail { padding: 16px 14px; }
 
 /* ===========================================================================
-   MUSCLE MAP (Phase 4.1) — src/train/MuscleMap.tsx
+   MUSCLE MAP — src/train/MuscleMap.tsx
    Two hand-authored SVG figures, tinted from one custom property per group.
    =========================================================================== */
 .muscle-map-body {
@@ -12659,7 +12518,7 @@
 }
 
 /* ===========================================================================
-   CARDIO IN THE LOGGER (Phase 5.3) — src/train/CardioList.tsx
+   CARDIO IN THE LOGGER — src/train/CardioList.tsx
    The session's own cardio, and the first surface any of it has ever had.
    Built on the same .wk-card-label eyebrow and .surface-inset rows the rest of
    the Workouts module uses, so it reads as part of the logger rather than as a
@@ -12725,7 +12584,7 @@
 .wd-cardio-delete svg { width: 17px; height: 17px; }
 .wd-cardio-delete:active { transform: scale(var(--press-scale)); color: var(--c-danger); }
 
-/* Phase 5.2 — the line that says what the number above it means. Deliberately
+/* The line that says what the number above it means. Deliberately
    quiet: it is context for a figure, not a warning about one. */
 .wd-summary-basis {
   margin: -6px 0 0;
@@ -12733,4 +12592,62 @@
   line-height: 1.4;
   color: var(--text-dim);
   text-align: center;
+}
+
+/* ===========================================================================
+   ON A COMPUTER (style.css has the home screen's half)
+   =========================================================================== */
+/* Room to spare in both directions, so not a phone on its side: Ollie comes in
+   a window like every other sheet, over a page that is still there, and so does
+   cook mode. */
+@media (min-width: 720px) and (min-height: 600px) {
+  .sheet-ollie-3d,
+  .sheet-cookmode {
+    max-width: 480px;
+    height: min(860px, 100dvh - 48px);
+    max-height: none;
+    border-radius: 28px;
+  }
+  .sheet-ollie-3d { outline: 1px solid rgba(255, 255, 255, 0.1); } /* his night against a dark page */
+  .sheet-cookmode { outline: 1px solid var(--glass-border); }
+  #ai-coach-sheet { backdrop-filter: blur(4px); }
+}
+@media (min-width: 800px) and (min-height: 600px) and (max-height: 779.98px) {
+  #ai-coach-sheet > .sheet-ollie-3d { max-width: 880px; }
+}
+/* A phone on its side: the whole screen, with no margin left around it. */
+@media (min-width: 720px) and (max-height: 599.98px) {
+  #ai-coach-sheet,
+  #cook-mode-sheet { padding: 0 var(--safe-right) 0 var(--safe-left); }
+}
+/* The gym's full screens: the bars from side to side, what is in them not. */
+@media (min-width: 720px) {
+  .fullscreen-view-header,
+  .fullscreen-view-body,
+  .ws-header,
+  .ws-body,
+  .ws-footer { padding-inline: max(16px, 50% - 340px); }
+}
+@media (min-width: 1024px) {
+  #view-progress {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+    align-items: start;
+  }
+  #view-progress > .view-side,
+  #view-progress > .view-main { display: flex; flex-direction: column; gap: 16px; }
+  #train-root {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 28px;
+    align-items: start;
+  }
+  #train-root > * { grid-column: 1; }
+  #train-root > .section-heading { grid-column: 1 / -1; }
+  #train-root > .train-muscle-section { grid-area: 2 / 2 / span 3; }
+  .discover-pick-card { aspect-ratio: 3 / 1; }
+  .discover-pick-cta { width: 280px; }
+  .pantry-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

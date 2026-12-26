@@ -12,7 +12,7 @@
 ============================================================================ */
 
 /* ----------------------------------------------------------------------------
-   The fonts, served by the app itself (UPGRADE_PLAN.md 6.5): it works offline,
+   The fonts, served by the app itself: it works offline,
    and nobody's address goes to Google. "-latin" holds English and Romanian;
    "-ext", every other Latin letter, is downloaded only when one is on the
    screen. Of two that hold a letter the later wins, so -ext comes first.
@@ -334,7 +334,7 @@
   --danger-bg-alpha: 0.09;
   --danger-border-alpha: 0;
 
-  /* ---- WORKOUTS SURFACE (Phase 4.4) --------------------------------------
+  /* ---- WORKOUTS SURFACE --------------------------------------
      Workouts' own vocabulary, so the Train tab, the diary and the logger stop
      borrowing Progress's .progress-card look wholesale. It is deliberately
      NOT a new hue: this app already spends its five macro accents on meaning,
@@ -1222,7 +1222,7 @@ button { cursor: pointer; }
    app.js already uses for the FAB. Reuses the FAB's own fab-flash/
    fab-icon-flourish/fab-ring-burst keyframes directly (their transform/
    opacity curves aren't tied to any particular size or color).
-   Perf audit Phase 0 — this used to also run icon-btn-shockwave, a
+   This used to also run icon-btn-shockwave, a
    box-shadow keyframe (paint, not compositor-only, repainting a fairly
    large 16px-spread shadow area every frame it animated). Every real
    consumer of .icon-btn.pulse had already independently cancelled it via
@@ -1320,7 +1320,7 @@ button { cursor: pointer; }
   overflow: hidden;
 }
 /* While something is open in front of the page, the page's own surfaces stop
-   blurring (UPGRADE_PLAN.md 6.1). A sheet sliding up blurs what is behind it
+   blurring. A sheet sliding up blurs what is behind it
    on every frame, and every card and the bottom bar under it were blurring
    again each time: 11-18 slow frames of 30 per opening, none without. The
    sheet's own blur is untouched, and that is the one people see.
@@ -2060,13 +2060,7 @@ input[type="time"] {
   0% { transform: translateX(100%); }
   100% { transform: translateX(-100%); }
 }
-/* Partial-width skeleton lines (index.html's discover-card skeletons, the
-   scan-loading skeleton) used to set their width via a literal `style=""`
-   attribute — blocked outright by this app's CSP (style-src has no
-   'unsafe-inline'; see index.html's own CSP comment for why that's
-   deliberate). Named by their width instead. */
-.skeleton-block-60 { width: 60%; }
-.skeleton-block-70 { width: 70%; }
+/* Classes, not `style=""`: the CSP has no 'unsafe-inline'. */
 .skeleton-ring { height: 413px; }
 .skeleton-banner { height: 70px; }
 .skeleton-water { height: 150px; }
@@ -2190,7 +2184,7 @@ input[type="time"] {
    ugly mid-figure break. */
 .ring-sub { font-size: 12px; color: var(--text-dim); margin-top: 6px; white-space: nowrap; }
 
-/* Two by two (UPGRADE_PLAN.md 6.8), so the water and its button are on screen
+/* Two by two, so the water and its button are on screen
    when the app opens. A macro is a cell and, once tapped, the foods that drove
    it: .macro-row has no box of its own, so both are laid out by this grid and
    the foods can take the whole width under their pair. The cells reach 10px
@@ -2469,7 +2463,7 @@ input[type="time"] {
    every theme). But a blur is computed again when anything moves within its
    reach, so the water woke the card beside it, and that one the bottom bar,
    with the widest blur of all: three times the drawing, on a page nobody was
-   touching (UPGRADE_PLAN.md 6.8). saturate() stays: it gives them their tint. */
+   touching. saturate() stays: it gives them their tint. */
 .water-card,
 .ollie-bubble,
 #view-dashboard .status-banner { backdrop-filter: saturate(140%); }
@@ -2979,7 +2973,7 @@ input[type="time"] {
 --------------------------------------------------------------------------- */
 
 /* ---------------------------------------------------------------------------
-   Phase 2 — the bento + the shared Progress detail sheet.
+   The bento + the shared Progress detail sheet.
 
    Four asymmetric tiles below the hero: Calories wide on top, Macros a tall
    tile on the left with Weight / Training as stacked squares on the right.
@@ -2996,12 +2990,12 @@ input[type="time"] {
 .progress-bento-root,
 .progress-milestones-root,
 .progress-weeks-root { display: contents; }
-/* The Pantry's two React hosts (src/pantry/, Phase 3.5a) draw no box either. */
+/* The Pantry's two React hosts (src/pantry/) draw no box either. */
 .pantry-head-root,
 .pantry-ready-root,
 .pantry-list-root { display: contents; }
-/* The AI Coach sheet's four React hosts (src/coach/CoachLayer.tsx, Phase
-   3.6c): the HUD, dock and help panel are positioned against .sheet, and the
+/* The AI Coach sheet's four React hosts (src/coach/CoachLayer.tsx):
+   the HUD, dock and help panel are positioned against .sheet, and the
    top-bar buttons stay flex items of .ollie-top-bar-actions. */
 .ollie-react-host { display: contents; }
 .progress-detail-head h2 { margin: 0; font-size: 19px; line-height: 1.25; min-width: 0; }
@@ -3378,16 +3372,6 @@ input[type="time"] {
 }
 .log-item-actions button:hover { background: var(--glass-bg-strong); color: var(--text-primary); }
 .log-item-actions svg { width: 15px; height: 15px; }
-/* The saved-meal "instant log" action — same icon-button footprint as
-   edit/delete elsewhere, but always-on tinted (not just on hover) so it
-   reads as the row's primary action at a glance. */
-.log-item-actions .saved-log-icon-btn { color: var(--c-protein); background: rgba(var(--c-protein-rgb), 0.1); }
-.log-item-actions .saved-log-icon-btn:hover { background: rgba(var(--c-protein-rgb), 0.2); color: var(--c-protein); }
-/* "Save this already-logged item as a favorite" — a distinct always-tinted
-   icon-button (like saved-log-icon-btn above) on every today's-log row, amber
-   like the bookmark it draws, separate from edit/delete's neutral pair. */
-.log-item-actions .favorite-icon-btn { color: var(--c-carbs); background: rgba(var(--c-carbs-rgb), 0.1); }
-.log-item-actions .favorite-icon-btn:hover { background: rgba(var(--c-carbs-rgb), 0.2); color: var(--c-carbs); }
 
 /* ---------------------------------------------------------------------------
    Today's Journal — dashboard.todaysLog's own #log-list (app.js/ui.js). A separate component from .log-item on purpose: .log-item
@@ -3968,7 +3952,7 @@ input[type="time"] {
   text-wrap: balance;
 }
 
-/* Phase 0.7 — the empty journal's two ways in. One clear primary action and
+/* The empty journal's two ways in. One clear primary action and
    a quiet text alternative, so the calm composition above still reads as the
    point of the block rather than a button bar. */
 .journal-empty-actions {
@@ -4246,7 +4230,7 @@ input[type="time"] {
   transition: color 0.25s var(--ease);
 }
 .nav-btn svg { width: 23px; height: 23px; transition: transform 0.3s var(--ease-bounce); flex-shrink: 0; }
-/* The names (UPGRADE_PLAN.md 6.9): all of them whole or none, never dots.
+/* The names: all of them whole or none, never dots.
    src/shell/tabNames.ts measures them and puts .has-names on the bar. Until
    they fit they are out of the layout but keep their size, to be measured
    again; the icon and its round pill are then what they always were. */
@@ -4490,7 +4474,7 @@ input[type="time"] {
      actual first frame when it wasn't listed here too — this is the exact
      "occasional stutter right at the beginning" reported on Settings. */
   will-change: opacity, backdrop-filter;
-  /* Perf audit Phase 3 — applied once here rather than per-ID (26 sheets
+  /* Applied once here rather than per-ID (26 sheets
      share this class; every one of them, including #ai-coach-sheet and
      #meal-suggester-sheet, is covered by this single rule instead of
      repeating it 26 times). Worth being honest about what this actually
@@ -5099,6 +5083,25 @@ input[type="time"] {
   .sheet { max-width: 480px; max-height: 82vh; border-radius: 28px; }
 }
 
+/* A computer: two columns, what sums the day up beside what is in it. The
+   columns are index.html's; on a narrower screen they draw no box, and their
+   cards follow one another. */
+.view-side,
+.view-main { display: contents; }
+@media (min-width: 1024px) {
+  .app { max-width: 1080px; }
+  #view-dashboard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+    align-items: start;
+  }
+  .view-side,
+  .view-main { display: block; min-width: 0; }
+  .dashboard-skeleton,
+  .progress-skeleton { right: calc(50% + 14px); }
+}
+
 .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 /* Rested (src/shell/rest.ts). */
 .fab .fab-glow[data-rest],
@@ -5417,7 +5420,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
    ======================================================================== */
 
 /* ---------------------------------------------------------------------------
-   TAP TARGETS (Phase 0.3, 2026-11-15)
+   TAP TARGETS (2026-11-15)
    A control should be at least 44x44 CSS px to hit reliably with a thumb.
    Measured on the live app, these were not: the card info buttons (26x26),
    the Discover pick's "Next" chip (25 tall), the Sunday check-in's dismiss

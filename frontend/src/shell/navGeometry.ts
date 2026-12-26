@@ -1,5 +1,5 @@
 // The bottom bar's shape and the pill that marks the open tab, measured from
-// what is on screen (UPGRADE_PLAN.md Phase 3.8g; was in js/app.js).
+// what is on screen (was in js/app.js).
 // Rounded: the outline is also stroked, and a stroke against a sub-pixel
 // edge shows as a coloured seam.
 const r = (n: number) => Math.round(n * 100) / 100;
@@ -58,10 +58,11 @@ export function drawBar(): void {
   document.getElementById("nav-edge-path")?.setAttribute("d", d);
 }
 
-/** Nothing to point at in the Pantry: it stays where it was. */
+/** The Pantry has no button: it stays where it was, or, when the app was opened
+ *  there, on Home, which the Pantry's own way back leads to. */
 export function placePill(view: string): void {
-  const button = tabButton(view);
   const mark = pill();
+  const button = tabButton(view) ?? (mark?.style.transform ? null : tabButton("dashboard"));
   if (!button || !mark || !button.offsetWidth) return;
   mark.style.transform = `translateX(${pillOffset(button)}px)`;
 }
