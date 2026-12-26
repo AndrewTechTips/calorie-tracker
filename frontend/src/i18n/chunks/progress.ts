@@ -177,6 +177,8 @@ export const en = {
   "wardrobe": {
     "title": "Wardrobe",
     "done": "Done",
+    "photo": "Take a picture of him to send",
+    "pose": "Is this my good side?",
     "box": "A present",
     "openIt": "A present: open it",
     "oneBox": "A present for Ollie! Tap it to open it.",
@@ -478,6 +480,8 @@ export const ro: Translation<typeof en> = {
   "wardrobe": {
     "title": "Garderoba",
     "done": "Gata",
+    "photo": "Fă-i o poză de trimis",
+    "pose": "Asta e partea mea bună?",
     "box": "Cadou",
     "openIt": "Un cadou: deschide-l",
     "oneBox": "Un cadou pentru Ollie! Atinge-l ca să-l deschizi.",

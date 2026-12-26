@@ -9396,6 +9396,11 @@
   transition: transform 0.15s var(--ease);
 }
 .wardrobe-done:active { transform: scale(var(--press-scale)); }
+/* Over the panel, beside him. */
+.ollie-wardrobe .wardrobe-camera { position: absolute; right: 14px; top: -38px; }
+.wardrobe-camera[aria-disabled="true"] { opacity: 0.5; }
+.ollie-flash { position: absolute; inset: 0; z-index: 30; background: #fff; pointer-events: none; animation: ollie-flash 0.42s ease-out forwards; }
+@keyframes ollie-flash { from { opacity: 0.9; } to { opacity: 0; } }
 .wardrobe-row {
   position: relative;
   display: flex;
@@ -9525,6 +9530,7 @@
 /* A phone on its side: beside him, on two rails. */
 @media (max-height: 560px) and (min-width: 560px) {
   .ollie-wardrobe { left: 50%; background: rgba(6, 7, 12, 0.6); border-radius: 22px 0 0 0; }
+  .ollie-wardrobe .wardrobe-camera { right: auto; left: -58px; top: auto; bottom: 16px; }
   .wardrobe-row {
     justify-content: flex-start;
     flex-wrap: wrap;

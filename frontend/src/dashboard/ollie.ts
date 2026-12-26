@@ -85,7 +85,8 @@ const waiting = (): Reaction | null => {
   const { reaction } = getPet();
   return reaction && reaction.id !== answered ? reaction : null;
 };
-const seen = () => getView() === "dashboard" && !isAppScrollLocked() && !document.hidden;
+/** The home screen is what somebody is looking at. */
+export const seen = () => getView() === "dashboard" && !isAppScrollLocked() && !document.hidden;
 
 function answer(): void {
   const reaction = waiting();

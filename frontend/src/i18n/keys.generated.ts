@@ -1548,6 +1548,8 @@ export interface Chunk_progress {
   "wardrobe.newIn": never;
   "wardrobe.oneBox": never;
   "wardrobe.openIt": never;
+  "wardrobe.photo": never;
+  "wardrobe.pose": never;
   "wardrobe.present": never;
   "wardrobe.say.balloon": never;
   "wardrobe.say.bowtie": never;

@@ -2385,6 +2385,7 @@ input[type="time"] {
 .oh-wing-r { transform-origin: 81px 100px; }
 .oh-eyes { transform-origin: 60px 55px; }
 .oh-eyes-open { animation: ollie-blink 3s ease-in-out 3; }
+.oh-pupils { transition: transform 0.16s ease-out; } /* ollieAlive.ts */
 .oh-eyes-happy, .oh-eyes-asleep, .oh-snore { display: none; }
 .oh-snore { fill: none; stroke: var(--text-dim); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .oh-bite, .oh-drop { opacity: 0; }

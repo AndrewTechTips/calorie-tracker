@@ -3,13 +3,16 @@
 // has not been earned yet can be held up to him, with what brings it under the
 // row. What he wears is wardrobe.ts's; the drawings are index.html's.
 import { useLayoutEffect, useRef, useState } from "react";
+import { showToast } from "../components/toast";
+import { thisVisit } from "../data/accountStorage";
 import { useChunkT } from "../i18n";
 import { translate } from "../i18n/runtime";
 import { fireConfetti } from "../lib/confetti";
 import { vibrate } from "../lib/haptics";
+import { shareOrSave } from "../lib/shareFile";
 import { useWardrobe } from "./Clothes";
-import { PetController } from "./ollie3d";
-import { lookOf, putOn, TABS, type Tab, THINGS, type Thing, type ThingId, tabOf, thing } from "./wardrobe";
+import { type ModelViewerElement, PetController } from "./ollie3d";
+import { getWardrobe, lookOf, putOn, TABS, type Tab, THINGS, type Thing, type ThingId, tabOf, thing } from "./wardrobe";
 
 /** Where each drawing is on him: a tile shows only that. */
 const CROP: Record<ThingId, string> = {
@@ -64,6 +67,45 @@ const Lock = () => (
     <rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor" />
   </svg>
 );
+
+/** He waves at the camera: his wing is up by then, and he smiles. */
+const POSE_MS = 1050;
+
+function Camera() {
+  const t = useChunkT("progress");
+  const [busy, setBusy] = useState(false);
+  if (!t) return null;
+  const take = async () => {
+    const viewer = document.getElementById("ollie-3d-model") as ModelViewerElement | null;
+    const place = document.getElementById("ollie-ambient-bg");
+    const stage = viewer?.parentElement;
+    if (!viewer?.loaded || !place || !stage || busy) return;
+    setBusy(true);
+    vibrate(8);
+    const here = thisVisit();
+    PetController.answer(t("wardrobe.pose"), "wave");
+    try {
+      const [{ photograph, flash }] = await Promise.all([import("./photo"), new Promise((ok) => setTimeout(ok, POSE_MS))]);
+      if (!here() || !getWardrobe().open) return;
+      const picture = photograph(viewer, place);
+      flash(stage);
+      vibrate([10, 40, 10]);
+      if ((await shareOrSave(await picture, "Ollie")) === "saved") showToast(translate("recap.shareSaved"), "success");
+    } catch {
+      showToast(translate("recap.shareFailed"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" className="icon-btn ollie-hud-btn wardrobe-camera" id="ollie-camera" aria-label={t("wardrobe.photo")} aria-disabled={busy} onClick={take}>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <circle cx="12" cy="13.5" r="3.4" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+    </button>
+  );
+}
 
 export function WardrobePanel({ onClose }: { onClose: () => void }) {
   const t = useChunkT("progress");
@@ -120,6 +162,7 @@ export function WardrobePanel({ onClose }: { onClose: () => void }) {
   const got = about?.badge ? Math.min(counts[about.of], about.target) : 0;
   return (
     <section className="ollie-wardrobe" id="ollie-wardrobe" hidden={!open} aria-labelledby="ollie-wardrobe-title">
+      <Camera />
       {t && (
         <div className="wardrobe-in">
           <div className="wardrobe-head">

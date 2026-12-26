@@ -33,7 +33,10 @@ function Owl({ look, gift }: { look: Look; gift: boolean }) {
       <use className="oh-wing oh-wing-l" href="#ollie-2d-wing-l" />
       <use className="oh-wing oh-wing-r" href="#ollie-2d-wing-r" />
       <use href="#ollie-2d" />
-      <use className="oh-eyes oh-eyes-open" href="#ollie-2d-eyes-open" />
+      <g className="oh-eyes oh-eyes-open">
+        <use href="#ollie-2d-whites" />
+        <use className="oh-pupils" href="#ollie-2d-pupils" />
+      </g>
       <use className="oh-eyes oh-eyes-happy" href="#ollie-2d-eyes-happy" />
       <use className="oh-eyes oh-eyes-asleep" href="#ollie-2d-eyes-sick" />
       <Clothes look={look} wing="oh-wing oh-wing-l" />

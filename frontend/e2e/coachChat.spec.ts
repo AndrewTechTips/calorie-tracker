@@ -374,6 +374,35 @@ test.describe("Ollie's pet HUD", () => {
     await expect(ollieSays(page)).toHaveText(/Right there|almost asleep/);
   });
 
+  test("his picture is taken in his clothes and handed to the phone to send", async ({ page, api, consoleErrors }) => {
+    test.slow();
+    await page.unroute("**/ollie-*.glb");
+    api.pet = { ...api.pet, owned: ["crown", "santa"], worn: { head: "crown" } };
+    await page.addInitScript(() => {
+      const w = window as unknown as { __sent: unknown[] };
+      w.__sent = [];
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", {
+        value: async ({ files, title }: { files: File[]; title: string }) => {
+          const image = await createImageBitmap(files[0] as File);
+          const look = new OffscreenCanvas(image.width, image.height).getContext("2d") as OffscreenCanvasRenderingContext2D;
+          look.drawImage(image, 0, 0);
+          // His belly, where he stands in it: he is there, and not only his grove.
+          const [r = 0, g = 0, b = 0] = look.getImageData(540, 1105 - 180, 1, 1).data;
+          w.__sent.push([files[0]?.name, image.width, image.height, title, Math.min(r, g, b) > 150 && r >= b]);
+        },
+      });
+    });
+    await openApp(page);
+    await openCoach(page);
+    await isThere(page);
+    await page.locator("#ollie-wardrobe-btn").click();
+    await page.locator("#ollie-camera").click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __sent: unknown[] }).__sent), { timeout: 30_000 }).toEqual([["ollie.jpg", 1080, 1350, "Ollie", true]]);
+    await expect(page.locator("#ollie-camera")).toHaveAttribute("aria-disabled", "false");
+    expect(consoleErrors).toEqual([]);
+  });
+
   test("on a wide screen his line is not covered by the hearts and meters", async ({ page, api: _api }) => {
     test.slow();
     await page.unroute("**/ollie-*.glb");

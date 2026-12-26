@@ -249,6 +249,7 @@ async function warmUp(): Promise<void> {
   if (warm || !here()) return;
   warm = true;
   prewarmTrain();
+  await next(async () => (await import("../dashboard/ollieAlive")).enliven());
   await next(warmCoach);
 }
 

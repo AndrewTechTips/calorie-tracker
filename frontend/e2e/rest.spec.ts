@@ -25,7 +25,8 @@ test("the + button rests after a while, Ollie never starts for good; the water n
   await expect.poll(() => moving(page), { timeout: 25_000 }).toEqual(WATER);
   // At rest he looks as he does between two breaths: eyes open.
   expect(await page.locator("#ollie-home .oh-eyes-open").evaluate((e) => getComputedStyle(e).transform)).toBe("none");
-  expect(await page.locator("#ollie-home").evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
+  // (Some small thing he does by himself may just be on: it is over in a moment.)
+  await expect.poll(() => page.locator("#ollie-home").evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length)).toBe(0);
   await page.locator('.nav-btn[data-view="train"]').click();
   await expect.poll(() => moving(page)).toEqual(expect.arrayContaining(SMALL));
 });
