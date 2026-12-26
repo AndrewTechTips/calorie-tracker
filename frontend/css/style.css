@@ -1351,31 +1351,33 @@ button { cursor: pointer; }
    behind whatever's open, but below the boot loader (500), which only ever
    shows for a moment at cold start anyway.
 --------------------------------------------------------------------------- */
+/* A note over the bottom bar, not a band over the top: offline can last all
+   day, and the band covered the header, and the buttons of every full screen.
+   Taps go through it; sheets go over it. No blur: the water is near. */
 .offline-banner {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 300;
+  left: 50%;
+  bottom: calc(18px + var(--nav-height) + 24px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 45;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  padding: calc(10px + var(--safe-top)) 16px 10px;
-  background: rgba(var(--c-carbs-rgb), 0.16);
-  backdrop-filter: blur(12px); /* no manual -webkit- pair — see .glass's own comment near the top of this file */
-  border-bottom: 1px solid rgba(var(--c-carbs-rgb), 0.3);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--c-carbs-rgb), 0.4);
+  background: linear-gradient(rgba(var(--c-carbs-rgb), 0.12), rgba(var(--c-carbs-rgb), 0.12)), var(--bg);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.45);
   color: var(--c-carbs);
   font-size: 12.5px;
   font-weight: 600;
-  text-align: center;
+  line-height: 1.3;
+  pointer-events: none;
 }
 .offline-banner svg { width: 16px; height: 16px; flex-shrink: 0; }
-/* Forces onto its own line below the main banner text (flex-basis: 100% on a
-   wrapped flex item does that) rather than fighting the centered row above
-   for horizontal space. */
-.offline-queue-count { flex-basis: 100%; font-size: 11px; font-weight: 500; opacity: 0.85; }
+.offline-queue-count { flex-shrink: 0; padding-left: 8px; border-left: 1px solid rgba(var(--c-carbs-rgb), 0.35); }
 
 /* Pending-sync indicator — a small pulsing dot next to a log/water row's name
    for an entry queued while offline (see app.js's write queue / db.js's

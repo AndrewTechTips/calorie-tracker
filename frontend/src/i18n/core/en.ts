@@ -1143,8 +1143,8 @@ export const en = {
     "server": "Something went wrong on our side. Try again in a moment."
   },
   "offline": {
-    "banner": "You're offline — new food and water entries will be saved and synced automatically.",
-    "queuedCount": "{{count}} change(s) waiting to sync"
+    "banner": "Offline",
+    "queuedCount": "{{count}} waiting"
   },
   "time": {
     "justNow": "just now",

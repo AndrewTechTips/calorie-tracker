@@ -1126,8 +1126,8 @@ export const ro: Translation<typeof en> = {
     "server": "Ceva nu a mers la noi. Încearcă din nou în câteva momente."
   },
   "offline": {
-    "banner": "Ești offline — înregistrările de mâncare și apă vor fi salvate și sincronizate automat.",
-    "queuedCount": "{{count}} modificare(-ări) în așteptare pentru sincronizare"
+    "banner": "Offline",
+    "queuedCount": "{{count}} în așteptare"
   },
   "time": {
     "justNow": "chiar acum",

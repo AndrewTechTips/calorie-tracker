@@ -93,7 +93,9 @@ test.describe("refused", () => {
 test.describe("offline", () => {
   test("it waits, says so, and is sent once when the connection is back", async ({ page, api }) => {
     await offlineCake(page, api);
-    await expect(page.locator("#offline-banner")).toContainText("1 change(s) waiting to sync");
+    await expect(page.locator("#offline-banner")).toContainText("1 waiting");
+    // It is no wall in front of the header: that can last all day.
+    await page.locator("#settings-btn").click({ trial: true });
     api.down = false;
     await online(page);
     await expect(named(page, "Cake")).not.toHaveClass(/journal-card-pending/);
