@@ -8,8 +8,8 @@ import { evaluateMilestones, type MilestoneStats, shelfSignature } from "./miles
 export interface MilestonesState {
   stats: MilestoneStats | null;
   consistency: number | null;
-  /** The first shelf since sign-in plays the entrance stagger; a later shelf
-   *  that changes anything does not. */
+  /** The first shelf since sign-in plays the entrance stagger, the first time
+   *  it is on screen (shelfEntered). */
   entering: boolean;
   /** Earned on this shelf and not on the one before it. */
   justEarned: readonly string[];
@@ -80,6 +80,12 @@ export function setMilestoneStats(stats: MilestoneStats, consistency: number): v
     lastSignature = signature;
   }
   if (Object.keys(patch).length) set(patch);
+}
+
+/** The entrance has been seen. Left on, it would play again each time the tab
+ *  is un-hidden. */
+export function shelfEntered(): void {
+  if (snapshot.entering) set({ entering: false });
 }
 
 export function openMilestone(key: string): void {

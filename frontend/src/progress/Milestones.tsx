@@ -1,6 +1,6 @@
 // The Milestones card, its trophy shelf and the badge sheet.
 import { InfoIcon, SparkIcon } from "../components/icons";
-import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
+import { type AnimationEvent, type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { fireConfetti } from "../lib/confetti";
 import { getLocale, translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
@@ -13,7 +13,7 @@ import { shellHost } from "../shell/shellHost";
 import { openCardInfo } from "./cardInfo";
 import { usePT } from "./i18n";
 import { evaluateMilestones, MILESTONE_TIER_ICONS, type MilestoneState, milestoneFor, shelfOrder } from "./milestonesMath";
-import { closeMilestone, getMilestones, openMilestone, useMilestones } from "./milestonesStore";
+import { closeMilestone, getMilestones, openMilestone, shelfEntered, useMilestones } from "./milestonesStore";
 
 /** A badge's copy, by its definition key. Not in the typed core keys because
  *  the keys are data (MILESTONE_DEFINITIONS); callers re-render on a
@@ -88,6 +88,10 @@ function badgeOf(event: { target: EventTarget | null }): HTMLElement | null {
   return event.target instanceof Element ? event.target.closest<HTMLElement>(".milestone-badge") : null;
 }
 
+// .milestone-badge.entering's animation: how long each takes, and how far apart.
+const ENTER_MS = 500;
+const ENTER_STEP_MS = 45;
+
 function Shelf() {
   const { stats, entering, justEarned, celebration } = useMilestones();
   const t = usePT();
@@ -111,6 +115,19 @@ function Shelf() {
       if (badge) fireConfetti(badge);
     }
   }, [celebration, t]);
+
+  // Counted from its first badge, by a timer: leaving the tab midway cancels
+  // the animations, and none of them would end.
+  const entrance = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(entrance.current), []);
+  const onAnimationStart = (event: AnimationEvent<HTMLDivElement>) => {
+    if (event.animationName !== "milestone-enter" || entrance.current) return;
+    const badges = event.currentTarget.querySelectorAll(".milestone-badge").length;
+    entrance.current = setTimeout(() => {
+      entrance.current = undefined; // the next account has its own
+      shelfEntered();
+    }, badges * ENTER_STEP_MS + ENTER_MS);
+  };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
@@ -172,6 +189,7 @@ function Shelf() {
       ref={listRef}
       onClick={open}
       onKeyDown={onKeyDown}
+      onAnimationStart={onAnimationStart}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}

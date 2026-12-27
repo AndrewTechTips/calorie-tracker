@@ -14,7 +14,7 @@
 // set the list's classes and max-height and the toggle's hidden state and
 // label, and React never re-applies those props because they never change.
 import { EditIcon, TrashIcon } from "../components/icons";
-import { type FormEvent, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
 import { computeWeightVerdict } from "../lib/nutritionMath";
 import { deleteWithUndo } from "../components/deleteWithUndo";

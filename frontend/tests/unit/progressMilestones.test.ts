@@ -15,7 +15,7 @@ import {
   shelfOrder,
   shelfSignature,
 } from "../../src/progress/milestonesMath";
-import { closeMilestone, getMilestones, openMilestone, resetMilestones, setMilestoneStats } from "../../src/progress/milestonesStore";
+import { closeMilestone, getMilestones, openMilestone, resetMilestones, setMilestoneStats, shelfEntered } from "../../src/progress/milestonesStore";
 import type { TrendDay, TrendLog } from "../../src/progress/trendsMath";
 
 const day = (date: string, calories: number, rest: Partial<TrendDay> = {}): TrendDay => ({
@@ -243,6 +243,13 @@ describe("milestonesStore", () => {
     expect(s.justEarned).toEqual([]);
     expect(s.celebration).toBe(before);
     expect(s.consistency).toBe(40);
+  });
+
+  test("once seen, the entrance is over, and what the shelf shows stays", () => {
+    setMilestoneStats(stats({ logsCount: 1 }), 10);
+    const shown = getMilestones().stats;
+    shelfEntered();
+    expect(getMilestones()).toMatchObject({ entering: false, stats: shown });
   });
 
   test("a real earn is celebrated once, in definition order, and the entrance is over", () => {

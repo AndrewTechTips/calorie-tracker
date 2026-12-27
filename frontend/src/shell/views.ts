@@ -136,6 +136,8 @@ export async function switchView(view: View): Promise<void> {
 export function arriveBySwipe(view: View): void {
   asked += 1;
   host.opening(view);
+  // It was seen all the way over: its cards would vanish and come in again.
+  entered.add(view);
   apply(view, false);
 }
 /** A swipe began: a tap still waiting for its screen is forgotten. */

@@ -5,7 +5,7 @@
 //
 // All of it reads the trends store, which index.ts fills; nothing here
 // fetches. The "show more" toggles are src/components/collapsibleList.ts, as in BodySections.tsx.
-import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import { CollapseToggle } from "../components/CollapseToggle";
 import { updateCollapsibleList } from "../components/collapsibleList";
 import { t } from "../i18n";

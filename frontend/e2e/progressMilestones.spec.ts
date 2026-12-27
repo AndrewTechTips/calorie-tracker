@@ -116,6 +116,36 @@ test.describe("Progress → the milestone shelf", () => {
     expect(await celebrations(page)).toEqual({ toasts: [], confetti: 0 });
   });
 
+  test("swiped to, its card stays, and its badges come in the first time only", async ({ page, api }) => {
+    mixed(api);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __played: string[] };
+      w.__played = [];
+      document.addEventListener("animationstart", (e) => (e.target as Element).closest("#milestones-card") && w.__played.push(e.animationName), true);
+    });
+    await openApp(page);
+    await expect(shelf(page).locator(".milestone-badge").first()).toBeAttached({ timeout: 15_000 });
+    const swipe = async (from: number, to: number) => {
+      await page.evaluate(() => {
+        (window as unknown as { __played: string[] }).__played = [];
+      });
+      await page.mouse.move(from, 300);
+      await page.mouse.down();
+      await page.mouse.move(to, 300, { steps: 8 });
+      await page.mouse.up();
+    };
+    const played = () => page.evaluate(() => [...new Set((window as unknown as { __played: string[] }).__played)]);
+    await swipe(330, 60);
+    await expect(badge(page, "firstLog")).not.toHaveClass(/entering/, { timeout: 5000 });
+    expect(await played()).toEqual(["milestone-enter"]);
+    await swipe(60, 330);
+    await expect(page.locator("#view-progress")).toBeHidden();
+    await swipe(330, 60);
+    await expect(page.locator("#view-dashboard")).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(await played()).toEqual([]);
+  });
+
   test("the consistency score counts the streak", async ({ page, api }) => {
     seed(api);
     await openProgress(page);
