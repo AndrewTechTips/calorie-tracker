@@ -11,19 +11,29 @@ const place = (page: Page) =>
   });
 const scrolled = (page: Page, selector = "#app") => page.locator(selector).evaluate((e) => e.scrollTop);
 
-/** A real finger, so the page scrolls the way it does on a phone. */
+/** A finger going up, as the touch events it sends. (Not CDP's
+ *  synthesizeScrollGesture: on GitHub's machines it moves nothing.) */
 async function swipeUp(page: Page, distance: number, y = 600) {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.synthesizeScrollGesture", { x: 200, y, yDistance: -distance, gestureSourceType: "touch", speed: 1500 });
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x: 200, y: at }] });
+  await touch("touchStart", y);
+  for (let i = 1; i <= 12; i++) {
+    await touch("touchMove", y - (distance * i) / 12);
+    await page.waitForTimeout(16);
+  }
+  await touch("touchEnd");
+  await cdp.detach();
 }
 
 test("it comes with a finger, stays above the bottom bar, and leaves", async ({ page, api: _api }) => {
   await openApp(page);
+  await expect(page.locator("#hero-root .gauge-cluster")).toBeVisible();
   expect(await shown(page)).toBe(false);
-  await swipeUp(page, 200);
-  expect(await shown(page)).toBe(true);
+  await swipeUp(page, 150);
+  await expect.poll(() => shown(page)).toBe(true);
   const first = await place(page);
-  await swipeUp(page, 3000);
+  await swipeUp(page, 500);
   await expect.poll(() => place(page).then((p) => p.top)).toBeGreaterThan(first.top);
   const nav = await page.locator(".bottom-nav").boundingBox();
   expect((await place(page)).bottom).toBeLessThanOrEqual(nav?.y ?? 0);
@@ -49,7 +59,7 @@ test("a long sheet has it too, and it goes when the sheet does", async ({ page, 
   await page.locator(".settings-accordion-header").first().click();
   await expect.poll(() => sheet.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(24);
   await swipeUp(page, 300);
-  expect(await shown(page)).toBe(true);
+  await expect.poll(() => shown(page)).toBe(true);
   const box = await sheet.boundingBox();
   expect((await place(page)).top).toBeGreaterThanOrEqual((box?.y ?? 0) + 20); // below its round corner
   await page.keyboard.press("Escape");
@@ -61,7 +71,7 @@ test("a long sheet has it too, and it goes when the sheet does", async ({ page, 
   await page.locator(".settings-accordion-header").first().click();
   await expect.poll(() => sheet.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(24);
   await swipeUp(page, 300);
-  expect(await shown(page)).toBe(true);
+  await expect.poll(() => shown(page)).toBe(true);
   const again = await place(page);
   expect(again.top).toBeGreaterThanOrEqual((box?.y ?? 0) + 20);
   expect(again.bottom).toBeLessThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
