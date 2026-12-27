@@ -1,5 +1,5 @@
-// The parts of the app that are downloaded when they are needed, or warmed
-// once the dashboard is up (was the top of js/app.js).
+// The parts of the app that are downloaded when they are needed, or warmed once
+// the dashboard is up.
 //
 // Each loads once, whoever asks, and is set up as part of that. One that
 // could not be downloaded (offline) is tried again by the next to ask.

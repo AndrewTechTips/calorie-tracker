@@ -1,6 +1,5 @@
 // The top of the dashboard: the calorie ring, the four macros, Ollie's status
-// line and End day. Written against the old vanilla version first (Phase
-// 3.8c parity), then kept.
+// line and End day.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, type MockApi, openApp, test } from "./fixtures";

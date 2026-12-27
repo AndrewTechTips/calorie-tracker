@@ -115,7 +115,7 @@ def calculate_bmr(
     sex: Optional[Literal["male", "female"]] = None,
 ) -> float:
     """Mifflin-St Jeor when age/height/sex are all known (identical formula
-    to nutritionMath.js's calculateBMR). Falls back to a weight-only
+    to nutritionMath.ts's calculateBMR). Falls back to a weight-only
     approximation — ~22 kcal/kg/day, a commonly cited quick BMR estimate for
     an average adult body composition (roughly what Mifflin-St Jeor itself
     outputs for a typical adult height/age, just without needing those two
@@ -341,7 +341,7 @@ def rebalance_macros(
     """Splits `calories` into (protein_g, carbs_g, fats_g).
 
     With no lock, recomputes all three from scratch using the exact same
-    formula as nutritionMath.js's calculateTargets (protein scaled to
+    formula as nutritionMath.ts's calculateTargets (protein scaled to
     bodyweight by goal, fat as a fixed fraction of calories, carbs fill
     whatever remains) — so an unlocked suggestion always matches what the
     "Calculate my targets" tool would itself suggest at this calorie level.

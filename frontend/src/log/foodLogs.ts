@@ -1,6 +1,6 @@
-// Food logs on their way to the server (was in
-// js/app.js): shown at once, sent after, kept for later when offline, and
-// deleted or edited even before they are there. No React.
+// Food logs on their way to the server: shown at once, sent after, kept for
+// later when offline, and deleted or edited even before they are there. No
+// React.
 //
 // src/data/appState.ts holds the logs with the rest; they are read
 // and written through the host it registers.

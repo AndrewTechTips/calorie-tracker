@@ -1,5 +1,4 @@
 // Today's Journal: the cards, their swipe tray, the photo, the empty state.
-// Written against the old vanilla list first, then kept.
 import type { Locator, Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test } from "./fixtures";

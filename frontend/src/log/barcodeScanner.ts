@@ -1,8 +1,7 @@
-// The barcode camera (was in js/scan.js): the
-// browser-native BarcodeDetector only, so no CDN script and no CSP change.
-// A browser without it is told so, never left at a silent dead end. One
-// session at a time: the standalone Barcode tab and the "attach a product"
-// overlay never show together, so they share this one.
+// The barcode camera: the browser-native BarcodeDetector only, so no CDN script
+// and no CSP change. A browser without it is told so, never left at a silent
+// dead end. One session at a time: the standalone Barcode tab and the "attach a
+// product" overlay never show together, so they share this one.
 //
 // What the user reads (the hint, the error) is the caller's: this reports
 // what happened through the handlers.

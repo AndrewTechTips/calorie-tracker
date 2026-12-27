@@ -1,11 +1,11 @@
-// Keys for the on-device AI answer cache (was in
-// js/scan.js). A same-device, 24 h, best-effort cache: a hit shows the review
-// at once, with no loading stage, no round trip and no AI quota spent. The
-// storage side (TTL, cap, eviction) is db.js's getCachedAiResponse /
-// putCachedAiResponse; this only builds the key, from exactly what shapes the
-// answer: the photo's bytes or the normalised description, the context text,
-// the attached products and the output language. Barcode lookups are never
-// cached: they are a deterministic lookup, not an AI call.
+// Keys for the on-device AI answer cache. A same-device, 24 h, best-effort
+// cache: a hit shows the review at once, with no loading stage, no round trip
+// and no AI quota spent. The storage side (TTL, cap, eviction) is db.ts's
+// getCachedAiResponse / putCachedAiResponse; this only builds the key, from
+// exactly what shapes the answer: the photo's bytes or the normalised
+// description, the context text, the attached products and the output language.
+// Barcode lookups are never cached: they are a deterministic lookup, not an AI
+// call.
 //
 // Any hashing failure (no crypto.subtle, an unreadable file) rejects, and
 // every caller treats that as a miss.

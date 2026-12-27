@@ -1,5 +1,4 @@
-// The day pill and its chips (see logDay.ts for what it is for). Same classes
-// and ARIA as the legacy js/logDayPicker.js, so style.css needs nothing new.
+// The day pill and its chips (see logDay.ts for what it is for).
 import { useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { useLanguage, useT } from "../i18n";

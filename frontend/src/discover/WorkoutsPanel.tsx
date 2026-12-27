@@ -1,7 +1,4 @@
-// Discover → Workouts (was the workout-plan and
-// exercise-library half of js/discover.js and its markup in index.html),
-// mounted into #discover-panel-workouts. Same ids and classes, so style.css
-// styles it unchanged.
+// Discover → Workouts, mounted into #discover-panel-workouts.
 //
 // Two lists, both loaded the first time the tab is shown, not at boot: most
 // sessions never open it.

@@ -40,7 +40,7 @@ async def log_saved_meal(
     this is the 'fast logging' path.
 
     The optional body is the "closing the loop" hook: the Discover
-    recipe-log path (frontend/js/discover.js) sends
+    recipe-log path (frontend/src/discover/recipes.ts) sends
     {"discover_recipe_id": "<recipe id>"} so the resulting row is tagged as
     a Discover "cook" for GET /discover/activity. Every other caller (the
     Saved Meals quick-log button, offline write replay) sends no body and
@@ -93,11 +93,11 @@ async def log_saved_meal(
 @router.put("/{meal_id}", response_model=SavedMealResponse)
 async def update_saved_meal(meal_id: str, payload: SavedMealCreate, user=Depends(get_current_user)):
     """Full replace of an existing saved meal's fields — the 'edit' action on
-    a saved meal card (frontend/js/app.js), so a weight/macro snapshot saved
+    a saved meal card (frontend/src/), so a weight/macro snapshot saved
     before fiber was tracked (or just entered wrong) can be corrected the
     same way a daily log entry already could. The frontend recomputes the
     proportional macro/fiber rescale itself before submitting (same
-    nutritionMath.js helpers PATCH /logs/{id}'s editor uses) — this endpoint
+    nutritionMath.ts helpers PATCH /logs/{id}'s editor uses) — this endpoint
     just persists whatever it's given, no guessing."""
     supabase = get_supabase()
     row = payload.model_dump()

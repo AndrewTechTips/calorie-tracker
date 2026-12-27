@@ -1,6 +1,4 @@
-// The Pantry screen (was index.html's static
-// #view-saved markup, ui.js's renderPantryList and app.js's listeners). Same
-// ids and classes.
+// The Pantry screen.
 //
 // A tap on a meal's card logs it (with an Undo toast, src/log/logging.ts's) and lifts a
 // +kcal chip off the card; a My Foods card opens its editor; the … button

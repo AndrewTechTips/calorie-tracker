@@ -1,7 +1,5 @@
-// Settings → Preferences: language, theme and
-// the detected time zone, plus the "EN · Dark" glance on the section's
-// collapsed header. Same markup, ids and classes as index.html had, so
-// style.css styles it unchanged.
+// Settings → Preferences: language, theme and the detected time zone, plus the
+// "EN · Dark" glance on the section's collapsed header.
 import { type ReactNode, useSyncExternalStore } from "react";
 import { vibrate } from "../lib/haptics";
 import type { components } from "../api/schema";

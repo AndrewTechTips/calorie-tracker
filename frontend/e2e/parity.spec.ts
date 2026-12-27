@@ -32,7 +32,7 @@ async function diff(page: Page, name: string) {
       if (!legacy || !react) return [`${name}: missing ${legacy ? "react" : "legacy"} element`];
       const out: string[] = [];
       // Nodes the browser does not render take no part (a hidden detail
-      // list, a pace marker drawn only once ui.js positions it).
+      // list, a pace marker drawn only once JS positions it).
       const shown = (el: Element) => getComputedStyle(el).display !== "none";
       const walk = (a: Element, b: Element, path: string) => {
         const sa = getComputedStyle(a);

@@ -1,7 +1,6 @@
 // The bottom bar's shape and the pill that marks the open tab, measured from
-// what is on screen (was in js/app.js).
-// Rounded: the outline is also stroked, and a stroke against a sub-pixel
-// edge shows as a coloured seam.
+// what is on screen. Rounded: the outline is also stroked, and a stroke against
+// a sub-pixel edge shows as a coloured seam.
 const r = (n: number) => Math.round(n * 100) / 100;
 
 /** The bar's outline, with the notch the + button sits in: two cubics that

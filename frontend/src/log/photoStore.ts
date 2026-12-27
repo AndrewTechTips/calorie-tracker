@@ -1,6 +1,6 @@
-// The full photo behind a Journal thumbnail, for the lightbox (was
-// js/photoStore.js). On this device only. Without one the lightbox shows the
-// thumbnail, so nothing here ever fails out loud.
+// The full photo behind a Journal thumbnail, for the lightbox. On this device
+// only. Without one the lightbox shows the thumbnail, so nothing here ever fails
+// out loud.
 import { deleteHeroPhotoRecord, getHeroPhotoRecord, type HeroPhoto, listHeroPhotoRecordsOlderThan, purgeRecentScansOlderThan, putHeroPhotoRecord } from "../data/db";
 import { folder, hasRoom } from "../data/files";
 

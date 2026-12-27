@@ -1,5 +1,6 @@
-// Where the app starts (start.ts loads it, once the words are here). It only connects: each part asks for what it needs from the
-// others through its init, given here, so none has to import them all.
+// Where the app starts (start.ts loads it, once the words are here). It only
+// connects: each part asks for what it needs from the others through its init,
+// given here, so none has to import them all.
 //
 // No lazily loaded module may import this file: the build would then put what
 // they share into the first download.

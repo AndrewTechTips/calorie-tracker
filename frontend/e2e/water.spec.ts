@@ -1,5 +1,4 @@
-// The dashboard's water card and its sheet. Written against the old vanilla
-// card, then kept.
+// The dashboard's water card and its sheet.
 import type { Page } from "@playwright/test";
 import { expect, openApp, type MockApi, test } from "./fixtures";
 

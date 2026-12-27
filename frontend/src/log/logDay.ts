@@ -1,6 +1,6 @@
-// "Which day is this going into?" (was js/logDayPicker.js): the one control
-// both food-entry sheets (manual entry and the scan sheet) use to show, and
-// change, the day a NEW entry is logged to.
+// "Which day is this going into?": the one control both food-entry sheets
+// (manual entry and the scan sheet) use to show, and change, the day a NEW entry
+// is logged to.
 //
 // Why it exists. Backdating used to be reachable only from Progress → Daily
 // history → a day → "+ Add", and the day it targeted lived in a module
@@ -23,7 +23,7 @@
 // Mirrors backend Settings.retention_days (default 7): the backend rejects a
 // log_date older than `retention_days - 1` days ago (routers/logs.py's
 // create_log), so an older chip would only ever produce a 422. Kept in sync
-// by hand, same discipline as photoStore.js's PHOTO_RETENTION_DAYS.
+// by hand, same discipline as photoStore.ts's PHOTO_RETENTION_DAYS.
 export const LOG_WINDOW_DAYS = 7;
 
 const pad2 = (n: number) => String(n).padStart(2, "0");

@@ -1,6 +1,5 @@
-// The reports exported from Settings, kept on this device (was
-// js/pdfArchiveStore.js). The download has already happened by then, so
-// nothing here ever fails out loud.
+// The reports exported from Settings, kept on this device. The download has
+// already happened by then, so nothing here ever fails out loud.
 import { deletePdfArchiveRecord, getPdfArchiveRecord, listPdfArchiveMeta, type PdfReport, putPdfArchiveRecord } from "../data/db";
 import { folder, hasRoom } from "../data/files";
 import { currentAccount } from "../data/accountStorage";

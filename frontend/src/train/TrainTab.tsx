@@ -1,6 +1,4 @@
-// The Train tab (was js/workouts/trainView.js and
-// the tab's markup in index.html), mounted into #train-root. Same ids and
-// classes as before, so style.css styles it unchanged.
+// The Train tab, mounted into #train-root.
 //
 // Four zones, in the order a lifter needs them:
 //   1. TODAY      the hero. Four states, one primary button, one tap to train.

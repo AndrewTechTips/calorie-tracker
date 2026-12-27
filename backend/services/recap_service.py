@@ -17,7 +17,7 @@ lists/dicts in. See tests/test_recap_service.py.
 
 The insight *text* is NOT built here: this module returns each insight as a
 stable `kind` + a `variant` + a `data` dict of numbers, and the frontend
-renders the localized sentence from i18n.js (recap.insights.<kind>...). The
+renders the localized sentence from the app's dictionaries (recap.insights.<kind>...). The
 backend stays free of user-facing prose, exactly like every other string in
 this app that isn't an error message.
 """

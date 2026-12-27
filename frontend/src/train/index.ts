@@ -1,7 +1,6 @@
-// The Train tab's public surface (was
-// js/workouts/index.js). This is what the rest of the app imports: src/app/
-// (boot, the offline drain, sign-out, the tab switch), src/progress/ (the
-// sessions for its training tile) and src/discover/ (the "Log" deep links).
+// The Train tab's public surface. This is what the rest of the app imports:
+// src/app/ (boot, the offline drain, sign-out, the tab switch), src/progress/
+// (the sessions for its training tile) and src/discover/ (the "Log" deep links).
 // Nothing outside src/train/ reaches past it.
 //
 // No React import: it is in the first-load bundle. The tab itself

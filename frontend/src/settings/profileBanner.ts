@@ -106,7 +106,7 @@ export function bannerThumbSrc(value: unknown): string {
 
 // Center-crops to 3:1 (so a portrait photo becomes a band across its middle
 // rather than a squashed strip) and downsamples. Same canvas approach as
-// avatar.js::fileToAvatarDataUrl. Throws when the browser cannot decode the
+// avatar.ts::fileToAvatarDataUrl. Throws when the browser cannot decode the
 // file (e.g. HEIC outside Safari) — the caller shows the error.
 export async function fileToBannerDataUrl(file: Blob): Promise<string> {
   const bitmap = await createImageBitmap(file);

@@ -1,7 +1,6 @@
-// The bottom bar: four tabs and the + button in its notch
-// (was static in index.html). Its <nav> is static and this fills
-// it. The bar's outline and the pill are drawn by navGeometry.ts from what is
-// measured; the pill is tabSwipe.ts's while a tab is being dragged.
+// The bottom bar: four tabs and the + button in its notch. Its <nav> is static
+// and this fills it. The bar's outline and the pill are drawn by navGeometry.ts
+// from what is measured; the pill is tabSwipe.ts's while a tab is being dragged.
 import { type ReactNode, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
 import type { View } from "../router/routes";

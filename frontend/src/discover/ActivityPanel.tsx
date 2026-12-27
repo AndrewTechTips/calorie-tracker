@@ -1,7 +1,4 @@
-// "Closing the loop" and "The Payoff" (was
-// paintActivity/rotationCard/relogRotationRecipe/paintChallenge in
-// js/discover.js and their markup in index.html). Same ids and classes, so
-// style.css styles them unchanged.
+// "Closing the loop" and "The Payoff".
 //
 //   Activity   (#discover-activity-root, top of the Recipes panel) the
 //              "X of N cooked" counter, once anything has been cooked, and

@@ -1,5 +1,4 @@
-// The "Your week" recap sheet's state (was the
-// module state of js/weeklyRecap.js): whether it is open, and the week it
+// The "Your week" recap sheet's state: whether it is open, and the week it
 // shows. GET /coach/weekly-recap is fetched on every open, as before.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";

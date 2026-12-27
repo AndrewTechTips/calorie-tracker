@@ -1,5 +1,4 @@
-// What the scan review's trust badges mean (was
-// static in index.html).
+// What the scan review's trust badges mean.
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { GLYPH_CUSTOM, GLYPH_ESTIMATE, GLYPH_MANUAL, GLYPH_VERIFIED } from "./IngredientsView";

@@ -1,6 +1,4 @@
-// The Progress bento and the target-review banner above it
-// (were progress.js's renderBento, renderTargetReviewBanner and
-// their static markup). Same ids and classes as before.
+// The Progress bento and the target-review banner above it.
 //
 // Each tile reads its own store, so it follows its own data: Calories and
 // Macros the trends (index.ts publishes them), Weight the body store,

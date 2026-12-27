@@ -1,5 +1,5 @@
-// Ollie on the home screen, with the status line as his words
-// (was a banner here and a button in the header). A tap opens the coach.
+// Ollie on the home screen, with the status line as his words. A tap opens the
+// coach.
 //
 // His face follows his words, not his hearts: nobody is met by a sick owl on
 // opening the app. How he is doing is in his own sheet. Back after a few days

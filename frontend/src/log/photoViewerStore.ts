@@ -1,6 +1,6 @@
-// What the full-screen meal photo shows (was
-// js/photoLightbox.js). No React: the Journal opens it from a tap, and the
-// view (PhotoViewer.tsx) is downloaded the first time a photo is opened.
+// What the full-screen meal photo shows. No React: the Journal opens it from a
+// tap, and the view (PhotoViewer.tsx) is downloaded the first time a photo is
+// opened.
 import { styled } from "../app/screenStyles";
 import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
 

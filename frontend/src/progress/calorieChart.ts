@@ -1,5 +1,4 @@
-// The Calories sheet's bar chart (was
-// progress.js's renderCalorieChart). Inline SVG, deliberately not a charting
+// The Calories sheet's bar chart. Inline SVG, deliberately not a charting
 // library: the app's CSP stays untouched.
 //
 // It skips the redraw when the data, the language and the width are all what

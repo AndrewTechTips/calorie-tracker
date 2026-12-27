@@ -1,6 +1,5 @@
-// The "Your week" recap sheet's entry (was
-// js/weeklyRecap.js, now deleted). Two callers open it: the recap chip in
-// the AI Coach sheet (src/coach/coachSheet.ts) and the Sunday push's deep link
+// The "Your week" recap sheet's entry. Two callers open it: the recap chip in the
+// AI Coach sheet (src/coach/coachSheet.ts) and the Sunday push's deep link
 // (src/app/lazy.ts, ?view=weekly_recap). React mounts on the first open only, so
 // neither caller pays for it before then.
 import { styled } from "../app/screenStyles";

@@ -1,9 +1,8 @@
-// The scan sheet's engine (was js/scan.js): a photo,
-// a description or a barcode in, a reviewed entry out. No React, so
-// src/main.ts can open the sheet at once; ScanSheet.tsx renders scanStore.ts
-// and calls the actions below. The pieces it drives are their own modules:
-// scanImage (compression), barcodeScanner, voiceInput, scanCacheKeys,
-// scanErrors, scanThumbs, scanReviewStore.
+// The scan sheet's engine: a photo, a description or a barcode in, a reviewed
+// entry out. No React, so src/main.ts can open the sheet at once; ScanSheet.tsx
+// renders scanStore.ts and calls the actions below. The pieces it drives are
+// their own modules: scanImage (compression), barcodeScanner, voiceInput,
+// scanCacheKeys, scanErrors, scanThumbs, scanReviewStore.
 import { api } from "../api/api";
 import { getCachedAiResponse, putCachedAiResponse } from "../data/db";
 import { getLanguage, t } from "../i18n/runtime";

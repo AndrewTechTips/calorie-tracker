@@ -1,5 +1,5 @@
-// Loading the account's day, at sign-in and whenever it is asked for again
-// (was in js/app.js), and noticing when that day is over.
+// Loading the account's day, at sign-in and whenever it is asked for again, and
+// noticing when that day is over.
 import { api, type RequestError, warmBackend } from "../api/api";
 import type { components } from "../api/schema";
 import OLLIE_GLB from "../coach/ollie.glb?url";

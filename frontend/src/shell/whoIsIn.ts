@@ -1,6 +1,4 @@
-// Whose name and picture the header shows (was
-// ui.js's setGreeting and app.js's syncProfileUi). No React; the view is
-// Header.tsx.
+// Whose name and picture the header shows. No React; the view is Header.tsx.
 import { resolveAvatarUrl } from "../lib/avatar";
 
 interface Account {

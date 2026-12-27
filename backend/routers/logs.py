@@ -27,7 +27,7 @@ logger = logging.getLogger("logs")
 router = APIRouter(prefix="/logs", tags=["logs"])
 
 # Hard ceiling on the food-rename re-estimate (Diagnostic F6). Sits under
-# api.js::correctLog's own 25s client abort so the server always answers
+# api.ts::correctLog's own 25s client abort so the server always answers
 # first — the frontend showing "the server is taking too long" while the
 # backend keeps walking a provider chain, on a credit the user was already
 # charged for, was the exact failure this bounds.
@@ -205,7 +205,7 @@ async def correct_log(request: Request, response: Response, log_id: str, payload
             # used to reach a nine-candidate provider walk (Mistral's models,
             # then Groq's, then native Gemini), each with its own 15s read
             # timeout, so an unbounded walk could run past two minutes while
-            # the frontend gave up at 25s (api.js::correctLog). It is now one
+            # the frontend gave up at 25s (api.ts::correctLog). It is now one
             # Gemini attempt plus at most one fallback, so 18s is generous
             # headroom rather than a hard ceiling it could approach.
             recalculated = await asyncio.wait_for(

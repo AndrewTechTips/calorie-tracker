@@ -1,6 +1,4 @@
-// Ready now and the recipe builder (were
-// js/suggestions.js and app.js's recipe sheet over static markup). Same ids
-// and classes.
+// Ready now and the recipe builder.
 import { useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
 import { getLocale, translate } from "../i18n/runtime";

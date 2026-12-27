@@ -1,5 +1,5 @@
-// The service worker (public/sw.js): the app opens offline, and a new version
-// is picked up (was in js/app.js).
+// The service worker (public/sw.js): the app opens offline, and a new version is
+// picked up.
 
 const CHECK_MS = 60 * 60 * 1000;
 

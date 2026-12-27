@@ -1,7 +1,6 @@
-// The AI Coach sheet's entry (replaces
-// js/coachChat.js). src/app/lazy.ts imports this on the first tap of the header
-// avatar or the status banner, and calls initCoachChat() once. The 2D layer is CoachLayer.tsx; the 3D Ollie is OllieStage.tsx and
-// ollie3d.ts.
+// The AI Coach sheet's entry. src/app/lazy.ts imports this on the first tap of the header avatar
+// or the status banner, and calls initCoachChat() once. The 2D layer is CoachLayer.tsx; the 3D
+// Ollie is OllieStage.tsx and ollie3d.ts.
 import { stopVoiceInput } from "../log/voiceInput";
 import { PetController } from "./ollie3d";
 import { openSheet } from "../components/sheets";

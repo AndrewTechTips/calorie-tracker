@@ -1,6 +1,5 @@
-// Settings → Your data: the PDF export and
-// the on-device archive of every report exported. Same markup, ids and
-// classes as index.html had, so style.css styles it unchanged.
+// Settings → Your data: the PDF export and the on-device archive of every report
+// exported.
 import { useEffect, useState } from "react";
 import { getLocale } from "../i18n/runtime";
 import { putBack } from "../data/undo";

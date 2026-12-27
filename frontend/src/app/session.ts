@@ -1,5 +1,5 @@
-// What follows from signing in and out (was the end of js/app.js). Who is
-// signed in is src/auth/session.ts's.
+// What follows from signing in and out. Who is signed in is
+// src/auth/session.ts's.
 //
 // Whatever this account put on the screen, in memory or on the device goes
 // when it signs out: signing out does not reload the page, and the next one

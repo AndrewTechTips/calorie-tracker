@@ -1,9 +1,8 @@
-// The Predictive Analytics data (was
-// js/analytics.js): GET /analytics/insights and the two writes it offers,
-// locking a macro and applying the suggested targets. The math is the
-// backend's (services/analytics_service.py); this only fetches and keeps it
-// for Analytics.tsx, which renders the adaptive-goals block (Calories) and
-// the weight forecast (Weight).
+// The Predictive Analytics data: GET /analytics/insights and the two writes it
+// offers, locking a macro and applying the suggested targets. The math is the
+// backend's (services/analytics_service.py); this only fetches and keeps it for
+// AnalyticsBlocks.tsx, which renders the adaptive-goals block (Calories) and the
+// weight forecast (Weight).
 //
 // It has two callers' functions: setContext (src/app/lazy.ts's relay) and
 // renderAnalyticsInsights (boot warm-up, every Progress open, every

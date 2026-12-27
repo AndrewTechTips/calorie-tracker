@@ -3,7 +3,7 @@
 //
 // Load this module with a dynamic import() at the moment an island is
 // needed, never statically from what src/main.ts loads: React and ReactDOM are
-// ~60 kB gz, and main.js starts without them. The bundle-size budget
+// ~60 kB gz, and main.ts starts without them. The bundle-size budget
 // (scripts/check-bundle-size.mjs) fails the build if they end up inside it;
 // index.html asks for them beside it (scripts/first-screen.mjs).
 //

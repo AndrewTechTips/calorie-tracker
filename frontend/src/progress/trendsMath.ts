@@ -1,6 +1,5 @@
-// The Calories and Macros detail sections' maths
-// (was the middle of js/progress.js). Pure: no DOM, no i18n. The components
-// translate the keys these return.
+// The Calories and Macros detail sections' maths. Pure: no DOM, no i18n. The
+// components translate the keys these return.
 import { computeMacroContributions } from "../lib/nutritionMath";
 import type { components } from "../api/schema";
 
@@ -32,8 +31,8 @@ export type MacroDirection = "min" | "max";
 export type MacroNameKey = "dashboard.protein" | "dashboard.carbs" | "dashboard.fats" | "dashboard.fiber";
 
 // Protein and fiber are "at least" targets; carbs and fats are budgets
-// (coach.js treats going over them as a caution), so "on target" means
-// under for those two, or this card would reward the days coach.js warns about.
+// (calorieStatus.ts treats going over them as a caution), so "on target" means
+// under for those two, or this card would reward the days it warns about.
 export const MACRO_CONSISTENCY_ROWS: readonly {
   key: MacroKey;
   nameKey: MacroNameKey;

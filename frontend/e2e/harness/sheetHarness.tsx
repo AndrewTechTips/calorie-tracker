@@ -1,5 +1,5 @@
-// A React island with a Sheet, wired to the real legacy back-button and
-// sheet modules exactly as js/app.js wires them (e2e/sheet.spec.ts).
+// A React island with a Sheet, wired to the real back button and
+// sheet modules exactly as main.ts wires them (e2e/sheet.spec.ts).
 import { useState } from "react";
 import { initBackButton } from "../../src/shell/backButton";
 import { closeSheet } from "../../src/components/sheets";

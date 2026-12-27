@@ -1,7 +1,5 @@
-// The intermittent fasting sheet (was index.html's
-// static #fasting-sheet driven by js/fastingTimer.js). Same ids and classes.
-// The state is fastingModel.ts's; this renders it and ticks once a second,
-// only while it is open and a fast is live.
+// The intermittent fasting sheet. The state is fastingModel.ts's; this renders
+// it and ticks once a second, only while it is open and a fast is live.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";

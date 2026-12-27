@@ -1,8 +1,6 @@
-// Ollie's scene in the AI Coach sheet (was
-// static markup in index.html driven by js/ollie3d.js): the moonlit grove
-// behind him, the <model-viewer>, and his speech bubble. Rendered once and
-// never re-rendered except for the mood and the bubble: everything that
-// MOVES here (the animation clip, the model's src, the poke squash, the
+// Ollie's scene in the AI Coach sheet: the moonlit grove behind him, the <model-viewer>, and
+// his speech bubble. Rendered once and never re-rendered except for the mood and the bubble:
+// everything that MOVES here (the animation clip, the model's src, the poke squash, the
 // parallax transform) is ollie3d.ts's and life.ts's, written straight to the elements, and
 // none of it may be rendered from React or a re-render would undo it.
 import { type DetailedHTMLProps, type HTMLAttributes, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";

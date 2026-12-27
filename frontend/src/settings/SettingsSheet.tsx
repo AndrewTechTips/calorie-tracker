@@ -1,7 +1,5 @@
-// The Settings sheet: the profile card, then
-// one accordion section per group, then Close. Same markup, ids and classes
-// as index.html had, so style.css styles it unchanged — including the
-// entrance stagger, which counts .settings-group siblings.
+// The Settings sheet: the profile card, then one accordion section per group,
+// then Close. The entrance stagger (screens.css) counts .settings-group siblings.
 //
 // Every section starts collapsed on every visit (settingsSession.ts does it
 // in the same update that opens the sheet). A collapsed panel is `inert`,

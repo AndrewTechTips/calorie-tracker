@@ -1,7 +1,5 @@
-// The scan sheet's contents (was static markup in
-// index.html driven by id from js/scan.js): the title, the day picker and
-// the five stages. The overlay stays static, opened and closed through
-// src/components/sheets.ts. Same ids, classes and ARIA as before.
+// The scan sheet's contents: the title, the day picker and the five stages. The
+// overlay stays static, opened and closed through src/components/sheets.ts.
 //
 // Every stage stays mounted and is hidden with the attribute, because the
 // engines find their elements by id (voiceInput.ts, barcodeScanner.ts,

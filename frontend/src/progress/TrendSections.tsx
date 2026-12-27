@@ -1,8 +1,7 @@
-// The Calories and Macros detail sections (was
-// the middle of js/progress.js): the calorie chart and its average, the
-// daily history, the macro consistency rows with their insight, and the top
-// foods. The Adaptive goals block after them is AnalyticsBlocks.tsx's; all
-// of it sits in DetailSheet.tsx.
+// The Calories and Macros detail sections: the calorie chart and its average,
+// the daily history, the macro consistency rows with their insight, and the top
+// foods. The Adaptive goals block after them is AnalyticsBlocks.tsx's; all of it
+// sits in DetailSheet.tsx.
 //
 // All of it reads the trends store, which index.ts fills; nothing here
 // fetches. The "show more" toggles are src/components/collapsibleList.ts, as in BodySections.tsx.

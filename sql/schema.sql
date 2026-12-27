@@ -4,6 +4,8 @@
 -- FROZEN since 2026-12-22: do not edit it for a change. A change is a new
 -- numbered file in sql/migrations/ (see the README there). A new project runs
 -- this file, then those in order, in Supabase Dashboard → SQL Editor.
+-- Its comments are of its time: what they name under frontend/js/ is in
+-- frontend/src/ today.
 -- ============================================================================
 
 create extension if not exists "uuid-ossp";

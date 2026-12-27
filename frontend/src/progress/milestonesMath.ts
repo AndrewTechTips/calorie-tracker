@@ -1,5 +1,4 @@
-// The Progress tab's milestones (was the middle
-// of js/progress.js). Pure: no DOM, no i18n, no storage.
+// The Progress tab's milestones. Pure: no DOM, no i18n, no storage.
 //
 // Every badge is built only from data the app can honestly compute; there is
 // no "earned at" table. The streak badges go by the longest one in the last 90
@@ -63,7 +62,7 @@ export const MILESTONE_DEFINITIONS: readonly MilestoneDefinition[] = [
     value: (s) => [s.bestStreak >= 3, s.weighInsCount >= 1, s.measurementsCount >= 1, s.workoutsCount >= 1].filter(Boolean).length,
     target: 4,
   },
-  // Days with the protein target hit and fats still in check (coach.js's
+  // Days with the protein target hit and fats still in check (the status line's
   // "dialed in" day, counted across the window).
   { key: "balancedWeek", icon: "🥗", tier: "bronze", value: (s) => s.balancedDaysCount, target: 5 },
   { key: "fiberStreak", icon: "🌾", tier: "silver", value: (s) => s.fiberStreak, target: 3 },

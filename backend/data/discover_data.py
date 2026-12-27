@@ -3,7 +3,7 @@
 # proxies in routers/discover.py (wger.de for exercises, Open Food Facts for
 # products). Deliberately a plain Python module, not a database table: this
 # content changes by editing code and redeploying, the same way
-# nutritionMath.js's target-calculator constants do on the frontend — there
+# nutritionMath.ts's target-calculator constants do on the frontend — there
 # is no per-user mutation of any of it, so a table + migration would be
 # unneeded ceremony for content this small and this rarely changed.
 #
@@ -25,7 +25,7 @@
 # "Bench Press", "Deadlift" etc. are the terms Romanian gym-goers actually
 # use day to day, not a literal translation gap.
 #
-# `icon` is a category key (see frontend/js/discover.js's ICONS map for the
+# `icon` is a category key (see frontend/src/discover/art.ts's ICONS map for the
 # actual pictogram + accent color) — several dishes in the same family
 # intentionally share an icon (e.g. every soup uses "soup"), the same way a
 # recipe site groups by category art rather than commissioning one unique

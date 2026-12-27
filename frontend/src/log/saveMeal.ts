@@ -1,6 +1,5 @@
 // Keeping something logged as a saved meal: the Journal's "Save as…" and the
-// Pantry's "+ New" (was in js/app.js). No React;
-// the view is SaveChoiceSheet in SmallSheets.tsx.
+// Pantry's "+ New". No React; the view is SaveChoiceSheet in SmallSheets.tsx.
 import { api } from "../api/api";
 import { currentQueueOwner } from "../data/db";
 import { attachPhotoFromLog } from "../pantry/savedMealPhotos";

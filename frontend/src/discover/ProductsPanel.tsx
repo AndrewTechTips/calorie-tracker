@@ -1,8 +1,7 @@
-// Discover → Products (was loadProducts() in
-// js/discover.js and its markup in index.html), mounted into
-// #discover-panel-products. A live Open Food Facts search: a result opens the
-// scan sheet's review form (scan.ts's openProductResult), the same one a
-// barcode scan uses, since both are label data rather than an estimate.
+// Discover → Products, mounted into #discover-panel-products. A live Open Food
+// Facts search: a result opens the scan sheet's review form (scan.ts's
+// openProductResult), the same one a barcode scan uses, since both are label
+// data rather than an estimate.
 //
 // The language goes with every search because it chooses which of a
 // product's localized fields Open Food Facts searches, so a language switch

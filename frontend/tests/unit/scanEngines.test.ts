@@ -65,7 +65,7 @@ describe("error copy", () => {
     expect(scanErrorMessage(undefined)).toBe("scan.errorGeneric");
   });
 
-  test("a barcode failure names its cause; one that never reached the backend keeps api.js's words", () => {
+  test("a barcode failure names its cause; one that never reached the backend keeps api.ts's words", () => {
     expect(barcodeErrorMessage({ status: 404 })).toBe("scan.barcodeNotFound");
     expect(barcodeErrorMessage({ status: 503 })).toBe("scan.barcodeServiceUnavailable");
     expect(barcodeErrorMessage({ status: 422 })).toBe("scan.barcodeIncompleteData");
@@ -90,7 +90,7 @@ describe("answer cache keys", () => {
   const yogurt = [{ food_name: "Greek yogurt", weight_g: 200, calories: 146 }];
 
   // Pinned to hashes computed independently (node:crypto) from the format
-  // js/scan.js always used: a changed key would orphan every cached answer.
+  // the app has always used: a changed key would orphan every cached answer.
   test("are the same keys as before the move", async () => {
     expect(await describeCacheKey("  Two  eggs and\ttoast ", yogurt, "en")).toBe(
       "describe:fa48bed3c468fac52a85b6a67988b9700478f70da2aba41cac3d9c98a4544432",

@@ -1,10 +1,8 @@
-// The shared ingredient editor's view (was the template strings of
-// js/ingredientsList.js), mounted wherever a meal is created or edited: the
-// scan review, manual entry and editing a log or a saved meal, a custom
-// food, and Discover's recipe portion. The state and the arithmetic are
-// ingredientsModel.ts; this only renders it, with the same classes,
-// data-idx attributes and ARIA as before, so style.css and the callers'
-// delegated listeners need nothing new.
+// The shared ingredient editor's view, mounted wherever a meal is created or
+// edited: the scan review, manual entry and editing a log or a saved meal, a
+// custom food, and Discover's recipe portion. The state and the arithmetic are
+// ingredientsModel.ts; this only renders
+// it, and the callers' delegated listeners find rows by their data-idx.
 //
 // A single ingredient (most manual logs) renders flat: no card, no name
 // field (the sheet's own name field names it), no duplicate or remove. Only
@@ -17,8 +15,7 @@
 // Number fields keep their own text while typed into, and only take a new
 // value when the model's number differs from what the text means: "12."
 // stays "12." (it is 12), and a weight set by a chip or rescaled by the
-// other field replaces the text. That is what the legacy editor got by
-// never writing to the input being typed in.
+// other field replaces the text.
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { roundTo1 } from "../lib/nutritionMath";

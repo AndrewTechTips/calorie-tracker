@@ -1,7 +1,6 @@
-// Discover's activity and weekly challenge, as React reads them
-// (was renderActivity/renderChallenge's caches
-// in js/discover.js). Both are best-effort ornaments: a failure never toasts
-// and never empties what is already shown, and the next visit asks again.
+// Discover's activity and weekly challenge, as React reads them. Both are
+// best-effort ornaments: a failure never toasts and never empties what is
+// already shown, and the next visit asks again.
 //
 //   activity   GET /discover/activity: "X of N cooked" and the rotation, a
 //              read-time rollup of daily_logs.discover_recipe_id over the

@@ -1,9 +1,8 @@
 // The Pulse: the Momentum hero's one orchestrated entrance and Ollie's live
-// reactions (was the top of js/progress.js).
-// Momentum.tsx renders the hero's structure and text; this owns what moves:
-// the dial's arc, the score's count-up, the entering/entered classes, today's
-// fill swell and Ollie's hop and dip. React never renders those attributes,
-// so it never overwrites them.
+// reactions. Momentum.tsx renders the hero's structure and text; this owns what
+// moves: the dial's arc, the score's count-up, the entering/entered classes,
+// today's fill swell and Ollie's hop and dip. React never renders those
+// attributes, so it never overwrites them.
 //
 // The entrance (dial sweep + count-up + a left-to-right stagger of the day
 // cells, ~700ms) plays once each time the Progress tab is opened. Two pieces

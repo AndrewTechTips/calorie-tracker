@@ -1,9 +1,8 @@
-// The Weight detail sheet's two React halves (was
-// the body half of js/progress.js): the weight block (current weight, the
-// log form, the trend chart, the history) and the body-measurements block
-// (the filter, a chart for one name, the history), plus the add/edit
-// measurement sheet. The weight forecast between them is AnalyticsBlocks.tsx's;
-// all of it sits in DetailSheet.tsx.
+// The Weight detail sheet's two React halves: the weight block (current weight,
+// the log form, the trend chart, the history) and the body-measurements block (the
+// filter, a chart for one name, the history), plus the add/edit measurement sheet.
+// The weight forecast between them is AnalyticsBlocks.tsx's; all of it sits in
+// DetailSheet.tsx.
 //
 // The two histories are never trimmed to the retention window, so they grow
 // for the life of the account: the row lists are memoised on the data

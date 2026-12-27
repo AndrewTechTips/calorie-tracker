@@ -1,6 +1,5 @@
-// The bottom sheets: opening, stacking, drag-to-dismiss, closing them all
-// (was js/ui.js). React sheets join through
-// src/components/Sheet.tsx, which registers itself here.
+// The bottom sheets: opening, stacking, drag-to-dismiss, closing them all. React
+// sheets join through src/components/Sheet.tsx, which registers itself here.
 import { enterDialog, keepTabInside } from "./dialogFocus";
 import { lockAppScroll, releaseAppScroll, unlockAppScroll } from "../shell/scrollLock";
 

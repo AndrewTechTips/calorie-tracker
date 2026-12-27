@@ -1,8 +1,6 @@
-// Which session the logger shows, and what it is showing about it.
-// It replaced the logger half of
-// js/workouts/workoutState.js (activeSessionId, activeExerciseName,
-// pendingPrefill, the routine hand-off) and the open/close/start code of
-// sessionView.js.
+// Which session the logger shows, and what it is showing about it:
+// the open session and exercise, the prefill, the routine hand-off, and
+// opening, starting and closing it.
 //
 // No React import: the dashboard banner, the Train tab's Today card and the
 // deep links from Discover and the suggestions all open the logger from the

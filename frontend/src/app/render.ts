@@ -1,5 +1,5 @@
-// Draws what changed in the state (src/data/appState.ts), everywhere it
-// shows (was js/app.js's render). Every change to the state ends here.
+// Draws what changed in the state (src/data/appState.ts), everywhere it shows.
+// Every change to the state ends here.
 import { ollieTaps } from "../coach/ollieTaps";
 import { PetHud } from "../coach/petModel";
 import { checkBadges } from "../coach/wardrobe";

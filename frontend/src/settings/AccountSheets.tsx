@@ -1,11 +1,6 @@
-// The legal documents and the account danger zone's two confirmations,
-// ported from index.html's #legal-sheet,
-// #reset-progress-sheet and #delete-account-sheet and their handlers in
-// the static markup. Same markup and classes, so style.css styles them
-// unchanged; the sheets themselves stack, drag and answer Back through
-// components/Sheet.tsx.
+// The legal documents and the account danger zone's two confirmations.
 //
-// Reset and delete keep their original gates on purpose: a warning, one
+// Reset and delete keep their gates on purpose: a warning, one
 // explicit confirm, and for deleting the account a typed word. There is no
 // undo endpoint behind either, so a toast with "Undo" would be a false
 // safety net.

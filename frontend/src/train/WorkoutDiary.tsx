@@ -1,9 +1,8 @@
-// The Workout Diary: the month calendar and the
-// sessions of the selected day, one tap behind the Train tab's "Calendar".
-// Same markup, ids and classes as index.html had, so style.css styles it
-// unchanged; backButton.js closes it through its .fullscreen-view-close.
+// The Workout Diary: the month calendar and the sessions of the selected day,
+// one tap behind the Train tab's "Calendar". backButton.ts closes it through its
+// .fullscreen-view-close.
 //
-// Things that stay true from the legacy calendar.js:
+// Things that must stay true:
 //   - Selecting a day inside the month on screen only moves the selection.
 //     The grid is keyed by month, so its 42 buttons (and their entrance
 //     animation) are rebuilt only when the month changes; a rebuild mid-month

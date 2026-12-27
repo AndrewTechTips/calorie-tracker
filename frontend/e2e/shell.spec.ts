@@ -1,8 +1,7 @@
-// The app's shell: the bottom bar, the header, the + menu, swiping between
-// tabs and pulling to refresh. Written against
-// the old code in js/app.js and js/ui.js first. The gestures are real touches
-// (over CDP), because the browser takes part in them: it may decide a drag is
-// a scroll, and then it cancels the pointer.
+// The app's shell: the bottom bar, the header, the + menu, swiping between tabs
+// and pulling to refresh. The gestures are real touches (over CDP), because the
+// browser takes part in them: it may decide a drag is a scroll, and then it
+// cancels the pointer.
 import type { Page } from "@playwright/test";
 import { expect, type MockApi, openApp, test } from "./fixtures";
 import { food, seed } from "./progressWeek";

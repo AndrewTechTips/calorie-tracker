@@ -1,6 +1,5 @@
-// A past day's entries (Progress → Daily history → a day), and adding a
-// saved meal to it (was in js/app.js and
-// js/ui.js). No React; the view is DaySheet.tsx.
+// A past day's entries (Progress → Daily history → a day), and adding a saved
+// meal to it. No React; the view is DaySheet.tsx.
 //
 // src/data/appState.ts holds the logs and the saved meals; they are read through the
 // host it registers, and it says when the logs changed (logsPainted).

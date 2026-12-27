@@ -161,7 +161,7 @@ describe("Damage Control's flow", () => {
     expect(m.getDamage().visible).toBe(false);
   });
 
-  test("Move it hides the card and hands the walk to app.js", () => {
+  test("Move it hides the card and hands the walk over", () => {
     const openWorkout = vi.fn();
     m.setDamageControlHooks({ openWorkout });
     api.getDamageControlPlan.mockReturnValue(new Promise(() => {}));

@@ -81,7 +81,7 @@
 .brand h1 { font-size: 24px; margin-bottom: 6px; }
 
 /* ---------------------------------------------------------------------------
-   Pull-string pendant lamp — dark/light theme toggle (see app.js for the
+   Pull-string pendant lamp — dark/light theme toggle (see src/auth for the
    click handler, which reuses the Settings sheet's own THEME_STORAGE_KEY/
    applyTheme so this isn't a second, parallel theme system). Only
    transform/opacity ever animate (fill/stroke transitions are cheap, static
@@ -138,7 +138,7 @@
 .lamp-toggle:active .lamp-cord-knob { transform: translateY(3px); }
 
 /* The swing + cord-tug physics — both re-triggered on every tap via a
-   classList remove/reflow/add in app.js, same idiom as the FAB/settings-gear
+   classList remove/reflow/add in src/auth/stage.ts, same idiom as the FAB/settings-gear
    tap flourishes elsewhere in this file. The swing is a hand-authored
    decaying oscillation (repeated overshoot, each pass smaller than the
    last) rather than a single cubic-bezier overshoot — that's what makes it
@@ -198,7 +198,7 @@
 .lamp-toggle[data-lamp-state="on"] ~ .lamp-screen-glow { opacity: 1; }
 
 /* "Try me ✨" hint bubble — nudges a first-time visitor toward the lamp
-   without a tutorial/tooltip library. app.js removes it (via .hint-dismissed,
+   without a tutorial/tooltip library. src/auth removes it (via .hint-dismissed,
    then `hidden`) the first time the cord is actually pulled and remembers
    that in localStorage, so it never reappears once its job is done.
    Positioned tucked in close to the shade's own upper-right (not a full
@@ -689,7 +689,7 @@
 /* ---------------------------------------------------------------------------
    Language switcher — a single circular flag button showing the *current*
    language (not a two-option segmented control) — top-right corner, premium
-   glass pill matching the rest of this screen's chrome. Reuses i18n.js's own
+   glass pill matching the rest of this screen's chrome. Reuses src/i18n's own
    getLanguage/setLanguage (see src/auth) — the exact same persisted choice
    Settings' own language switcher uses, not a parallel one. 44px is the
    floor for a comfortable mobile tap target; this sits a hair above it.
@@ -1065,7 +1065,7 @@
    buttons were oversized for a two/three-way pick) with a real sliding pill
    behind the active choice, the same interaction language iOS/macOS use for
    this exact kind of picker. The pill's position/width is measured off the
-   actual active button in JS (app.js's moveToggleThumb) and set via real
+   actual active button in JS (SegmentedToggle.tsx) and set via real
    style.transform/style.width — never baked into innerHTML (this app's CSP
    has no 'unsafe-inline' for style-src) — so it's exactly the same
    CSP-safe-dynamic-sizing pattern already used for every bar-fill/ring
@@ -1119,7 +1119,7 @@
    see .pref-toggle-btn) and glides to whichever one is active. A gradient +
    soft glow so it reads as a lit, tactile "pill" rather than a flat color
    swap; the glow color follows the active choice's own accent (set inline
-   per group in moveToggleThumb) so Light/Dark/System each feel distinct. */
+   per group) so Light/Dark/System each feel distinct. */
 .pref-toggle-thumb {
   position: absolute;
   top: 3px;
@@ -1127,7 +1127,7 @@
   height: calc(100% - 6px);
   width: 0;
   border-radius: 999px;
-  /* --thumb-rgb is set inline per active button (app.js's moveToggleThumb,
+  /* --thumb-rgb is set inline per active button (SegmentedToggle.tsx,
      via each button's own data-thumb-var — e.g. Light points at
      --c-carbs-rgb for a warm amber pill, Dark at --c-fats-rgb for a cool
      indigo one) so System/Light/Dark each glide in with a distinct color
@@ -1333,7 +1333,7 @@
    forces layout) stacked on the exact same 0-450ms window read together as
    one considered "click" rather than three competing animations. Runs only
    when .active is newly gained by a *different* button than before (see
-   updateThemeButtons in app.js — it toggles .active on every button on each
+   SegmentedToggle.tsx — it toggles .active on every button on each
    pick, which is a real class addition on whichever button just became
    active, so this fires fresh every time without needing a JS reflow hack). */
 #theme-switcher-buttons .pref-toggle-btn.active { animation: theme-pick-ring 0.5s var(--ease); }
@@ -1378,7 +1378,7 @@
 .feedback-failed a { color: var(--c-water); overflow-wrap: anywhere; }
 
 /* Push is on for the account but cannot reach this device — see
-   js/notifications.js's device-health block. A tinted callout rather than
+   src/settings/notifications.ts's device-health block. A tinted callout rather than
    another .settings-hint, because it asks for an action. Built from the
    ember accent via color-mix so it reads on dark, AMOLED and light alike
    with no per-theme override (the light theme's own, deeper --c-calories
@@ -1559,7 +1559,7 @@
 .cta-card.badge-muted { background: var(--glass-bg-strong); }
 
 .settings-subsection-header { display: flex; align-items: center; gap: 10px; }
-/* Quiet save confirmation (js/notifications.js) — sits at the header's own
+/* Quiet save confirmation (src/settings/notifications.ts) — sits at the header's own
    trailing edge (margin-left: auto pushes it past the title, same row) so it
    reads as a status of the whole card, not one more row competing with the
    toggles below it. Opacity/transform only (never touches layout — the
@@ -1637,7 +1637,7 @@
    "these fields configure that toggle" the way a plain sequence of rows
    never could. The :has() collapse is what keeps an unchecked toggle from
    leaving an empty tinted box hanging around: #reminder-mode-row's own
-   [hidden] state (driven entirely by notifications.js, untouched here) is
+   [hidden] state (driven entirely by src/settings/notifications.ts, untouched here) is
    `true` exactly when the daily reminder is off, so keying off it needs no
    JS change of any kind to also hide this wrapper. */
 .reminder-detail-group {
@@ -1689,7 +1689,7 @@
    Toggle switches — every checkbox inside Settings (ring pacing, the three
    reminder toggles, auto-balance) is a real <input type="checkbox"> under
    the hood (native semantics/keyboard support/checked-state all untouched,
-   app.js never changes), just fully re-skinned via `appearance: none` into
+   the code never changes), just fully re-skinned via `appearance: none` into
    an iOS/Android-style pill + sliding thumb instead of the native browser
    checkbox — a scoped override, not a change to the shared .checkbox-row
    base rule, since the same class still renders as a plain native checkbox
@@ -1806,7 +1806,7 @@
 
 /* ---------------------------------------------------------------------------
    Favorite toggle — "Also save as a favorite" (scan review + manual entry
-   forms, src/log/scan.ts + js/app.js). Was a bare native checkbox, out of step
+   forms, src/log/scan.ts + ManualForm.tsx). Was a bare native checkbox, out of step
    with the glass/premium look everywhere else. Now a glass pill row: a
    bookmark glyph that fills in (the same shape/meaning as .favorite-icon-btn
    elsewhere — bookmark = saved meal, kept consistent) plus a real iOS-style
@@ -2064,7 +2064,7 @@
 .settings-accordion.expanded .accordion-chevron { transform: rotate(180deg); }
 
 /* ---------------------------------------------------------------------------
-   Bento-style header stats (js/settings.js's updateAccordionHeaderStats) —
+   Bento-style header stats (SettingsSheet.tsx) —
    live data glanceable on a COLLAPSED header (today's calorie target on
    Daily Targets, current Language/Theme on Preferences) instead of every
    section reading identically until tapped open. Wrapped with the chevron
@@ -2185,7 +2185,7 @@
 .accordion-danger .group-label-icon { opacity: 1; }
 
 /* ---------------------------------------------------------------------------
-   Profile card — avatar + name/email at the top of Settings (js/avatar.js
+   Profile card — avatar + name/email at the top of Settings (src/lib/avatar.ts
    resolves the real <img> src: an uploaded photo, or a deterministic
    generated initials avatar when none is set). Deliberately the FIRST
    .settings-group in the sheet (see the stagger-animation comment above —
@@ -2199,10 +2199,10 @@
 .profile-card { position: relative; padding: 18px 16px 16px; overflow: hidden; border-radius: var(--radius-lg); background: var(--surface-card); }
 /* See the SVG's own comment in index.html — quiet, app-native decoration
    rather than a stock/generic background, drawn from the same accent
-   palette avatar.js's generated-initials avatars already use. Sits behind
+   palette avatar.ts's generated-initials avatars already use. Sits behind
    everything else in the card (z-index 0), fades out toward the bottom so
    it never fights with the name/email text for contrast. */
-/* ---- Profile cover (profiles.profile_banner, js/profileBanner.js) ---------
+/* ---- Profile cover (profiles.profile_banner, src/settings/profileBanner.ts) ---------
    A cover strip across the top of the card with the avatar straddling its
    bottom edge. --banner-h / --avatar-overlap are the two numbers the whole
    arrangement is computed from: the identity row starts so the avatar
@@ -2352,7 +2352,7 @@
    needed, that flex gap already spaces it evenly under name/email. */
 .profile-member-since { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Cover picker (#profile-banner-picker, settings.js renderBannerPicker). A
+/* Cover picker (#profile-banner-picker, src/settings/). A
    horizontal row of 3:1 tiles — the covers previewed at their own aspect —
    ending in a "your photo" tile. Selection is a two-ring halo (card colour,
    then ember) plus a check badge, so it never depends on colour alone. */
@@ -2439,7 +2439,7 @@
 .profile-banner-tile.is-busy { opacity: 0.55; pointer-events: none; }
 
 /* ---------------------------------------------------------------------------
-   "Wrapped"-style summary stats (js/settings.js's updateProfileStats) — three
+   "Wrapped"-style summary stats (ProfileCard) — three
    bold --font-display numerals spanning the card, the same weight/vocabulary
    Weekly Recap's own hero number uses (.recap-hero-value) rather than a new
    numeral treatment invented just for this card, so opening Settings reads
@@ -2568,7 +2568,7 @@
   stroke-width: 7;
   stroke-linecap: round;
   stroke-dasharray: 201.06; /* 2 * PI * r (r = 32) */
-  stroke-dashoffset: 201.06; /* empty until renderMomentumZone sets the real value */
+  stroke-dashoffset: 201.06; /* empty until Momentum.tsx sets the real value */
   transition: stroke-dashoffset 0.9s var(--ease), stroke 0.4s var(--ease);
 }
 .momentum-dial-num {
@@ -2699,7 +2699,7 @@
   right: 0;
   bottom: 0;
   transform-origin: bottom; /* so the feed swell (below) grows upward, not from the centre */
-  height: 0%; /* renderMomentumZone sets the real percentage */
+  height: 0%; /* pulse.ts sets the real percentage */
   min-height: 13px; /* always a visible teal footing, so the label below always sits on teal (readable in both themes) and an untouched today still reads as "started" */
   border-radius: 0 0 7px 7px;
   background: linear-gradient(180deg, var(--c-protein-light), var(--c-protein));
@@ -3286,19 +3286,7 @@
 #view-progress.view-entrance .progress-group { animation: settings-group-in 0.4s var(--ease) backwards; }
 
 /* ---------------------------------------------------------------------------
-   Premium band — every card in the tab, not just a chosen few. This used to
-   be a two-tier system: Adaptive Goals/Weight Forecast/Workout Diary got a
-   gradient wash + glow (".progress-card-spotlight"), everything else got
-   only a hairline top line. That gap was the exact "some sections look
-   older/cheaper" complaint this redesign pass fixes — the wash + glow below
-   now applies to every card carrying `data-accent`, and the old
-   `.progress-card-spotlight` class has been dropped from the markup
-   entirely (nothing distinguishes it from a plain card's treatment anymore,
-   so there was nothing left for a separate class to carry). One color-coded
-   ecosystem, one visual tier, keyed off `data-accent` the same explicit-
-   attribute-selector way `.mc-row-dot[data-macro=...]` already colors macro
-   rows elsewhere in this file — not a CSS custom property threaded through
-   the cascade, so each rule is self-contained and independently greppable.
+   A card with `data-accent`: its colour as a wash, a glow and a line on top.
 --------------------------------------------------------------------------- */
 .progress-card[data-accent] {
   position: relative;
@@ -3349,176 +3337,25 @@
      corner regardless of clipping quirks elsewhere. */
   border-radius: inherit;
 }
-.progress-card[data-accent="adaptive"] {
-  background: linear-gradient(160deg, rgba(var(--c-protein-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-protein-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="adaptive"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-protein-rgb), 0.85), transparent); }
-.progress-card[data-accent="forecast"] {
-  background: linear-gradient(160deg, rgba(var(--c-fats-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-fats-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="forecast"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-fats-rgb), 0.85), transparent); }
-.progress-card[data-accent="workout"] {
-  background: linear-gradient(160deg, rgba(var(--c-calories-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-calories-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="workout"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-calories-rgb), 0.85), transparent); }
-.progress-card[data-accent="calories"] {
-  background: linear-gradient(160deg, rgba(var(--c-calories-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-calories-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="calories"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-calories-rgb), 0.85), transparent); }
-.progress-card[data-accent="macros"] {
-  background: linear-gradient(160deg, rgba(var(--c-carbs-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-carbs-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="macros"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-carbs-rgb), 0.85), transparent); }
-.progress-card[data-accent="foods"] {
-  background: linear-gradient(160deg, rgba(var(--c-fiber-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-fiber-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="foods"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-fiber-rgb), 0.85), transparent); }
-.progress-card[data-accent="history"] {
-  background: linear-gradient(160deg, rgba(var(--c-water-light-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-water-light-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="history"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-water-light-rgb), 0.85), transparent); }
-.progress-card[data-accent="weight"] {
-  background: linear-gradient(160deg, rgba(var(--c-water-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-water-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="weight"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-water-rgb), 0.85), transparent); }
-.progress-card[data-accent="measurements"] {
-  background: linear-gradient(160deg, rgba(var(--c-sodium-rgb), 0.09), var(--card-bg) 55%), var(--card-underlay);
-  box-shadow: var(--card-elevation), 0 0 26px rgba(var(--c-sodium-rgb), 0.10), inset 0 1px 0 var(--card-rim);
-}
-.progress-card[data-accent="measurements"]::before { background: linear-gradient(90deg, transparent, rgba(var(--c-sodium-rgb), 0.85), transparent); }
 .progress-card[data-accent="achievements"] {
   background: linear-gradient(160deg, rgba(232, 163, 36, 0.09), var(--card-bg) 55%), var(--card-underlay);
   box-shadow: var(--card-elevation), 0 0 26px rgba(232, 163, 36, 0.10), inset 0 1px 0 var(--card-rim);
 }
 .progress-card[data-accent="achievements"]::before { background: linear-gradient(90deg, transparent, rgba(232, 163, 36, 0.85), transparent); }
 
-/* REMOVED in perf audit Sprint 2 (GPU-1): a touch-device-only override that
-   pulled `#view-progress .progress-card.glass` down from the old app-wide
-   blur(20px) to blur(11px), because this tab stacks the most glass cards of
-   any screen and mobile runs backdrop-filter through a worse-optimized
-   compositor path than desktop.
-   That reasoning was right, and it is now handled one level up instead: the
-   app-wide default IS the cheap value (--glass-blur, 12px — see its own
-   comment in :root for the measurement showing 12px and 20px are
-   bit-identical against this app's backdrop). At 11px vs 12px this rule
-   bought nothing measurable while adding a device-gated, tab-scoped,
-   two-class-deep override to the cascade — the kind of special case that is
-   only worth its complexity when it is actually doing something.
-   The scroll-time rule below is deliberately KEPT: it drops the filter
-   entirely rather than trimming a radius, which is a different and larger
-   saving that the token cannot express. */
-
-/* Drops backdrop-filter entirely (not just the reduced blur above) for the
-   brief, real window this tab is actually being scrolled — see progress.js's
-   initProgressScrollBlurPause. Resampling ~9 stacked blur surfaces against
-   content moving underneath them on every scroll frame is real, ongoing
-   per-frame compositor cost, independent of and additive to the accordion
-   toggle cost fixed below; a scrolling finger is also the one moment a
-   viewer is provably not scrutinizing the blur quality, so trading it away
-   for exactly that window is free. Touch-only, same gate as the rule above. */
+/* No blur at all while this tab is being scrolled (src/progress/index.ts):
+   its stacked cards would be blurred again on every frame. */
 @media (hover: none) and (pointer: coarse) {
   #view-progress.progress-scrolling .progress-card.glass { backdrop-filter: none; }
 }
 
-/* ---------------------------------------------------------------------------
-   Progress accordion — Calories vs target / Macro consistency / Daily
-   history / Adaptive goals / What's driving your calories / Weight forecast
-   / Body weight / Body measurements / Milestones each collapse behind their
-   own header tap now, instead of the tab being one long always-fully-
-   expanded scroll of ~10 cards at once. Same CSS Grid 0fr/1fr row-track
-   trick as Settings' own .settings-accordion (see that block's comment for
-   the full reasoning on why pure-CSS grid-rows beats a JS-measured
-   max-height here) — deliberately the SAME mechanism, not a reinvented one,
-   so the two "tap a header to reveal more" surfaces in this app behave
-   identically. Two real differences from Settings, both deliberate:
-   1) Settings is a modal sheet that always reopens fully collapsed; this is
-      a persistent tab a user returns to constantly, so each card's state is
-      remembered per-card in localStorage (see progress.js's
-      PROGRESS_ACCORDION_KEY) instead of resetting every visit.
-   2) Every card here defaults OPEN (mirrors this tab's exact pre-accordion
-      look), not collapsed — decluttering is something a user opts into by
-      folding away what they don't check, never an opinionated default that
-      hides their own data the first time this ships.
-   The grid-rows technique also happens to solve a second problem for free:
-   progress.js's chart-drawing code sizes each SVG's viewBox off its own
-   *rendered width* (sizeSvgToContainer), and a collapsed grid row only ever
-   zeroes out ROW height — the column track (and therefore every child's
-   width) is untouched regardless of expanded/collapsed state, so a chart
-   redrawn while its card happens to be collapsed still measures correctly.
---------------------------------------------------------------------------- */
-.progress-card.accordion { padding: 0; }
-/* Standard mobile "list item" layout — icon | content as two real CSS Grid
-   columns (auto/1fr), not a flex row fighting over width. The icon gets
-   exactly its own content width; the middle column gets the rest and is
-   itself a flex column (title, then its data badge underneath — see
-   .progress-card-header-content) so nothing ever has to truncate to fit
-   next to a sibling. */
-.progress-card-header {
-  display: grid;
-  /* Two columns — the accordion-chevron and info button live in
-     .progress-card-header-actions, a plain sibling at the end of
-     .progress-card-header-wrap instead (the RIGHT group), so they're always
-     the row's true right-most elements regardless of how tall this button's
-     own (now wrappable) content grows. See .progress-card-header-wrap's
-     comment. */
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  /* Right inset is deliberately 0 here, not 20px — .progress-card-header-wrap
-     below owns the right-edge inset instead, so it applies once to the whole
-     row (this button + .progress-card-header-actions together) rather than
-     pushing this button's own content 20px from an edge it doesn't actually
-     reach (its real right neighbor is the actions group, not the card
-     boundary). */
-  padding: 20px 0 16px 20px;
-  border: none;
-  background: none;
-  text-align: left;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  /* background-color is intentionally the fastest transition in this file
-     (0.1s) — now that the native tap-highlight film above is switched off
-     for the whole card tree, this dim IS the tap feedback, so it has to
-     register as instant, not lag behind the finger. */
-  transition: background-color 0.1s ease, transform 0.15s var(--ease);
-}
-/* The whole header row is the real <button>, edge to edge — no narrower
-   element is absorbing the tap — so a one-hand thumb reach anywhere across
-   the icon/title/microcopy/stat/chevron opens or closes the card. */
-.progress-card-header:active { background: var(--glass-bg-strong); transform: scale(0.99); }
-@media (hover: hover) and (pointer: fine) {
-  .progress-card-header:hover { background: var(--glass-bg-strong); }
-}
-/* The grid's middle (1fr) column — a real "list item" layout: title on its
-   own line, free to wrap onto a second line instead of truncating, with the
-   data badge (if any) sitting directly underneath it. This replaced an
-   earlier version that packed title+stat onto one shared row via
-   `.progress-card-header-row1` (space-between, title truncating with
-   ellipsis) — on a narrow phone a long stat string ("Medie: 1,291 / 2,635")
-   still ate width the title needed, producing exactly the aggressive
-   mid-word truncation this stacked column avoids entirely. `min-width: 0`
-   here is load-bearing, not decorative — a grid item's default
-   `min-width: auto` refuses to shrink below its own content's max-content
-   width (the classic CSS Grid overflow trap), which would silently keep the
-   1fr track from ever actually being 1fr. */
+/* A card's title with its figure under it. `min-width: 0` lets a long title
+   wrap instead of widening the row. */
 .progress-card-header-content {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  /* `flex: 1` is also load-bearing for the one place this class is reused
-     outside the grid header button above — Workout Diary's plain
-     .section-heading (a flex row), where without it this column would size
-     to its own content instead of stretching to fill the row. */
   flex: 1;
 }
 .progress-card-header-title {
@@ -3551,10 +3388,6 @@
 @media (max-width: 300px) {
   .section-heading:has(.progress-card-stat-pill) > .card-icon-badge { display: none; }
 }
-.progress-card.expanded .accordion-chevron { transform: rotate(180deg); }
-/* RIGHT column of the list-item layout — info action + expand chevron as
-   one small flex row, vertically centered against the LEFT icon / MIDDLE
-   title+badge column via the wrap's own `align-items: center` above. */
 .progress-card-header-actions {
   display: flex;
   align-items: center;
@@ -3600,91 +3433,13 @@
     transform: scale(1.05);
   }
 }
-/* No `transition` on grid-template-rows here — deliberately. It used to
-   carry `transition: grid-template-rows 0.45s var(--ease)` directly, which
-   is what CSS-Tricks-style "0fr -> 1fr" guides recommend, but it's still a
-   LAYOUT property: animating it forces real layout (and, on a `.glass` card
-   stack, real backdrop-filter repaint of everything pushed below it) on
-   every single frame for the whole 0.45s, not just once. That per-frame
-   layout is the actual root cause of both the reported "1-second blank
-   content" bug (the old fix hid heavy content for that entire window rather
-   than fix the layout cost driving it) and the reported dropped-frames
-   slide. These two rules now only define the two RESTING states (a card is
-   either fully collapsed or fully settled-expanded 99% of the time); the
-   entire visible motion between them — for both this card's own reveal and
-   every card pushed below it — is owned by progress.js's
-   beginAccordionToggle, using only `transform` and `clip-path`, neither of
-   which ever triggers layout. See that function's own comment for the full
-   mechanism (it's a real FLIP: one synchronous, one-time layout jump to the
-   final state, immediately hidden behind an inverse transform/clip-path
-   snapshot of the pre-toggle look, animated back to identity from there). */
-.progress-card-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-}
-.progress-card.expanded .progress-card-panel { grid-template-rows: 1fr; }
-
-/* ---------------------------------------------------------------------------
-   Scoped GPU promotion for the ONE card currently mid-FLIP (see
-   progress.js's beginAccordionToggle, which adds this class the instant a
-   header is tapped and removes it once the toggle settles) — never a
-   static, always-on will-change across every glass card (see .glass's own
-   comment on why that's the known cause of blurry-text + scroll-jank
-   regressions here).
-   - `.progress-card-panel-inner`'s clip-path is what visually reveals/hides
-     this card's own content now (replacing the old animated grid-row) —
-     promoting it ahead of time lets the browser rasterize it once and treat
-     the growing/shrinking reveal as a compositor-only mask over an
-     already-painted layer, rather than repainting the revealed strip fresh
-     every frame.
-   - `.progress-card-panel-heavy` (SVG trend charts, the macro heatmap — see
-     that class's own history below) gets the identical promotion for the
-     identical reason, since it's exactly the subtree expensive enough for
-     "repaint the newly-revealed strip every frame" to actually show up as
-     dropped frames on a real phone.
-   Every OTHER card whose layout position this toggle actually shifts is
-   promoted individually, not here — see `.progress-flip-moving` below;
-   those are a dynamically-computed set (this card's own real ancestor
-   chain), not something a single selector can express.
-   `.progress-card` itself is included here too — collapsing additionally
-   clip-paths the card's own frame in lockstep with `-inner` (see
-   beginAccordionToggle's own comment on `cardClip` for why: the panel is
-   pinned open at its real height while collapsing, so without this the
-   card's background/border stays visibly full-size the whole time). It's a
-   harmless no-op hint on the expand path, which never touches this
-   element's clip-path. */
-.progress-card.is-toggling { will-change: clip-path; }
-.progress-card.is-toggling .progress-card-panel-heavy { will-change: transform; }
-
-/* Applied by progress.js's beginAccordionToggle, for the duration of one
-   card's toggle, to every element the resulting layout shift actually moves
-   (which is not just this card's next sibling — see that function's own
-   comment on why the same fixed pixel delta applies uniformly at every
-   nesting depth in a flex-column layout). Promotes each one to its own
-   compositing layer so sliding it into place is a pure `transform`
-   recomposite — no repaint of that card's own backdrop-filter/box-shadow
-   glow at each intermediate position, which is what the old animated
-   grid-row transition cost on every one of these, every frame. */
+/* What a list folding or unfolding pushes along (collapsibleList.ts). */
 .progress-flip-moving { will-change: transform; }
 
-/* Historically the opt-in that hid expensive chart/heatmap content behind
-   an opacity fade for the toggle's whole duration (SVG trend charts —
-   unbounded for weight/measurements, see charts.js's own comment on why
-   those two specifically carry no retention cap — and the macro-consistency
-   heatmap's per-macro rows). That hide-then-reveal is gone (see
-   beginAccordionToggle) — this class now exists purely as the `.is-toggling`
-   promotion target above, marking which cards' heavy subtrees are worth that
-   treatment (day history/top foods/muscle heatmap never wrap their content
-   in it: their row counts are capped at retention_days or a small fixed
-   catalog, never genuinely heavy). `contain: paint` scopes any repaint this
-   subtree still needs to itself, never its ancestors. */
+/* A chart: what is drawn again in it stays in it. */
 .progress-card-panel-heavy { contain: paint; }
 
-/* Icon badge, used both in the accordion header button (.progress-card-header)
-   and the one static header that isn't an accordion (Workout Diary's plain
-   .section-heading). Every card in the tab now opens with the same colored-
-   badge-then-title shape — this was the single biggest fix for the "old
-   sections look basic" gap, once it stopped being reserved for a chosen few. */
+/* A card's coloured icon, before its title. */
 .card-icon-badge {
   flex-shrink: 0;
   width: 34px;
@@ -3720,7 +3475,7 @@
 
 /* Target-review nudge — a suggestion, not an alert (amber border like other
    "worth a look" moments, e.g. the quota bar's warning state), dismissible
-   per progress.js's countConsecutiveDirection + localStorage debounce. */
+   per bentoMath.ts's countConsecutiveDirection + localStorage debounce. */
 .target-review-banner {
   border-left: 3px solid var(--c-carbs);
   background: rgba(var(--c-carbs-rgb), 0.06);
@@ -3733,7 +3488,7 @@
 .trend-chart .chart-target { stroke: var(--text-dim); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .trend-chart .chart-target-label { fill: var(--text-dim); font-size: 9px; font-family: var(--font-mono); }
 /* No fill here on purpose — each bar sets its own fill="url(#...)" in
-   progress.js, matching the gradient language used elsewhere. */
+   src/progress/, matching the gradient language used elsewhere. */
 .trend-chart .chart-bar { transition: height 0.5s var(--ease), y 0.5s var(--ease); }
 .trend-chart .chart-bar.today-bar { stroke: var(--text-primary); stroke-width: 1; stroke-opacity: 0.35; }
 .trend-chart .chart-bar-bg { fill: var(--glass-bg); }
@@ -3757,7 +3512,7 @@
 .chart-legend-dot.dot-under { background: var(--c-protein); }
 .chart-legend-dot.dot-over { background: var(--c-danger); }
 .chart-legend-dash { width: 12px; height: 0; border-top: 1.5px dashed var(--text-dim); flex-shrink: 0; }
-/* Weight chart's raw-vs-smoothed legend (see progress.js's drawWeightTrendChart). */
+/* Weight chart's raw-vs-smoothed legend (see src/progress/weightChart.ts's drawWeightTrendChart). */
 .chart-legend-dash-raw { border-top: 1.5px dashed var(--text-dim); opacity: 0.7; }
 .chart-legend-dash-smoothed { border-top-style: solid; border-top-color: var(--c-protein); }
 
@@ -3852,7 +3607,7 @@
    average as a % of target (the bar) plus a hit-rate count, and a single
    insight line naming whichever macro needs the most attention — reusing the
    exact same per-food ranking the dashboard's tap-to-expand macro detail
-   already computes (see progress.js's computeMacroInsight) so a carbs/fats
+   already computes (see src/progress/trendsMath.ts's computeMacroInsight) so a carbs/fats
    overage names the actual food driving it, not just the macro.
 --------------------------------------------------------------------------- */
 .macro-consistency { display: flex; flex-direction: column; }
@@ -3877,7 +3632,7 @@
 .mc-row-pct { font-size: 13px; font-weight: 700; }
 .mc-bar-track { height: 8px; border-radius: 999px; background: var(--glass-bg-strong); overflow: hidden; }
 /* transform: scaleX() (see .bar-fill's own comment further up for why) —
-   progress.js's renderMacroConsistency sets `transform: scaleX(pct/100)`
+   TrendSections.tsx sets `transform: scaleX(pct/100)`
    instead of `width`. */
 .mc-bar-fill { height: 100%; border-radius: 999px; width: 100%; transform: scaleX(0); transform-origin: left; transition: transform 0.6s var(--ease); }
 .mc-bar-fill[data-macro="protein"] { background: linear-gradient(90deg, var(--c-protein), var(--c-protein-light)); }
@@ -3896,7 +3651,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Day history list — one row per retained day (progress.js::renderDayHistory),
+   Day history list — one row per retained day (TrendSections.tsx),
    reusing .log-item's look so it reads as one system, not a new component.
 --------------------------------------------------------------------------- */
 .day-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -3958,20 +3713,19 @@
 /* Neutral/muted row badge — deliberately not one of the saturated macro
    accents, so it reads as "quietly pulled from your own history" rather than
    drawing the eye. Sole remaining consumer is the PDF archive list
-   (ui.js's renderPdfArchive); the food-suggestion rows that shared it are
+   (DataSettings.tsx); the food-suggestion rows that shared it are
    now .ready-card cards in the Saved tab's "Ready now" strip. */
 .log-item-icon.history-item-icon {
   background: var(--surface-inset);
   color: var(--text-muted);
 }
 
-/* The trophy SHELF: one flat horizontal scroll (progress.js's
-   renderMilestones). Ordered [2–3 closest unearned, w/ ring + X/Y] · divider ·
+/* The trophy SHELF: one flat horizontal scroll (Milestones.tsx). Ordered [2–3 closest unearned, w/ ring + X/Y] · divider ·
    [earned] · [rest of the locked, most-progressed first]. Hidden bar +
    proximity snap; bleeds to the milestones card's inner edges (its own 20px
    padding) so the last badge peeks. perspective lives here (not on each
-   badge) so every card tilts toward the same vanishing point — see
-   initMilestoneTilt. touch-action: both axes, see .past-weeks-list. */
+   badge) so every card tilts toward the same vanishing point.
+   touch-action: both axes, see .past-weeks-list. */
 .milestone-shelf {
   display: flex;
   gap: 10px;
@@ -3995,7 +3749,7 @@
   scroll-snap-align: start;
 }
 /* The closest few: a touch wider, tier-tinted, and their "X / Y" is on the
-   card (progress.js adds .milestone-badge-progress only for these). */
+   card (src/progress/ adds .milestone-badge-progress only for these). */
 .milestone-badge.is-closest {
   flex-basis: 116px;
   border-color: rgba(var(--tier-rgb), 0.42);
@@ -4019,7 +3773,7 @@
   .milestone-shelf .milestone-badge { flex-basis: 94px; }
   .milestone-badge.is-closest { flex-basis: 108px; }
 }
-/* Rarity tiers (progress.js's MILESTONE_DEFINITIONS `tier` field) — a plain
+/* Rarity tiers (src/progress/milestonesMath.ts's MILESTONE_DEFINITIONS `tier` field) — a plain
    custom property per card rather than repeating a color everywhere a tier
    is styled below, so bronze/silver/gold/platinum stay defined in exactly
    one place each. Deliberately reuses existing macro-accent tokens instead
@@ -4055,7 +3809,7 @@
   transform-style: preserve-3d;
   transition: border-color 0.25s var(--ease), background 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.35s var(--ease);
 }
-/* Set live by progress.js's pointermove/pointerdown tilt handlers while a
+/* Set live by Milestones.tsx's pointermove/pointerdown tilt handlers while a
    card is actively being tilted — transitions off so the rotation tracks
    the pointer/finger instantly instead of laggily chasing it, then back on
    (the base rule's `transition: ... transform 0.35s` above) the instant
@@ -4134,10 +3888,9 @@
 .milestone-badge.earned .milestone-badge-icon { filter: none; opacity: 1; }
 .milestone-badge.earned .milestone-badge-medallion::after { opacity: 0; transform: scale(0.4); }
 .milestone-badge.earned .milestone-badge-label { color: var(--text-primary); font-weight: 700; }
-/* The one-off "just earned this render" moment (see progress.js's
-   previousEarnedKeys diff) — a bigger celebratory beat than a plain pulse
+/* The one-off "just earned this render" moment (see milestonesStore.ts) — a bigger celebratory beat than a plain pulse
    now that the badge fires a real confetti burst + toast alongside it
-   (progress.js's renderMilestones): the medallion pops+spins once and a
+   (Milestones.tsx): the medallion pops+spins once and a
    tier-colored ring races outward from the card and fades, so the eye is
    drawn to exactly which card just changed before the confetti (which
    isn't anchored to any one spot on the card) draws it away. Plays once —
@@ -4168,7 +3921,7 @@
   100% { transform: scale(1) rotate(0deg); }
 }
 /* Staggered entrance — only ever applied on the Progress tab's first paint
-   this session (progress.js's isFirstRender guard), never on the routine
+   this session (milestonesStore.ts's guard), never on the routine
    re-renders every log/water/weight mutation also triggers, or the whole
    grid would visibly replay its "reveal" every time a meal gets logged. */
 .milestone-badge.entering { animation: milestone-enter 0.5s var(--ease-bounce) both; animation-delay: calc(var(--i, 0) * 45ms); }
@@ -4182,8 +3935,7 @@
 }
 
 /* A thin tier-coloured progress ring on the medallion of LOCKED
-   badges only (--progress 0–1, set per badge in progress.js's
-   renderMilestones), so the trophy case shows momentum at a glance: which
+   badges only (--progress 0–1, set per badge in Milestones.tsx), so the trophy case shows momentum at a glance: which
    locked ones you're close to. Only appears once there's real progress
    (`.has-progress`), so a wall of empty rings never adds noise. Earned
    badges drop it for the full glow. A conic-gradient masked to an annulus
@@ -4244,7 +3996,7 @@
 .milestone-detail-icon[data-tier="silver"] { --tier-rgb: var(--c-fats-rgb); }
 .milestone-detail-icon[data-tier="gold"] { --tier-rgb: var(--c-carbs-rgb); }
 .milestone-detail-icon[data-tier="platinum"] { --tier-rgb: var(--c-protein-rgb); }
-/* Small "medal" chip naming the tier (progress.js's renderMilestoneDetail) —
+/* Small "medal" chip naming the tier (Milestones.tsx) —
    purely informational flavor, same tier-color mapping as the grid/icon
    above so a user can connect "this card glows gold" to "this is a Gold
    achievement" explicitly, not just by inferred hue. */
@@ -4281,7 +4033,7 @@
   overflow: hidden;
 }
 /* transform: scaleX() (see .bar-fill's own comment further up for why) —
-   progress.js's renderMilestoneDetail sets `transform: scaleX(capped/target)`
+   Milestones.tsx sets `transform: scaleX(capped/target)`
    instead of `width`. */
 .milestone-detail-progress-fill {
   height: 100%;
@@ -4485,7 +4237,7 @@
 .log-item-hit { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
 .day-detail-saved-item:active { transform: scale(var(--press-scale)); }
 /* Collapsed by default once a list/grid has more than a few entries (see
-   updateCollapsibleList in ui.js) — max-height is measured off the real
+   updateCollapsibleList in src/components/collapsibleList.ts) — max-height is measured off the real
    rendered height of the first N items, not a guessed constant, so this
    works the same for every list that uses it (today's log,
    weight/measurement/workout/day history, milestones, top foods) regardless
@@ -4500,7 +4252,7 @@
    .progress-card-panel's identical note (a layout property, no browser
    makes it compositor-only, and these lists live inside the same
    backdrop-filter `.glass` progress cards that reflow the rest of the tab
-   below them). ui.js's beginListFlip owns the animated reveal now, purely
+   below them). src/components/collapsibleList.ts's beginListFlip owns the animated reveal now, purely
    via `transform`/`clip-path`, with updateCollapsibleList's max-height set
    above doing the one real, instant layout jump. Leaving a transition on
    this property would also silently re-animate beginListFlip's own
@@ -4527,11 +4279,11 @@
    the root cause of a real, confirmed shrinking-cards bug: with the default
    flex-shrink:1, setting an explicit `max-height` smaller than the items'
    combined natural height (exactly what happens the moment a list crosses
-   into "collapsed" — see updateCollapsibleList in ui.js) doesn't just let
+   into "collapsed" — see updateCollapsibleList in src/components/collapsibleList.ts) doesn't just let
    overflow:hidden clip the extra rows the way it's meant to — the flex
    layout algorithm shrinks EVERY row first to try to fit them all inside
    that constrained height, THEN whatever still doesn't fit gets clipped.
-   And because updateCollapsibleList's measureCollapsedHeight() re-measures
+   And because updateCollapsibleList re-measures
    the Nth item's own live rendered height on every subsequent call, once
    that item is even slightly compressed, the very next render (triggered by
    literally anything else in the app — logging water, editing a different
@@ -4698,7 +4450,7 @@
 }
 .card-info-sheet-header h2 { flex: 1; min-width: 0; margin: 0; }
 /* Reuses .card-icon-badge's own accent color rules (data-accent="calories"
-   etc. — set at open time in progress.js to match the card that was tapped)
+   etc. — set at open time in src/progress/ to match the card that was tapped)
    so the sheet's icon reads as a continuation of the same card, not a new
    unrelated glyph. Its entrance bounce is switched off here: replaying a
    "just appeared in a scrolling list" flourish every time this one shared
@@ -4736,7 +4488,7 @@
    reading as sluggish rather than premium. 0.2s ease-out (matching every
    other snappy micro-interaction in this file, e.g. .card-info-btn above)
    finishes essentially together with the sheet itself. Close is untouched
-   by any of this: closeSheet() in ui.js hides the overlay immediately, with
+   by any of this: closeSheet() in src/components/sheets.ts hides the overlay immediately, with
    no fade-out — instant, not animated, so there's nothing here that could
    ever delay it. */
 .card-info-sheet-header,
@@ -4819,7 +4571,7 @@
 /* ---------------------------------------------------------------------------
    Smart Tools row — a compact, always-available shortcut into the AI Photo/
    Describe/Barcode tools from inside the plain manual-entry modal (see
-   index.html's own comment on #manual-smart-tools and app.js's
+   index.html's own comment on #manual-smart-tools and src/log/manualSheet.ts's
    openSmartTool). Deliberately NOT styled like .scan-mode-tabs' connected
    pill (that's a set of TABS switching content within the same sheet — this
    is a set of ACTIONS that navigate to a different one, so it earns a
@@ -4901,13 +4653,13 @@
 
 .quota-bar { margin-bottom: 14px; }
 .quota-bar-track { height: 6px; border-radius: 999px; background: var(--glass-bg-strong); overflow: hidden; margin-bottom: 6px; }
-/* transform: scaleX() (see .bar-fill's own comment above for why) — scan.ts's
-   refreshScanQuota sets `transform: scaleX(pct/100)` instead of `width`. */
+/* transform: scaleX() (see .bar-fill's own comment above for why) — the
+   scan sheet sets `transform: scaleX(pct/100)` instead of `width`. */
 .quota-bar-fill { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; border-radius: 999px; background: var(--c-water); transition: transform 0.5s var(--ease), background-color 0.3s; }
 .quota-bar-fill.warning { background: var(--c-carbs); }
 .quota-bar-fill.danger { background: var(--c-danger); }
 
-/* Settings → AI Limits (frontend/js/aiUsage.js) — one compact row per
+/* Settings → AI Limits (AiLimits.tsx) — one compact row per
    per-user AI feature quota (GET /ai-usage), reusing .quota-bar/-track/
    -fill/warning/danger above (the same meter routers/scan.py's own usage
    bar already uses) rather than inventing a second progress-bar visual
@@ -5103,7 +4855,7 @@
    THE PANTRY LIST — Saved tab cards + additive filter chips.
    Replaces the .pill-tabs strip and the .log-item rows that used to render
    here. See index.html's #saved-filter-chips comment for why the tabs went,
-   and js/macroMark.js for the mark that now fills the icon column.
+   and src/pantry/MacroMark.tsx for the mark that now fills the icon column.
 --------------------------------------------------------------------------- */
 
 /* ---------- filter chips ---------- */
@@ -5498,7 +5250,7 @@
 
 /* ---------------------------------------------------------------------------
    TIME BANDS. Headers between runs of cards, derived from when each
-   meal actually gets logged (js/savedMealStats.js). A rule with a name on it
+   meal actually gets logged (src/pantry/savedMealStats.ts). A rule with a name on it
    rather than a section heading: these separate parts of ONE library, and
    anything heavier would read as four stacked screens. Only appears once
    enough meals have earned a real band — see shouldGroupIntoBands.
@@ -5937,7 +5689,7 @@
 .photo-source-row .dropzone { flex: 1; margin-bottom: 0; padding: 24px 14px; }
 
 /* ---------------------------------------------------------------------------
-   Discover tab (js/discover.js) — recipes/workout plans/exercise library/
+   Discover tab (src/discover/) — recipes/workout plans/exercise library/
    product search. Built from the same design tokens (glass, --c-*-rgb,
    --radius-*, tap-scale :active) already used everywhere else in this app,
    not a new visual system.
@@ -5971,7 +5723,7 @@
 .discover-recommended-strip .discover-card { flex: 0 0 148px; }
 
 /* ---------------------------------------------------------------------------
-   "Closing the loop" activity (js/discover.js renderActivity):
+   "Closing the loop" activity (src/discover/):
    the "X of N cooked" progress counter and the "Your rotation" re-log rail.
    Token-only so it tracks every theme; the rail itself reuses
    .discover-recommended / .discover-recommended-strip above.
@@ -6017,7 +5769,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Weekly challenge — "The Payoff" (js/discover.js renderChallenge).
+   Weekly challenge — "The Payoff" (src/discover/).
    One rotating weekly goal in the Discover "Today" zone; completing it heals
    an Ollie heart + banks a badge (applied server-side by the pet sweep —
    this card only reads that state). Token-only so it tracks every theme, and
@@ -6105,7 +5857,7 @@
 
 /* ---------------------------------------------------------------------------
    "Tonight's Pick" — the macro-fit hero at the top of the Discover tab
-   (js/discover.js renderTonightsPick). Same full-bleed-photo + bottom-scrim
+   (src/discover/). Same full-bleed-photo + bottom-scrim
    overlay language as .discover-card, scaled up to a headline banner, plus a
    two-track calorie/protein "budget fill" meter. Built from design tokens
    only (--c-*-rgb, --glass-*, --font-*, --radius-*), so it tracks every
@@ -6149,7 +5901,7 @@
    that used to be here was invisible work. This rule sets `opacity: 0` on the
    same element, and opacity applies to the whole box including its background
    — so the shimmer animated a gradient nobody could see, re-rasterising the
-   image box every frame until the photo loaded and js/discover.js's own `load`
+   image box every frame until the photo loaded and src/discover's own `load`
    handler removed this class. The static gradient is kept (it costs one paint
    and would be the right placeholder if this ever stops being fully
    transparent); only the animation is gone.
@@ -6311,7 +6063,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   M3 — "The Iron Log Table" editorial shelves (discover.js renderShelves).
+   M3 — "The Iron Log Table" editorial shelves (src/discover/).
    Each shelf = a tappable header (icon tile + title + blurb + "see all N")
    over a horizontal card scroller reusing .discover-card. The old flat
    filter-chip rows are gone; a shelf header or a search drills into
@@ -6334,7 +6086,7 @@
      letting the browser skip layout/paint for the ones scrolled out of view
      is the single biggest win on this screen. Safe here (unlike the
      in-sheet sections noted on .sheet-overlay's own rule) — nothing in
-     discover.js measures a shelf with getBoundingClientRect. The `auto`
+     src/discover/ measures a shelf with getBoundingClientRect. The `auto`
      keyword lets the real rendered height replace the estimate after first
      paint, so the scrollbar never jumps. */
   content-visibility: auto;
@@ -6455,7 +6207,7 @@
      overscroll-behavior-x: contain — this strip was missing BOTH halves of
      the defense .discover-recommended-strip has: this one, which stops a
      swipe that hits either end from chaining into the page (the bounce /
-     rubber-band / browser back-gesture), and an entry in app.js's
+     rubber-band / browser back-gesture), and an entry in tabSwipe.ts's
      TAB_SWIPE_EXCLUDE_SELECTOR, which stops the drag from arming the
      page-level tab-swipe. Both are needed — that's why the recommended rail
      felt right and the shelves didn't. */
@@ -6524,13 +6276,12 @@
 /* ---------------------------------------------------------------------------
    M4 — Cook Mode: a full-screen takeover (mirrors .sheet-ollie-3d's
    fullscreen dims) laid out as header / progress bar / scrolling stage /
-   nav footer. discover.js renderCookPanel() fills #cook-mode-stage.
+   nav footer. src/discover/ fills #cook-mode-stage.
 --------------------------------------------------------------------------- */
 /* The overlay is position:fixed; inset:0 (== 100lvh), so a 100dvh sheet
    sitting flush-bottom (align-items:flex-end, mobile) leaves a scrim strip
    up top whenever the URL bar is showing. Pinning the overlay itself to
-   100dvh removes that strip — discover.js also routes a tap there through
-   closeCookMode(), so this is belt-and-braces, not the only guard. Desktop
+   100dvh removes that strip — src/discover/ also closes on a tap there, so this is belt-and-braces, not the only guard. Desktop
    (>=720px) centres sheets in a padded overlay and is left untouched. */
 @media (max-width: 719.98px) {
   #cook-mode-sheet.sheet-overlay { height: 100dvh; }
@@ -6863,7 +6614,7 @@
      silently unavailable to it — same fix as .discover-recommended-strip
      just above. Without it, the browser has no
      native gesture to give a horizontal drag here at all, so the touch
-     falls through to app.js's own pointerdown-based tab-swipe instead —
+     falls through to tabSwipe.ts's own tab-swipe instead —
      exactly the "swipe the pills, the whole page navigates" bug.
      overscroll-behavior-x: contain stops the scroll from chaining into the
      page/OS once it hits either end, which is also what a stray edge-swipe
@@ -6911,8 +6662,8 @@
    Premium "editorial tile" card — a full-bleed photo tile with the name/meta/
    tags overlaid on a bottom scrim, in the vein of DoorDash/Airbnb-style
    discovery cards, instead of the old photo-on-top + separate white
-   text-panel-below layout. This is a pure visual restyle: buildCard() in
-   discover.js still emits image-then-body markup unchanged — every child
+   text-panel-below layout. This is a pure visual restyle:
+   DiscoverCard.tsx emits image-then-body markup unchanged — every child
    here is simply repositioned to stack via absolute positioning inside one
    `position: relative` card rather than flowing top-to-bottom, so recipes,
    workout plans, exercises AND products all pick up the same premium look
@@ -6959,8 +6710,8 @@
   opacity: 1;
   transition: opacity 0.25s var(--ease), transform 0.5s var(--ease);
 }
-/* Shown from the moment an <img> is inserted (grid cards via buildCard, or a
-   detail-sheet hero image via setDetailImage) until its `load` event fires —
+/* Shown from the moment an <img> is inserted (a card, or a
+   detail sheet's hero) until its `load` event fires —
    a soft shimmer instead of a flat color block, then a fade-in on the real
    photo, so a slow/cold image load reads as "still loading" rather than "did
    this break." Reuses the exact same skeleton-shimmer keyframe/gradient the
@@ -7002,7 +6753,7 @@
    now has to carry the entire card, not just a small top square, plus a
    soft radial highlight for depth so it doesn't read as a flat color swatch.
    The category icon itself is scaled up to match (see svg rule below). Tint/
-   icon-color still varies per category (discover.js's ICON_COLOR map),
+   icon-color still varies per category (src/discover/art.ts's ICON_COLOR map),
    reusing the app's existing macro-ring accent palette rather than a new
    color system. */
 .discover-card-image-placeholder {
@@ -7057,7 +6808,7 @@
 /* Floating stat chip (e.g. "520 kcal") pinned over the top-right corner of
    the photo — the single scannable number a fitness audience cares about
    most, surfaced before a tap rather than buried in the body text below.
-   Only recipe cards pass this (see discover.js's buildCard `badge` param);
+   Only recipe cards pass this (see DiscoverCard.tsx's `badge` param);
    workout/exercise/product cards simply omit it. Glass/blur treatment
    matches this app's existing --glass-* vocabulary rather than inventing a
    flat solid chip. */
@@ -7166,7 +6917,7 @@
   transition: opacity 0.25s var(--ease);
 }
 /* Detail-sheet counterpart to .discover-card-image-placeholder — same
-   icon-on-tinted-field treatment (discover.js's setDetailImage swaps this in
+   icon-on-tinted-field treatment (DiscoverCard.tsx swaps this in
    whenever there's no photo, or the hotlinked one fails to load/is offline
    and not yet in the service worker's media cache), just sized to match the
    taller 4/5 hero box instead of the square grid-card box. */
@@ -7177,7 +6928,7 @@
   place-items: center;
   border-radius: var(--radius-md);
   /* No background here — the per-category .discover-icon-* class
-     (discover.js's setDetailImage adds one alongside this class) supplies
+     (DiscoverCard.tsx adds one alongside this class) supplies
      the actual tinted-gradient fill, same shared rule the grid cards use. */
 }
 .discover-detail-image-placeholder svg { width: 46px; height: 46px; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.2)); }
@@ -7413,7 +7164,7 @@
 .attach-confirm-macros { color: var(--text-dim); font-size: 12.5px; font-family: var(--font-mono); margin: 10px 0 0; }
 
 /* Barcode result's own product photo/brand (see #scan-product-header in
-   index.html, populated in scan.ts's populateResultForm) — sits above the
+   index.html, filled by ScanReview.tsx) — sits above the
    editable food-name field in the shared result-review form. Hidden
    entirely for AI-scan/manual results, which never have these. */
 .scan-product-header {
@@ -7434,7 +7185,7 @@
 .loading-text { text-align: center; color: var(--text-muted); font-size: 14px; padding-bottom: 20px; }
 
 /* ---------------------------------------------------------------------------
-   Engaging AI-scan loading state (src/log/scan.ts's showScanLoadingStage) — the
+   Engaging AI-scan loading state (ScanSheet.tsx) — the
    just-taken photo stays on screen with a sweeping scan-beam instead of
    vanishing behind a bare spinner, and a skeleton preview of the result form
    hints at what's about to resolve, for the two real (multi-second) Gemini
@@ -7501,7 +7252,7 @@
 .ai-note-icon svg { width: 100%; height: 100%; }
 .ai-note-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .ai-note p { line-height: 1.4; min-width: 0; }
-/* A client-side estimate (see scan.ts's estimateConfidence) — Gemini's
+/* A client-side estimate (scanConfidence.ts) — Gemini's
    response only ever includes a free-text caveat, never a structured
    confidence score, so this is inferred from whether that text is present/
    what it says, not a real backend signal. */
@@ -7523,11 +7274,11 @@
    - confidence-ai-estimated → no database grounding at all, a plain AI
      recall with nothing else flagged (fats-indigo — deliberately NOT green;
      this used to be indistinguishable from a verified value) or a fresh
-     manual correction (identical trust tier, see markResultManuallyCorrected)
+     manual correction (identical trust tier)
    - confidence-uncertain  → the model's own confidence_note flagged real
      doubt (blurry photo, obscured plate, etc.) — this always wins over the
-     source-grounding read above, matching the old combineConfidence's
-     "the more cautious signal always wins" rule (danger-red) */
+     source-grounding read above: the more cautious
+     signal always wins (danger-red) */
 .confidence-badge {
   display: inline-flex;
   align-items: center;
@@ -7547,7 +7298,7 @@
 .confidence-badge.confidence-ai-estimated { background: rgba(var(--c-fats-rgb), 0.16); color: var(--c-fats); }
 .confidence-badge.confidence-uncertain { background: rgba(var(--c-danger-rgb), 0.16); color: var(--c-danger); }
 /* A small confirming "pop" the instant the badge upgrades after a manual
-   correction (scan.ts's markResultManuallyCorrected) — reinforces that the
+   correction — reinforces that the
    edit was actually registered, not just a silent color swap. */
 .confidence-badge.badge-updated { animation: confidence-badge-pop 0.4s var(--ease); }
 @keyframes confidence-badge-pop {
@@ -7565,7 +7316,7 @@
 /* ---------------------------------------------------------------------------
    Bento AI-output system (src/log/scan.ts's Review Scan result stage) — replaces
    the old flat .ingredients-totals chip strip for this one mount only (see
-   src/log/IngredientsView.tsx's createIngredientsEditor `showTrust` option; every
+   ingredientsEditor.ts's `showTrust` option; every
    other mount site — manual entry, the recipe portion editor — is
    untouched and still renders the plain chip strip). Every dynamic value
    here (bar widths, ring stroke, per-ingredient trust-bar segments) is set
@@ -7771,7 +7522,7 @@
    a glyph reading macro_source (shield-check verified / spark AI-estimate /
    pencil untagged), the name, weight, a P/C/F mini bar, and calories. Tap
    to expand into the exact same name+weight+macro fields the plain editor
-   already renders — see src/log/IngredientsView.tsx's editorBodyHTML, shared by
+   already renders — see src/log/IngredientsView.tsx, shared by
    both the plain non-flat row and this expanded detail, so editing an AI
    scan's ingredients is exactly as capable as it always was. */
 .ingredient-row.trust-row { padding: 0; gap: 0; overflow: hidden; animation: scan-reveal-in 0.45s var(--ease-bounce) both; }
@@ -7973,7 +7724,7 @@
    "+ Add ingredient", or an AI/barcode scan producing a multi-item result)
    does every row switch back to the full bordered-card treatment below,
    since a real composite meal genuinely needs per-item names/remove/
-   duplicate at that point. See src/log/IngredientsView.tsx's isFlat. */
+   duplicate at that point. See src/log/IngredientsView.tsx. */
 .ingredient-row.ingredient-row-flat {
   background: none;
   border: none;
@@ -7991,7 +7742,7 @@
      2. then the badge's TEXT ellipsises (.provenance-chip-text below),
      3. then, under ~430px, that text is dropped entirely and the badge
         becomes a glyph-only pill — the label is still announced, it moved to
-        aria-label (see src/log/IngredientsView.tsx's provenanceChip),
+        aria-label (see src/log/IngredientsView.tsx),
      4. the two action circles never shrink at all. They are the only
         destructive/creative controls on the row and a half-width tap target
         is worse than a cramped input.
@@ -8165,8 +7916,8 @@
    with the household-measure chips under it.
 
    The hierarchy here is deliberate and it encodes the data flow: weight is
-   the field every other number on the row is computed FROM (src/log/ingredientsModel.ts's
-   applyWeight rescales calories/protein/carbs/fats/fiber off it), and it is
+   the field every other number on the row is computed FROM (src/log/ingredientsModel.ts
+   rescales calories/protein/carbs/fats/fiber off it), and it is
    also the one number the person who ate the food knows better than the
    backend does — portion mass is not recoverable from a photograph, so this
    is where a correction actually pays. Rendering it as one of six equal boxes
@@ -8580,7 +8331,7 @@
    here participates in normal document flow anymore — see index.html's
    comment on this sheet for the full architecture rationale.
 --------------------------------------------------------------------------- */
-/* js/ui.js's openSheet() deliberately never DOM-reparents #ai-coach-sheet
+/* sheets.ts's openSheet() deliberately never DOM-reparents #ai-coach-sheet
    (see that function's own comment — <model-viewer>'s connectedCallback/
    disconnectedCallback lifecycle makes an appendChild move a genuine WebGL
    render-loop teardown/rebuild, not the harmless reorder it is for every
@@ -8619,7 +8370,7 @@
      .sheet's own bottom-drawer slide-up (which would read as "a panel slid
      over the game world" rather than "stepped into it"). Still transform/
      opacity only, so it stays compositor-driven like every other animation
-     in this file; ui.js's openSheet() resets any leftover inline
+     in this file; sheets.ts's openSheet() resets any leftover inline
      transform/animation before every open, so this class-based keyframe
      always gets a clean run. Overrides `.sheet`'s own `sheet-in` purely by
      declaration order (same specificity) — see that rule's own comment. */
@@ -9315,7 +9066,7 @@
 
 /* The user's own last line — a small, self-dismissing echo (not a second
    permanent transcript) that pops up just above the composer and fades on
-   its own; see src/coach/CoachLayer.tsx's showUserBubble(). Tinted to match the send
+   its own; see src/coach/CoachLayer.tsx. Tinted to match the send
    button/old outgoing bubble so it still reads as "you," distinct from
    Ollie's cream speech bubble above. */
 .ollie-user-bubble {
@@ -9712,8 +9463,8 @@
   /* min-height, not a fixed height: a fixed box never grows for the
      PLACEHOLDER text specifically, since placeholder rendering fires no
      `input` event for src/coach/CoachLayer.tsx's resize-on-input listener to react to —
-     it only gets remeasured by the explicit resizeChatInput() calls on sheet
-     -open/language-change (see src/coach/CoachLayer.tsx). A min-height still gives real
+     it only gets remeasured explicitly when the sheet opens or the
+     language changes (src/coach/CoachLayer.tsx). A min-height still gives real
      typed content the correct floor to grow up from on every keystroke.
      48px = 13px top padding + 13px bottom padding + 1px + 1px border +
      20px line-height — the previous 46px was short by exactly that 2px of
@@ -9794,7 +9545,7 @@
 
 /* ---------------------------------------------------------------------------
    Objective 4 — "How to Play" help modal (index.html's #ollie-help-overlay,
-   src/coach/CoachLayer.tsx's initHelpModal). A bespoke glassmorphism panel matching
+   src/coach/CoachLayer.tsx). A bespoke glassmorphism panel matching
    this sheet's own fixed-dark-glass vocabulary (.ollie-floating-input's
    blur+translucent-white treatment), not the app's shared theme-reactive
    #card-info-sheet-overlay — see that element's own comment in index.html.
@@ -10228,7 +9979,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Smart Meal Suggester (js/mealSuggester.js) — filter pills + AI-generated
+   Smart Meal Suggester (src/coach/MealSuggesterSheet.tsx) — filter pills + AI-generated
    suggestion cards inside #meal-suggester-sheet, a normal .sheet-overlay
    (unlike Damage Control above, this one's a deliberate, opened-on-request
    flow, not an interruption, so the standard sheet chrome fits).
@@ -10375,7 +10126,7 @@
    gap of its own (16px from .filter-pills' old margin, 4px after). */
 .meal-suggester-cta { margin: 4px 0 22px; }
 /* Small inline spinner shown next to the button label while a request is in
-   flight (js/mealSuggester.js toggles its `hidden` attribute) — reuses the
+   flight (src/coach/MealSuggesterSheet.tsx toggles its `hidden` attribute) — reuses the
    exact same @keyframes spin already defined for .spinner above rather than
    a second copy, just sized down to fit inline in a button. transform-only
    animation, so it's compositor-driven (no layout/paint per frame). */
@@ -10395,10 +10146,9 @@
 .meal-suggester-empty { font-size: 13px; color: var(--text-dim); text-align: center; padding: 18px 0; }
 
 /* ---------------------------------------------------------------------------
-   Staged AI-loading state — the meal-suggester equivalent of src/log/scan.ts's
-   showScanLoadingStage(): cycling "here's what's happening" copy
-   (mealSuggester.js's startLoadingTextCycle, same setInterval idiom as
-   scan.ts's startLoadingStageCycle) above a skeleton shaped like the actual
+   Staged AI-loading state — the meal-suggester equivalent of
+   ScanSheet.tsx's: cycling "here's what's happening" copy
+   (MealSuggesterSheet.tsx) above a skeleton shaped like the actual
    result cards below, rather than a bare spinner or the flat, unstyled
    placeholder blocks this used to be — so the wait reads as visible AI
    progress toward a specific, already-previewed shape instead of a frozen
@@ -10411,7 +10161,7 @@
   font-weight: 600;
   color: var(--text-muted);
 }
-/* Re-triggered on every phrase change by mealSuggester.js (remove the class,
+/* Re-triggered on every phrase change by src/coach/MealSuggesterSheet.tsx (remove the class,
    force reflow, re-add it) — opacity + transform only, so this is a
    hardware-accelerated compositor animation, not a layout-triggering one. */
 @keyframes meal-suggester-text-cycle-in {
@@ -10445,7 +10195,7 @@
 
 .meal-suggestions-list { display: flex; flex-direction: column; gap: 12px; }
 /* Each card fades/slides in with a small stagger driven by --card-i (set
-   inline per card in mealSuggester.js) — reads as the list assembling itself
+   inline per card in src/coach/MealSuggesterSheet.tsx) — reads as the list assembling itself
    rather than a flat, all-at-once population, while staying a one-shot
    entrance animation (not a transition), same idiom .profile-info's own
    staggered reveal already uses elsewhere in this app. */
@@ -10510,8 +10260,8 @@
    ingredient rows to scroll past before ever reaching a second suggestion.
    One tap reveals it per card. Each row's <input> is the granular scaling
    control itself: editing one ingredient's weight rescales only that row's
-   own macro line (mealSuggester.js's renderIngredientRow) and instantly
-   re-sums into the read-only macro grid above (renderCardMacros) — the same
+   own macro line (MealSuggesterSheet.tsx) and instantly
+   re-sums into the read-only macro grid above — the same
    "adjust the grams, everything else follows" convenience every other weight
    field in this app already gives, just one level more granular than the old
    single whole-meal weight field this replaces. */
@@ -10751,7 +10501,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Workout Diary — frontend/js/workoutDiary.js. Reached from a compact card
+   Workout Diary — src/train/WorkoutDiary.tsx. Reached from a compact card
    in the Progress tab (#workout-diary-card, styled below with the ordinary
    .progress-card/.section-action-btn/.empty-state this app already uses
    everywhere else), it opens as this app's first genuinely new top-level
@@ -10852,16 +10602,7 @@
    glows fixed to the view itself — not to each card — give every card below
    an actual lit backdrop to look like glass against, the same root-cause fix
    `[data-accent]` cards get from their own per-card gradient.
-   `#plan-builder-view` shares this rule (it used to be scoped to
-   `#workout-diary-view` alone, on the reasoning that each fullscreen view
-   should get its own atmosphere) — but the Weekly Plan Builder's own cards
-   were left as bare `.glass progress-card` with no `data-accent` at all
-   (see index.html), so they never got either half of this fix and kept
-   reading as exactly the flat grey slab described above: live-reported as
-   "the grey film is still there" specifically because it never left this
-   sibling view. Both views now carry `data-accent="workout"` on their cards
-   and this same wash, so both get identical treatment rather than one being
-   fixed and the other silently left behind. No `position` rule needed here — `.fullscreen-view`
+   No `position` rule needed here — `.fullscreen-view`
    already sets `position: fixed` on this same element, which already gives
    this pseudo-element's `position: absolute` a positioning context to anchor
    to. Re-declaring `position` under either ID would actually be harmful, not
@@ -10870,8 +10611,7 @@
    `position: fixed` and demote the whole view out of its fullscreen-overlay
    behavior into normal document flow — exactly the bug this comment is
    warning off. */
-#workout-diary-view::before,
-#plan-builder-view::before {
+#workout-diary-view::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -11024,8 +10764,7 @@
    the short list is intentional rather than a search that came up short. */
 .wd-exercise-search-hint { margin: 2px 2px 0; font-size: 11.5px; color: var(--text-muted); text-align: center; }
 
-/* The muscle-group step for a custom exercise (src/train/ExerciseSearch.tsx's
-   buildMuscleGroupPanel) — a distinct, self-contained card rather than a
+/* The muscle-group step for a custom exercise (src/train/ExerciseSearch.tsx) — a distinct, self-contained card rather than a
    flat continuation of the results list above it, so it reads as its own
    step in a short "name it -> tag it" flow instead of looking dumped onto
    the page. Same protein-tinted accent as the "create custom exercise"
@@ -11034,7 +10773,7 @@
    it. Takes over the same results slot a catalog list would occupy, so it
    never introduces its own scroll region. Fades/rises in on mount — see
    @keyframes wd-custom-confirm-in below — and replays every time
-   showCustomConfirm() remounts it fresh (tapping "create custom" again
+   it is mounted fresh (tapping "create custom" again
    after backing out, etc.), the same "remount replays the animation, no JS
    needed" trick #settings-sheet's .settings-group-in already relies on. */
 .wd-custom-exercise-confirm {
@@ -11319,7 +11058,7 @@
    never reflows the calendar/session content scrolling underneath.
    The progress fill animates via `transform: scaleX()` (compositor-only,
    no layout/paint) rather than `width`, and JS ticks it once a second —
-   see js/workoutDiary.js's own comment on why that beats a
+   see src/train/WorkoutDiary.tsx's own comment on why that beats a
    requestAnimationFrame loop here: the displayed second only changes once
    a second, so anything faster is wasted wake-ups on a mobile CPU. The 1s
    linear CSS transition on the fill is what makes it *look* continuous
@@ -11663,7 +11402,7 @@
 .routine-exercise-remove svg { width: 13px; height: 13px; }
 .routine-exercise-remove:active { background: var(--glass-bg-strong); }
 
-/* In-session routine suggestion chips (js/workoutDiary.js) — a wrapping chip
+/* In-session routine suggestion chips (src/train/WorkoutDiary.tsx) — a wrapping chip
    row, not a scroll list: a realistic routine (3-6 exercises) wraps to 2-3
    lines more legibly than it would scroll. Tapping one calls the exact same
    selectExercise() a search result tap already does. */
@@ -11695,9 +11434,9 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Estimated 1RM (js/workoutDiary.js) — a compact stat card inside
+   Estimated 1RM (src/train/WorkoutDiary.tsx) — a compact stat card inside
    the active-exercise panel. The sparkline reuses .chart-line/.chart-dot
-   from js/charts.js's drawTrendLine() unchanged, scoped under .onerm-chart
+   from src/lib/charts.ts's drawTrendLine() unchanged, scoped under .onerm-chart
    with its own accent instead of .trend-chart's protein-green.
 --------------------------------------------------------------------------- */
 .wd-onerm-card {
@@ -11826,7 +11565,7 @@
 }
 
 /* The flat single-ingredient row (the overwhelming majority of logs) has no
-   row head to hang the chip off — see src/log/IngredientsView.tsx's renderRows. Given
+   row head to hang the chip off — see src/log/IngredientsView.tsx. Given
    its own line above the field grid instead, right-aligned so it annotates
    the block without pushing the first field down or competing with the
    sheet's own food-name input directly above it. */
@@ -12000,7 +11739,7 @@
 .auth-screen.intro-done .auth-flip-viewport { transform: none; }
 
 /* The lamp's self-demo: src/auth/stage.ts adds .lamp-flare for one beat alongside
-   app.js's own .pulling swing class, so the fixture visibly performs the pull
+   AuthScreen's own .pulling swing class, so the fixture visibly performs the pull
    the "Try me" hint has to ask for in words. The theme is deliberately NOT
    toggled by it — silently flipping a persisted preference on page load to
    show off an animation would be a genuinely hostile trade. */
@@ -12411,7 +12150,7 @@
   padding-bottom: 2px;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  /* The rail scrolls horizontally inside a surface where app.js's own tab-swipe
+  /* The rail scrolls horizontally inside a surface where the tab swipe (tabSwipe.ts)
      also listens for horizontal drags; keeping the gesture to the rail itself
      is what stops the two competing. */
   overscroll-behavior-x: contain;

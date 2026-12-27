@@ -1,9 +1,8 @@
 // The scan sheet end to end: a photo (picked or taken), a description, a
-// barcode, a product attached to a meal, voice input, the review form and
-// what it logs, the on-device answer cache, the error copy, the draft, and
-// the End Day lock. Written against the legacy sheet (js/scan.js) first, so
-// the React port has to match it. The camera, the
-// barcode reader and speech are stand-ins (./scanDevices).
+// barcode, a product attached to a meal, voice input, the review form and what
+// it logs, the on-device answer cache, the error copy, the draft, and the End
+// Day lock. The camera, the barcode reader and speech are stand-ins
+// (./scanDevices).
 import type { Page, Request } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test } from "./fixtures";

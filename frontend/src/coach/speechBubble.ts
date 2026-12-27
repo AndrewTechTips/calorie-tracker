@@ -1,6 +1,5 @@
-// Ollie's speech bubble (was the bubble half of
-// js/ollie3d.js). A store with no React import: the controller, the chat and
-// the pet write to it at any time, even before the coach sheet's island has
+// Ollie's speech bubble. A store with no React import: the controller, the chat
+// and the pet write to it at any time, even before the coach sheet's island has
 // rendered, and OllieStage.tsx draws it inside the 3D model's hotspot.
 //
 // One bubble, only the latest line. It owns its own lifetime: every line

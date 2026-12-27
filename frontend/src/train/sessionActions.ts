@@ -1,6 +1,5 @@
-// The session logger's writes (was
-// js/workouts/setEntry.js): log a set, delete a set, finish a session,
-// delete a session.
+// The session logger's writes: log a set, delete a set, finish a session, delete
+// a session.
 //
 // Logging a set is OPTIMISTIC, like food and water (CLAUDE.md, "Optimistic
 // updates"). It is the most rapid-fire action in the app, between two working

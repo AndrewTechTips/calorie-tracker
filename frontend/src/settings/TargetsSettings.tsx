@@ -1,6 +1,4 @@
 // Settings → Daily targets and the "Calculate my targets" sheet.
-// Same markup, ids and classes as
-// index.html had, so style.css styles it unchanged.
 //
 // The form is a draft: it is seeded from the saved targets each time
 // Settings opens, the calculator only fills it in, and nothing reaches the

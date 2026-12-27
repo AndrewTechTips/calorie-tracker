@@ -30,7 +30,7 @@ def evaluate_day(
     - at least one food log that day (an unused day is never a free pass,
       same principle trends_service's own streak logic uses)
     - calories within ADHERENCE_TOLERANCE of target (±10% — the same
-      tolerance trends_service/notification_service/coach.js already use for
+      tolerance trends_service/notification_service/calorieStatus.ts already use for
       "on target", reused rather than redefined here)
     - water_ml at or above target_water_ml (a plain floor check, same rule
       notification_service.should_send_water_nudge already uses — water has

@@ -1,8 +1,7 @@
-// The shared ingredient editor's state and arithmetic (was the closure inside
-// js/ingredientsList.js). No React and no DOM: manualSheet.ts and scan.ts
-// create their editors at boot, read them synchronously at submit time and
-// from their own input listeners, and that must work before (and without)
-// the React view in IngredientsView.tsx having loaded.
+// The shared ingredient editor's state and arithmetic. No React and no DOM:
+// manualSheet.ts and scan.ts create their editors at boot, read them
+// synchronously at submit time and from their own input listeners, and that must
+// work before (and without) the React view in IngredientsView.tsx having loaded.
 //
 // The aggregate (top-level weight/calories/protein/carbs/fats/fiber) is
 // ALWAYS the computed sum of the rows, never an independently editable

@@ -1,5 +1,4 @@
-// The Momentum hero (was index.html's
-// #momentum-hero and progress.js's renderMomentumZone). Same ids and classes.
+// The Momentum hero.
 //
 // A glance-first card: the Momentum score (0-100, word-tiered), the retention
 // window as a row of per-day marks with today filling toward the calorie

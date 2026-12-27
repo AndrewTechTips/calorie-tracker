@@ -1,8 +1,6 @@
-// The manual-entry sheet's contents (was static markup
-// in index.html driven by id from js/app.js): the title, the day a new entry
-// goes into, the Smart Tools row, and the form. The sheet's overlay stays
-// static, opened and closed by manualSheet.ts through sheets.ts; this renders inside it.
-// Same ids, classes and ARIA as before.
+// The manual-entry sheet's contents: the title, the day a new entry goes into, the Smart
+// Tools row, and the form. The sheet's overlay stays static, opened and closed by
+// manualSheet.ts through sheets.ts; this renders inside it.
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { closeSheet } from "../components/sheets";

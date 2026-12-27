@@ -1,10 +1,8 @@
-// Which list rows play the entrance animation.
-// The same rule as ui.js's reconcileList, for a list React renders: a row
-// animates once, when it first appears, and at most `budget` rows per change
-// do — the rest sit below the collapsed list's fold, where nobody can see
+// Which list rows play the entrance animation: a row plays it once, when it
+// first appears, and at most `budget` rows per change do — the rest sit below the collapsed list's fold, where nobody can see
 // them arrive, so animating them is only cost. A row that merely becomes
 // visible again (the sheet reopening) does not animate; one put back by an
-// undo does, as reconcileList's re-created row did.
+// undo does.
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 export function useRowEntrance(ids: readonly string[], budget: number) {

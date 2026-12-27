@@ -1,7 +1,5 @@
-// The cardio sheet: machine picker, per-machine
-// inputs, a live estimate that carries its own provenance, optional interval
-// segments. Same classes as js/workouts/cardio.js rendered, so style.css
-// styles it unchanged.
+// The cardio sheet: machine picker, per-machine inputs, a live estimate that
+// carries its own provenance, optional interval segments.
 //
 // The estimate is computed locally (src/train/cardioMath.ts) so it moves as
 // the inputs do; what is SAVED is always the backend's own figure.

@@ -369,7 +369,7 @@ class Settings(BaseSettings):
     #   print('VAPID_PRIVATE_KEY=' + b64urlencode(priv))
     #   "
     # The public key is NOT secret (it's shipped to every browser via
-    # frontend/js/config.js, same non-secret-by-design posture as
+    # frontend/src/config.ts, same non-secret-by-design posture as
     # SUPABASE_ANON_KEY) — only the private key needs protecting. Both blank
     # is a valid, inert state: routers/notifications.py's endpoints all
     # degrade to a clear 503 rather than crashing at import time, so an

@@ -1,6 +1,5 @@
-// Logging food, from any form that does (was in js/app.js): whether the day
-// still takes any, what is said about it, and what follows from it. Sending
-// it is foodLogs.ts's.
+// Logging food, from any form that does: whether the day still takes any, what
+// is said about it, and what follows from it. Sending it is foodLogs.ts's.
 import { api } from "../api/api";
 import { maybeTriggerDamageControl } from "../coach/damageModel";
 import { showToast } from "../components/toast";

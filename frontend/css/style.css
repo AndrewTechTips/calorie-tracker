@@ -255,7 +255,7 @@
   --c-fiber: #8bc34a;
   --c-water: #4fc3f7;
   --c-danger: #ff5470;
-  /* Sugar/sodium (the "More nutrients" disclosure, scan.ts/app.js) get their
+  /* Sugar/sodium (the "More nutrients" disclosure, scan.ts) get their
      own two accents rather than reusing carbs/danger — they're related to
      but distinct from carbs and aren't a warning state, so borrowing either
      existing token would misrepresent what they mean. Rose for sugar (a
@@ -292,7 +292,6 @@
   --c-water-deep: #2f9fd6;
   --scrim-bg: rgba(4, 5, 8, 0.6);
   --c-danger-rgb: 255, 84, 112;
-  --c-sugar-rgb: 255, 111, 156;
   --c-sodium-rgb: 185, 140, 255;
   --c-fasting-rgb: 167, 139, 250;
   --c-eating-rgb: 251, 191, 36;
@@ -374,7 +373,7 @@
      tap-target floor or above the original 60px design size on larger phones. */
   --fab-diameter: clamp(48px, calc((min(100vw - 36px, 440px) - 20px) / 5 - 6px), 60px);
   /* Fixed, not responsive like --fab-diameter above — the notch cutout math
-     in app.js's updateNavShape() reads this bar height live (getBoundingClientRect,
+     in navGeometry.ts reads this bar height live (getBoundingClientRect,
      not this variable directly) to build the clip-path, so it stays correct
      even if this value is ever tuned; kept as a variable rather than a bare
      64px in .bottom-nav purely so both live next to each other and stay easy
@@ -414,8 +413,8 @@
 /* ---------------------------------------------------------------------------
    Light theme — was 100% dark-only with zero theme branching. Two signals
    feed the same tokens: prefers-color-scheme (auto, follows the OS) and an
-   explicit data-theme attribute (set by the Settings toggle, see app.js's
-   theme.js-equivalent wiring) which always wins over the media query in
+   explicit data-theme attribute (set by the Settings toggle, see
+   src/settings/theme.ts) which always wins over the media query in
    either direction, since an attribute selector on :root outranks a bare
    :root inside @media. Accent hues are not simply reused from dark mode —
    several (--c-carbs, --c-fiber, --c-protein, --c-water, --c-fats) are pale
@@ -501,7 +500,6 @@
     --c-danger-rgb: 200, 31, 63;
     --c-sugar: #c22a63;
     --c-sodium: #6339c9;
-    --c-sugar-rgb: 194, 42, 99;
     --c-sodium-rgb: 99, 57, 201;
     --c-fasting: #7c3aed;
     --c-fasting-2: #db2777;
@@ -629,7 +627,6 @@
   --c-danger-rgb: 200, 31, 63;
   --c-sugar: #c22a63;
   --c-sodium: #6339c9;
-  --c-sugar-rgb: 194, 42, 99;
   --c-sodium-rgb: 99, 57, 201;
   --c-fasting: #7c3aed;
   --c-fasting-2: #db2777;
@@ -741,7 +738,6 @@
   --c-danger-rgb: 255, 84, 112;
   --c-sugar: #ff6f9c;
   --c-sodium: #b98cff;
-  --c-sugar-rgb: 255, 111, 156;
   --c-sodium-rgb: 185, 140, 255;
   --c-fasting: #a78bfa;
   --c-fasting-2: #f472b6;
@@ -818,7 +814,6 @@
   --c-danger-rgb: 255, 84, 112;
   --c-sugar: #ff6f9c;
   --c-sodium: #b98cff;
-  --c-sugar-rgb: 255, 111, 156;
   --c-sodium-rgb: 185, 140, 255;
   --c-fasting: #a78bfa;
   --c-fasting-2: #f472b6;
@@ -839,9 +834,9 @@
 }
 
 /* View Transitions API — tab switching (Dashboard/Progress/Saved), driven
-   from app.js's switchView(). Only ever active while the browser is actually
+   from src/shell/views.ts's switchView(). Only ever active while the browser is actually
    mid-transition (document.startViewTransition creates these pseudo-elements
-   for exactly that window), and app.js already gates calling it at all
+   for exactly that window), and views.ts already gates calling it at all
    behind feature detection + prefers-reduced-motion, so no @supports/media
    guard is needed here too — this CSS simply never runs otherwise. A quiet
    cross-fade + slight vertical drift (old view drifts up/out, new one drifts
@@ -1197,7 +1192,7 @@ button { cursor: pointer; }
    .fasting-header-btn) — the same "flash + icon spin/bounce +
    ring" vocabulary as the FAB (see .fab.pulse above), scaled down for a 44px
    circle and re-triggered via the same classList remove/reflow/add JS idiom
-   app.js already uses for the FAB. Reuses the FAB's own fab-flash/
+   src/shell already uses for the FAB. Reuses the FAB's own fab-flash/
    fab-icon-flourish/fab-ring-burst keyframes directly (their transform/
    opacity curves aren't tied to any particular size or color).
    This used to also run icon-btn-shockwave, a
@@ -1293,7 +1288,7 @@ button { cursor: pointer; }
    scroll-offset save/restore needed either: toggling overflow on a nested
    div freezes/resumes it at whatever scrollTop it already had, unlike the
    old body position:fixed trick which had to manually capture and reapply
-   scrollY (see ui.js's lockAppScroll()/unlockAppScroll()). */
+   scrollY (see src/shell/scrollLock.ts's lockAppScroll()/unlockAppScroll()). */
 .app.no-scroll {
   overflow: hidden;
 }
@@ -1324,7 +1319,7 @@ button { cursor: pointer; }
 .app.no-scroll .ollie-home * { animation-play-state: paused; }
 
 /* ---------------------------------------------------------------------------
-   Offline banner — persistent (not a toast), see app.js's online/offline
+   Offline banner — persistent (not a toast), see src/shell's online/offline
    wiring. Sits above toasts/sheets (z-index 200/100) so it's never hidden
    behind whatever's open, but below the boot loader (500), which only ever
    shows for a moment at cold start anyway.
@@ -1358,7 +1353,7 @@ button { cursor: pointer; }
 .offline-queue-count { flex-shrink: 0; padding-left: 8px; border-left: 1px solid rgba(var(--c-carbs-rgb), 0.35); }
 
 /* Pending-sync indicator — a small pulsing dot next to a log/water row's name
-   for an entry queued while offline (see app.js's write queue / db.js's
+   for an entry queued while offline (see writeQueue.ts / src/data/db.ts's
    writeQueue store), cleared the moment it's reconciled with the real server
    response. Reuses the same amber (--c-carbs) as the offline banner above —
    both represent the same "not yet synced" state. */
@@ -1412,7 +1407,7 @@ input[type="number"]::-webkit-inner-spin-button {
 /* Belt-and-suspenders layout ceiling for every text-like input in the app,
    on top of (not instead of) each field's own width/flex rule elsewhere in
    this file: none of those per-field rules are about content length, so a
-   pasted or (pre-clamp, see ui.js::initNumericInputGuards) typed value with
+   pasted or (pre-clamp, see src/lib/numberInputs.ts's initNumericInputGuards) typed value with
    far more digits/characters than the field was designed for could still
    render past its box before JS ever gets a chance to correct the value.
    This is a pure CSS backstop — it fires instantly, with no dependency on
@@ -1587,8 +1582,7 @@ input[type="time"] {
 .settings-link-row-label { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .settings-link-row-icon { width: 18px; height: 18px; flex-shrink: 0; color: var(--text-muted); opacity: 0.9; }
 .settings-link-row-chevron { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-dim); }
-/* Live count of archived reports on the PDF Archive row (app.js's
-   refreshPdfArchiveBadge) — nested inside .settings-link-row-label, not a
+/* Live count of archived reports on the PDF Archive row (DataSettings.tsx) — nested inside .settings-link-row-label, not a
    third space-between sibling, so it doesn't disturb that flex rule's
    label-vs-chevron two-group layout. */
 .settings-link-row-badge {
@@ -1602,7 +1596,7 @@ input[type="time"] {
   font-family: var(--font-mono);
 }
 
-/* Legal sheet body — rendered from js/legalContent.js at runtime, shared
+/* Legal sheet body — rendered from src/settings/legalContent.ts at runtime, shared
    verbatim with the standalone privacy.html/terms.html/disclaimers.html/
    data-deletion.html pages (see that file's own header comment). */
 .legal-doc-updated { font-size: 11.5px; color: var(--text-dim); margin: -6px 0 4px; }
@@ -1654,7 +1648,7 @@ input[type="time"] {
    App shell
 --------------------------------------------------------------------------- */
 .app {
-  /* Containing block for .view-dragging below (initTabSwipe, app.js) — a
+  /* Containing block for .view-dragging below (initTabSwipe, src/shell/tabSwipe.ts) — a
      plain `position: relative` here, not `contain`: it doesn't change
      anything about .app's own rendering (no offsets set), and critically,
      unlike `contain: layout`/`paint`, it does NOT establish a new
@@ -1735,7 +1729,7 @@ input[type="time"] {
   color: var(--text-primary);
   /* Wraps rather than truncates, capped at two lines.
      One line is the normal case and what the rest of this block is tuned for
-     — the shortened English wording in i18n.js ("Morning, X" rather than
+     — the shortened English wording in src/i18n ("Morning, X" rather than
      "Good morning, X"), the 38px avatar and the tightened header gaps between
      them leave ~132px at a 360px viewport, which fits both "Afternoon,
      Andrew" and "Bună ziua, Andrew". But Romanian has no idiomatic short form
@@ -1838,7 +1832,7 @@ input[type="time"] {
    position containing block the comment above is careful about. .app's own
    overflow-x: hidden is what keeps anything from scrolling sideways. */
 .view { contain: layout style; }
-/* Drag-time only (initTabSwipe, app.js) — toggled on for exactly the
+/* Drag-time only (initTabSwipe, src/shell/tabSwipe.ts) — toggled on for exactly the
    outgoing + incoming views while a horizontal swipe is live, so both can
    be positioned edge-to-edge and slid together as a real two-pane carousel
    instead of stacking vertically in normal document flow. `.app`'s own
@@ -1852,10 +1846,10 @@ input[type="time"] {
    causing on a real device. `left/right: var(--app-h-pad)` insets back by
    that same padding (see `.app`'s own `--app-h-pad`, the single source of
    truth for both) so the dragged pane is pixel-identical in size to its
-   resting state; only the `transform: translate3d()` app.js drives
+   resting state; only the `transform: translate3d()` tabSwipe.ts drives
    frame-by-frame during the drag actually moves it. `.app`'s own height
    would otherwise collapse to ~0 for the duration (an absolutely positioned
-   child no longer contributes to its parent's auto height) — app.js pins
+   child no longer contributes to its parent's auto height) — src/shell/views.ts pins
    body's min-height across the whole gesture the same way switchView's own
    transition does, precisely to cover this. */
 .view-dragging {
@@ -1873,7 +1867,7 @@ input[type="time"] {
      staying "relative" during a live drag before this fix. */
   position: absolute !important;
   /* top: 0 here is a bare fallback only — the real value is always set
-     inline by app.js's armDrag() (see its own topOffset comment) per
+     inline by tabSwipe.ts per
      drag, because unlike the horizontal padding (--app-h-pad, a fixed
      constant), the vertical gap above every `.view` is `.app-header`'s
      own rendered height plus its `margin-bottom`, neither of which is a
@@ -1907,8 +1901,7 @@ input[type="time"] {
    The bug both of the rules that used to live here were chasing. A CSS
    animation restarts from its first keyframe every time an element goes from
    `display: none` to displayed, and that is precisely what switching tabs is
-   (`view.hidden = false`, in switchView's applyChange and in initTabSwipe's
-   armDrag). So an entrance animation declared UNCONDITIONALLY on static
+   (`view.hidden = false`, in switchView and in initTabSwipe). So an entrance animation declared UNCONDITIONALLY on static
    markup is not an entrance at all — it is a per-visit animation. The
    Progress tab replayed its whole arrival every single time it was opened:
    the `.progress-group` stagger, one bounce-eased `progress-spotlight-in` per
@@ -1929,7 +1922,7 @@ input[type="time"] {
    gesture (and again on settle) to enforce it.
 
    Inverted here. The animations are declared ONLY under `.view-entrance`, a
-   class app.js's playViewEntrance() puts on a view the first time it is
+   class src/shell/views.ts puts on a view the first time it is
    revealed in a session and takes off again once the flourish has finished
    (see that function). With the class absent — every later visit — there is no
    `animation-name` to resolve, so there is nothing to restart, nothing to
@@ -1939,18 +1932,18 @@ input[type="time"] {
    Dynamically inserted rows (a genuinely new journal card, a new weight
    entry) are the other half of the same rule and are handled the same way,
    just keyed off insertion instead of reveal — see `.is-inserted`, set by
-   ui.js's reconcileList on the nodes it actually creates.
+   useRowEntrance.ts on the nodes it actually creates.
 --------------------------------------------------------------------------- */
 
 /* ---------------------------------------------------------------------------
-   Dashboard skeleton — shown until the first real render() (app.js), instead
+   Dashboard skeleton — shown until the first real render() (src/app/load.ts), instead
    of a blank screen while loadAll() is still in flight. #view-dashboard is
    this overlay's positioning context; it covers the real (zero-state)
    markup underneath rather than replacing it, so nothing below needs its
    own separate loading state.
 --------------------------------------------------------------------------- */
 #view-dashboard { position: relative; }
-/* Pull-to-refresh indicator — see ui.js's initPullToRefresh. Sits above the
+/* Pull-to-refresh indicator — see src/shell/pullRefresh.ts's initPullToRefresh. Sits above the
    skeleton (z-index 5) since it can still show briefly during a manual
    refresh after the skeleton is long gone, but the two are never visible at
    the same time in practice (the skeleton only shows before the first
@@ -1986,7 +1979,7 @@ input[type="time"] {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  /* .skeleton-hiding (ui.js's fadeOutSkeleton) — a brief fade instead of the
+  /* .skeleton-hiding (src/components/skeleton.ts's fadeOutSkeleton) — a brief fade instead of the
      instant cut [hidden] alone would give this the moment real data
      replaces it, so the handoff reads as one continuous reveal. */
   transition: opacity 0.22s var(--ease);
@@ -2050,7 +2043,7 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Progress skeleton — same "cover the real content, don't replace it"
    convention as .dashboard-skeleton above; see #progress-skeleton's own
-   comment in index.html for why this exists (progress.js's renderProgress
+   comment in index.html for why this exists (src/progress/index.ts's renderProgress
    used to always await 4 network calls before painting anything, so a tab
    switch here used to reveal an empty shell that popped in real content a
    beat later once those resolved — exactly the CLS this covers instead).
@@ -2109,7 +2102,7 @@ input[type="time"] {
 /* The ring was a fixed 210px box at every viewport width — on a genuinely
    narrow phone (iPhone SE-class, ~375px and under) that leaves noticeably
    less side margin around it than the rest of the app's padding implies.
-   The SVG's own viewBox (200x200, radius 88 — see ui.js's
+   The SVG's own viewBox (200x200, radius 88 — see Hero.tsx's
    RING_CIRCUMFERENCE) scales uniformly with the box regardless of its
    rendered pixel size, so shrinking this is purely cosmetic — no JS/geometry
    change needed. */
@@ -2136,7 +2129,7 @@ input[type="time"] {
 }
 /* "Expected by now" pace tick — a thin radial line crossing the track/fill,
    not a second arc, so it never competes visually with the ring's own
-   progress indicator. Endpoints set per-render in ui.js. */
+   progress indicator. Endpoints set per render in Hero.tsx. */
 .ring-pace-marker {
   stroke: var(--text-primary);
   stroke-width: 2.5;
@@ -2264,7 +2257,7 @@ input[type="time"] {
 
 /* ---------------------------------------------------------------------------
    Status banner — tone-based coaching message under the gauges (on-pace,
-   almost-there, over-target, etc.) — see js/coach.js for the copy logic.
+   almost-there, over-target, etc.) — see src/dashboard/calorieStatus.ts for the copy logic.
 --------------------------------------------------------------------------- */
 .status-banner {
   display: flex;
@@ -2490,7 +2483,7 @@ input[type="time"] {
     0 3px 10px rgba(0, 0, 0, 0.25);
   transition: box-shadow 0.4s var(--ease);
 }
-/* A noticeably bigger "thud" than before (was scale 1.08/0.94) — the whole
+/* A noticeably bigger "thud" than before — the whole
    glass now visibly compresses and rebounds instead of barely wobbling. */
 .water-capsule.bump { animation: water-bump 0.55s var(--ease); }
 @keyframes water-bump {
@@ -2506,8 +2499,7 @@ input[type="time"] {
    not a fixed height that only looked right at one particular fill level.
    The 0.28s delay makes it start right as the droplet arrives instead of
    both firing at once (which used to make the splash fade out before the
-   droplet even got there). Sized to nearly the full glass width now (was a
-   tiny 22px ring) so the ripple reads as reaching the walls of the glass. */
+   droplet even got there). Sized to nearly the full glass width now so the ripple reads as reaching the walls of the glass. */
 .water-splash {
   position: absolute;
   left: 50%;
@@ -2670,7 +2662,7 @@ input[type="time"] {
 /* `top` is a FIXED window position for a given render (not something the
    slosh/disturb animations below ever move — .water-wave's own
    overflow:hidden clips to exactly this band regardless of how far the
-   animated circle inside it drifts), driven by --wave-reach (set in ui.js's
+   animated circle inside it drifts), driven by --wave-reach (set in src/dashboard/water.ts's
    WaterCard.tsx from the actual remaining headroom). A constant offset
    here used to be a bigger and bigger fraction of the shrinking headroom as
    the glass filled up, until a ~90%-full glass had the crest visually
@@ -2717,10 +2709,10 @@ input[type="time"] {
   50% { transform: translate(-28%, 7px); }
 }
 /* One-shot "surface disturbed by a drop" burst — briefly overrides the idle
-   drift above with a bigger, faster wobble; app.js adds this alongside the
+   drift above with a bigger, faster wobble; water.ts adds this alongside the
    normal bump/splash/droplet on every add, then removes it after the
    animation's own duration so the idle drift resumes (see
-   playWaterFeedback() in app.js). .disturbed-strong is the same idea with a
+   water.ts). .disturbed-strong is the same idea with a
    larger swing, used instead when the add also crosses the user's daily
    target — the "significant" surface disturbance that case calls for. */
 .water-wave.disturbed::before { animation: wave-disturb 1s var(--ease); }
@@ -2742,7 +2734,7 @@ input[type="time"] {
 }
 
 /* Idle rising bubbles — visible only once water's logged (.has-water, set
-   in ui.js), animating transform+opacity only so they're cheap to run
+   in WaterCard.tsx), animating transform+opacity only so they're cheap to run
    continuously. Positioned against the capsule, not the liquid, so they
    travel a fixed distance regardless of fill level; overflow:hidden on the
    capsule clips them at the top. */
@@ -2778,9 +2770,8 @@ input[type="time"] {
 
 /* One-shot droplet that falls and "merges" into the surface right as an
    entry is logged — retriggered the same forced-reflow way as .bump/.pulse
-   above (see playWaterFeedback() in app.js). A CSS-only teardrop (circle +
-   one squared corner, rotated 45deg) rather than an SVG/image asset. Bigger
-   than before (was 8x11) and now ends with a brief squash-splat instead of
+   above (see water.ts). A CSS-only teardrop (circle +
+   one squared corner, rotated 45deg) rather than an SVG/image asset. Ends with a brief squash-splat instead of
    just fading, so it reads as actually merging into the surface. */
 .water-droplet {
   position: absolute;
@@ -2799,7 +2790,7 @@ input[type="time"] {
 @keyframes droplet-fall {
   0% { transform: translateY(-4px) rotate(45deg) scale(0.5); opacity: 0; }
   18% { opacity: 1; transform: translateY(0) rotate(45deg) scale(1); }
-  /* --drop-fall-distance (set alongside --surface-y in ui.js) is the real
+  /* --drop-fall-distance (set alongside --surface-y in WaterCard.tsx) is the real
      distance from this droplet's fixed start position down to the actual
      water line, so the fall always ends exactly at the surface instead of a
      constant that only looked right at one particular fill level. */
@@ -2818,7 +2809,7 @@ input[type="time"] {
    - .pour — an ALLOWED add that lands over the user's own daily target
      (water.target_ml). No shake (nothing was blocked) — just a gentle
      "topping over the rim" cue that repeats on every add past target,
-     alongside the steady glow below. app.js only ever sets one of these
+     alongside the steady glow below. water.ts only ever sets one of these
      per action, but both are defined independently since either could
      still be mid-animation when the other fires (e.g. tapping right at the
      cap boundary).
@@ -2873,9 +2864,8 @@ input[type="time"] {
 /* Escaping droplet that falls, drifts outward, then lands and flattens into
    a brief splat (scaleX up / scaleY down right as it fades) instead of just
    shrinking away mid-air — the "a small amount of water actually lands
-   somewhere" cue the plain fade-out was missing. Travel distance lengthened
-   to match the taller capsule (was 56/60px landing points, tuned for the old
-   84px-tall capsule; now 112px tall). */
+   somewhere" cue the plain fade-out was missing. The travel matches
+   the 112px capsule. */
 @keyframes overflow-spill-left {
   0% { opacity: 0; transform: translate(0, 0) rotate(-30deg) scale(0.5); border-radius: 50% 50% 50% 0; }
   20% { opacity: 1; transform: translate(-8px, 3px) rotate(-35deg) scale(1); }
@@ -2997,7 +2987,7 @@ input[type="time"] {
    go on winning over them. */
 .milestone-detail-sheet h2 { margin: 0; }
 .day-history-item.today { border-color: rgba(var(--c-calories-rgb), 0.32); }
-/* One tinted glyph per day status (see DAY_STATUS_ICONS in progress.js) —
+/* One tinted glyph per day status (see DAY_STATUS_ICONS in src/progress/) —
    check for a day that hit target, caution triangle for a day that missed
    it, hollow calendar mark for a day nothing was logged — replaces the old
    plain colored dot, which carried the same three states through color alone. */
@@ -3203,7 +3193,7 @@ input[type="time"] {
 .section-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 /* Reopen day — the secondary/ghost counterpart to .section-action-btn's
    default (End day) look, shown in the exact same flex slot once the day is
-   ended (see syncEndDayButton in app.js). Deliberately quieter — lower
+   ended (see Hero.tsx). Deliberately quieter — lower
    contrast border + no filled background — since reopening is a recovery
    action, not the primary thing this row wants you to notice. */
 .section-action-btn.reopen-day-btn {
@@ -3216,8 +3206,7 @@ input[type="time"] {
   border-color: var(--text-dim);
   background: var(--glass-bg-strong);
 }
-/* The End day <-> Reopen day swap is a `hidden` toggle, not a re-render (see
-   syncEndDayButton) — .pop-in plays a one-shot entrance on whichever button
+/* The End day <-> Reopen day swap is a `hidden` toggle, not a re-render — .pop-in plays a one-shot entrance on whichever button
    just became visible so the swap still reads as a deliberate transition
    instead of an instant snap. Removed/re-added by JS on every toggle so it
    can replay on rapid back-and-forth taps too. */
@@ -3240,7 +3229,7 @@ input[type="time"] {
   border-radius: var(--radius-md);
 }
 /* The icon lives in its own element, never sharing a node with data-i18n —
-   applyStaticTranslations() (i18n.js) sets textContent on whatever element
+   applyStaticTranslations() (src/i18n) sets textContent on whatever element
    carries data-i18n, which would silently wipe out a sibling icon if it were
    on the same node. */
 .empty-state-icon {
@@ -3267,7 +3256,7 @@ input[type="time"] {
      class), so this single rule covers every one of them at once. */
   flex-shrink: 0;
 }
-/* On INSERT only (ui.js's reconcileList stamps `.is-inserted` on the nodes it
+/* On INSERT only (useRowEntrance.ts stamps `.is-inserted` on the nodes it
    actually creates and drops it again on animationend), never on reveal.
    Declared unconditionally on .log-item above, this was the single most
    expensive thing about opening the Weight detail sheet: `.log-item` backs
@@ -3360,7 +3349,7 @@ input[type="time"] {
 .log-item-actions svg { width: 15px; height: 15px; }
 
 /* ---------------------------------------------------------------------------
-   Today's Journal — dashboard.todaysLog's own #log-list (app.js/ui.js). A separate component from .log-item on purpose: .log-item
+   Today's Journal — dashboard.todaysLog's own #log-list (JournalList.tsx). A separate component from .log-item on purpose: .log-item
    is shared by half a dozen other lists in this app (Saved meals, Day
    detail, weight/measurement history, ...) that are deliberately staying
    compact and simple, so this gets its own class namespace rather than
@@ -3556,7 +3545,7 @@ input[type="time"] {
   flex-shrink: 0;
 }
 /* Opt-in, for the same reason every other entrance in this file now is: on
-   insert (a genuinely new log — ui.js's reconcileList stamps `.is-inserted`)
+   insert (a genuinely new log — useRowEntrance.ts stamps `.is-inserted`)
    or on the Dashboard's own first reveal of the session. It used to sit
    unconditionally on `.journal-card`, so swiping back to the Dashboard
    replayed it for every card in the journal at once. */
@@ -3582,7 +3571,7 @@ input[type="time"] {
   .journal-card { animation: none; }
 }
 /* Same collapse-away exit .log-item.removing uses elsewhere, just its own
-   distinct class/timing (see animateItemRemoval's className option in ui.js)
+   distinct class/timing (see animateItemRemoval's className option in src/components/motion.ts)
    since a taller photo card needs its own (taller) height/margin/padding/
    border zeroed too, not just opacity/transform, so the list closes the gap
    smoothly instead of the shorter row-height animation leaving a hole.
@@ -3593,7 +3582,7 @@ input[type="time"] {
    of one — the card visibly finished fading, then there was a beat before
    the layout actually finished closing the gap. Identical timing everywhere
    means every property reaches its end state in the same frame, so
-   animateItemRemoval's transitionend listener (ui.js) can key off a single
+   animateItemRemoval's transitionend listener (src/components/motion.ts) can key off a single
    named property (max-height, the one that actually governs when the row's
    own layout box has finished collapsing) and know the whole animation —
    not just that one property — is genuinely done. */
@@ -3631,12 +3620,12 @@ input[type="time"] {
 .journal-card-pending .journal-card-content { opacity: 0.72; }
 /* The action tray sits underneath .journal-card-content at all times —
    .journal-card's own overflow:hidden means it's invisible until the content
-   above it slides left (see app.js's initJournalSwipe), at which point both
+   above it slides left (see journalSwipe.ts), at which point both
    buttons are real, individually tappable controls, not just a visual cue.
    Two actions now, not one: the rebuilt card carries no resting icon buttons
    (see .journal-card-content below for why), so save-to-favourites moved in
    here beside delete rather than being lost.
-   Right-aligned and sized to JOURNAL_SWIPE_REVEAL_PX (app.js) — the tray is
+   Right-aligned and sized to JOURNAL_SWIPE_REVEAL_PX (journalSwipe.ts) — the tray is
    wider than the reveal only in the commit case, where the content slides the
    full card width and the tray is meant to fill everything behind it. */
 .journal-card-swipe-actions {
@@ -3679,7 +3668,7 @@ input[type="time"] {
   background: var(--bg);
 }
 .journal-swipe-btn {
-  width: 72px; /* × 2 = JOURNAL_SWIPE_REVEAL_PX in app.js — keep in sync */
+  width: 72px; /* × 2 = JOURNAL_SWIPE_REVEAL_PX in journalSwipe.ts — keep in sync */
   flex-shrink: 0;
   border: none;
   display: flex;
@@ -3776,7 +3765,7 @@ input[type="time"] {
   place-items: center;
 }
 .journal-card-photo { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
-/* The no-photo case — js/macroMark.js's three-arc mark, the Pantry's own
+/* The no-photo case — MacroMark.tsx's three-arc mark, the Pantry's own
    component (see src/dashboard/JournalList.tsx for why it lives in the same
    rounded square a photo fills rather than the bare circle the Pantry uses).
    `currentColor` is what the mark draws its empty tracks in, at 13% opacity,
@@ -3881,7 +3870,7 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Today's Journal — empty state (ui.js's renderJournalEmpty)
+   Today's Journal — empty state (JournalList.tsx)
    One warm line. No glyph, nothing tappable, no second element — see that
    function's own comment for the two richer things this used to be and why
    both were worse, and #log-empty in index.html for why this one state
@@ -4017,7 +4006,7 @@ input[type="time"] {
    plain, unclipped grid container for the real buttons/FAB/indicator, which
    paint on top of this layer (z-index: -1, sits behind everything else
    inside .bottom-nav's own stacking context) completely unclipped.
-   The path itself is written by app.js's updateNavShape() into
+   The path itself is written by navGeometry.ts into
    --nav-shape, computed from the bar's REAL measured width/height — not an
    SVG stretched to fit via preserveAspectRatio, which would ellipse the
    curve at narrow widths. clip-path: path() takes literal CSS-pixel
@@ -4200,7 +4189,7 @@ input[type="time"] {
      visually-implied zone actually registers, while the icon itself still
      renders at its original size, centered, via place-items below — this
      is a hit-area change, not a visual one. .nav-indicator's own
-     translateX math in updateNavIndicator() (app.js) is centering-aware, so
+     translateX math in navGeometry.ts is centering-aware, so
      the active-tab highlight still lands under the icon, not stretched to
      match this bigger box. */
   width: 100%;
@@ -4240,7 +4229,7 @@ input[type="time"] {
 /* A scale, with a slight overshoot: the icon "wakes up". transform only, so
    switching tabs never causes layout. */
 .nav-btn.active svg { transform: scale(1.16); }
-/* .nav-btn-pressed (JS-driven, app.js's initNavTapFeedback), not just
+/* .nav-btn-pressed (JS-driven, BottomNav.tsx), not just
    :active — iOS Safari's :active pseudo-class is unreliable on a quick
    tap-and-release unless the element (or an ancestor) already has a real
    touch/pointer listener attached when the touch begins; without one, a
@@ -4333,7 +4322,7 @@ input[type="time"] {
    every other animation on this element) to imperceptible under that
    preference. */
 /* Same reasoning as .nav-btn-pressed above — .fab-pressed is JS-driven
-   (app.js's initNavTapFeedback), fired on pointerdown so the FAB visibly
+   (BottomNav.tsx), fired on pointerdown so the FAB visibly
    presses the instant a finger contacts it, not gated behind whatever
    iOS's own :active reliability quirk or the click event's own timing
    would otherwise impose. This is deliberately a plain press-down, not the
@@ -4343,8 +4332,8 @@ input[type="time"] {
    scroll/drag gesture that happens to start on the FAB and never
    completes as a tap. */
 .fab:active, .fab.fab-pressed { transform: translateY(-16px) scale(0.88) rotate(90deg); }
-/* The full tap flourish — app.js re-triggers .pulse on every click, holds
-   the sheet open for a beat (see FAB_PRESS_ANIMATION_MS in app.js) so this
+/* The full tap flourish — AddSheet's button re-triggers .pulse on every click, holds
+   the sheet open for a beat (see FAB_PRESS_ANIMATION_MS in src/shell) so this
    is actually seen before the sheet slides up and covers the corner, then
    opens it. Three layers, all transform/opacity only (GPU-composited, zero
    layout/paint cost) so this stays smooth on low-end phones:
@@ -4495,7 +4484,7 @@ input[type="time"] {
    inline by initSheetDragToDismiss (`sheet.style.animation = "none"`). */
 
 /* A sheet with another one stacked on top of it (Settings → Calculator/Reset/
-   legal docs is the deepest case, see ui.js's openSheet/closeSheet stack
+   legal docs is the deepest case, see sheets.ts's openSheet/closeSheet stack
    tracking; day-detail-sheet → edit → manual-sheet, and the Progress detail
    sheet → its [i] info popup / a day-history view, are the others).
    The covered sheet MUST stay painted: the covering sheet's own scrim is
@@ -4590,7 +4579,7 @@ input[type="time"] {
      before the heading exactly where a plain 40x4 pill would have sat.
      `touch-action: none` stops the browser from also interpreting a
      vertical drag here as a page scroll/pull-to-refresh gesture, which
-     would otherwise fight the JS drag-to-dismiss in ui.js. */
+     would otherwise fight the JS drag-to-dismiss in sheets.ts. */
   position: relative;
   width: 88px;
   height: 32px;
@@ -4678,7 +4667,7 @@ input[type="time"] {
 
 /* ---------------------------------------------------------------------------
    Pre/Post-Workout Smart Tagging — the meal-timing pill selector shown in
-   both the manual-entry and Review Scan forms (src/log/scan.ts, js/app.js). Built
+   both the manual-entry and Review Scan forms (src/log/scan.ts, ManualForm.tsx). Built
    on the same .pill-tabs/.pill-tab base as every other pill toggle in this
    app, with two color overrides layered on top so the active state itself
    carries meaning at a glance instead of reading as one more generic
@@ -4703,7 +4692,7 @@ input[type="time"] {
 /* Compact read-only echo of the tag above, once an entry's actually logged —
    Today's Journal cards (inside .journal-card-macros) and the Daily History
    day-detail list (prefixed onto .log-item-meta). Never shown at all for a
-   "regular"/untagged entry (see workoutTagBadge in ui.js), so an ordinary
+   "regular"/untagged entry (see JournalList.tsx), so an ordinary
    meal's row is completely unchanged from before this feature existed. */
 .workout-tag-badge {
   display: inline-block;
@@ -4754,7 +4743,7 @@ input[type="time"] {
 /* ---------------------------------------------------------------------------
    Toast
 --------------------------------------------------------------------------- */
-/* Confetti burst canvas (js/confetti.js) — sits above toasts/sheets (200/100)
+/* Confetti burst canvas (src/lib/confetti.ts) — sits above toasts/sheets (200/100)
    since a milestone toast and the celebratory burst fire together, but below
    the boot loader (500), which is never visible during normal use anyway. */
 .confetti-canvas {
@@ -4765,14 +4754,14 @@ input[type="time"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Toast — the app's single transient confirmation surface (ui.js::showToast,
+   Toast — the app's single transient confirmation surface (src/components/toast.ts's showToast,
    ~115 call sites across 13 modules). One at a time, never stacked or queued.
    Pinned top-center inside the safe area (NOT the bottom — the bottom third
    of every screen here is already spoken for by the nav bar, the FAB and the
    damage-control card).
 
    THE SURFACE IS .glass-strong, NOT A TOAST-SPECIFIC MATERIAL. The element
-   carries that class in index.html (and ui.js restates it when it rewrites
+   carries that class in index.html (and toast.ts restates it when it rewrites
    className for the variant), so background, border, backdrop blur and
    elevation all come from the same tokens every other card in the app uses —
    this is a member of the glass system, not a lookalike beside it. Nothing
@@ -4842,7 +4831,7 @@ input[type="time"] {
   flex-direction: column;
   gap: 10px;
   /* Interactive on purpose: tapping the capsule dismisses it early (see
-     ui.js::showToast's own click handler) for the reader who has already
+     src/components/toast.ts's showToast's own click handler) for the reader who has already
      taken the message in and doesn't want to sit out the countdown rail.
      That is a real trade against what this used to be — pointer-events:
      none, so the capsule never intercepted a tap meant for whatever it
@@ -4910,7 +4899,7 @@ input[type="time"] {
 .toast.show { animation: toast-in 0.3s var(--ease) both; }
 /* Exit is its own class rather than "remove .show", for the same
    display:none reason as above — with the class gone there is no animation
-   left to play and the capsule would vanish on the frame. ui.js keeps this
+   left to play and the capsule would vanish on the frame. toast.ts keeps this
    class on for 300ms, comfortably past this 240ms. */
 .toast.hiding {
   animation: toast-out 0.24s var(--ease) both;
@@ -4976,7 +4965,7 @@ input[type="time"] {
    interactive (see .toast above) and is kept deliberately anyway: this pill
    is the one control here whose handler performs a real compensating write,
    so whether it stays clickable must not depend on a parent's value. The
-   dismiss handler in ui.js ignores any tap landing inside this button, so
+   dismiss handler in toast.ts ignores any tap landing inside this button, so
    reaching for Undo can never also be read as "dismiss". */
 .toast-action {
   pointer-events: auto;
@@ -5052,7 +5041,7 @@ input[type="time"] {
    exists to stop, but silently losing the information with it is not
    acceptable when that information is "how long you have left to undo a
    delete". So the rail keeps running, as discrete state instead of motion:
-   ui.js detects the preference and writes the same scaleX inline in evenly
+   toast.ts detects the preference and writes the same scaleX inline in evenly
    timed decrements, with nothing in flight. Same rail, same reading, just
    stepped rather than swept. This rule keeps the suppressed keyframe
    animation from fighting those writes. */
@@ -5308,7 +5297,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 /* ---- The "learned from you" toast ---- */
 
 /* Toast variant for "the app just learned something from you" — see
-   ui.js's TOAST_ICONS.learned for why this isn't the generic success
+   src/components/toast.ts's TOAST_ICONS.learned for why this isn't the generic success
    checkmark. Same violet as the Your Label chip, so the toast and the badge
    the user will now see on that food read as one story. */
 .toast.learned {

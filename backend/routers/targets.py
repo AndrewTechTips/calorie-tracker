@@ -52,7 +52,7 @@ async def get_targets(user=Depends(get_current_user)):
         # applied before that trigger existed (or where it's simply missing for
         # any other reason) silently leaves every new signup with no profile
         # row at all. That's worse here than it sounds: the frontend's
-        # settings-btn handler (app.js) treats a failed GET /targets as fatal
+        # Settings (src/app/) treats a failed GET /targets as fatal
         # and never opens the Settings sheet, so this alone was enough to make
         # the whole sheet — export button included — read as "not there" for
         # an affected user, not just the targets form inside it. Self-heal
@@ -89,13 +89,13 @@ async def update_targets(payload: TargetsUpdate, user=Depends(get_current_user))
     # (Adaptive Goals' "None" pill) — exclude_none=True above would otherwise
     # silently drop an explicit `locked_macro: null`, leaving the previous
     # lock in the DB untouched while the frontend's pill UI already shows
-    # "None" selected (see analytics.js's saveLockedMacro), so the next
+    # "None" selected (see progress/analytics.ts), so the next
     # refetch snaps it back to the stale locked macro. model_fields_set
     # distinguishes "the frontend explicitly sent this field" (must be
     # applied, even as null) from "the field was omitted entirely" (e.g. a
     # general settings save that doesn't touch the lock — must NOT reset it,
     # same reasoning as the age/height/biological_sex comment on
-    # currentTargetsPayload in app.js).
+    # targetsPayload() in the frontend).
     if "locked_macro" in payload.model_fields_set:
         update_data["locked_macro"] = payload.locked_macro
 

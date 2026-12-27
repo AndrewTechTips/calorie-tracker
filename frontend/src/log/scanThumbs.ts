@@ -1,10 +1,9 @@
-// The Journal's scan photos (was in js/scan.js): a
-// small local history of scan thumbnails in IndexedDB (db.js's recentScans
-// store), joined to Journal cards by the real log id. Saved at CONFIRM time,
-// never when the result first comes back: a scan reviewed and then
-// abandoned was never eaten, so it does not belong in the history. A scan
-// whose log has aged out or been deleted simply never matches a card again,
-// and the capped, self-pruning store needs no cleanup of its own.
+// The Journal's scan photos: a small local history of scan thumbnails in
+// IndexedDB (db.ts's recentScans store), joined to Journal cards by the real log
+// id. Saved at CONFIRM time, never when the result first comes back: a scan
+// reviewed and then abandoned was never eaten, so it does not belong in the
+// history. A scan whose log has aged out or been deleted simply never matches a
+// card again, and the capped, self-pruning store needs no cleanup of its own.
 import { addRecentScan, deleteRecentScanByLogId, listRecentScans } from "../data/db";
 import { putHeroPhoto, removeHeroPhoto } from "./photoStore";
 import { attachPhotoBlob } from "../pantry/savedMealPhotos";

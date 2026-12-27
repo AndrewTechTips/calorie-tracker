@@ -1,5 +1,4 @@
-// The weight trend chart (was progress.js's
-// drawWeightTrendChart): the raw weigh-ins as a faint dotted line under an
+// The weight trend chart: the raw weigh-ins as a faint dotted line under an
 // exponential moving average, so day-to-day water weight averages out without
 // hiding the points underneath.
 //

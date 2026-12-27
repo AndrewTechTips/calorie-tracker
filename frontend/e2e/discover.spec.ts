@@ -485,7 +485,7 @@ test.describe("Discover → Recipes", () => {
       await held;
       await route.fallback();
     });
-    // app.js warms the tab at boot, so the shelves are ready by the first visit.
+    // The app warms the tab at boot, so the shelves are ready by the first visit.
     await openApp(page);
     await expect.poll(() => asked).toBe(1);
     await page.locator('.nav-btn[data-view="discover"]').click();

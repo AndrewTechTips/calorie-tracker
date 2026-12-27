@@ -1,7 +1,5 @@
-// Cook mode's text maths (was the top of the cook
-// mode section of js/discover.js): scaling the quantities in an ingredient
-// line, reading a step's cook time for its timer, and the clock. Pure and
-// unit-tested.
+// Cook mode's text maths: scaling the quantities in an ingredient line, reading
+// a step's cook time for its timer, and the clock. Pure and unit-tested.
 
 const NICE_FRACTIONS: readonly [number, string][] = [
   [0.125, "⅛"],

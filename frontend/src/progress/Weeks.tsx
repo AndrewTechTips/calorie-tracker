@@ -1,7 +1,5 @@
-// The Sunday check-in, the past-weeks rack and the retention note
-// (were progress.js's renderSundayCheckin,
-// renderPastWeeks and dismissSundayCheckin over static markup). Same ids and
-// classes. The weeks themselves are weekHistory.ts's.
+// The Sunday check-in, the past-weeks rack and the retention note. The weeks
+// themselves are weekHistory.ts's.
 import { useEffect, useRef, type TransitionEvent } from "react";
 import { translate } from "../i18n/runtime";
 import { vibrate } from "../lib/haptics";

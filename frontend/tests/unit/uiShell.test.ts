@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// What used to be js/ui.js: the page lock, the
-// sheets' stack, the toast and its turn, undoable deletes, the number guard
-// and the photo viewer's store.
+// The page lock, the sheets' stack, the toast and its turn, undoable deletes,
+// the number guard and the photo viewer's store.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.hoisted(() => {

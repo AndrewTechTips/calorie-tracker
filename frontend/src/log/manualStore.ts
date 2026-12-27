@@ -1,9 +1,7 @@
-// The manual-entry sheet's form state (was DOM state
-// read by id in js/app.js). No React: manualSheet.ts opens the sheet and reads the
-// form at submit time synchronously, and the view (ManualForm.tsx) mounts
-// lazily. manualSheet.ts owns what a submit DOES (the optimistic log, the
-// correction, the saved meal); it reaches
-// the form only through this module.
+// The manual-entry sheet's form state. No React: manualSheet.ts opens the sheet and
+// reads the form at submit time synchronously, and the view (ManualForm.tsx) mounts
+// lazily. manualSheet.ts owns what a submit DOES (the optimistic log, the correction,
+// the saved meal); it reaches the form only through this module.
 //
 // One sheet, four modes:
 //   new       a fresh entry, today or a past day (the day picker shows)

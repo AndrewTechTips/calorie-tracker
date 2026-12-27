@@ -1,5 +1,4 @@
-// How far to trust a scan result (was in js/scan.js).
-// Pure: no DOM, no i18n.
+// How far to trust a scan result. Pure: no DOM, no i18n.
 //
 // Two independent reads, combined:
 //   * the model's own free-text caveat (confidence_note). There is no numeric

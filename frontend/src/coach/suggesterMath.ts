@@ -1,6 +1,6 @@
-// The meal suggester's portion maths (was
-// js/mealSuggester.js). Each suggestion's ingredients are rescaled from the
-// weights the user dials in; what is logged is exactly what the card shows.
+// The meal suggester's portion maths. Each suggestion's ingredients are rescaled
+// from the weights the user dials in; what is logged is exactly what the card
+// shows.
 import { computeAggregate } from "../log/ingredientsModel";
 import { scaleMacrosByWeight } from "../lib/nutritionMath";
 import type { components } from "../api/schema";

@@ -1,5 +1,4 @@
-// The workout reward layer (was
-// js/workouts/celebrations.js and oneRepMaxPanel.js::celebratePr).
+// The workout reward layer.
 //
 // A celebration is only worth having if it can be lost, so every one has a
 // guard: there must already have been something to beat.

@@ -1,6 +1,6 @@
-// Dragging from one tab to the next (was in
-// js/app.js). Both screens follow the finger side by side; let go past a
-// third of the way, or with a flick, and the next one is open.
+// Dragging from one tab to the next. Both screens follow the finger side by
+// side; let go past a third of the way, or with a flick, and the next one is
+// open.
 //
 // The screens' and the pill's inline styles are this file's alone while
 // dragging, and gone after.

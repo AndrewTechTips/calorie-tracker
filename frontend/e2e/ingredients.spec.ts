@@ -1,6 +1,5 @@
-// The shared ingredient editor (manual entry, editing a log, the scan
-// review), driven the way a user drives it. Written against the legacy
-// js/ingredientsList.js first, so the React port has to match it.
+// The shared ingredient editor (manual entry, editing a log, the scan review),
+// driven the way a user drives it.
 import type { Page, Request } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures";
 
@@ -214,7 +213,7 @@ test.describe("the measures row", () => {
     const sheet = await openManual(page);
     await sheet.locator("#manual-ingredients-add-btn").click();
     await page.keyboard.type("chicken rice bread soup");
-    // A duplicate re-renders every row (the legacy editor only then read a new name).
+    // A duplicate re-renders every row.
     await rows(page).nth(1).locator(".ingredient-duplicate").click();
     // The specific measures come first, and the row starts at its start.
     await expect(rows(page).nth(1).locator(".portion-chip-grams").first()).toHaveText("165g");

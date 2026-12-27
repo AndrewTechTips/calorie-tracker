@@ -1,4 +1,4 @@
-// The + button's menu (was static in index.html).
+// The + button's menu.
 import { type ReactNode, useSyncExternalStore } from "react";
 import { closeSheet } from "../components/sheets";
 import { Sheet, SheetClose } from "../components/Sheet";

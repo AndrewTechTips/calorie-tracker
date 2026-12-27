@@ -197,7 +197,7 @@ test.describe("Progress → the Momentum hero", () => {
   test("Ollie wears the pet's mood", async ({ page, api }) => {
     seed(api);
     // Before 10:00 the mood is the hearts' alone; later in the day today's
-    // eating and drinking can make it worse (petHud.js's needMoodFor).
+    // eating and drinking can make it worse (petModel.ts).
     await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00`));
     api.pet = { hearts: 1, mood: "worried", max_hearts: 4 };
     await openProgress(page);

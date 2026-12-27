@@ -1,5 +1,5 @@
 // What the name fields suggest (#food-name-options in index.html, shared by
-// the manual sheet and the scan review; was in js/app.js): saved meals, then
+// the manual sheet and the scan review): saved meals, then
 // what was logged this week, then what others log, then what this device
 // suggested last time, for a start with no connection.
 import { api } from "../api/api";

@@ -1,6 +1,6 @@
-// Pulling the dashboard down to load it again
-// (was js/ui.js's). Nothing is prevented: the browser scrolls as it would, and
-// this only shows a spinner while the page is at its top.
+// Pulling the dashboard down to load it again. Nothing is prevented: the browser
+// scrolls as it would, and this only shows a spinner while the page is at its
+// top.
 //
 // Touch events, not pointer events. The browser answers a downward drag by
 // scrolling, even at the top with nowhere to go, and takes the pointer over

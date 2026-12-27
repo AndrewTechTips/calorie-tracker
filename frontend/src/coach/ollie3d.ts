@@ -1,11 +1,10 @@
-// The 3D Ollie (was js/ollie3d.js): the
-// <model-viewer> rendering ollie.glb (built by design/ollie/), his animation state
-// machine, the camera snap-back and the idle teardown. What a touch does, his
-// gaze and his pastimes are life.ts's. No React import: the chat (chatStore.ts),
-// the pet (petModel.ts) and the coach sheet (coachSheet.ts) call it at any
-// time, and OllieStage.tsx hands it the elements once they are rendered
-// (`attach`). Until then every animation call is a no-op and the bubble,
-// which is a store (speechBubble.ts), already works.
+// The 3D Ollie: the <model-viewer> rendering ollie.glb (built by design/ollie/), his
+// animation state machine, the camera snap-back and the idle teardown. What a touch
+// does, his gaze and his pastimes are life.ts's. No React import: the chat
+// (chatStore.ts), the pet (petModel.ts) and the coach sheet (coachSheet.ts) call it
+// at any time, and OllieStage.tsx hands it the elements once they are rendered
+// (`attach`). Until then every animation call is a no-op and the bubble, which is a
+// store (speechBubble.ts), already works.
 //
 // What Ollie SAYS when poked is petModel.ts's (setPokeResponder): this file
 // knows the mechanics, not the meaning.

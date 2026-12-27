@@ -1,8 +1,6 @@
-// Settings → App → Notifications, ported from
-// index.html's markup and the old notifications.js's render functions. Same
-// markup, ids and classes, so style.css styles it unchanged (the toggle
-// switches are real checkboxes in .checkbox-row, and .reminder-detail-group
-// still collapses off #reminder-mode-row[hidden]).
+// Settings → App → Notifications. The toggle switches are real
+// checkboxes in .checkbox-row, and .reminder-detail-group collapses off
+// #reminder-mode-row[hidden].
 //
 // It holds no state of its own beyond the brief "Saved" flash: everything
 // comes from notifications.ts's store, which also serves the sign-in device
@@ -252,8 +250,8 @@ export function NotificationSettings() {
   );
 }
 
-/** A time field that saves on the native "change" (a finished pick), like
- *  the legacy one did, rather than on every keystroke of a typed time.
+/** A time field that saves on the native "change" (a finished pick), not on
+ *  every keystroke of a typed time.
  *  React's onChange is the native "input" event, hence the local draft. */
 function TimeInput({ id, value, onCommit }: { id: string; value: string; onCommit: (value: string) => void }) {
   const [draft, setDraft] = useState(value);

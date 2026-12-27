@@ -1,6 +1,5 @@
 // ---------------------------------------------------------------------------
-// Household-measure portion chips (was js/portionPresets.js) — the UI half of the accuracy problem that
-// no model solves.
+// Household-measure portion chips — the UI half of the accuracy problem that no model solves.
 //
 // WHY THIS EXISTS. Portion weight, not food identification, is the dominant
 // error source in photo-based calorie tracking, and it is not a model-quality
@@ -210,8 +209,7 @@ export function isPresetActive(preset: { grams: number }, grams: unknown): boole
  * permanent right-hand fade on a row whose three chips already fit would be
  * lying about hidden content, and a permanent left-hand one would dim the
  * first chip at rest. So the classes are toggled from scrollWidth/scrollLeft
- * rather than declared in CSS, the same way js/ui.js's journal scroll hint
- * already works. The chip markup itself is PortionChips in
+ * rather than declared in CSS. The chip markup itself is PortionChips in
  * src/log/IngredientsView.tsx: a <button> per chip, [icon][label over
  * grams], inside a scroller (which carries the edge fade) around a plain
  * nowrap track.

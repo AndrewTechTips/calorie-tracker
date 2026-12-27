@@ -1,6 +1,5 @@
-// The cardio logged against the open session,
-// inside the session logger (SessionLogger.tsx renders it). Same markup and
-// classes as js/workouts/cardioList.js rendered.
+// The cardio logged against the open session, inside the session logger
+// (SessionLogger.tsx renders it).
 //
 // Each row states its own provenance, exactly as the sheet's live preview
 // does: a treadmill priced by the ACSM equation and an elliptical priced from

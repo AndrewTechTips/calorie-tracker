@@ -1,6 +1,4 @@
-// "Which day is this going into?": the day pill on the manual and scan
-// sheets. Written against the legacy js/logDayPicker.js first, so the React
-// port has to match it.
+// "Which day is this going into?": the day pill on the manual and scan sheets.
 import type { Page, Request } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures";
 import { dateAgo, seed } from "./progressWeek";

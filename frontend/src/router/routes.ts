@@ -10,18 +10,18 @@
 //
 // Why not TanStack Router yet. A router library owns the history stack: it
 // pushes an entry per navigation and renders the matching route component.
-// Here the history stack is already owned by backButton.js, whose whole
+// Here the history stack is already owned by backButton.ts, whose whole
 // design (one entry per open layer, never pushed from a back press) is what
 // stops the Android back gesture from closing the app. Two owners of one
 // stack would fight, and there are no React route components to render
 // until the shell itself moves. So the URL is kept in sync by
-// REPLACING the current entry, never pushing, and backButton.js stays the
+// REPLACING the current entry, never pushing, and backButton.ts stays the
 // only thing that adds entries. This table is what a router takes over then.
 //
 // Not followed: a hash typed into the address bar of a page that is already
 // open (no reload). The installed PWA has no address bar, nothing in the app
 // links by hash, and the browser reports such an edit as a history
-// traversal, which backButton.js would have to tell apart from a back press.
+// traversal, which backButton.ts would have to tell apart from a back press.
 // A reload or a fresh launch on that URL does land on the screen.
 //
 // Two ways in from outside:

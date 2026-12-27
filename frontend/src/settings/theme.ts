@@ -1,5 +1,5 @@
 // The theme choice (System / Light / Dark / AMOLED), shared by Settings →
-// Preferences and the sign-in screen's lamp cord. Eager (main.js): the theme
+// Preferences and the sign-in screen's lamp cord. Eager (main.ts): the theme
 // is applied before the first paint of the app.
 //
 // Dark, not System, is the default for anyone who never chose: most users

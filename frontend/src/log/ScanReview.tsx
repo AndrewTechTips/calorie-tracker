@@ -1,8 +1,6 @@
-// The scan sheet's review form (was static markup in
-// index.html filled by id from js/scan.js): the product header, the name,
-// the meal timing, the hero tile with its trust badge, the macro tiles, the
-// rows, the trust note, the nutrition facts, the favorite toggle and the
-// confirm button. Same ids, classes and ARIA as before.
+// The scan sheet's review form: the product header, the name, the meal timing,
+// the hero tile with its trust badge, the macro tiles, the rows, the trust note,
+// the nutrition facts, the favorite toggle and the confirm button.
 import { type FormEvent, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { closeSheet } from "../components/sheets";

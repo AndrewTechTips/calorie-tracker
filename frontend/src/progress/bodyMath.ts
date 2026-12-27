@@ -1,7 +1,6 @@
-// The Weight and Measurements sections' pure parts
-// (was the body half of js/progress.js): the current-weight stat, the
-// measurement names, the date/time inputs' values, and the signatures that
-// tell a refetch carrying the same data apart from a real change.
+// The Weight and Measurements sections' pure parts: the current-weight stat, the
+// measurement names, the date/time inputs' values, and the signatures that tell
+// a refetch carrying the same data apart from a real change.
 import type { components } from "../api/schema";
 import { computeLinearTrendRate } from "../lib/nutritionMath";
 

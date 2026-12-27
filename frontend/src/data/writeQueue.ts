@@ -1,6 +1,5 @@
-// Sends what was logged without a connection
-// (was in js/app.js): food, water and workouts wait in db.ts's queue, per
-// account, and go out in order when it is back.
+// Sends what was logged without a connection: food, water and workouts wait in
+// db.ts's queue, per account, and go out in order when it is back.
 import { api } from "../api/api";
 import { countQueuedWrites, listQueuedWrites, type QueuedWrite, removeQueuedWrite, updateQueuedWrite } from "./db";
 import { showToast } from "../components/toast";

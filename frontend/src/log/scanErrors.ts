@@ -1,8 +1,7 @@
-// What a failed scan, barcode lookup or attached-product lookup tells the
-// user (was in js/scan.js). Backend `detail` text is
-// English only by design, so every condition the backend recognises gets this
-// app's own localised copy, keyed off the status (and the two headers api.js
-// lifts onto the error), never off the text.
+// What a failed scan, barcode lookup or attached-product lookup tells the user.
+// Backend `detail` text is English only by design, so every condition the
+// backend recognises gets this app's own localised copy, keyed off the status
+// (and the two headers api.ts lifts onto the error), never off the text.
 import { t } from "../i18n/runtime";
 
 export interface ApiError {
@@ -28,7 +27,7 @@ export function scanErrorMessage(err: ApiError | null | undefined, { describeMod
     return t(describeMode ? "scan.aiRetryDescribe" : "scan.aiRetryPhoto");
   }
   if (err?.status === 422) return t(describeMode ? "scan.couldNotIdentifyDescription" : "scan.couldNotIdentifyPhoto");
-  // The daily cap gets its own copy; the flood limiter keeps api.js's
+  // The daily cap gets its own copy; the flood limiter keeps api.ts's
   // already-localised message.
   if (err?.status === 429) {
     if (err.quotaExceeded) return t(describeMode ? "scan.dailyLimitDescribe" : "scan.dailyLimitPhoto");
@@ -43,7 +42,7 @@ export function scanErrorMessage(err: ApiError | null | undefined, { describeMod
 // 400 is a misread code, 404 an unknown product, 422 a product with no
 // nutrition data, 503 Open Food Facts itself failing: distinct causes,
 // distinct copy. No status at all means the request never reached the
-// backend (a timeout, no signal), and api.js has already worded that one;
+// backend (a timeout, no signal), and api.ts has already worded that one;
 // blaming the camera or the lighting for a lost signal is the exact
 // misdiagnosis this exists to avoid.
 export function barcodeErrorMessage(err: ApiError | null | undefined): string {

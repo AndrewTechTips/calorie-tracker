@@ -1,7 +1,6 @@
-// Voice input (was inside js/scan.js). The
-// browser-native Web Speech API only, the same "native API over a CDN or a
-// backend round trip" choice as the barcode reader: the browser does the
-// recognition at the OS level, so no fetch this app's connect-src would have
+// Voice input. The browser-native Web Speech API only, the same "native API over
+// a CDN or a backend round trip" choice as the barcode reader: the browser does
+// the recognition at the OS level, so no fetch this app's connect-src would have
 // to allow.
 //
 // One engine, several mount points (the scan sheet's description and photo

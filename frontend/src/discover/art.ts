@@ -1,6 +1,4 @@
-// Discover's artwork and photo sizing (was the
-// top of js/discover.js, which imports it back until it is deleted, so there
-// is one copy).
+// Discover's artwork and photo sizing.
 //
 // A distinct pictogram and accent tint per category instead of one
 // placeholder repeated across every card: the backend tags each recipe and

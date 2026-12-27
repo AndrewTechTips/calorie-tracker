@@ -1,6 +1,5 @@
-// The Train tab's "This week" row, rendered into
-// #plan-week-strip (inside TrainTab.tsx). Same markup and classes
-// as js/workouts/routines.js built.
+// The Train tab's "This week" row, rendered into #plan-week-strip (inside
+// TrainTab.tsx).
 //
 // Each cell carries both halves of the week: the plan as its label, and
 // whether the day was actually trained as its state. `trained` is read from

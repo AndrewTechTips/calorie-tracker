@@ -380,7 +380,7 @@ async def scan_food(
 # See scan_food's own comment above — same fix, same reason.
 async def scan_description(request: Request, response: Response, payload: DescriptionScanRequest, user=Depends(get_current_user)):
     """The no-photo logging path: the user types (or voice-dictates, see
-    frontend/js/scan.js) a description instead of taking a photo, optionally
+    frontend/src/log/scan.ts) a description instead of taking a photo, optionally
     with barcode-scanned product(s) attached (payload.attached_items). Text
     estimation runs on gemini-3.8-flash with one non-Google fallback attempt
     (see gemini_service.py's _generate_text). Unlike POST /scan above it has

@@ -1,4 +1,4 @@
-// Small motions shared across screens (was js/ui.js).
+// Small motions shared across screens.
 import { getLocale } from "../i18n/runtime";
 
 const counting = new WeakMap<HTMLElement, number>();

@@ -64,7 +64,7 @@ logger = logging.getLogger("ai_usage_service")
 # single source of truth for its daily ceiling — GET /ai-usage, the Settings
 # "AI Limits" UI, and every route's own has_capacity()/try_consume() call all
 # key off of this. Feature keys are internal, stable identifiers, never shown
-# to the user; frontend/js/i18n.js owns the human-readable label.
+# to the user; frontend/src/i18n owns the human-readable label.
 #
 # THESE ARE DELIBERATELY HARDCODED CONSTANTS, NOT pydantic Settings FIELDS.
 # They used to be env-overridable (ai_scan_daily_limit etc. in config.py), and

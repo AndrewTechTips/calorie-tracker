@@ -1,7 +1,6 @@
-// The Progress tab's entry (was js/progress.js,
-// now deleted). src/app/lazy.ts imports this and calls the same five functions
-// it always did: initProgress once, renderProgress on every open (and the
-// boot warm-up), syncLiveTotals on every food-log change, setPulsePet when
+// The Progress tab's entry. src/app/lazy.ts imports this and calls the same five
+// functions it always did: initProgress once, renderProgress on every open (and
+// the boot warm-up), syncLiveTotals on every food-log change, setPulsePet when
 // Ollie's mood moves, resetProgress at sign-out.
 //
 // Everything on the tab is React now (mount.tsx). What is left here is the

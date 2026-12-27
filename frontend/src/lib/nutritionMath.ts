@@ -12,7 +12,7 @@ export const roundTo1 = (n: number): number => Math.round(n * 10) / 10;
 // recomputes calories from this formula instantly, instead of leaving a
 // user to do kcal = protein*4 + carbs*4 + fats*9 in their head every time.
 // Fiber is deliberately excluded — this app already tracks it as its own
-// separate field throughout (see e.g. progress.js's macro consistency rows),
+// separate field throughout (see e.g. Progress's macro consistency rows),
 // not folded into the calorie total the way total/net-carb-labeling
 // conventions sometimes do.
 type Amount = number | string | null;
@@ -154,8 +154,8 @@ export function calculateTargets({ weightKg, heightCm, age, sex, activityLevel, 
 }
 
 // ---------------------------------------------------------------------------
-// Weight-trend smoothing — progress.js's weight chart used to plot raw
-// weigh-ins only, which is noisy day to day (water/sodium/glycogen/bowel
+// Weight-trend smoothing. Raw weigh-ins
+// alone are noisy day to day (water/sodium/glycogen/bowel
 // timing can easily swing 0.5-1.5kg with zero actual fat/muscle change).
 // An exponential moving average is the standard fix real weight-trend tools
 // use for exactly this: each smoothed point blends the new raw value with
@@ -169,7 +169,7 @@ export function calculateTargets({ weightKg, heightCm, age, sex, activityLevel, 
 const DEFAULT_EMA_ALPHA = 0.25;
 
 // `entries` must already be chronological (oldest first) — mirrors every
-// other chart helper in this app (see progress.js's drawTrendLine). Returns
+// other chart helper in this app (see drawTrendLine in charts.ts). Returns
 // one smoothed value per input entry, first point seeded at the first raw
 // value (nothing to blend with yet).
 export function computeEMA<K extends string>(entries: readonly Record<K, number>[] | null | undefined, valueKey: K, alpha = DEFAULT_EMA_ALPHA): number[] {
@@ -245,7 +245,7 @@ export function computeWeightVerdict(entries: readonly WeighIn[] | null | undefi
 }
 
 // Minimum logged weigh-ins before a forecast is shown — matches
-// WEIGHT_TREND_RATE_MIN_ENTRIES in progress.js (same reasoning: a 2-point
+// WEIGHT_TREND_RATE_MIN_ENTRIES in progress/bodyMath.ts (same reasoning: a 2-point
 // "trend" is just the raw delta between two weigh-ins, not a real regression).
 const WEIGHT_FORECAST_MIN_ENTRIES = 3;
 const FORECAST_HORIZONS_DAYS = [30, 60, 90];

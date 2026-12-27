@@ -1,12 +1,11 @@
-// Discover's eager media pre-fetch (was
-// warmDiscoverMediaCache in js/discover.js). sw.js's
-// "ironlog:warm-media-cache" handler does the fetching, caching and
-// evicting; this only decides which photos are worth warming ahead of time:
-// the curated popular-exercise thumbnails (what an empty exercise search
-// returns, see backend/routers/discover.py), so a gym-basement offline visit
-// to the Workouts panel never opens onto a wall of blank cards. Recipe and
-// plan photos are left to the service worker's lazy caching the first time
-// they are seen online: they have no equivalent "default view" list.
+// Discover's eager media pre-fetch. sw.js's "ironlog:warm-media-cache" handler
+// does the fetching, caching and evicting; this only decides which photos are
+// worth warming ahead of time: the curated popular-exercise thumbnails (what an
+// empty exercise search returns, see backend/routers/discover.py), so a
+// gym-basement offline visit to the Workouts panel never opens onto a wall of
+// blank cards. Recipe and plan photos are left to the service worker's lazy
+// caching the first time they are seen online: they have no equivalent "default
+// view" list.
 //
 // Fire-and-forget and best-effort: no loading state, no error shown, safe on
 // every boot (an already-warm URL is a cheap cache hit on the worker side).

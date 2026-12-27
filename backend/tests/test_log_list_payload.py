@@ -84,7 +84,7 @@ def test_the_list_shape_omits_exactly_the_lazy_and_patch_only_fields():
 def test_a_serialised_list_row_carries_no_ingredients_key():
     """The payload assertion proper. Not 'ingredients is None' — the key must be
     absent, because a null per row is still bytes on the boot request, and its
-    absence is what the frontend reads as 'not fetched yet' (app.js's
+    absence is what the frontend reads as 'not fetched yet' (the app's
     hydrateLogIngredients treats undefined/null/array as three distinct states)."""
     dumped = DailyLogListItem.model_validate(ROW).model_dump()
     assert "ingredients" not in dumped

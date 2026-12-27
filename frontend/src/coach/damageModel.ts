@@ -1,7 +1,7 @@
-// Damage Control (was js/damageControl.js): the
-// card that appears after a heavy log to reframe it. Deterministic, no AI:
-// this decides WHEN to show it and holds what it shows; the numbers are the
-// server's (GET /coach/damage-control, services/damage_control_service.py).
+// Damage Control: the card that appears after a heavy log to reframe it.
+// Deterministic, no AI: this decides WHEN to show it and holds what it shows;
+// the numbers are the server's (GET /coach/damage-control,
+// services/damage_control_service.py).
 //
 // No React here: src/log/logging.ts calls maybeTriggerDamageControl right after every
 // new food log, at boot cost. The card itself (DamageControlCard.tsx) is

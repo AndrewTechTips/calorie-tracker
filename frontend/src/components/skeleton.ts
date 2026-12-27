@@ -1,4 +1,4 @@
-// A tab's loading skeleton (was js/ui.js).
+// A tab's loading skeleton.
 
 const FADE_MS = 220;
 const fades = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();

@@ -199,7 +199,7 @@ def _client_scan_abort_seconds() -> float:
 def test_deadline_budget_fits_under_the_client_abort():
     """Stage 1 (including its retry rung) + one concurrent round of
     ingredient pricing must leave real headroom under the frontend's abort
-    (api.js::SCAN_TIMEOUT_MS, used by scanFood/scanDescription). If someone
+    (api.ts::SCAN_TIMEOUT_MS, used by scanFood/scanDescription). If someone
     raises either constant, this is the check that says the budget no longer
     adds up — the user would otherwise see "taking too long" while the server
     was still working, which is the exact failure the deadlines were

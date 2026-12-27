@@ -1,6 +1,6 @@
-// A saved meal's photo: a copy of the scan it was saved from (was
-// js/savedMealPhotos.js). It lives as long as the meal does, not as long as
-// the scan. On this device only; one without a photo shows its macro mark.
+// A saved meal's photo: a copy of the scan it was saved from. It lives as long
+// as the meal does, not as long as the scan. On this device only; one without a
+// photo shows its macro mark.
 import { clearSavedMealPhotos, deleteSavedMealPhoto, getRecentScanBlobByLogId, getSavedMealPhotos, putSavedMealPhoto } from "../data/db";
 
 // Read while the Pantry's cards render, so it has to be at hand.

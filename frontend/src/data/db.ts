@@ -1,5 +1,5 @@
-// The app's one IndexedDB database (was js/db.js): the queue of writes made
-// offline, the photos and reports kept on this device, and a few caches.
+// The app's one IndexedDB database: the queue of writes made offline, the photos
+// and reports kept on this device, and a few caches.
 //
 // Nothing here is ever required for the app to work: the server has the real
 // data. So every function answers "nothing" (null, [], 0) when storage is

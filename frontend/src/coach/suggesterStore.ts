@@ -1,5 +1,4 @@
-// The meal suggester's state (was the module
-// state of js/mealSuggester.js). src/app/render.ts pushes what is left of today's
+// The meal suggester's state. src/app/render.ts pushes what is left of today's
 // budget and the End Day lock; logging a suggestion is src/log/logging.ts's.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";

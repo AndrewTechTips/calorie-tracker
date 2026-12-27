@@ -1,6 +1,4 @@
-// The muscle map: what this week covered, drawn
-// on a body. Same markup, classes and ids as js/workouts/muscleMap.js built,
-// so style.css styles it unchanged.
+// The muscle map: what this week covered, drawn on a body.
 //
 // Constraints carried over unchanged (see CLAUDE.md "The Workouts surface"):
 //   - Hand-authored inline SVG: the CSP allows no muscle-map library.

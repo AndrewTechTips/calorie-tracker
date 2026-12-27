@@ -1,6 +1,5 @@
-// The exercise search (was
-// js/workouts/exerciseSearch.js), shared by the session logger's picker and
-// the routine editor. Same markup and classes as the legacy controller built.
+// The exercise search, shared by the session logger's picker and the routine
+// editor.
 //
 // What it keeps:
 //   - 400 ms of quiet before a request: the endpoint is rate limited

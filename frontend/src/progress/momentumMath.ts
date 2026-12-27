@@ -1,5 +1,5 @@
 // Momentum score + tier: the pure math behind the Progress tab's hero
-// (Momentum.tsx) and its weekly history (weekHistory.ts). Was js/momentumMath.js.
+// (Momentum.tsx) and its weekly history (weekHistory.ts).
 // No DOM, no i18n.
 //
 // The model: a 0–100 score accumulated forward over a 7-day window. An

@@ -3,7 +3,7 @@
 
 WHY THIS IS A SCRIPT AND NOT A TEST
 -----------------------------------
-frontend/js/scan.js's MAX_DIMENSION was introduced as a billing lever. It is
+frontend/src/log/scanImage.ts's MAX_DIMENSION was introduced as a billing lever. It is
 not one on gemini-3.8-flash — see _MEASURED_IMAGE_TOKENS below: an image costs
 a FLAT ~1064 input tokens at every size measured, so lowering the cap saves no
 Gemini spend at all. What the cap still buys is upload bytes on a phone, and
@@ -39,7 +39,7 @@ reports, per resolution:
                      bigger one did.
   WEIGHT DELTA       total estimated grams vs the baseline, as a percentage.
                      Portion mass is already the dominant error source in this
-                     whole product (see frontend/js/portionPresets.js), so a
+                     whole product (see frontend/src/log/portionPresets.ts), so a
                      few percent of drift here is noise, not signal — read it
                      alongside AGREEMENT, never on its own.
   IMG TOKENS         measured per-scan image cost. Flat on this model —
@@ -121,7 +121,7 @@ def measured_image_tokens(width: int, height: int) -> int:
 
 
 def resize(path: Path, cap: int):
-    """APPROXIMATES frontend/js/scan.js's compressImage: longest edge to `cap`,
+    """APPROXIMATES frontend/src/log/scanImage.ts's compressImage: longest edge to `cap`,
     JPEG at quality 85, and an image already inside the cap is left alone.
 
     "Approximates", not "mirrors" — the word was overstated and the difference
@@ -133,7 +133,7 @@ def resize(path: Path, cap: int):
     enough that an ingredient-agreement metric will not notice; NOT close
     enough to attribute a small observed difference to resolution rather than
     to the resampler. If you are chasing something subtle, get the real bytes:
-    `(await import("/js/scan.js")).compressImage(file)` in a browser on a
+    `(await import("/src/log/scanImage.ts")).compressImage(file)` in a browser on a
     running dev server."""
     from PIL import Image
 
@@ -253,7 +253,7 @@ async def main() -> int:
         "\nRead agreement first. Below ~0.95 the smaller image is losing components,\n"
         "and no image-token saving is worth an ingredient the user never sees.\n"
         "Weight drift alone is weak evidence — portion mass is not recoverable from a\n"
-        "photograph at ANY resolution (see frontend/js/portionPresets.js).\n"
+        "photograph at ANY resolution (see frontend/src/log/portionPresets.ts).\n"
     )
     return 0
 

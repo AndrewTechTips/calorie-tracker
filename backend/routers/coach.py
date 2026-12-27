@@ -331,7 +331,7 @@ async def coach_chat(
     request: Request, response: Response, payload: CoachChatRequest, user=Depends(get_current_user)
 ):
     """One turn of the capped free-text Coach chat — the interactive
-    counterpart to the zero-cost preset insights in frontend/js/aiCoach.js.
+    counterpart to the zero-cost preset insights in frontend/src/coach/coachInsight.ts.
     Gated by this user's own daily chat allowance
     (services/ai_usage_service.py, feature "coach_chat" — see config.py's
     coach_chat_daily_limit, which now bounds how hard one user can lean on
@@ -379,7 +379,7 @@ async def coach_chat(
 @router.get("/damage-control", response_model=DamageControlResponse)
 async def damage_control(user=Depends(get_current_user)):
     """"Damage Control" — 100% deterministic, no AI, no request body. The
-    frontend (frontend/js/damageControl.js) decides WHEN to show the card;
+    frontend (frontend/src/coach/damageModel.ts) decides WHEN to show the card;
     everything it renders is computed here from this user's own rows:
 
       - the overage + remaining macros for today (_remaining_macros, measured

@@ -1,8 +1,5 @@
-// The shared Progress detail sheet (was
-// index.html's #progress-detail-sheet, shown and titled by progress.js). A
-// bento tile opens it on its domain: Calories, Macros, Weight or Training.
-// Same ids and classes; it is now the shared Sheet, so a named dialog that
-// Escape closes.
+// The shared Progress detail sheet. A bento tile opens it on its domain:
+// Calories, Macros, Weight or Training.
 //
 // All four sections stay rendered and only one is shown, as before: the
 // charts inside are measured at the sheet's width when it opens (index.ts's
@@ -33,8 +30,7 @@ const DETAIL_CONFIG: Record<BentoTile, { titleKey: ProgressKey; infoKey: CardInf
   training: { titleKey: "progress.groupTraining", infoKey: "workout" },
 };
 
-/** The training summary line and the way to the Train tab (was
- *  src/train/trainingCard.ts over static markup). */
+/** The training summary line and the way to the Train tab. */
 function TrainingBlock() {
   const sessions = useSessions();
   const t = useT();

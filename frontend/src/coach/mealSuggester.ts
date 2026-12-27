@@ -1,6 +1,5 @@
-// The meal suggester's entry (was
-// js/mealSuggester.js, now deleted). src/app/lazy.ts imports it the first time
-// "Suggest a meal" is tapped and talks to it through these calls only.
+// The meal suggester's entry. src/app/lazy.ts imports it the first time "Suggest
+// a meal" is tapped and talks to it through these calls only.
 import { styled } from "../app/screenStyles";
 import { setDayLocked as setLock, openSuggester, resetSuggester, setLogHook, setRemaining } from "./suggesterStore";
 import type { Ingredient, Suggestion } from "./suggesterMath";

@@ -1,11 +1,7 @@
-// Ollie's pet state (was js/petHud.js): hearts,
-// the mood they and today's eating make, the hunger and hydration meters,
-// and his reactions to what the user just did. No React here: src/app/render.ts
-// calls this on every render and every log, at boot cost, and the HUD that
-// shows it (PetHudView.tsx) is mounted with the coach sheet.
-//
-// The same `PetHud` object as before (setHearts, render, pulseFeed, ...), so
-// its callers changed only their import.
+// Ollie's pet state: hearts, the mood they and today's eating make, the hunger and
+// hydration meters, and his reactions to what the user just did. No React here:
+// src/app/render.ts calls this on every render and every log, at boot cost, and
+// the HUD that shows it (PetHudView.tsx) is mounted with the coach sheet.
 //
 // Hearts are the server's (GET /pet/state, judged once a day from real logs,
 // never client-writable). Hunger and hydration are not stored anywhere: they

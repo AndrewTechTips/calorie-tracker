@@ -1,8 +1,5 @@
-// Cook mode (was renderCookPanel and its wiring
-// in js/discover.js, and the #cook-mode-sheet markup in index.html): a
-// full-screen, one-step-at-a-time cooking guide, opened from the recipe
-// sheet's "Start cooking". Same ids and classes, so style.css styles it
-// unchanged.
+// Cook mode: a full-screen, one-step-at-a-time cooking guide, opened from the
+// recipe sheet's "Start cooking".
 //
 //   step 0        get ready: the portion scaler (ingredient amounts and the
 //                 macro totals rescale together) and the ingredients

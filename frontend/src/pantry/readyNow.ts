@@ -1,7 +1,6 @@
-// Ready now: the user's own saved meals ranked against what is left of
-// today's budget (was js/suggestions.js). Pure,
-// client-side, no AI call: it only ever suggests meals that are already
-// yours, so it works offline.
+// Ready now: the user's own saved meals ranked against what is left of today's
+// budget. Pure, client-side, no AI call: it only ever suggests meals that are
+// already yours, so it works offline.
 import type { SavedMeal } from "./pantryModel";
 
 export interface Remaining {

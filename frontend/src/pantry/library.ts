@@ -1,6 +1,5 @@
-// The saved meals and My Foods: loading, showing and deleting them (was in
-// js/app.js). Their screen is PantryScreen.tsx, loaded on its own; logging
-// one is src/log/logging.ts's.
+// The saved meals and My Foods: loading, showing and deleting them. Their screen
+// is PantryScreen.tsx, loaded on its own; logging one is src/log/logging.ts's.
 import { api } from "../api/api";
 import { pantry, readyNowContext } from "../app/lazy";
 import { deleteWithUndo } from "../components/deleteWithUndo";

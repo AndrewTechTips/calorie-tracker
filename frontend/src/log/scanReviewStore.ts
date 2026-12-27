@@ -1,6 +1,5 @@
-// The scan sheet's review form (was DOM state read by
-// id in js/scan.js). No React: scan.ts seeds it when a result comes back and
-// reads it at confirm time, synchronously. ScanReview.tsx renders it.
+// The scan sheet's review form. No React: scan.ts seeds it when a result comes
+// back and reads it at confirm time, synchronously. ScanReview.tsx renders it.
 import { asImplicitIngredient, createIngredientsModel } from "./ingredientsModel";
 import { classifyConfidence, type ConfidenceTier } from "./scanConfidence";
 

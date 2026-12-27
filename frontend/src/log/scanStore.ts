@@ -1,6 +1,5 @@
-// What the scan sheet shows (was DOM state in
-// js/scan.js). No React: scan.ts writes it, ScanSheet.tsx renders it. The
-// review form's own state is scanReviewStore.ts.
+// What the scan sheet shows. No React: scan.ts writes it, ScanSheet.tsx renders
+// it. The review form's own state is scanReviewStore.ts.
 import { createLogDayModel } from "./logDay";
 
 export type ScanMode = "photo" | "describe" | "barcode";

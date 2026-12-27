@@ -46,7 +46,7 @@ _DEFAULT_INTERVAL_HOURS = 4
 # land the user on the relevant screen, not a bare dashboard. Value is
 # resolved against the PWA's own scope by frontend/sw.js's notificationclick
 # handler (so it's correct for both a root and a project-subpath GH Pages
-# deploy), and read as a `?view=` query param by app.js on boot. Any kind not
+# deploy), and read as a `?view=` query param by src/router/routes.ts on boot. Any kind not
 # listed falls through to "/" (the dashboard) — unchanged behaviour.
 _DEEP_LINK_BY_KIND = {"weekly_recap": "?view=weekly_recap"}
 

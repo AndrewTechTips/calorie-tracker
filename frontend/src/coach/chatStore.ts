@@ -1,9 +1,8 @@
-// The AI Coach conversation (was the state half of
-// js/coachChat.js). Quick questions are answered on the device after a short
+// The AI Coach conversation. Quick questions are answered on the device after a short
 // "typing" beat; typed ones go to the free AI tier (POST /coach/chat) with the
-// conversation so far. Ollie's replies are shown by the 3D model's speech
-// bubble (PetController, ollie3d.ts, and speechBubble.ts); the user's own line is a
-// small echo bubble near the composer.
+// conversation so far. Ollie's replies are shown by the 3D model's speech bubble
+// (PetController, ollie3d.ts, and speechBubble.ts); the user's own line is a small
+// echo bubble near the composer.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
 import { PetController } from "./ollie3d";

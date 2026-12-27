@@ -1,6 +1,5 @@
-// Client-side weekly history — "The Rack" (was
-// js/weekHistory.js). The data layer for the Sunday check-in and the past-weeks
-// shelf (Weeks.tsx).
+// Client-side weekly history — "The Rack". The data layer for the Sunday check-in
+// and the past-weeks shelf (Weeks.tsx).
 //
 // The backend's GET /trends only ever returns a trailing 7-day retention
 // window — older daily_logs rows are deleted (Settings.retention_days) — so a

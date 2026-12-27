@@ -1,5 +1,5 @@
-// The manual sheet: what it is open on, and what saving it does (was in
-// js/app.js). Its form is ManualForm.tsx over manualStore.ts.
+// The manual sheet: what it is open on, and what saving it does. Its form is
+// ManualForm.tsx over manualStore.ts.
 //
 // It logs a new food, today or on a past day, edits a logged one or a saved
 // meal, or makes a saved meal, which logs nothing.

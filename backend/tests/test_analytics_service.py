@@ -84,7 +84,7 @@ def test_detect_anomalous_days_no_bmr_returns_nothing():
 
 
 # ---------------------------------------------------------------------------
-# compute_weight_trend_rate — mirrors nutritionMath.js's computeLinearTrendRate
+# compute_weight_trend_rate — mirrors nutritionMath.ts's computeLinearTrendRate
 # ---------------------------------------------------------------------------
 def test_compute_weight_trend_rate_perfect_linear_loss():
     rows = [_weight_row(day, 80.0 - 0.1 * (day - 1)) for day in range(1, 8)]  # -0.1kg/day

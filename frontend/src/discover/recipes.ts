@@ -1,7 +1,4 @@
-// The recipe catalog and the one recipe-log write path
-// (was the fetch, cache, collection and logging half of
-// js/discover.js, which imports it back for the parts still there: the
-// rotation and cook mode). No React: the collection
+// The recipe catalog and the one recipe-log write path. No React: the collection
 // rules and the serving maths are unit-tested on their own.
 import { api } from "../api/api";
 import { cacheDiscoverList, getCachedDiscoverList } from "../data/db";

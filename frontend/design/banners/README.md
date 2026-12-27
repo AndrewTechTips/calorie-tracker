@@ -38,6 +38,6 @@ for id in ['ember','aurora','citrus','glacier','iron','grove']:
 "
 ```
 
-A new preset also needs its id in `js/profileBanner.js::BANNER_PRESETS`,
+A new preset also needs its id in `src/settings/profileBanner.ts::BANNER_PRESETS`,
 `backend/models.py::PROFILE_BANNER_PRESETS`, and an i18n label in both
 languages.

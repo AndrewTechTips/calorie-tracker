@@ -1,5 +1,4 @@
-// The editor of one saved food (was static in
-// index.html). The state is customFood.ts's.
+// The editor of one saved food. The state is customFood.ts's.
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";

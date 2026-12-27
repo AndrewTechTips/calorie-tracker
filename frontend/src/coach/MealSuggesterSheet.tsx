@@ -1,8 +1,6 @@
-// The Smart Meal Suggester sheet (was index.html's
-// static #meal-suggester-sheet driven by js/mealSuggester.js). Same ids and
-// classes. Ideas come from the free AI tier (POST /coach/suggest-meals); each
-// card's portions can be dialled per ingredient before it is logged, and
-// what is logged is what the card shows.
+// The Smart Meal Suggester sheet. Ideas come from the free AI tier (POST
+// /coach/suggest-meals); each card's portions can be dialled per ingredient
+// before it is logged, and what is logged is what the card shows.
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
 import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";

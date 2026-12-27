@@ -1,5 +1,5 @@
 // The month grid's arithmetic, pure so it can be
-// tested without a DOM. Monday-first, like the legacy calendar.js.
+// tested without a DOM. Monday-first.
 import { isoDate } from "./sessionModel";
 
 export interface CalendarCell {

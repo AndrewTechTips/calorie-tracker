@@ -1,9 +1,6 @@
-// Discover's detail sheets (were
-// openWorkoutPlanDetail(), openExerciseDetail() and openRecipeDetail() in
-// js/discover.js and their markup in index.html). The plan and exercise
-// sheets hand off to the Train tab's logger: an exercise from either opens
-// today's session on that exercise. The recipe sheet logs the recipe, or
-// opens cook mode on it.
+// Discover's detail sheets. The plan and exercise sheets hand off to the Train
+// tab's logger: an exercise from either opens today's session on that exercise.
+// The recipe sheet logs the recipe, or opens cook mode on it.
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { translateMuscle } from "../train/exerciseI18n";
 import { closeSheet } from "../components/sheets";
@@ -114,7 +111,7 @@ export function ExerciseDetailSheet() {
             {exercise.category}
           </p>
           {/* Muscle names come from wger's free text, so they go through
-              exerciseI18n.js's own dictionary; exercise names stay as they
+              exerciseI18n.ts's own dictionary; exercise names stay as they
               are (universal gym vocabulary). */}
           <Tags items={exercise.muscles} label={(muscle) => translateMuscle(muscle, lang)} />
           <Tags items={exercise.equipment} label={tagLabel} />

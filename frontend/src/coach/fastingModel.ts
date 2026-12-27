@@ -1,7 +1,6 @@
-// Intermittent fasting's state (was the top of
-// js/fastingTimer.js). Client-side only: the phase, when it started and the
-// goal live in localStorage (per account), with no backend route, so it works offline and
-// never waits on the dashboard's data.
+// Intermittent fasting's state. Client-side only: the phase, when it started and the goal
+// live in localStorage (per account), with no backend route, so it works offline and never
+// waits on the dashboard's data.
 //
 // No React here on purpose: src/main.ts imports this at boot to light the
 // header button's "a fast is running" dot, and the sheet (FastingSheet.tsx)

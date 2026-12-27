@@ -1,6 +1,5 @@
-// The full-screen meal photo (was
-// js/photoLightbox.js). Opens on the thumbnail that was tapped, then swaps in
-// the full photo kept on this device (photoStore.ts) once it is read; a meal
+// The full-screen meal photo. Opens on the thumbnail that was tapped, then swaps
+// in the full photo kept on this device (photoStore.ts) once it is read; a meal
 // that has none keeps the thumbnail, silently.
 //
 // A dialog now: named by the meal, focus on Close and back on the card when

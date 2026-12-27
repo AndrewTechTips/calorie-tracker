@@ -1,7 +1,5 @@
-// Settings → the profile card: cover, photo,
-// name, member-since, the three stats, the cover picker and the editable
-// name. Same markup, ids and classes as index.html had, so style.css styles
-// it unchanged.
+// Settings → the profile card: cover, photo, name, member-since, the three
+// stats, the cover picker and the editable name.
 //
 // Every change here applies at once with its own PUT /targets (no Save
 // button), and goes into the shared boot cache, which src/main.ts applies to its

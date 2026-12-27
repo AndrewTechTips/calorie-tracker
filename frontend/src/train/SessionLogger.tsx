@@ -1,8 +1,5 @@
-// The session logger: the fullscreen surface a
-// workout is logged on. Was index.html's #workout-session-view, driven by
-// js/workouts/sessionView.js, setEntry.js, restTimer.js, stepper.js,
-// rpeScale.js, ghostValues.js and oneRepMaxPanel.js. Same ids and classes,
-// so style.css styles it unchanged, and backButton.js closes it through its
+// The session logger: the fullscreen surface a workout is logged on.
+// backButton.ts closes it through its
 // .fullscreen-view-close like every other fullscreen view.
 //
 // Three regions: a header that never scrolls away (close, title, the elapsed

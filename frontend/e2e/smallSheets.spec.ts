@@ -1,6 +1,5 @@
 // A past day's sheet and its "From Saved" list, "Save as…", a saved food's
-// editor and the trust badges' explainer. Written against the old code in
-// js/app.js first, then kept.
+// editor and the trust badges' explainer.
 import type { Page } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, type MockApi, openApp, test } from "./fixtures";

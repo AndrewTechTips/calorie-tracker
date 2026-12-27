@@ -1,6 +1,6 @@
-// How the days went against the calorie target (was in js/app.js). Pure.
-// Read from the logs already in memory, so Ollie can answer about the week in
-// a session that never opens Progress. The streak: streak.ts.
+// How the days went against the calorie target. Pure. Read from the logs already
+// in memory, so Ollie can answer about the week in a session that never opens
+// Progress. The streak: streak.ts.
 import { type Budget, onTarget, targetOn } from "./streak";
 
 type Logged = { log_date: string; calories: number };

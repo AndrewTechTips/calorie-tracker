@@ -1,8 +1,6 @@
-// The Damage Control card (was index.html's
-// static #damage-control-card filled by js/damageControl.js). Same ids and
-// classes. Shown at once with the opener and the estimated overage; the
-// chart, the average and the deflation line arrive with the plan, and the
-// actions wait for it.
+// The Damage Control card. Shown at once with the opener and the estimated
+// overage; the chart, the average and the deflation line arrive with the plan,
+// and the actions wait for it.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale, translate } from "../i18n/runtime";
 import { useT } from "../i18n";

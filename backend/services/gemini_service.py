@@ -97,7 +97,7 @@ _GEMINI_CALL_TIMEOUT_MS = int(_PROVIDER_READ_TIMEOUT_SECONDS * 1000)
 # estimate_macros_for_food_name -> _call_openai_compatible, which walks 4
 # Mistral models, then 4 Groq models, then native Gemini — 9 candidates at
 # 15s each, ~135s, with no ceiling of any kind. Worst case for one photo scan
-# was roughly 230 SECONDS against a 45s client abort (api.js::scanFood).
+# was roughly 230 SECONDS against a 45s client abort (api.ts::scanFood).
 #
 # The user-visible shape of that: the app says "the server is taking too long
 # to respond" at 45s, the backend keeps grinding for another three minutes,
@@ -146,7 +146,7 @@ _GEMINI_CALL_TIMEOUT_MS = int(_PROVIDER_READ_TIMEOUT_SECONDS * 1000)
 #                                                   44s incl. the retry rung)
 #   Stage 2  = 12s, paid once (ingredients are concurrent)
 #   total                                          = 56s
-#   client aborts (api.js scanFood/scanDescription) = 65s  -> 9s headroom
+#   client aborts (api.ts scanFood/scanDescription) = 65s  -> 9s headroom
 #                                                            for upload +
 #                                                            network jitter
 #
@@ -388,10 +388,10 @@ VISION_PROVIDER_FALLBACK = "mistral"
 # TONE. The scan SUCCEEDED; this is not an error and must not read like one.
 # The user gets a normal, editable result — the note asks them to check it,
 # which is the one action that actually helps, and which this review sheet is
-# already built around (see frontend/js/ingredientsList.js: correcting the
+# already built around (see frontend/src/log/IngredientsView.tsx: correcting the
 # estimate is meant to be the easiest thing on the form).
 #
-# WORDED TO AVOID frontend/js/scan.js's LOW_CONFIDENCE_PHRASES. That list
+# WORDED TO AVOID frontend/src/log/scanConfidence.ts's LOW_CONFIDENCE_PHRASES. That list
 # keyword-matches the note to drop the badge to the "uncertain" tier, and it is
 # ENGLISH-ONLY — so copy that tripped it would give an English user a warning
 # triangle and a Romanian user a sparkle for the identical situation. Getting
@@ -1428,7 +1428,7 @@ async def _resolve_ingredient(
             # Deliberately the same provenance tag the per-ingredient AI recall
             # already used. It is honest — this IS the model's estimate — and
             # it keeps the frontend's existing trust glyphs, the "Database
-            # Verified" badge logic in scan.js and IngredientItem's own
+            # Verified" badge logic in scanConfidence.ts and IngredientItem's own
             # macro_source Literal working with no change on either side.
             macro_source = MACRO_SOURCE_AI_ESTIMATE
         elif match is not None:

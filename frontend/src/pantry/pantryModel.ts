@@ -1,6 +1,5 @@
-// What the Pantry list shows, in what order (was
-// js/app.js's pantryItems, withBands and pantryEmptyTextKey). Pure: the use
-// tally it reads (savedMealStats.ts) is passed in.
+// What the Pantry list shows, in what order. Pure: the use tally it reads
+// (savedMealStats.ts) is passed in.
 //
 // The list is one mixed, ordered array: saved meals (grouped into time-of-day
 // bands once the library has earned them), then My Foods, then last month's

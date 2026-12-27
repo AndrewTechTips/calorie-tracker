@@ -1,7 +1,6 @@
-// The AI Coach sheet's 2D layer (was the DOM half
-// of js/coachChat.js and js/petHud.js): Ollie's HUD (hearts, mood, meters,
-// reaction bursts), the conversation dock (quick questions, the composer),
-// the user's echo bubble, and the "How Ollie works" panel.
+// The AI Coach sheet's 2D layer: Ollie's HUD (hearts, mood, meters, reaction
+// bursts), the conversation dock (quick questions, the composer), the user's
+// echo bubble, and the "How Ollie works" panel.
 //
 // The sheet shell stays static in index.html, so this is one island
 // portalled into the hosts in that shell; the 3D scene and Ollie's speech

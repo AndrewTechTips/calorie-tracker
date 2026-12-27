@@ -1,6 +1,5 @@
-// The Discover tab's entry point (replaces
-// js/discover.js). src/app/lazy.ts imports it the first time the tab is warmed
-// at boot or opened, and talks to it through these four calls only.
+// The Discover tab's entry point. src/app/lazy.ts imports it the first time the
+// tab is warmed at boot or opened, and talks to it through these four calls only.
 //
 // The tab is recipes (the curated static catalog), workout plans (also
 // curated) with a live exercise search (wger.de), and a live product search

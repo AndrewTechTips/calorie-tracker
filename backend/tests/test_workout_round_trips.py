@@ -704,7 +704,7 @@ def test_deleting_a_cardio_entry_that_is_not_yours_is_404(client):
 # Damage Control's "Move it" must keep working, unchanged
 # ---------------------------------------------------------------------------
 def test_move_it_still_creates_a_priced_session_from_free_text(client):
-    """js/damageControl.js posts an activity NAME and a duration, with no
+    """coach/damageModel.ts posts an activity NAME and a duration, with no
     machine and no console readings — there is nothing to apply an equation to.
     That path is deliberately left alone: it still goes through
     workout_service's flat MET table, which is the right tool when the only
@@ -812,7 +812,7 @@ def test_a_gross_cardio_row_is_converted_before_it_joins_a_net_total(client):
 
 def test_a_cardio_row_with_no_basis_at_all_is_read_as_net(client):
     """Every row written before the column existed, and every row on a
-    project that has not applied it yet. js/workouts/cardio.js has always
+    project that has not applied it yet. src/train/CardioSheet.tsx has always
     hardcoded net, so this is not a guess."""
     legacy = _cardio_row()
     legacy.pop("basis")

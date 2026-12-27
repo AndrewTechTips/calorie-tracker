@@ -1,7 +1,6 @@
 // The manual-entry sheet in each of its modes: a new entry, editing a logged
-// one, editing a saved meal, and the Smart Tools hand-off to the scan sheet
-// and back. Written against the legacy sheet (js/app.js) first, so the React
-// port has to match it.
+// one, editing a saved meal, and the Smart Tools hand-off to the scan sheet and
+// back.
 import type { Page, Request } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { expect, openApp, test } from "./fixtures";
