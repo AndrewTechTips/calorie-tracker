@@ -18,8 +18,9 @@ interface Sourced {
   macro_source?: string | null;
 }
 
-// English only, and keyed off the model's prose: the backend's own
-// fallback note is worded NOT to contain any of these (see
+// The model writes its note in the app's language: both are here, Romanian
+// without its diacritics. The backend's own fallback note is worded NOT to
+// contain any of these (see
 // test_the_fallback_note_does_not_trip_the_frontend_uncertain_tier).
 export const LOW_CONFIDENCE_PHRASES = [
   "hard to tell",
@@ -35,11 +36,24 @@ export const LOW_CONFIDENCE_PHRASES = [
   "not clearly visible",
   "guess",
   "unclear",
+  "greu de ", // not "mai greu decat"
+  "dificil de ",
+  "nu se vede",
+  "nu se vad",
+  "nu se disting",
+  "partial acoperit",
+  "partial vizibil",
+  "partial ascuns",
+  "lumina slaba",
+  "estimare aproximativa",
+  "incert",
+  "nesigur",
+  "neclar",
 ];
 
 export function noteConfidence(note: string | null | undefined): "high" | "medium" | "low" {
   if (!note) return "high";
-  const lower = note.toLowerCase();
+  const lower = note.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   return LOW_CONFIDENCE_PHRASES.some((phrase) => lower.includes(phrase)) ? "low" : "medium";
 }
 

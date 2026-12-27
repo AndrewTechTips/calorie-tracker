@@ -830,6 +830,23 @@
             ],
             "title": "Carbs"
           },
+          "corrected": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMaximum": 15.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "maxItems": 15,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected"
+          },
           "fats": {
             "anyOf": [
               {
@@ -969,6 +986,23 @@
             "minimum": 0.0,
             "title": "Carbs",
             "type": "number"
+          },
+          "corrected": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMaximum": 15.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "maxItems": 15,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected"
           },
           "fats": {
             "maximum": 2000.0,

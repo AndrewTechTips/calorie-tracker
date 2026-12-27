@@ -62,6 +62,40 @@ describe("seeding", () => {
   });
 });
 
+describe("what the person corrected", () => {
+  test("typed figures count; a new weight, name, label scale or untouched row does not", () => {
+    const m = createIngredientsModel();
+    m.setIngredients([seeded(), seeded({ food_name: "Beans" })]);
+    m.setWeight(0, 100);
+    m.setName(0, "Basmati rice");
+    m.toggleScale(0);
+    m.setReferenceWeight(0, "50");
+    expect(m.getCorrected()).toEqual([]);
+    m.setMacro(1, "protein", 9);
+    expect(m.getCorrected()).toEqual([1]);
+    m.setWeight(1, 120);
+    expect(m.getCorrected()).toEqual([1]);
+    m.setIngredients([seeded()]);
+    expect(m.getCorrected()).toEqual([]);
+    // A scan's rows added to an entry being edited bring theirs along.
+    m.setIngredients([seeded(), seeded()], [1]);
+    expect(m.getCorrected()).toEqual([1]);
+  });
+
+  test("the positions are those of the rows sent, and one of several without a name is left out", () => {
+    const m = createIngredientsModel();
+    m.setIngredients([seeded()]);
+    m.add(); // abandoned: not sent
+    m.add();
+    m.setWeight(2, 30);
+    m.setMacro(2, "calories", 90);
+    expect(m.getIngredients()).toHaveLength(2);
+    expect(m.getCorrected()).toEqual([]);
+    m.setName(2, "Cheese");
+    expect(m.getCorrected()).toEqual([1]);
+  });
+});
+
 describe("weight", () => {
   test("rescales a seeded row from its own snapshot, every time from the original", () => {
     const m = createIngredientsModel();

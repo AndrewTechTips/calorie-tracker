@@ -391,13 +391,9 @@ VISION_PROVIDER_FALLBACK = "mistral"
 # already built around (see frontend/src/log/IngredientsView.tsx: correcting the
 # estimate is meant to be the easiest thing on the form).
 #
-# WORDED TO AVOID frontend/src/log/scanConfidence.ts's LOW_CONFIDENCE_PHRASES. That list
-# keyword-matches the note to drop the badge to the "uncertain" tier, and it is
-# ENGLISH-ONLY — so copy that tripped it would give an English user a warning
-# triangle and a Romanian user a sparkle for the identical situation. Getting
-# that tier right for a fallback result is worth doing, but it belongs in the
-# frontend keyed off macro_source/provenance, not smuggled in through a
-# substring coincidence in one language. Deliberately not changed here.
+# WORDED TO AVOID frontend/src/log/scanConfidence.ts's LOW_CONFIDENCE_PHRASES,
+# in both languages: that list reads the model's own doubt about what it saw,
+# and which service answered is another matter.
 _FALLBACK_CONFIDENCE_NOTE = {
     "en": "Estimated by a backup service — please double-check these numbers.",
     "ro": "Estimare de la un serviciu de rezervă — te rugăm verifică valorile.",
@@ -2978,7 +2974,7 @@ quantity language given: handful of nuts ~30g, slice of bread ~30-40g, tablespoo
 yogurt/peanut butter/oil ~15g, cup of cooked rice/pasta ~150-180g, can of beans ~400g
 (~240g drained), medium egg ~50g, medium banana ~118g.
 For hand/body-relative amounts — the most common way people describe a portion — use:
-palm of meat/fish ~100-120g, fist of cooked rice/pasta ~80-150g, cupped handful of
+palm of meat/fish ~100-120g, fist of cooked rice/pasta ~150-180g, cupped handful of
 nuts/dried fruit ~30g, thumb of oil/butter ~10-15g, two thumbs of cheese ~30g, fist of
 leafy greens ~80g. These apply equally in Romanian ("cat o palma", "cat un pumn").
 If no quantity is given at all, assume one typical serving.

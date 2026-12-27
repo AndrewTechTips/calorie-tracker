@@ -22,6 +22,10 @@ describe("confidence", () => {
     expect(noteConfidence("Portion estimated from the plate size")).toBe("medium");
     expect(noteConfidence("The photo is BLURRY")).toBe("low");
     expect(noteConfidence("hard to tell the sauce")).toBe("low");
+    expect(noteConfidence("Greu de văzut cât ulei este")).toBe("low");
+    expect(noteConfidence("parțial acoperit de sos")).toBe("low");
+    expect(noteConfidence("porție estimată, fără reper de mărime")).toBe("medium");
+    expect(noteConfidence("Pare mai greu decât o porție obișnuită")).toBe("medium");
   });
 
   test("macro_source: all verified is high, some medium, none low; untagged rows are ignored", () => {

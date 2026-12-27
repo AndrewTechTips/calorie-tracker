@@ -124,14 +124,14 @@ function editContext(on: OpenOn): ScanEditContext | null {
 }
 
 /** The scan sheet's way back to an edit. */
-export function returnToEdit(context: ScanEditContext, ingredients: Ingredient[], photo: File | null): void {
+export function returnToEdit(context: ScanEditContext, ingredients: Ingredient[], photo: File | null, corrected: number[] = []): void {
   runWithViewTransition(() => {
     const log = context.kind === "log" ? findLog(context.id) : undefined;
     const meal = context.kind === "savedMeal" ? state.savedMeals.find((m) => m.id === context.id) : undefined;
     // Gone meanwhile: what was found can still be a new entry.
     openManualSheet(log ? { kind: "log", log } : meal ? { kind: "meal", meal } : { kind: "new" });
     if (log && photo) newPhoto = { logId: log.id, file: photo };
-    manualIngredients.setIngredients(ingredients);
+    manualIngredients.setIngredients(ingredients, corrected);
   });
 }
 
@@ -220,12 +220,13 @@ async function saveLog(log: FoodLog, entry: Entry): Promise<void> {
   }
 
   // The same food: what is in the form is what is saved, so it can show now.
+  const corrected = manualIngredients.getCorrected();
   showChanged(id, entry);
   closeSheet("manual-sheet");
   showToast(t("toast.updated"), "success");
   vibrate(12);
   try {
-    const now = await correctLog(id, entry);
+    const now = await correctLog(id, { ...entry, corrected });
     if (!visiting()) return;
     saved(now);
     // The server decides whether the correction was worth keeping for next

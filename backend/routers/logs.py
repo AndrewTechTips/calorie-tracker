@@ -126,7 +126,7 @@ async def create_log(payload: DailyLogCreate, user=Depends(get_current_user)):
     target_date = day_to_log(day, payload.log_date)
 
     row = {
-        **payload.model_dump(exclude={"log_date"}),
+        **payload.model_dump(exclude={"log_date", "corrected"}),
         "user_id": user.id,
         "log_date": target_date.isoformat(),
     }
@@ -134,7 +134,9 @@ async def create_log(payload: DailyLogCreate, user=Depends(get_current_user)):
     # retries if this Supabase project hasn't had that migration run yet,
     # rather than every food log failing outright until it is.
     result = await write_tolerant(lambda data: supabase.table("daily_logs").insert(data).execute(), row)
-    return result.data[0]
+    # Figures put right in the scan form, before the food was ever logged.
+    custom_food_saved = await custom_food_service.save_corrected(user.id, payload.ingredients, payload.corrected)
+    return {**result.data[0], "custom_food_saved": custom_food_saved}
 
 
 @router.patch("/{log_id}", response_model=DailyLogResponse)
@@ -286,43 +288,9 @@ async def correct_log(request: Request, response: Response, log_id: str, payload
         if payload.ingredients is not None:
             update["ingredients"] = [item.model_dump() for item in payload.ingredients]
 
-        # ------------------------------------------------------------------
-        # Remember what the user just told us (Diagnostic F8).
-        #
-        # This is the single most authoritative nutrition input the app ever
-        # receives — a person reading the label of the product in their hand —
-        # and until now it was written onto this ONE log row and discarded.
-        # The same branded product was re-estimated from scratch tomorrow and
-        # got the same wrong number, forever. Saving it per-100g means one
-        # correction prices every future portion of any size.
-        #
-        # Gated on the user having actually SENT macro values: a pure weight
-        # edit or a workout retag also lands in this branch (the fields are
-        # backfilled from `current` above), and persisting a reference value
-        # off the back of a retag would silently promote an old AI estimate to
-        # "the user's own figure". `explicitly_corrected` is what tells the
-        # two apart. Best-effort — save_from_portion never raises, so a
-        # storage problem can never turn a successful edit into an error.
-        # ------------------------------------------------------------------
-        explicitly_corrected = any(
-            getattr(payload, field) is not None
-            for field in ("calories", "protein", "carbs", "fats")
-        )
-        if explicitly_corrected:
-            custom_food_saved = await custom_food_service.save_from_portion(
-                user.id,
-                current["food_name"],
-                new_weight,
-                {
-                    "calories_per_100g": update["calories"],
-                    "protein_per_100g": update["protein"],
-                    "carbs_per_100g": update["carbs"],
-                    "fats_per_100g": update["fats"],
-                    "fiber_per_100g": update["fiber"],
-                    "sugar_per_100g": update["sugar"],
-                    "sodium_per_100g": update["sodium"],
-                },
-            )
+        # A person reading the label of the product in their hand is the best
+        # source there is, so it is kept for next time.
+        custom_food_saved = await custom_food_service.save_corrected(user.id, payload.ingredients, payload.corrected)
 
     # workout_tag is independent of the food-name-change branch above (a
     # retag never re-triggers a macro re-estimate) — applied to either branch

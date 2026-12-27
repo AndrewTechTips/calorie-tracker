@@ -16,6 +16,8 @@ raising an exception type nothing downstream recognizes.
 
 import asyncio
 import re
+import unicodedata
+from pathlib import Path
 
 import httpx
 from google.genai import errors as gemini_errors
@@ -748,27 +750,16 @@ async def test_a_normal_gemini_result_gets_no_backup_service_note(monkeypatch):
 
 
 def test_the_fallback_note_does_not_trip_the_frontend_uncertain_tier():
-    """frontend/src/log/scanConfidence.ts's LOW_CONFIDENCE_PHRASES keyword-matches this note to
-    drop the confidence badge to the "uncertain" tier, and that list is
-    ENGLISH-ONLY. Copy that tripped it would give an English user a warning
-    triangle and a Romanian user a sparkle for the identical situation.
-
-    Getting the tier right for a fallback result is worth doing — but keyed off
-    provenance in the frontend, not smuggled in through a substring coincidence
-    in one of two languages. This test pins the current, deliberate choice so a
-    later copy edit cannot reintroduce the asymmetry by accident."""
-    low_confidence_phrases = [
-        "hard to tell", "hard to see", "difficult to", "couldn't fully",
-        "could not fully", "partially obscured", "low light", "blurry",
-        "rough estimate", "uncertain", "not clearly visible", "guess", "unclear",
-    ]
+    """scanConfidence.ts reads the note for the model's doubt about what it
+    saw. Our own words about which service answered must not read as that, in
+    either language. The list is read from the file, so it cannot drift."""
+    source = (Path(__file__).parents[2] / "frontend/src/log/scanConfidence.ts").read_text()
+    block = source.split("LOW_CONFIDENCE_PHRASES = [", 1)[1].split("];", 1)[0]
+    phrases = re.findall(r'"([^"]+)"', block)
+    assert "unclear" in phrases and "neclar" in phrases
     for language, copy in gemini_service._FALLBACK_CONFIDENCE_NOTE.items():
-        lowered = copy.lower()
-        tripped = [p for p in low_confidence_phrases if p in lowered]
-        assert not tripped, (
-            f"{language} fallback copy contains {tripped} — that silently changes the "
-            "frontend confidence badge, and only for English readers"
-        )
+        folded = unicodedata.normalize("NFD", copy).encode("ascii", "ignore").decode().lower()
+        assert not [p for p in phrases if p in folded], language
 
 
 # --- Opportunistic vision fallback (2026-11-08) ------------------------------

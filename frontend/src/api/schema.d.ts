@@ -2006,6 +2006,8 @@ export interface components {
             calories?: number | null;
             /** Carbs */
             carbs?: number | null;
+            /** Corrected */
+            corrected?: number[] | null;
             /** Fats */
             fats?: number | null;
             /** Fiber */
@@ -2031,6 +2033,8 @@ export interface components {
             calories: number;
             /** Carbs */
             carbs: number;
+            /** Corrected */
+            corrected?: number[] | null;
             /** Fats */
             fats: number;
             /**

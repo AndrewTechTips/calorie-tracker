@@ -45,6 +45,7 @@ export interface ScanPayload extends Aggregate {
   food_name: string;
   ingredients: Ingredient[];
   source: "ai";
+  corrected?: number[];
   log_date?: string;
   workout_tag?: string;
 }
@@ -58,7 +59,7 @@ export interface ScanHooks {
   ): unknown;
   announceLogged(payload: ScanPayload): void;
   onThumbnailsUpdated(): void;
-  onReturnToEdit(context: ScanEditContext, ingredients: Ingredient[], photo: File | null): void;
+  onReturnToEdit(context: ScanEditContext, ingredients: Ingredient[], photo: File | null, corrected: number[]): void;
 }
 let hooks: ScanHooks | null = null;
 
@@ -564,7 +565,7 @@ function submitReview(): void {
   // One ingredient shows no name of its own (IngredientsView's flat form):
   // the sheet's name is its name.
   if (ingredients.length === 1 && ingredients[0]) ingredients[0] = { ...ingredients[0], food_name: name };
-  const payload: ScanPayload = { food_name: name, ...reviewIngredients.getAggregate(), ingredients, source: "ai" };
+  const payload: ScanPayload = { food_name: name, ...reviewIngredients.getAggregate(), ingredients, source: "ai", corrected: reviewIngredients.getCorrected() };
   if (targetDate) payload.log_date = targetDate;
   // A toast, not the upload stage's error, which is off screen here.
   if (payload.weight_g <= 0) {
@@ -577,11 +578,13 @@ function submitReview(): void {
   // with both sets of rows, and saving is that form's, unchanged.
   if (editContext) {
     const context = editContext;
-    const merged = [...(context.existingIngredients || []), ...ingredients];
+    const already = context.existingIngredients || [];
+    const merged = [...already, ...ingredients];
+    const corrected = reviewIngredients.getCorrected().map((idx) => already.length + idx);
     closeSheet("scan-sheet");
     clearDraft();
     reset();
-    hooks.onReturnToEdit(context, merged, photo);
+    hooks.onReturnToEdit(context, merged, photo, corrected);
     return;
   }
 

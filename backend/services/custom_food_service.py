@@ -421,6 +421,12 @@ async def save_from_portion(user_id: str, food_name: str, weight_g: float, total
         return False
     if weight_g is None or weight_g < _MIN_WEIGHT_G_TO_STORE:
         return False
+    # Calories typed on their own: the zeros beside them are blanks, and kept
+    # they would price every later portion with no protein, carbs or fat.
+    if totals.get("calories_per_100g") and not any(
+        totals.get(f) for f in ("protein_per_100g", "carbs_per_100g", "fats_per_100g")
+    ):
+        return False
 
     scale = 100.0 / weight_g
     row: dict = {}
@@ -467,3 +473,21 @@ async def save_from_portion(user_id: str, food_name: str, weight_g: float, total
 
     logger.info("Saved custom food %r for user %s (%.0f kcal/100g)", key, user_id, row["calories_per_100g"])
     return True
+
+
+_MACROS = ("calories", "protein", "carbs", "fats", "fiber", "sugar", "sodium")
+
+
+async def save_corrected(user_id: str, ingredients: list | None, corrected: list[int] | None) -> bool:
+    """Keeps the ingredients whose figures the person typed, each under its own
+    name (never the plate's). Everything else in a log may still be the model's
+    estimate, and stored here it would outrank every better answer after it.
+    Returns whether anything was kept; never raises."""
+    saved = False
+    for index in sorted(set(corrected or [])):
+        if ingredients is None or index >= len(ingredients):
+            continue
+        item = ingredients[index]
+        totals = {f"{macro}_per_100g": getattr(item, macro) for macro in _MACROS}
+        saved = await save_from_portion(user_id, item.food_name, item.weight_g, totals) or saved
+    return saved

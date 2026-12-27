@@ -151,6 +151,16 @@ test.describe("editing a logged entry", () => {
     await field(page, "protein").fill("6");
     await page.locator("#manual-submit-btn").click();
     await expect(toast(page)).toContainText("Saved — we'll use your values for this food next time");
+    expect(api.writes.find((w) => w.key === "PATCH /logs/:id")?.body).toMatchObject({ corrected: [0] });
+  });
+
+  test("a new weight alone is not sent as a correction", async ({ page, api }) => {
+    api.logs = [logRow()];
+    await openApp(page);
+    await openLog(page);
+    await field(page, "weight_g").fill("120");
+    await page.locator("#manual-submit-btn").click();
+    await expect.poll(() => api.writes.find((w) => w.key === "PATCH /logs/:id")?.body).toMatchObject({ weight_g: 120, corrected: [] });
   });
 
   test("a new name waits for the re-estimate, and sends only the name, the weight and the timing", async ({ page, api }) => {

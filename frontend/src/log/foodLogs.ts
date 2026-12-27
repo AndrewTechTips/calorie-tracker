@@ -10,7 +10,7 @@
 // `_domKey`, so it stays the same card on screen. Whoever held on to the
 // temporary id (an open edit form, an Undo) can keep using it here.
 import { api, isConnectivityError } from "../api/api";
-import { currentQueueOwner, deleteRecentScanByLogId, enqueueWrite, listQueuedWrites, removeQueuedWrite, updateQueuedWrite } from "../data/db";
+import { clearAiResponses, currentQueueOwner, deleteRecentScanByLogId, enqueueWrite, listQueuedWrites, removeQueuedWrite, updateQueuedWrite } from "../data/db";
 import { removeHeroPhoto } from "./photoStore";
 import { recordSavedMealUse, unrecordSavedMealUse } from "../pantry/savedMealStats";
 import { deleteWithUndo } from "../components/deleteWithUndo";
@@ -26,7 +26,12 @@ import { refreshThumbnailCache } from "./scanThumbs";
 
 type ServerLog = components["schemas"]["DailyLogResponse"];
 /** What a new log says; the rest is the server's. */
-export type NewLog = Pick<ServerLog, "food_name" | "weight_g" | "calories" | "protein" | "carbs" | "fats"> & Partial<ServerLog>;
+export type NewLog = Pick<ServerLog, "food_name" | "weight_g" | "calories" | "protein" | "carbs" | "fats"> &
+  Partial<ServerLog> & {
+    /** The ingredients (by position) with figures typed by the person. For the
+     *  server only: a log on screen does not carry it. */
+    corrected?: number[];
+  };
 export type FoodLog = NewLog & {
   id: string;
   log_date: string;
@@ -133,7 +138,8 @@ export function logFood(entry: NewLog, send?: () => Promise<ServerLog>): { log: 
   const owner = currentQueueOwner();
   const payload = { ...entry, log_date: entry.log_date || host.today() };
   const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const log: FoodLog = { ...payload, id: tempId, logged_at: new Date().toISOString(), _domKey: tempId };
+  const { corrected: _, ...shown } = payload;
+  const log: FoodLog = { ...shown, id: tempId, logged_at: new Date().toISOString(), _domKey: tempId };
   host.set([log, ...host.get()]);
   host.paint(tempId);
   // His hunger is today's: a past day's meal does not feed him.
@@ -143,7 +149,11 @@ export function logFood(entry: NewLog, send?: () => Promise<ServerLog>): { log: 
   const sending = async (): Promise<ServerLog | undefined> => {
     try {
       const saved = (await (send ? send() : api.createLog(payload))) as ServerLog;
-      if (mine === session) arrived(tempId, saved);
+      const kept = learned(saved);
+      if (mine === session) {
+        arrived(tempId, saved);
+        if (kept) showToast(t("toast.customFoodSaved"), "learned", null, { waitTurn: true });
+      }
       return saved;
     } catch (err) {
       // The account that logged it, whoever is signed in by now.
@@ -169,11 +179,19 @@ export function sendQueuedLog({ id, payload, tempId }: Pick<QueuedWrite, "id" | 
   const mine = session;
   const sending = async () => {
     const saved = (await api.createLog(payload)) as ServerLog;
+    learned(saved);
     await removeQueuedWrite(id);
     if (mine === session) arrived(tempId, saved);
   };
   return track(tempId, sending());
 }
+
+/** The server kept a corrected food. The answers kept on the device were given
+ *  before it, and would go on showing the old figures. */
+const learned = (saved: ServerLog): boolean => {
+  if (saved.custom_food_saved) void clearAiResponses();
+  return !!saved.custom_food_saved;
+};
 
 // ------------------------------------------------------------ what is loaded
 /** The server's logs, asked for at `asked`, and with them the ones it did not
@@ -320,10 +338,15 @@ export function showChanged(id: string, changed: Partial<FoodLog>): void {
 export async function correctLog(id: string, change: Partial<FoodLog>): Promise<ServerLog & { custom_food_saved?: boolean }> {
   if (isTemp(id)) await inFlight.get(id);
   const real = sentAs.get(id)?.id ?? findLog(id)?.id ?? id;
-  if (!isTemp(real)) return (await api.correctLog(real, change)) as ServerLog;
+  if (!isTemp(real)) {
+    const saved = (await api.correctLog(real, change)) as ServerLog;
+    learned(saved);
+    return saved;
+  }
   const queued = ((await listQueuedWrites()) as QueuedWrite[]).find((w) => w.tempId === real);
   if (!queued) throw new Error(t("toast.couldNotUpdateEntry"));
-  const set = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined));
+  const set: Partial<FoodLog> = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined));
   await updateQueuedWrite(queued.id, { payload: { ...queued.payload, ...set } });
-  return { ...(findLog(real) as ServerLog), ...set };
+  const { corrected: _, ...shown } = set;
+  return { ...(findLog(real) as ServerLog), ...shown };
 }

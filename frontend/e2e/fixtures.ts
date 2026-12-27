@@ -441,6 +441,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         fats: payload.fats ?? 0,
         fiber: payload.fiber ?? 0,
         source: payload.source ?? "manual",
+        custom_food_saved: api.customFoodSaved,
         saved_meal_id: payload.saved_meal_id ?? null,
         log_date: payload.log_date ?? TODAY,
         logged_at: NOW,

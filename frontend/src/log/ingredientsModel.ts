@@ -16,6 +16,7 @@
 //             was scanned, not 200 g"). A hand-added row has no known
 //             density to scale from, so it is null and a weight edit on it
 //             is taken as-is.
+//   corrected the person typed its figures. A new weight or name is not that.
 //   scale     the "Scale from label" tool, when open: a one-time snapshot of
 //             the row's numbers (the label's, at referenceWeight grams) that
 //             every weight change is rescaled from. It writes straight into
@@ -68,6 +69,7 @@ export interface Row {
   original: Ingredient | null;
   /** The calories were typed by hand, off a label: the macros leave them. */
   ownCalories: boolean;
+  corrected: boolean;
   scale: ScaleTool | null;
   expanded: boolean;
 }
@@ -152,10 +154,15 @@ export function createIngredientsModel() {
     ing,
     original: null,
     ownCalories: false,
+    corrected: false,
     scale: null,
     expanded: false,
     ...over,
   });
+
+  /** Trailing rows added and abandoned (no name, no weight) are dropped
+   *  rather than sent as zeros. */
+  const kept = () => snapshot.rows.filter(({ ing }, idx) => idx === 0 || ing.food_name.trim() || ing.weight_g > 0);
 
   let snapshot: EditorSnapshot = { rows: [row(blankIngredient())] };
   const listeners = new Set<() => void>();
@@ -207,21 +214,26 @@ export function createIngredientsModel() {
 
     /** Seed from a real source (or an empty list, for one blank row). Every
      *  row starts with its tools folded: a real source already has absolute
-     *  numbers, so there is nothing to scale from until asked. */
-    setIngredients(list: readonly unknown[] | null | undefined): void {
+     *  numbers, so there is nothing to scale from until asked. `corrected`:
+     *  another form's getCorrected(), when the rows come from there. */
+    setIngredients(list: readonly unknown[] | null | undefined, corrected: readonly number[] = []): void {
       const ingredients = (list?.length ? list : [blankIngredient()]).map(sanitizeIngredient);
-      commit(ingredients.map((ing) => row(ing, { original: ing.weight_g > 0 ? { ...ing } : null })));
+      commit(ingredients.map((ing, idx) => row(ing, { original: ing.weight_g > 0 ? { ...ing } : null, corrected: corrected.includes(idx) })));
     },
 
     /** The rows as they will be sent. Each row's fields are already the real
      *  absolute numbers (the scale tool writes into them), so there is no
-     *  resolve-at-read-time step. Trailing rows added and abandoned (no
-     *  name, no weight) are dropped rather than sent as zeros. */
+     *  resolve-at-read-time step. */
     getIngredients(): Ingredient[] {
-      return snapshot.rows
-        .map((r) => r.ing)
-        .filter((ing, idx) => idx === 0 || ing.food_name.trim() || ing.weight_g > 0)
-        .map((ing) => ({ ...ing, food_name: ing.food_name.trim() || t("ingredients.unnamed") }));
+      return kept().map(({ ing }) => ({ ...ing, food_name: ing.food_name.trim() || t("ingredients.unnamed") }));
+    },
+
+    /** Which of getIngredients() have figures typed by the person: the server
+     *  keeps those as their own foods. One of several without a name has
+     *  nothing to be kept under; an only row goes by the form's name. */
+    getCorrected(): number[] {
+      const rows = kept();
+      return rows.flatMap((r, idx) => (r.corrected && (rows.length === 1 || r.ing.food_name.trim()) ? [idx] : []));
     },
 
     getAggregate(): Aggregate {
@@ -273,7 +285,7 @@ export function createIngredientsModel() {
         const ownCalories = field === "calories" ? value > 0 : r.ownCalories;
         if (!ownCalories && field !== "calories" && field !== "fiber") ing.calories = caloriesFromMacros(ing);
         const original = r.original && ing.weight_g > 0 ? { ...ing } : r.original;
-        return { ...r, scale: null, ing, ownCalories, original };
+        return { ...r, scale: null, ing, ownCalories, corrected: true, original };
       });
     },
 
@@ -314,7 +326,7 @@ export function createIngredientsModel() {
       const source = snapshot.rows[idx];
       if (!source) return;
       const rows = snapshot.rows.slice();
-      rows.splice(idx + 1, 0, row({ ...source.ing }, { original: source.original ? { ...source.original } : null, ownCalories: source.ownCalories, expanded: true }));
+      rows.splice(idx + 1, 0, row({ ...source.ing }, { original: source.original ? { ...source.original } : null, ownCalories: source.ownCalories, corrected: source.corrected, expanded: true }));
       commit(rows);
     },
 

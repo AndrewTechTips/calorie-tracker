@@ -501,6 +501,11 @@ class DailyLogCreate(BaseModel):
     # can decrement that specific meal's usage tally — `source: "saved_meal"`
     # alone could never say which one.
     saved_meal_id: Optional[str] = Field(default=None, max_length=64)
+    # Which of `ingredients` (by position) had their nutrition figures typed by
+    # the person, not only their weight. Those are kept as their own foods; it
+    # is a request-only field, never stored. Absent (an older app) means none:
+    # an edit sends every figure back, so nothing else can tell the two apart.
+    corrected: Optional[list[Annotated[int, Field(ge=0, lt=15)]]] = Field(default=None, max_length=15)
 
 
 class DailyLogCorrection(BaseModel):
@@ -537,6 +542,8 @@ class DailyLogCorrection(BaseModel):
     # routers/logs.py::correct_log) since a rename collapses back to one
     # implicit ingredient rather than carrying over a now-stale breakdown.
     ingredients: Optional[list[IngredientItem]] = Field(default=None, max_length=15)
+    # As in DailyLogCreate.
+    corrected: Optional[list[Annotated[int, Field(ge=0, lt=15)]]] = Field(default=None, max_length=15)
 
 
 class DailyLogListItem(BaseModel):
@@ -605,8 +612,8 @@ class DailyLogResponse(DailyLogListItem):
 
     ingredients: Optional[list[IngredientItem]] = None
 
-    # NOT a database column — a per-response signal set only by
-    # PATCH /logs/{id}, and only when that correction was actually persisted
+    # NOT a database column — a per-response signal set only by POST /logs and
+    # PATCH /logs/{id}, and only when a correction was actually persisted
     # to public.custom_foods as a reusable per-100g fact.
     #
     # It exists so the frontend never has to re-derive whether a save

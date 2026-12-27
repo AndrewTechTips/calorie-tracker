@@ -278,6 +278,22 @@ test.describe("the review", () => {
     expect(api.logs).toHaveLength(0);
   });
 
+  test("a figure put right before logging is sent as the user's own, and is said to be kept", async ({ page, api }) => {
+    await open(page);
+    api.describeResult = { ...api.scanResult };
+    api.customFoodSaved = true;
+    await describe(page, "eggs");
+    const input = (row: number, name: string) => rows(page).nth(row).locator(`.ingredient-input[data-field="${name}"]`).first();
+    await input(0, "weight_g").fill("77");
+    // Folded rows open for the figures.
+    if (!(await input(1, "protein").isVisible())) await rows(page).nth(1).locator("[aria-expanded]").first().click();
+    await input(1, "protein").fill("9");
+    const sent = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/logs"));
+    await confirm(page).click();
+    expect((await sent).postDataJSON().corrected).toEqual([1]);
+    await expect(toast(page)).toContainText("we'll use your values for this food next time", { timeout: 15_000 });
+  });
+
   test("adding a row is an edit too", async ({ page, api }) => {
     api.describeResult = { ...api.scanResult };
     await open(page);
