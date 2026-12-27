@@ -11,6 +11,7 @@ import { maybeShowTabTip } from "./app/firstRun";
 import { initErrorReports } from "./app/errorReports";
 import { analyticsContext, initLazy, loadCoach, loadDiscover, loadMealSuggester, loadPantry, loadProgress, loadSettings, pantry } from "./app/lazy";
 import { loadAll, retryToast, waitForHome, watchTheDay } from "./app/load";
+import { initNewVersion } from "./app/newVersion";
 import { render } from "./app/render";
 import { initServiceWorker } from "./app/serviceWorker";
 import { onSignedIn, onSignedOut } from "./app/session";
@@ -292,6 +293,7 @@ setDamageControlHooks({
 });
 initInstallPrompt(() => showToast(t("install.installedToast"), "success"));
 initServiceWorker();
+initNewVersion();
 initTrain();
 initNotifications();
 initTabSwipe();

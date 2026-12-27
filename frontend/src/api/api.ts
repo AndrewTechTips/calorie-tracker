@@ -63,7 +63,20 @@ async function tokenToSend(): Promise<string> {
   throw new Error(t(rememberedSession() ? "api.unreachable" : "api.notSignedIn"));
 }
 
-async function request<T = null>(path: string, { method = "GET", json, formData, timeoutMs = DEFAULT_TIMEOUT_MS, signal }: RequestOptions = {}): Promise<T> {
+let underWay = 0;
+/** Something is still being sent or read: not the moment to reload the page. */
+export const requestsUnderWay = (): boolean => underWay > 0;
+
+async function request<T = null>(path: string, options: RequestOptions = {}): Promise<T> {
+  underWay++;
+  try {
+    return await send<T>(path, options);
+  } finally {
+    underWay--;
+  }
+}
+
+async function send<T>(path: string, { method = "GET", json, formData, timeoutMs = DEFAULT_TIMEOUT_MS, signal }: RequestOptions): Promise<T> {
   const token = await tokenToSend();
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   let body: BodyInit | undefined;

@@ -540,8 +540,20 @@ async function handleImmutableAsset(request) {
 /** @param {Request} request */
 async function handleEntryPoint(request) {
   const cache = await caches.open(CACHE_NAME);
-  try {
+  const index = isIndexDocument(new URL(request.url));
+  // The app asking which version is out (src/app/newVersion.ts), or having
+  // itself kept on its first visit (serviceWorker.ts). The page it runs from
+  // goes on needing the files of its own version: none is dropped here.
+  if (index && request.mode !== "navigate") {
     const response = await fetch(request);
+    if (response.ok && !(await cache.match(shellKey(request)))) await cache.put(shellKey(request), response.clone()).catch(() => {});
+    return response;
+  }
+  try {
+    // The host lets a browser keep the page for ten minutes; the files an
+    // older one names are gone from there. By its address, because a
+    // navigation cannot be asked for again with other options.
+    const response = await fetch(index ? new Request(request.url, { cache: "no-cache" }) : request);
     if (response.ok) {
       // Both clones are taken up front, before either body is read. Cloning is
       // a stream tee, so taking the second clone after the first has already
@@ -549,7 +561,7 @@ async function handleEntryPoint(request) {
       // untouched body and the original is still free to be returned.
       const forReconcile = response.clone();
       const forCache = response.clone();
-      if (isIndexDocument(new URL(request.url))) {
+      if (index) {
         // Runs BEFORE the put below, so it still has the previous generation's
         // index.html to compare against. Never allowed to fail the request —
         // eviction is housekeeping, and a user waiting on the page should not
@@ -565,7 +577,7 @@ async function handleEntryPoint(request) {
     // before shellKey() left the installed app's page.
     const cached =
       (await cache.match(shellKey(request))) ||
-      (isIndexDocument(new URL(request.url)) && (await cache.match(new URL("index.html", worker.registration.scope).href)));
+      (index && (await cache.match(new URL("index.html", worker.registration.scope).href)));
     if (cached) return cached;
     throw new Error("offline and no cached entry point");
   }

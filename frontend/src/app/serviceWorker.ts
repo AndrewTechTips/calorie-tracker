@@ -1,12 +1,21 @@
-// The service worker (public/sw.js): the app opens offline, and a new version is
-// picked up.
+// The service worker (public/sw.js): the app opens offline.
 
 const CHECK_MS = 60 * 60 * 1000;
+
+/** On the first visit the page was here before the worker, which keeps only
+ *  what passes through it: asked for once more, from the browser's own copy,
+ *  so that the app opens offline from the next time on. */
+export function keepWhatIsHere(): void {
+  const files = performance.getEntriesByType("resource").map((file) => file.name);
+  const ours = files.filter((url) => url.startsWith(new URL("assets/", location.href).href));
+  for (const url of new Set([new URL(".", location.href).href, ...ours])) fetch(url).catch(() => {});
+}
 
 /** Boot; after the page has loaded, so it does not slow that down. */
 export function initServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
   const start = () => {
+    if (!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", keepWhatIsHere, { once: true });
     navigator.serviceWorker
       .register("sw.js")
       .then((registration: ServiceWorkerRegistration | undefined) => {
@@ -20,16 +29,6 @@ export function initServiceWorker(): void {
         setInterval(check, CHECK_MS);
       })
       .catch(() => {}); // the app works without it
-
-    // A new version has taken over (sw.js does not wait to), but the code
-    // running here is still the old one: without this, an installed app stays
-    // on it until it is reinstalled. Once, or it could loop.
-    let reloading = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    });
   };
   // The app itself may have come after the page had finished (src/start.ts).
   if (document.readyState === "complete") start();

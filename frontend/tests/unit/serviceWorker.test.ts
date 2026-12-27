@@ -194,8 +194,9 @@ test("taking over drops this app's old caches and nobody else's", async () => {
 });
 
 describe("offline", () => {
-  const get = async (w: ReturnType<typeof worker>, path: string) => {
-    const answer = (await w.send("fetch", { request: new Request(new URL(path, SCOPE)) })) as Response;
+  const get = async (w: ReturnType<typeof worker>, path: string, mode = "navigate") => {
+    const request = Object.defineProperty(new Request(new URL(path, SCOPE)), "mode", { value: mode });
+    const answer = (await w.send("fetch", { request })) as Response;
     return answer.text();
   };
   const offline = vi.fn(async () => {
@@ -216,6 +217,26 @@ describe("offline", () => {
     await get(worker({ caches, fetch: vi.fn(async () => new Response(page("bbbbbbbb"))) }), "index.html");
     expect([...(caches.stores.get("ironlog-shell-v4")?.keys() ?? [])]).toEqual([SCOPE]);
     expect(await get(worker({ caches, fetch: offline }), "")).toBe(page("bbbbbbbb"));
+  });
+
+  test("opened, the page is asked for afresh, not taken from the browser's copy", async () => {
+    const fetch = vi.fn(async (_request: Request) => new Response("app"));
+    await get(worker({ fetch }), "?view=weekly_recap");
+    expect(fetch.mock.calls[0]?.[0]).toMatchObject({ url: `${SCOPE}?view=weekly_recap`, cache: "no-cache" });
+  });
+
+  // src/app/newVersion.ts asks from a page that still needs its own files.
+  test("the app asking which version is out loses nothing of its own", async () => {
+    const mine = { [SCOPE]: "page 1", [`${SCOPE}assets/progress-aaaaaaaa.js`]: "1" };
+    const caches = fakeCaches({ "ironlog-shell-v4": mine });
+    expect(await get(worker({ caches, fetch: vi.fn(async () => new Response("page 2")) }), "", "cors")).toBe("page 2");
+    expect(Object.fromEntries(caches.stores.get("ironlog-shell-v4") ?? [])).toEqual(mine);
+  });
+
+  test("on a first visit the app has its page kept", async () => {
+    const caches = fakeCaches();
+    await get(worker({ caches, fetch: vi.fn(async () => new Response("app")) }), "", "cors");
+    expect(await get(worker({ caches, fetch: offline }), "index.html")).toBe("app");
   });
 
   test("a page never saved fails, instead of showing the app in its place", async () => {
