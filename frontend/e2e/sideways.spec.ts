@@ -145,6 +145,17 @@ test.describe("rows that scroll sideways", () => {
     await expect(page.locator(".wardrobe-row")).toHaveCSS("touch-action", "pan-x pan-y");
   });
 
+  test("Train: the muscle groups above the exercises go sideways, and stay where they are put", async ({ page }) => {
+    await openApp(page);
+    await page.locator('.nav-btn[data-view="train"]').click();
+    await page.locator("#train-see-exercises").click();
+    const row = page.locator(".gym-tabs");
+    await expect(row).toHaveCSS("touch-action", "pan-x pan-y");
+    await page.waitForTimeout(500);
+    await drag(page, ".gym-tabs", -150, 24);
+    expect(await row.evaluate((e) => e.scrollLeft)).toBeGreaterThan(20);
+  });
+
   test("Progress → Calories: from the suggested targets the sheet scrolls", async ({ page, api }) => {
     api.insights = {
       forecast: { data_sufficient: false, method: "regression", anomaly_window_days: 14, projections: [], anomalies: [] },
@@ -187,8 +198,7 @@ test.describe("Today's Journal", () => {
   const LIST = "#log-list";
   const eaten = (n: number) =>
     Array.from({ length: n }, (_, i) => {
-      const at = new Date();
-      at.setHours(9, i, 0, 0);
+      const at = new Date(Date.now() - i * 1000); // the mock's day is UTC's, so not a fixed hour of ours
       return { ...weekLogs()[0], id: `today-${i}`, food_name: `Food ${i}`, log_date: at.toISOString().slice(0, 10), logged_at: at.toISOString() } as Schemas["DailyLogResponse"];
     });
   const screen = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".view")].filter((v) => !v.hidden).map((v) => v.id));

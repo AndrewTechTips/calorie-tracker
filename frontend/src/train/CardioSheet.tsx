@@ -24,7 +24,7 @@ import {
 import { closeCardioSheet, useCardioSheet } from "./cardioSheetStore";
 import { estimateSegments } from "./cardioMath";
 import { applySession } from "./reconcile";
-import { todayIso } from "./sessionModel";
+import { todayIso, underWay } from "./sessionModel";
 import { sessionsForDate } from "./sessionsStore";
 
 interface SavedSession {
@@ -106,7 +106,7 @@ function CardioForm({ initial, editingId, footer }: { initial: FormSegment[]; ed
       }
       // Cardio attaches to a session. Reuse today's open one: a bike finisher
       // after a lift belongs to the same session, not a second one beside it.
-      let session = sessionsForDate(todayIso()).find((s) => !s.ended_at) || null;
+      let session = sessionsForDate(todayIso()).find((s) => underWay(s)) || null;
       if (!session) {
         session = await api.createWorkoutSession({ session_date: todayIso() });
         if (session) applySession(session);

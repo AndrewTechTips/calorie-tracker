@@ -2,6 +2,7 @@
 // to be taken into it when it opens, kept in it, and taken back when it closes.
 // (The other half is in its markup: role="dialog", aria-modal, a name.)
 import { useEffect, useLayoutEffect, type RefObject } from "react";
+import { watchLayer } from "../shell/backButton";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
@@ -59,8 +60,21 @@ export function keepTabInside(dialog: HTMLElement, event: KeyboardEvent): void {
 /** The full-screen views, in the order they opened. A sheet can be over them. */
 const views: HTMLElement[] = [];
 
+/** Is `over` drawn above `under`? A sheet is above every full screen, except
+ *  one that opens over sheets (.over-sheets): there the later in the page
+ *  wins. */
+const follows = (under: Element, over: Element) => Boolean(under.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING);
+const sheetOver = (view: Element) =>
+  [...document.querySelectorAll(".sheet-overlay:not([hidden])")].some((sheet) => !view.classList.contains("over-sheets") || follows(view, sheet));
+
+/** Is a full screen drawn over this open sheet? */
+export const viewOver = (sheet: Element): boolean => views.some((view) => view.classList.contains("over-sheets") && follows(sheet, view));
+
 /** A full-screen view (.fullscreen-view): all of the above, and Escape. */
 export function useFullscreenDialog(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void): void {
+  useLayoutEffect(() => {
+    if (ref.current) watchLayer(ref.current);
+  }, [ref]);
   useLayoutEffect(() => {
     const view = ref.current;
     if (!open || !view) return;
@@ -75,7 +89,7 @@ export function useFullscreenDialog(ref: RefObject<HTMLElement | null>, open: bo
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const view = ref.current;
-      if (!view || view !== views[views.length - 1] || document.querySelector(".sheet-overlay:not([hidden])")) return;
+      if (!view || view !== views[views.length - 1] || sheetOver(view)) return;
       if (event.key === "Escape" && !event.isComposing) {
         event.preventDefault();
         event.stopImmediatePropagation();

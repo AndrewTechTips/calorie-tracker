@@ -1,17 +1,16 @@
 // The weekly plan's four sheets: one weekday's plan, "My routines", the routine
 // picker and the routine editor.
 //
-// The routine editor's exercise search is ExerciseSearch.tsx, the same one
-// the session logger uses.
-import { DumbbellIcon, TrashIcon } from "../components/icons";
+// The editor's exercises are chosen in ExercisePicker.tsx, like a workout's.
+import { DumbbellIcon, PlusIcon, TrashIcon } from "../components/icons";
 import { countedExercises } from "../i18n/counted";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { getLocale } from "../i18n/runtime";
-import { getLanguage } from "../i18n/runtime";
-import { translateExerciseName } from "./exerciseI18n";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
-import { ExerciseSearch } from "./ExerciseSearch";
+import { schemeOf, shownName, useGT } from "./i18n";
+import { startRoutineToday } from "./index";
+import { openPickerToAdd } from "./mount";
 import { assignRoutine, clearDay, deleteRoutine, saveRoutine, usePlan } from "./planActions";
 import { type EditorRow, editorRow, routinePayload, weekdayName, withTarget } from "./planModel";
 import {
@@ -24,8 +23,6 @@ import {
   useRoutineSheets,
 } from "./routineSheetsStore";
 import { loadRoutines, type Routine } from "./weeklyPlan";
-
-const exerciseLabel = (name: string) => translateExerciseName(name, getLanguage()) as string;
 
 // ---------------------------------------------------------------------------
 // One weekday
@@ -47,12 +44,8 @@ function PlanDaySheet() {
                 day.exercises.map((ex, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: a routine may list the same exercise twice; order is the identity
                   <div key={i} className="plan-day-exercise-row">
-                    <span className="plan-day-exercise-name">{exerciseLabel(ex.exercise_name)}</span>
-                    {ex.target_sets && ex.target_reps ? (
-                      <span className="plan-day-exercise-scheme mono">
-                        {ex.target_sets}×{ex.target_reps}
-                      </span>
-                    ) : null}
+                    <span className="plan-day-exercise-name">{shownName(ex.exercise_name)}</span>
+                    {schemeOf(ex) ? <span className="plan-day-exercise-scheme mono">{schemeOf(ex)}</span> : null}
                   </div>
                 ))
               ) : (
@@ -149,6 +142,7 @@ function RoutinePickerSheet() {
 // ---------------------------------------------------------------------------
 function RoutinesSheet() {
   const t = useT();
+  const gt = useGT();
   const { routinesOpen } = useRoutineSheets();
   const { routines } = usePlan();
 
@@ -160,8 +154,10 @@ function RoutinesSheet() {
       <div className="wd-set-list" id="plan-routines-list">
         {routines.map((routine) => (
           <div key={routine.id} className="plan-routine-row" data-routine-id={routine.id}>
-            <span className="plan-routine-row-name">{routine.name}</span>
-            <span className="plan-routine-row-count mono">{countedExercises(routine.exercises.length)}</span>
+            <span className="plan-routine-row-name">
+              {routine.name}
+              <span className="plan-routine-row-count">{countedExercises(routine.exercises.length)}</span>
+            </span>
             <div className="plan-routine-row-actions">
               <button
                 type="button"
@@ -188,6 +184,18 @@ function RoutinesSheet() {
               >
                 <TrashIcon />
               </button>
+              <button
+                type="button"
+                className="gym-pill"
+                aria-label={gt("gym.repeatAria", { name: routine.name })}
+                disabled={!routine.exercises.length}
+                onClick={() => {
+                  closeRoutinesSheet();
+                  startRoutineToday(routine, routine.name);
+                }}
+              >
+                {gt("gym.repeat")}
+              </button>
             </div>
           </div>
         ))}
@@ -211,19 +219,18 @@ function RoutineEditorForm({ routine, assignTo }: { routine: Routine | null; ass
   const [busy, setBusy] = useState(false);
   const nextKey = useRef(rows.length);
   const nameRef = useRef<HTMLInputElement>(null);
-  const [searchKey, setSearchKey] = useState(0);
+  const gt = useGT();
 
   // Focus the name once the sheet has taken focus for itself.
   useEffect(() => {
     nameRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // A picked exercise joins the list and the search starts over, empty.
-  const addExercise = (exerciseName: string, category: string | null) => {
-    const key = nextKey.current++;
-    setRows((current) => [...current, editorRow({ exercise_name: exerciseName, category }, key)]);
-    setSearchKey((n) => n + 1);
-  };
+  const addExercises = () =>
+    openPickerToAdd(
+      rows.map((r) => r.exercise_name),
+      (chosen) => setRows((current) => [...current, ...chosen.map((ex) => editorRow(ex, nextKey.current++))]),
+    );
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -258,7 +265,7 @@ function RoutineEditorForm({ routine, assignTo }: { routine: Routine | null; ass
       <div className="routine-editor-exercises" id="routine-editor-exercises">
         {rows.map((row, idx) => (
           <div key={row.key} className="routine-exercise-row">
-            <span className="routine-exercise-name">{exerciseLabel(row.exercise_name)}</span>
+            <span className="routine-exercise-name">{shownName(row.exercise_name)}</span>
             <input
               type="number"
               className="routine-exercise-target"
@@ -283,7 +290,7 @@ function RoutineEditorForm({ routine, assignTo }: { routine: Routine | null; ass
             <button
               type="button"
               className="routine-exercise-remove"
-              aria-label={t("routines.removeExerciseAriaLabel", { name: row.exercise_name })}
+              aria-label={t("routines.removeExerciseAriaLabel", { name: shownName(row.exercise_name) })}
               onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -297,13 +304,10 @@ function RoutineEditorForm({ routine, assignTo }: { routine: Routine | null; ass
         <span>{t("routines.noExercisesYet")}</span>
       </p>
 
-      <ExerciseSearch
-        key={searchKey}
-        inputId="routine-exercise-search-input"
-        resultsId="routine-exercise-search-results"
-        label={t("routines.addExerciseLabel")}
-        onSelect={addExercise}
-      />
+      <button type="button" className="gym-quiet-btn" id="routine-editor-add" onClick={addExercises}>
+        <PlusIcon />
+        {gt("gym.addExercises")}
+      </button>
 
       <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
         {t("routines.saveBtn")}

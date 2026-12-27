@@ -15,7 +15,7 @@
 import { isAppScrollLocked } from "./scrollLock";
 
 /** What it is shown for. Short lists inside a page do without. */
-const SCROLLERS = "#app, .sheet, .fullscreen-view-body, .ws-body, .cook-stage, .auth-screen, .ollie-help-modal";
+const SCROLLERS = "#app, .sheet, .fullscreen-view-body, .cook-stage, .auth-screen, .ollie-help-modal";
 const LINGER_MS = 900;
 /** A page this little longer than the screen needs no bar. */
 const WORTH_IT_PX = 24;

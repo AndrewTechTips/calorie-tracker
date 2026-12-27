@@ -18,24 +18,18 @@ import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
 import { useLanguage, useT } from "../i18n";
 import { monthCells, weekdayLabels } from "./calendarModel";
 import { firstOfMonth, getDiary, setDiary, subscribeDiary } from "./diaryStore";
-import { closeSession, openSession, startOrOpenSession } from "./logger";
+import { titleOf } from "./i18n";
+import { closeSession, openSession } from "./logger";
+import { openPickerToStart } from "./mount";
 import { deleteSession } from "./sessionActions";
-import { parseIsoDate, todayIso } from "./sessionModel";
+import { type LoggerSession, parseIsoDate, todayIso } from "./sessionModel";
 import type { StoredSession } from "./sessionsStore";
 import { useSessions } from "./useSessions";
 
-interface DiarySession {
-  id: string;
-  name?: string | null;
-  calories_burned?: number | null;
-  started_at: string;
-  sets?: unknown[];
-}
-
-/** "5 sets · 18:30" */
-function sessionMeta(session: DiarySession): string {
+/** "5 sets, 18:30" */
+function sessionMeta(session: LoggerSession): string {
   const time = new Date(session.started_at).toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
-  return `${countedSets((session.sets || []).length)} · ${time}`;
+  return [session.sets?.length ? countedSets(session.sets.length) : null, time].filter(Boolean).join(", ");
 }
 
 export function openDiary(): void {
@@ -109,7 +103,7 @@ function Calendar({ cursor, selected, sessions }: { cursor: Date; selected: stri
 function DayDetail({ selected, all }: { selected: string; all: StoredSession[] }) {
   const t = useT();
   useLanguage();
-  const sessions = all.filter((s) => s.session_date === selected) as DiarySession[];
+  const sessions = all.filter((s) => s.session_date === selected) as LoggerSession[];
   const open = (id: string) => openSession(id);
   return (
     <section className="wk-card" id="wd-day-detail" data-accent="workout">
@@ -117,7 +111,7 @@ function DayDetail({ selected, all }: { selected: string; all: StoredSession[] }
         <h2 className="mono" id="wd-day-detail-date">
           {parseIsoDate(selected).toLocaleDateString(getLocale(), { weekday: "long", month: "long", day: "numeric" })}
         </h2>
-        <button type="button" className="section-action-btn wd-start-btn" id="wd-start-workout-btn" onClick={() => void startOrOpenSession()}>
+        <button type="button" className="section-action-btn wd-start-btn" id="wd-start-workout-btn" onClick={() => openPickerToStart([])}>
           {t("workoutDiary.startWorkoutBtn")}
         </button>
       </div>
@@ -134,7 +128,7 @@ function DayDetail({ selected, all }: { selected: string; all: StoredSession[] }
           <li key={s.id} className="log-item" data-id={s.id} onClick={() => open(s.id)}>
             <div className="log-item-body">
               <button type="button" className="log-item-name row-open">
-                {s.name || t("workoutDiary.sessionUntitled")}
+                {titleOf(s)}
               </button>
               <div className="log-item-meta">{sessionMeta(s)}</div>
             </div>

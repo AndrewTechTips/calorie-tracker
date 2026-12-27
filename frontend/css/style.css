@@ -5295,8 +5295,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
 /* ---- Today's routine, over the water ---- */
 
 /* Dashboard "Today is X" prompt — a fourth .status-banner tone alongside the
-   existing success/info/warning/danger ones, on the same workout accent
-   .wd-summary-calories/.wd-rest-timer-time already use rather than a new hue. */
+   existing success/info/warning/danger ones, on the workout accent. */
 .status-banner.tone-routine { border-left-color: var(--c-calories); }
 .status-banner.tone-routine .status-banner-icon { color: var(--c-calories); }
 
@@ -5354,4 +5353,3 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .app::-webkit-scrollbar {
   left: min(0px, calc((100% - 44px) / 2));
   right: min(0px, calc((100% - 44px) / 2));
 }
-.train-today-cardio { min-height: 44px; }

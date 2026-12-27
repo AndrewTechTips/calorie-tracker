@@ -10,10 +10,11 @@ import { t } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { unlockAppScroll } from "../shell/scrollLock";
 import { resetDiary, setDiary } from "./diaryStore";
+import type { Group } from "./exercises/catalogue";
 import { withTrain } from "./lazy";
 import { activeSessionId, closeSession, renameOpenSession, startOrOpenSession } from "./logger";
-import { todayIso } from "./sessionModel";
-import { forgetSessionLoads, getSessions, loadSessions, removeSession, replaceSession, type StoredSession } from "./sessionsStore";
+import { type LoggerSession, todayIso } from "./sessionModel";
+import { findSession, forgetSessionLoads, getSessions, loadSessions, PENDING_FLAG, removeSession, replaceSession, type StoredSession } from "./sessionsStore";
 import { initRoutineBanner, type PlanDay, resetWeeklyPlan } from "./weeklyPlan";
 
 function openFailed() {
@@ -39,18 +40,26 @@ export function openWorkoutDiary(prefillExerciseName: string | null = null, pref
   withTrain((m) => m.openWorkoutDiaryView(), openFailed);
 }
 
-/** "Start" on today's planned routine: straight into the logger with the
- *  routine's exercises as chips. */
-export function startRoutineToday(routine: Pick<PlanDay, "exercises"> | null): void {
+/** Today's planned routine, or a routine picked by hand: straight in, with
+ *  its exercises laid out. */
+export function startRoutineToday(routine: Pick<PlanDay, "exercises">, name: string): void {
   selectToday();
-  void startOrOpenSession({ routine: routine?.exercises || [] });
+  void startOrOpenSession({ plan: routine.exercises, routine: true, name });
 }
 
-/** "Free session" / "Start workout": today, unplanned (or the session
- *  already there). */
-export function startFreeSession(): void {
+/** An earlier workout again, today. What to lift comes from the last time. */
+export function startAgain(session: Pick<LoggerSession, "sets" | "name">): void {
+  const inOrder = [...(session.sets ?? [])].sort((a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at));
+  const plan = new Map(inOrder.map((s) => [s.exercise_name.trim().toLowerCase(), { exercise_name: s.exercise_name, category: s.category ?? null }]));
+  closeSession();
   selectToday();
-  void startOrOpenSession();
+  void startOrOpenSession({ plan: [...plan.values()], name: session.name ?? null });
+}
+
+/** Choosing what to do today, from these muscle groups or from everything. */
+export function chooseExercises(groups: Group[] = []): void {
+  selectToday();
+  withTrain((m) => m.openPickerToStart(groups), openFailed);
 }
 
 // ---------------------------------------------------------------------------
@@ -103,14 +112,23 @@ export function getCachedSessions(): StoredSession[] {
 // ---------------------------------------------------------------------------
 /** A queued create or set came back. `tempSessionId` is passed only for a
  *  replayed session creation, whose local stand-in has a different id from
- *  the row the server just made and is dropped rather than updated. */
-export function applySyncedWorkoutSession(saved: StoredSession, tempSessionId: string | null = null): void {
+ *  the row the server just made and is dropped rather than updated;
+ *  `tempSetId` for a replayed set, which the answer now has. */
+export function applySyncedWorkoutSession(saved: StoredSession, tempSessionId: string | null = null, tempSetId: string | null = null): void {
+  // Sets queued behind this one stay on screen until their own turn.
+  const waiting = (findSession(tempSessionId ?? saved.id)?.sets ?? []).filter((s) => (s as { [PENDING_FLAG]?: boolean })[PENDING_FLAG] && s.id !== tempSetId);
   if (tempSessionId) {
     removeSession(tempSessionId);
-    // Whoever was mid-workout stays on the same session, under its real id.
-    renameOpenSession(tempSessionId, saved.id);
   }
-  replaceSession(saved);
+  replaceSession(waiting.length ? { ...saved, sets: [...(saved.sets ?? []), ...waiting] } : saved);
+  // Whoever was mid-workout stays on the same session, under its real id.
+  if (tempSessionId) renameOpenSession(tempSessionId, saved.id);
+}
+
+/** A queued set the server rejected: it leaves the workout it was put in. */
+export function dropUnsyncableSet(tempSetId: string): void {
+  const session = getSessions().find((s) => s.sets?.some((x) => x.id === tempSetId));
+  if (session) replaceSession({ ...session, sets: (session.sets ?? []).filter((x) => x.id !== tempSetId) });
 }
 
 /** A queued session the server rejected (not a connectivity failure): drop
@@ -137,7 +155,7 @@ export function goToTrainTab(): void {
 
 export function initTrain(): void {
   // The dashboard's "Today is Push" banner follows the plan.
-  initRoutineBanner((plan) => startRoutineToday(plan));
+  initRoutineBanner((plan) => startRoutineToday(plan, plan.routine_name));
 }
 
 /** Sign-out: nothing of this account may stay on screen, and a fetch it

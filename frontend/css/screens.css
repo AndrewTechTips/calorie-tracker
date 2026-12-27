@@ -6936,7 +6936,7 @@
 
 /* Workout plan detail — one card per training day, styled as a glass sub-card. */
 .discover-plan-day { padding: 12px 14px; border-radius: var(--radius-md); background: var(--glass-bg); border: 1px solid var(--glass-border); margin-bottom: 10px; }
-.discover-plan-day-label { font-size: 12.5px; font-weight: 700; color: var(--c-protein); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 8px; }
+.discover-plan-day-label { margin-bottom: 6px; font-size: 15px; font-weight: 700; }
 .discover-plan-exercise-row { font-size: 13px; padding: 6px 0; }
 .discover-plan-exercise-row + .discover-plan-exercise-row { border-top: 1px solid var(--glass-border); }
 .discover-plan-exercise-row-main { display: flex; align-items: center; gap: 10px; }
@@ -6952,22 +6952,9 @@
   line-height: 1.4;
   color: var(--text-dim);
 }
-.discover-plan-exercise-log-btn {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(var(--c-protein-rgb), 0.14);
-  color: var(--c-protein);
-  transition: background 0.15s, transform 0.15s var(--ease);
-}
-.discover-plan-exercise-log-btn svg { width: 14px; height: 14px; }
-.discover-plan-exercise-log-btn:active { transform: scale(var(--press-scale)); }
-@media (hover: hover) { .discover-plan-exercise-log-btn:hover { background: rgba(var(--c-protein-rgb), 0.24); }
-}
+.discover-plan-day-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 10px; }
+.discover-plan-day-actions .btn { flex: 1 1 130px; min-height: 44px; }
+.discover-plan-day-start { border: 1px solid var(--card-border); background: var(--card-bg-strong); color: var(--text-primary); }
 
 .camera-option-btn {
   flex: 1;
@@ -10529,9 +10516,8 @@
      surface too (Workout Diary, Plan Builder), it was just never built on
      `.view` itself (z-index/layering reasons only, see below), so it had
      silently never gotten this hardening. Safe here for the same reason it's
-     safe on `.view`: nothing inside a `.fullscreen-view` is `position: fixed`
-     (only `.wd-rest-timer`'s `position: absolute`, which this containing
-     block change doesn't affect), and `.fullscreen-view` already spans
+     safe on `.view`: nothing inside a `.fullscreen-view` is `position: fixed`,
+     and `.fullscreen-view` already spans
      `inset: 0` on its own `position: fixed` box, so re-anchoring any
      hypothetical fixed descendant to it would land in the same place a
      viewport anchor would anyway. */
@@ -10625,8 +10611,8 @@
 /* Calendar — 7-column month grid. Deliberately hand-built (no calendar
    library/CDN dependency, matching this app's no-new-external-dependency
    posture) since a workout calendar only ever needs day-cell selection, not
-   a scheduling widget's full feature set. Its card, plus #wd-day-detail and
-   #wd-active-session below, all carry `data-accent="workout"` (the same
+   a scheduling widget's full feature set. Its card and #wd-day-detail
+   below both carry `data-accent="workout"` (the same
    "premium band" gradient-wash + glow system Progress's own cards use, see
    that rule's own comment near .progress-card[data-accent]) instead of a
    bare `.glass` — that alone is most of the "grey film" fix; the ambient
@@ -10726,8 +10712,7 @@
 }
 /* No max-height/overflow of its own — this list grows with its content and
    scrolls as part of whatever already-scrollable container it sits in
-   (.fullscreen-view-body for the Workout Diary picker, .sheet for the
-   routine editor/picker), instead of nesting a second, easy-to-miss
+   (the routine picker's .sheet), instead of nesting a second, easy-to-miss
    scroll area inside the page's own scroll. */
 .wd-exercise-search-results { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .wd-exercise-result {
@@ -10744,382 +10729,10 @@
   transition: background-color 0.15s, border-color 0.15s, transform 0.15s var(--ease);
 }
 .wd-exercise-result:active { transform: scale(var(--press-scale)); }
-.wd-exercise-result-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-exercise-result-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
 .wd-exercise-result-meta { font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; }
 
-/* The "create custom exercise" escape hatch (src/train/ExerciseSearch.tsx) — visually
-   distinct from an ordinary catalog result (dashed border, tinted
-   background, a leading plus icon) so it reads as "add something new"
-   rather than "here's another match", even though it's the same button
-   shape/size and sits inline in the same results list. */
-.wd-exercise-result-custom {
-  background: rgba(var(--c-protein-rgb), 0.1);
-  border: 1px dashed rgba(var(--c-protein-rgb), 0.5);
-}
-.wd-exercise-result-custom .wd-exercise-result-name { color: var(--c-protein); white-space: normal; }
-.wd-exercise-result-custom-icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--c-protein); }
-
-/* The "+N more — keep typing to narrow" truncation hint (src/train/ExerciseSearch.tsx's
-   MAX_VISIBLE_RESULTS cap) — quiet, non-interactive, just enough to signal
-   the short list is intentional rather than a search that came up short. */
-.wd-exercise-search-hint { margin: 2px 2px 0; font-size: 11.5px; color: var(--text-muted); text-align: center; }
-
-/* The muscle-group step for a custom exercise (src/train/ExerciseSearch.tsx) — a distinct, self-contained card rather than a
-   flat continuation of the results list above it, so it reads as its own
-   step in a short "name it -> tag it" flow instead of looking dumped onto
-   the page. Same protein-tinted accent as the "create custom exercise"
-   button one tap back (.wd-exercise-result-custom), so the color itself
-   signals "still inside that same action" as the view changes underneath
-   it. Takes over the same results slot a catalog list would occupy, so it
-   never introduces its own scroll region. Fades/rises in on mount — see
-   @keyframes wd-custom-confirm-in below — and replays every time
-   it is mounted fresh (tapping "create custom" again
-   after backing out, etc.), the same "remount replays the animation, no JS
-   needed" trick #settings-sheet's .settings-group-in already relies on. */
-.wd-custom-exercise-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px 16px;
-  margin-bottom: 2px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(160deg, rgba(var(--c-protein-rgb), 0.1), var(--glass-bg) 70%);
-  border: 1px solid rgba(var(--c-protein-rgb), 0.22);
-  animation: wd-custom-confirm-in 0.28s var(--ease);
-}
-@keyframes wd-custom-confirm-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.wd-custom-exercise-confirm-header { display: flex; align-items: center; gap: 8px; }
-.wd-custom-exercise-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-protein); }
-.wd-custom-exercise-back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: rgba(var(--c-protein-rgb), 0.14);
-  color: var(--c-protein);
-}
-.wd-custom-exercise-back svg { width: 14px; height: 14px; }
-.wd-custom-exercise-back:active { transform: scale(var(--press-scale)); }
-
-.wd-custom-exercise-name { font-size: 16px; font-weight: 700; color: var(--text-primary); overflow-wrap: break-word; }
-.wd-custom-exercise-confirm-label { margin-top: -4px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
-
-.wd-muscle-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.wd-muscle-chip {
-  padding: 9px 16px;
-  border-radius: 999px;
-  background: rgba(var(--c-protein-rgb), 0.1);
-  border: 1px solid rgba(var(--c-protein-rgb), 0.35);
-  color: var(--c-protein);
-  font-size: 13px;
-  font-weight: 600;
-  transition: background-color 0.15s, transform 0.15s var(--ease);
-  animation: wd-chip-in 0.3s var(--ease-bounce) backwards;
-}
-.wd-muscle-chip:active { transform: scale(var(--press-scale)); background: rgba(var(--c-protein-rgb), 0.2); }
-/* A quiet staggered rise, one chip after another, instead of all 6 snapping
-   in at once — same general-sibling chaining trick (cares only about
-   relative order, immune to unrelated siblings) #settings-sheet's own
-   staggered group entrance uses; see that rule's comment for why `~`
-   instead of `:nth-child`. */
-.wd-muscle-chip ~ .wd-muscle-chip { animation-delay: 0.04s; }
-.wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip { animation-delay: 0.08s; }
-.wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip { animation-delay: 0.12s; }
-.wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip { animation-delay: 0.16s; }
-.wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip ~ .wd-muscle-chip { animation-delay: 0.2s; }
-@keyframes wd-chip-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.92); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* The "skip" affordance — a quiet secondary action, not a bare <button>
-   left to its browser default. `appearance: none` (in the native-control
-   override block below) only strips OS-level widget theming; it does NOT
-   clear the UA stylesheet's own `border`/`background`/`padding` box
-   declarations for `button`, which is exactly what was leaking through as
-   a harsh outset border and ButtonFace fill before this — every one of
-   those box properties is reset explicitly here instead of assumed. */
-.wd-custom-exercise-skip {
-  align-self: center;
-  margin-top: 2px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.15s, background-color 0.15s;
-}
-.wd-custom-exercise-skip:active { background: var(--glass-bg); }
-
-.wd-current-exercise {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--glass-border);
-}
-/* min-width: 0 is the fix, not the wrapping itself — a flex item's default
-   min-width is `auto` (its content's min-content size), and text min-content
-   is only as narrow as its longest unbreakable word. For a long bilingual
-   name like "Împins culcat (bench press)" that's still wide enough to shove
-   #wd-change-exercise-btn (flex-shrink: 0 below, so it refuses to give up
-   its own width) toward/past the card's edge before the name is ever
-   allowed to wrap. `flex: 1 1 auto; min-width: 0` lets the name claim
-   exactly the row's leftover width and wrap normally within it instead. */
-.wd-current-exercise-name { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: break-word; }
-.wd-current-exercise .section-action-btn { flex-shrink: 0; }
-
-/* Session summary tiles (Volume / Est. calories / Duration) — a bespoke,
-   color-coded variant of the shared .analytics-stat-row/.analytics-stat
-   Progress's other cards use, scoped under #wd-active-session so this
-   doesn't touch that shared component anywhere else it's reused. Each tile
-   gets its own icon + accent hue via `data-stat`, borrowed from this app's
-   existing macro color language (calories = the calorie-orange this whole
-   feature is themed around; volume = the "fats" blue, since it's a
-   load/weight metric like body weight; duration = the "protein" teal, just
-   for visual variety across the row) rather than three identical grey
-   boxes. */
-.wd-summary-stat-row { gap: 8px; }
-.wd-summary-stat {
-  flex: 1 1 0;
-  min-width: 0;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 12px 10px 11px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  scroll-snap-align: none;
-}
-/* .analytics-stat-label is `white-space: nowrap` by default (see its own
-   rule) because its usual home, .analytics-stat-row, is a horizontally-
-   scrolling row where nowrap is exactly right. .wd-summary-stat-row is NOT
-   that — it's a fixed 3-across `flex: 1 1 0` row that must shrink to fit a
-   narrow phone — so the inherited nowrap had nowhere to go and spilled text
-   like "CALORII ESTIMATE" straight across its neighbor. Wrapping to two
-   lines here is the correct fix, not truncation: the row's default
-   cross-axis `stretch` already equalizes all three tiles to the tallest
-   one's height, so a wrapped label never leaves its siblings looking
-   lopsided. */
-.wd-summary-stat .analytics-stat-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; white-space: normal; line-height: 1.25; overflow-wrap: break-word; }
-.wd-summary-stat .analytics-stat-value { font-size: 16px; white-space: nowrap; }
-.wd-stat-icon {
-  width: 26px; height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  margin-bottom: 2px;
-}
-.wd-stat-icon svg { width: 15px; height: 15px; }
-.wd-summary-stat[data-stat="volume"] { background: linear-gradient(160deg, rgba(var(--c-fats-rgb), 0.12), var(--glass-bg) 70%); }
-.wd-summary-stat[data-stat="volume"] .wd-stat-icon { background: rgba(var(--c-fats-rgb), 0.16); color: var(--c-fats); }
-.wd-summary-stat[data-stat="volume"] .analytics-stat-value { color: var(--c-fats); }
-.wd-summary-stat[data-stat="calories"] { background: linear-gradient(160deg, rgba(var(--c-calories-rgb), 0.14), var(--glass-bg) 70%); }
-.wd-summary-stat[data-stat="calories"] .wd-stat-icon { background: rgba(var(--c-calories-rgb), 0.18); color: var(--c-calories); }
-.wd-summary-stat[data-stat="calories"] .analytics-stat-value { color: var(--c-calories); }
-.wd-summary-stat[data-stat="duration"] { background: linear-gradient(160deg, rgba(var(--c-protein-rgb), 0.12), var(--glass-bg) 70%); }
-.wd-summary-stat[data-stat="duration"] .wd-stat-icon { background: rgba(var(--c-protein-rgb), 0.16); color: var(--c-protein); }
-.wd-summary-stat[data-stat="duration"] .analytics-stat-value { color: var(--c-protein); }
-
 .wd-set-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.wd-set-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  transition: background-color 0.15s, border-color 0.15s;
-}
-.wd-set-row-index {
-  color: var(--c-calories);
-  width: 22px; height: 22px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  font-size: 10.5px;
-  font-weight: 700;
-  border-radius: 999px;
-  background: rgba(var(--c-calories-rgb), 0.14);
-}
-.wd-set-row-detail { flex: 1; color: var(--text-primary); font-weight: 600; }
-.wd-set-row-rpe { color: var(--text-muted); flex-shrink: 0; }
-.wd-set-row-delete {
-  width: 32px; height: 32px;
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  color: var(--text-dim);
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-}
-.wd-set-row-delete svg { width: 14px; height: 14px; }
-.wd-set-row-delete:active { background: var(--glass-bg-strong); }
-
-/* Fast set-entry: two big number steppers side by side + a full-width RPE
-   scale beneath, sized for one-handed thumb reach — the whole reason this
-   feature exists is speed at the rack between sets, so every tap target
-   here is deliberately larger than this app's default form-field sizing.
-   Its own tinted glass surface (not `--surface-card` flat fill) plus a
-   `:focus-within` glow makes this the visually "loudest" card in the
-   workspace while a set is actively being logged — it's the thing the
-   user's thumb should land on next. */
-.wd-set-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--radius-md);
-  /* --lift-hi/-lo: defined on light only (a white sheen is invisible on a
-     white sheet, so light inks it instead); dark keeps these fallbacks. */
-  background: linear-gradient(165deg, var(--lift-hi, rgba(255, 255, 255, 0.05)), var(--lift-lo, rgba(255, 255, 255, 0.015)) 70%);
-  border: 1px solid var(--glass-border);
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.wd-set-entry:focus-within { border-color: rgba(var(--c-calories-rgb), 0.45); box-shadow: 0 0 0 3px rgba(var(--c-calories-rgb), 0.14); }
-.wd-set-entry-row { display: flex; gap: 10px; }
-.wd-set-entry-field { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-.wd-set-entry-field label, .wd-rpe-label { font-size: 11px; font-weight: 600; color: var(--text-muted); padding-left: 2px; }
-.wd-set-entry-field input {
-  width: 100%;
-  background: var(--surface-inset);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 12px;
-  font-family: var(--font-mono);
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-primary);
-  text-align: center;
-  transition: border-color 0.15s, background-color 0.15s;
-}
-.wd-set-entry-field input:focus { border-color: rgba(var(--c-calories-rgb), 0.5); background: var(--glass-bg-strong); }
-.rpe-scale { display: flex; gap: 4px; }
-.rpe-scale-btn {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  border-radius: 8px;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.15s var(--ease);
-}
-.rpe-scale-btn:active { transform: scale(var(--press-scale)); }
-/* Low RPE (easy) -> protein green, mid -> carbs amber, high (near-max
-   effort) -> danger red — the same macro/status color language the rest of
-   the app already uses for "how much of a big deal is this", not a new hue
-   introduced just for this scale. */
-.rpe-scale-btn.wd-rpe-active[data-rpe="1"], .rpe-scale-btn.wd-rpe-active[data-rpe="2"],
-.rpe-scale-btn.wd-rpe-active[data-rpe="3"], .rpe-scale-btn.wd-rpe-active[data-rpe="4"] {
-  background: rgba(var(--c-protein-rgb), 0.18); border-color: transparent; color: var(--c-protein);
-}
-.rpe-scale-btn.wd-rpe-active[data-rpe="5"], .rpe-scale-btn.wd-rpe-active[data-rpe="6"],
-.rpe-scale-btn.wd-rpe-active[data-rpe="7"] {
-  background: rgba(var(--c-carbs-rgb), 0.18); border-color: transparent; color: var(--c-carbs);
-}
-.rpe-scale-btn.wd-rpe-active[data-rpe="8"], .rpe-scale-btn.wd-rpe-active[data-rpe="9"],
-.rpe-scale-btn.wd-rpe-active[data-rpe="10"] {
-  background: rgba(var(--c-danger-rgb), 0.18); border-color: transparent; color: var(--c-danger);
-}
-.wd-rpe-hint { font-size: 11px; color: var(--text-dim); text-align: center; }
-
-/* Ghost-value hint — one text-node update per exercise selection (or after
-   logging a set), nothing per-frame. `visibility` isn't used here on purpose:
-   an empty/hidden state needs to collapse its own vertical space so the RPE
-   scale below doesn't sit with an odd gap when there's no history to quote. */
-.wd-ghost-hint { margin: -2px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
-
-/* Rest timer — a floating strip pinned to the bottom of the fullscreen
-   Workout Diary view. `position: absolute` against `.fullscreen-view`
-   (the nearest positioned ancestor — `.fullscreen-view-body` sets none)
-   takes it out of that body's flex flow entirely, so showing/hiding it
-   never reflows the calendar/session content scrolling underneath.
-   The progress fill animates via `transform: scaleX()` (compositor-only,
-   no layout/paint) rather than `width`, and JS ticks it once a second —
-   see src/train/WorkoutDiary.tsx's own comment on why that beats a
-   requestAnimationFrame loop here: the displayed second only changes once
-   a second, so anything faster is wasted wake-ups on a mobile CPU. The 1s
-   linear CSS transition on the fill is what makes it *look* continuous
-   between those once-a-second JS writes. */
-.wd-rest-timer {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(12px + var(--safe-bottom));
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-shadow: var(--card-elevation-strong), 0 0 24px -8px rgba(var(--c-calories-rgb), 0.35);
-  animation: wd-rest-timer-in 0.22s var(--ease);
-}
-@keyframes wd-rest-timer-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.wd-rest-timer-time { flex-shrink: 0; font-size: 17px; font-weight: 700; color: var(--c-calories); min-width: 40px; }
-.wd-rest-timer-bar {
-  flex: 1;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--glass-bg);
-  overflow: hidden;
-}
-.wd-rest-timer-bar i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--c-calories);
-  transform-origin: left;
-  transform: scaleX(1);
-  transition: transform 1s linear;
-  will-change: transform;
-}
-.wd-rest-timer-actions { flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
-.wd-rest-timer-step {
-  width: 34px; height: 34px;
-  border: none;
-  background: var(--glass-bg);
-  color: var(--text-primary);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-}
-.wd-rest-timer-step:active { transform: scale(var(--press-scale)); }
-.wd-rest-timer-skip { padding: 8px 14px; font-size: 13px; }
-@media (max-width: 359px) {
-  /* Narrowest phones: the skip button's label plus two step buttons and a
-     bar no longer fit one row without squeezing the bar to nothing —
-     drop straight to icon-only step buttons' existing width instead of
-     shrinking type, which stays legible. */
-  .wd-rest-timer { flex-wrap: wrap; }
-  .wd-rest-timer-bar { order: 3; flex-basis: 100%; }
-}
 
 /* Desktop hover polish + native-control override. Every interactive element
    below already sets its own `background`/`border` explicitly, but that
@@ -11135,54 +10748,31 @@
 .wd-calendar-day,
 .wd-calendar-nav-btn,
 .wd-exercise-result,
-.wd-set-row-delete,
-.wd-rest-timer-step,
-.wd-muscle-chip,
-.wd-custom-exercise-skip,
-.wd-custom-exercise-back,
 .fullscreen-view-close {
   appearance: none;
   -webkit-appearance: none;
 }
-#wd-exercise-search-input,
-.wd-set-entry-field input {
-  appearance: none;
-  -webkit-appearance: none;
-}
+
 @media (hover: hover) and (pointer: fine) {
   .wd-calendar-day:hover:not(.wd-selected) { background: var(--glass-bg-strong); border-color: var(--glass-border); }
   .wd-calendar-nav-btn:hover { background: var(--glass-bg-strong); border-color: rgba(var(--c-calories-rgb), 0.35); }
   .wd-start-btn:hover { filter: brightness(1.08); }
   .wd-exercise-result:hover { background: var(--glass-bg-strong); border-color: var(--text-dim); }
-  .wd-muscle-chip:hover { background: rgba(var(--c-protein-rgb), 0.2); }
-  .wd-custom-exercise-back:hover { background: rgba(var(--c-protein-rgb), 0.24); }
-  .wd-custom-exercise-skip:hover { background: var(--glass-bg-strong); color: var(--text-primary); }
-  .wd-set-row-delete:hover { background: var(--glass-bg-strong); color: var(--c-danger); }
-  .wd-rest-timer-step:hover { background: var(--glass-bg-strong); }
+
   .fullscreen-view-close:hover { background: var(--glass-bg-strong); }
-  #wd-exercise-search-input:hover,
-  .wd-set-entry-field input:hover {
-    background: var(--surface-inset);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fullscreen-view { animation: none; }
-  .wd-rest-timer { animation: none; }
-  .wd-rest-timer-bar i { transition: none; }
+
   .wd-calendar-day { animation: none; }
-  .wd-muscle-chip, .wd-custom-exercise-confirm { animation: none; transition: none; }
 }
 
 /* ---------------------------------------------------------------------------
    Weekly Plan (src/train/WeekStrip.tsx, RoutineSheets.tsx).
-   Reuses existing components heavily: .wd-set-list/.wd-set-row for
-   the routine-management list, .wd-exercise-search-results/.wd-exercise-result
-   for both the routine picker and the editor's exercise search, .field/
-   .add-form for the editor's name field, .section-action-btn for the
-   day-detail's inline actions. The only genuinely new shapes below are the
-   week strip, the routine-editor's exercise rows, and the in-session routine
-   suggestion chips.
+   .wd-exercise-result is a row of the routine picker, .field/.add-form the
+   editor's name, .section-action-btn the day's own actions. New here: the week
+   strip and the routine's rows.
 --------------------------------------------------------------------------- */
 
 /* Week strip — was a 7-column CSS grid squeezing every pill to exactly 1/7
@@ -11304,16 +10894,9 @@
   .plan-day-actions .plan-day-assign-btn:hover { border-color: rgba(var(--c-calories-rgb), 0.6); background: linear-gradient(135deg, rgba(var(--c-calories-rgb), 0.26), rgba(var(--c-calories-rgb), 0.1)); }
 }
 
-/* "My routines" management list — was a bare reuse of .wd-set-row (the
-   Workout Diary's monospace set-log row), which is exactly why it read as
-   an inert text input: mono digits/labels are right for a logged set's
-   weight-x-reps, wrong for a routine's own name. Its own component instead:
-   name (grows, real body font) | set count (fixed, muted mono, reads as
-   metadata not a title) | edit/delete actions (fixed) — three real flex
-   columns, not the two-column .wd-set-row shape stretched to fit a third
-   thing. */
 .plan-routine-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 12px 8px 12px 14px;
@@ -11321,23 +10904,19 @@
   background: var(--card-bg);
   box-shadow: var(--row-shadow);
   border: 1px solid var(--card-border);
-  backdrop-filter: blur(6px); /* no manual -webkit- pair — see .glass's own comment near the top of this file */
   transition: background-color 0.15s, border-color 0.15s;
 }
 .plan-routine-row-name {
-  flex: 1;
+  flex: 1 1 110px;
   min-width: 0;
   font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
-.plan-routine-row-count { flex-shrink: 0; font-size: 12px; color: var(--text-muted); }
-.plan-routine-row-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-/* --text-muted, not --wd-set-row-delete's --text-dim — that lower-contrast
-   token is exactly what made the edit/delete icons hard to make out here;
-   one step up keeps them from overpowering the row while staying clearly
-   legible on both themes. */
+.plan-routine-row-count { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; color: var(--text-muted); }
+.plan-routine-row-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: auto; }
+.plan-routine-row-actions .gym-pill { min-height: 40px; margin: 0 4px 0 6px; }
 .plan-routine-row-btn {
   width: 34px;
   height: 34px;
@@ -11366,6 +10945,7 @@
 .routine-editor-exercises { display: flex; flex-direction: column; gap: 6px; }
 .routine-exercise-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 8px 8px 12px;
@@ -11374,7 +10954,7 @@
   box-shadow: var(--row-shadow);
   border: 1px solid var(--card-border);
 }
-.routine-exercise-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.routine-exercise-name { flex: 1 1 130px; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
 .routine-exercise-target {
   width: 36px;
   flex-shrink: 0;
@@ -11388,6 +10968,8 @@
   font-weight: 700;
   color: var(--text-primary);
 }
+/* The name has the first line to itself, and the figures stay together. */
+@media (max-width: 340px) { .routine-exercise-name { flex-basis: 100%; } }
 .routine-exercise-target-sep { flex-shrink: 0; color: var(--text-dim); font-size: 12px; }
 .routine-exercise-remove {
   width: 28px; height: 28px;
@@ -11402,73 +10984,15 @@
 .routine-exercise-remove svg { width: 13px; height: 13px; }
 .routine-exercise-remove:active { background: var(--glass-bg-strong); }
 
-/* In-session routine suggestion chips (src/train/WorkoutDiary.tsx) — a wrapping chip
-   row, not a scroll list: a realistic routine (3-6 exercises) wraps to 2-3
-   lines more legibly than it would scroll. Tapping one calls the exact same
-   selectExercise() a search result tap already does. */
-.wd-routine-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.wd-routine-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  color: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 600;
-  transition: transform 0.15s var(--ease);
-}
-.wd-routine-chip:active { transform: scale(var(--press-scale)); }
-.wd-routine-chip-done { color: var(--text-dim); border-color: transparent; background: rgba(var(--c-protein-rgb), 0.12); }
-.wd-routine-chip-check { width: 12px; height: 12px; flex-shrink: 0; color: var(--c-protein); }
-
 @media (hover: hover) and (pointer: fine) {
   .wd-week-day:hover:not(.wd-week-day-selected) { background: var(--glass-bg-strong); }
   .routine-exercise-remove:hover { background: var(--glass-bg-strong); color: var(--c-danger); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wd-week-day, .wd-routine-chip { transition: none; }
+  .wd-week-day { transition: none; }
 }
 
-/* ---------------------------------------------------------------------------
-   Estimated 1RM (src/train/WorkoutDiary.tsx) — a compact stat card inside
-   the active-exercise panel. The sparkline reuses .chart-line/.chart-dot
-   from src/lib/charts.ts's drawTrendLine() unchanged, scoped under .onerm-chart
-   with its own accent instead of .trend-chart's protein-green.
---------------------------------------------------------------------------- */
-.wd-onerm-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(160deg, rgba(var(--c-calories-rgb), 0.10), var(--glass-bg) 70%);
-  border: 1px solid rgba(var(--c-calories-rgb), 0.18);
-  margin-bottom: 12px;
-}
-.wd-onerm-header { display: flex; align-items: center; justify-content: space-between; }
-.wd-onerm-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.wd-onerm-badge { font-size: 13px; line-height: 1; opacity: 0.8; display: inline-block; }
-.wd-onerm-value { font-size: 20px; font-weight: 700; color: var(--text-primary); }
-.onerm-chart { width: 100%; height: 40px; display: block; overflow: visible; margin-top: 2px; }
-.onerm-chart .chart-line { fill: none; stroke: var(--c-calories); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.onerm-chart .chart-dot { fill: var(--bg); stroke: var(--c-calories); stroke-width: 2; }
-
-/* A brief scale-and-glow "shine" — added by celebratePr() only on a genuine
-   new record, removed/re-added (with a forced reflow, see that function's
-   own comment) so back-to-back PRs in the same session both replay it. */
-@keyframes wd-onerm-pr-shine {
-  0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 180, 60, 0)); }
-  35% { transform: scale(1.4); filter: drop-shadow(0 0 7px rgba(255, 180, 60, 0.9)); }
-  100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 180, 60, 0)); }
-}
-.wd-onerm-pr-shine { animation: wd-onerm-pr-shine 0.9s var(--ease); }
-@media (prefers-reduced-motion: reduce) {
-  .wd-onerm-pr-shine { animation: none; }
-}
 /* #workout-diary-card-summary's own line-height/spacing — the only current
    user of .progress-card-stat (the muscle map's own hint line
    has its own dedicated class), so this can be tuned for its specific job: a
@@ -11632,7 +11156,6 @@
   color: var(--text-dim);
 }
 .custom-food-basis.is-rescaled { color: var(--c-fats); }
-
 
 /* ---------------------------------------------------------------------------
    AUTH LANDING — the intro choreography (driven by src/auth/stage.ts).
@@ -11799,121 +11322,293 @@
 }
 
 /* ===========================================================================
-   TRAIN TAB — src/train/TrainTab.tsx
-   The bottom-nav destination that replaced Saved meals. Built on the app's
-   existing vocabulary (.glass-strong, the workout accent, .log-list) rather
-   than a new one: WORKOUTS IDENTITY below gives it its own look, and doing
-   that here would mean redesigning a surface whose layout is still settling.
+   WORKOUTS — choosing exercises, logging them, looking back
+   (ExercisePicker, SessionLogger, SetRows, WorkoutReview, ExerciseInfo,
+   and the first card of TrainTab). The plate and its milled edge are the
+   WORKOUTS IDENTITY's below.
    =========================================================================== */
-
-/* --- Zone 1: the Today hero ---------------------------------------------- */
-.train-today {
-  border-radius: var(--radius-lg);
-  padding: 20px 18px 16px;
-  margin-bottom: 22px;
+.gym-plate {
   position: relative;
   overflow: hidden;
+  margin-bottom: 22px;
+  padding: 20px 18px 18px;
+  background: var(--wk-plate);
+  border: 1px solid var(--wk-edge);
+  border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg);
+  box-shadow: var(--card-shadow);
 }
-/* The one accent flourish: a soft warm wash from the top-left, matching the
-   .progress-card[data-accent="workout"] language without copying its top
-   hairline (this card is the screen's hero, not one of a stack). */
-.train-today::before {
+.gym-plate::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 90% at 0% 0%, rgba(var(--c-calories-rgb), 0.16), transparent 62%);
+  inset: 0 0 auto;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--wk-knurl) 0 2px, transparent 2px 4px);
   pointer-events: none;
 }
-.train-today > * { position: relative; }
+.gym-plate-title { margin: 0; font-family: var(--font-display); font-size: 25px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.gym-plate > .btn { margin-top: 18px; }
+.gym-quiet { margin: 5px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--text-muted); }
+.gym-ask .gym-chips { margin: 16px 0 18px; }
+.gym-ask-quiet { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--wk-edge); }
+.gym-ask-quiet .gym-plate-title { font-size: 16px; }
+.gym-ask-quiet .gym-chips { margin: 12px 0 8px; }
+.gym-names { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14.5px; line-height: 1.35; }
+.gym-names li { display: flex; justify-content: space-between; gap: 12px; }
+.gym-scheme { flex: none; font-family: var(--font-mono); font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 
-.train-today-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.train-today-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-dim);
-}
-.train-today-badge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 10px;
+.gym-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gym-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--card-border);
   border-radius: 999px;
-  letter-spacing: 0.01em;
+  background: var(--card-bg-strong);
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: transform 0.15s var(--ease), background-color 0.2s, border-color 0.2s;
+}
+.gym-chip[aria-pressed="true"] {
+  border-color: var(--wk-accent);
+  background: linear-gradient(rgba(var(--wk-accent-rgb), 0.18), rgba(var(--wk-accent-rgb), 0.18)), var(--card-underlay);
+}
+.gym-pill {
+  flex: none;
+  padding: 8px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--card-bg-strong);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
   white-space: nowrap;
 }
-.train-today-badge[data-tone="progress"] {
-  color: var(--c-calories);
-  background: rgba(var(--c-calories-rgb), 0.14);
-  box-shadow: inset 0 0 0 1px rgba(var(--c-calories-rgb), 0.3);
-}
-.train-today-badge[data-tone="done"] {
-  color: var(--c-protein);
-  background: rgba(var(--c-protein-rgb), 0.14);
-  box-shadow: inset 0 0 0 1px rgba(var(--c-protein-rgb), 0.3);
-}
-
-.train-today-title {
-  font-size: 25px;
-  line-height: 1.15;
-  font-weight: 750;
-  margin: 0 0 4px;
-  letter-spacing: -0.015em;
-}
-.train-today-sub {
-  font-size: 13.5px;
-  color: var(--text-muted);
-  margin: 0 0 14px;
-  line-height: 1.4;
-}
-
-/* The planned exercises, as wrapping chips rather than a list: the point is
-   "here is the shape of today", which reads faster as a row of names than as
-   rows you have to scan down. */
-.train-today-exercises {
+.gym-quiet-btn {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-.train-today-chip {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--text-muted);
-  background: rgba(var(--c-calories-rgb), 0.08);
-  box-shadow: inset 0 0 0 1px rgba(var(--c-calories-rgb), 0.18);
+  font-size: 14.5px;
+  font-weight: 500;
+  touch-action: manipulation;
+  transition: transform 0.15s var(--ease), color 0.15s;
 }
-.train-today-chip-more { background: transparent; color: var(--text-dim); box-shadow: none; }
+.gym-quiet-btn svg { flex: none; width: 17px; height: 17px; }
+.gym-quiet-btn:disabled { opacity: 0.65; }
+.gym-chip:active, .gym-quiet-btn:active, .gym-card:active, .gym-check:active, .gym-rest .gym-pill:active { transform: scale(var(--press-scale)); }
+.gym-plate-link { width: auto; margin: 6px 0 0 -12px; }
 
-.train-today-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.gym-label { margin: 0 2px 9px; font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
+#view-train .gym-section { margin-bottom: 22px; }
+.gym-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  box-shadow: var(--row-shadow);
+  color: inherit;
+  text-align: left;
+  touch-action: manipulation;
+  transition: transform 0.15s var(--ease);
+}
+.gym-card + .gym-card { margin-top: 8px; }
+.gym-card > svg { flex: none; width: 20px; height: 20px; color: var(--wk-accent); }
+.gym-row-text { flex: 1; min-width: 0; }
+.gym-row-name { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.gym-row-about { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+
+.gym-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 10px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--wk-edge); }
+.gym-totals:empty { display: none; }
+.gym-totals > div { display: flex; flex-direction: column; }
+.gym-totals dd { margin: 0; font-family: var(--font-mono); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gym-totals dt { font-size: 13px; line-height: 1.35; color: var(--text-muted); }
+
+/* --- the full screens ----------------------------------------------------- */
+.gym-view.over-sheets { z-index: 100; }
+.gym-head { flex: none; display: flex; align-items: center; gap: 12px; padding: max(14px, var(--safe-top)) 16px 10px; }
+.gym-head .fullscreen-view-close { width: 44px; height: 44px; border: 1px solid var(--card-border); }
+.gym-head-text { flex: 1; min-width: 0; }
+.gym-head h2 { font-size: 20px; line-height: 1.2; text-wrap: balance; }
+.gym-head .gym-quiet { margin-top: 1px; font-size: 13px; }
+.gym-elapsed { flex: none; font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.gym-body { padding-top: 6px; gap: 22px; }
+.gym-body h2:focus, .gym-body h3:focus { outline: none; }
+.gym-foot { position: relative; flex: none; padding: 12px 16px max(12px, var(--safe-bottom)); border-top: 1px solid var(--card-border); background: linear-gradient(var(--glass-bg), var(--glass-bg)), var(--bg); }
+.gym-foot .gym-quiet-btn { margin-bottom: -6px; }
+.gym-main-later { border: 1px solid var(--card-border); background: var(--card-bg-strong); color: var(--text-primary); }
+
+/* --- choosing -------------------------------------------------------------- */
+.gym-tools { flex: none; }
+.gym-search {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  margin-bottom: 16px;
+  margin: 0 16px 12px;
+  padding-left: 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  transition: border-color 0.2s;
 }
-.train-today-stat { display: flex; flex-direction: column; gap: 2px; }
-.train-today-stat-label {
-  font-size: 10.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-dim);
+.gym-search:focus-within { border-color: var(--wk-accent); }
+.gym-search > svg { flex: none; width: 18px; height: 18px; color: var(--text-muted); }
+.gym-search input { flex: 1; min-width: 0; height: 48px; padding: 0 12px 0 0; border: 0; outline: 0; background: none; font-size: 16px; text-overflow: ellipsis; }
+.gym-search input::placeholder { color: var(--text-muted); opacity: 1; }
+.gym-search-clear { flex: none; display: grid; place-items: center; width: 44px; height: 48px; border: 0; background: none; color: var(--text-muted); }
+.gym-search-clear svg { width: 16px; height: 16px; }
+.gym-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px; scrollbar-width: none; touch-action: pan-x pan-y; }
+.gym-tabs::-webkit-scrollbar { display: none; }
+
+.gym-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gym-row {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  box-shadow: var(--row-shadow);
+  transition: border-color 0.2s;
 }
-.train-today-stat-value { font-size: 17px; font-weight: 700; }
+.gym-row-on { border-color: rgba(var(--wk-accent-rgb), 0.65); }
+.gym-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0 10px 14px; border: 0; background: none; color: inherit; text-align: left; touch-action: manipulation; }
+.gym-tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--text-dim); border-radius: 50%; color: transparent; transition: background-color 0.15s, border-color 0.15s; }
+.gym-tick svg { width: 16px; height: 16px; }
+.gym-row-on .gym-tick { border-color: var(--wk-accent); background: var(--wk-accent); color: var(--bg); animation: gym-pop 0.28s var(--ease); }
+.gym-info-btn { flex: none; display: grid; place-items: center; width: 48px; min-height: 44px; border: 0; background: none; color: var(--text-muted); }
+.gym-info-btn svg { width: 20px; height: 20px; }
+.gym-none { margin: 10px 2px 0; color: var(--text-muted); }
+.gym-add-own { border-style: dashed; }
+.gym-own-title { margin: 8px 0 16px; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
+.gym-own-more { display: flex; justify-content: space-between; margin-top: 18px; }
+.gym-own-more .gym-quiet-btn { width: auto; }
 
-.train-today-primary { margin-bottom: 8px; }
-.train-today-secondary { margin-bottom: 0; }
+/* --- logging --------------------------------------------------------------- */
+.gym-progress { flex: none; display: flex; gap: 5px; padding: 0 16px; }
+.gym-progress button { flex: 1; min-width: 0; height: 36px; padding: 0; border: 0; background: none; touch-action: manipulation; }
+.gym-progress i { display: block; height: 4px; overflow: hidden; border-radius: 9px; background: rgba(var(--wk-accent-rgb), 0.18); transition: transform 0.2s var(--ease); }
+.gym-progress [aria-current] i { transform: scaleY(1.75); box-shadow: inset 0 0 0 1px rgba(var(--wk-accent-rgb), 0.55); }
+.gym-progress b { display: block; height: 100%; background: var(--wk-accent); transform-origin: left; transition: transform 0.35s var(--ease); }
+.gym-progress [data-full="true"] b { background: var(--c-protein); }
 
-/* --- Zone 2: this week ---------------------------------------------------- */
-.train-week-section, .train-recent-section { margin-bottom: 22px; }
+.gym-exercise { display: flex; flex-direction: column; animation: gym-in 0.24s var(--ease); }
+.gym-exercise-head { display: flex; align-items: flex-start; }
+.gym-exercise-head h3 { flex: 1; min-width: 0; font-size: 24px; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+.gym-exercise-head .gym-info-btn { margin: -8px -12px -8px 0; }
+.gym-advice { margin: 14px 0 18px; padding: 12px 14px; border-left: 3px solid var(--wk-accent); border-radius: 3px 14px 14px 3px; background: rgba(var(--wk-accent-rgb), 0.09); font-size: 15px; line-height: 1.45; text-wrap: pretty; }
+.gym-exercise > .gym-quiet + .gym-sets, .gym-exercise-head + .gym-sets { margin-top: 16px; }
+
+.gym-cols, .gym-set { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 50px; gap: 8px; align-items: center; }
+.gym-sets-two .gym-cols, .gym-sets-two .gym-set { grid-template-columns: 18px minmax(0, 1fr) 50px; }
+.gym-cols { margin-bottom: 6px; font-size: 13px; line-height: 1.3; text-align: center; color: var(--text-muted); }
+.gym-set-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gym-set-n { font-family: var(--font-mono); font-size: 14px; color: var(--text-muted); }
+.gym-box {
+  display: flex;
+  align-items: center;
+  height: 50px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--card-bg);
+  box-shadow: var(--row-shadow);
+  transition: border-color 0.2s;
+}
+.gym-box:focus-within { border-color: var(--wk-accent); }
+.gym-box button { flex: none; width: 36px; height: 100%; padding: 0; border: 0; background: none; color: var(--text-muted); font-size: 20px; touch-action: manipulation; }
+.gym-box button:active { background: var(--glass-bg-strong); }
+.gym-box input, .gym-box-done { font-family: var(--font-mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.gym-box input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; text-align: center; }
+.gym-box input::placeholder { color: var(--text-muted); opacity: 0.8; }
+.gym-box-done { justify-content: center; border-color: rgba(var(--c-protein-rgb), 0.4); background: rgba(var(--c-protein-rgb), 0.09); box-shadow: none; }
+.gym-check { display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 1.5px solid var(--wk-accent); border-radius: 14px; background: none; color: var(--wk-accent); touch-action: manipulation; transition: transform 0.15s var(--ease); }
+.gym-check svg { width: 22px; height: 22px; }
+.gym-set-done .gym-check { border-color: var(--c-protein); background: var(--c-protein); color: var(--bg); animation: gym-pop 0.28s var(--ease); }
+.gym-row-of-two { display: flex; flex-wrap: wrap; margin-top: 4px; }
+.gym-row-of-two .gym-quiet-btn { flex: 1 1 auto; width: auto; }
+.gym-exercise .gym-section { margin-top: 18px; }
+.gym-felt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gym-felt .gym-chip { padding-inline: 4px; }
+.gym-empty { display: flex; flex-direction: column; gap: 12px; padding: 40px 0; text-align: center; color: var(--text-muted); }
+
+.gym-rest { display: flex; align-items: center; gap: 6px; padding-bottom: 12px; animation: gym-in 0.24s var(--ease); }
+.gym-rest-line { position: absolute; inset: -13px -16px auto; height: 3px; background: var(--surface-inset); }
+.gym-rest { position: relative; }
+.gym-rest-line b { display: block; height: 100%; background: var(--wk-accent); transform-origin: left; transition: transform 1s linear; }
+.gym-rest-time { font-family: var(--font-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gym-rest-word { flex: 1; min-width: 0; margin-left: 4px; overflow: hidden; font-size: 14.5px; color: var(--text-muted); }
+.gym-rest .gym-pill { min-height: 44px; padding-inline: 12px; touch-action: manipulation; transition: transform 0.15s var(--ease); }
+.gym-rest-done { border-color: rgba(var(--wk-accent-rgb), 0.5); }
+
+/* --- looking back ----------------------------------------------------------- */
+.gym-over { margin-bottom: 0; }
+.gym-over h2 { font-size: 25px; line-height: 1.2; text-wrap: balance; }
+.gym-over-line { margin: 16px 0 0; }
+.gym-over-line b, .gym-better b, .gym-did b { display: block; font-weight: 600; }
+.gym-over-line span, .gym-better span, .gym-did span { font-size: 14.5px; color: var(--text-muted); }
+.gym-better { margin: 12px 0 0; padding: 0; list-style: none; }
+.gym-better li { display: flex; gap: 12px; padding: 12px 0; }
+.gym-better li + li { border-top: 1px solid var(--wk-edge); }
+.gym-better svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--c-protein); }
+.gym-section > .gym-better { margin: 0 2px; }
+.gym-section > .gym-better li:first-child { padding-top: 2px; }
+.gym-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); }
+.gym-did { margin: 0 2px; padding: 0; list-style: none; }
+.gym-did li + li { border-top: 1px solid var(--card-border); }
+.gym-did button { width: 100%; padding: 11px 0; border: 0; background: none; color: inherit; font-size: 15px; line-height: 1.45; text-align: left; }
+.gym-did span { font-family: var(--font-mono); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.gym-over-more { display: flex; flex-wrap: wrap; }
+.gym-over-more .gym-quiet-btn { flex: 1 1 auto; width: auto; }
+
+/* --- how it is done ---------------------------------------------------------- */
+.gym-info-sub { margin-top: -6px; }
+.gym-info-muscles { margin: 14px 0 20px; line-height: 1.5; }
+.gym-steps { margin: 0 0 14px; padding-left: 27px; line-height: 1.5; }
+.gym-steps li + li { margin-top: 7px; }
+.gym-steps li::marker { font-family: var(--font-mono); color: var(--wk-accent); }
+.gym-tip { margin: 0 0 16px; padding: 11px 14px; border-radius: 14px; background: var(--surface-inset); line-height: 1.45; }
+.gym-growth { margin-top: 18px; }
+.gym-growth-chart { display: block; width: 100%; height: 90px; overflow: visible; }
+.gym-growth-chart .chart-line { fill: none; stroke: var(--wk-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.gym-growth-chart .chart-dot { fill: var(--bg); stroke: var(--wk-accent); stroke-width: 2.5; }
+#exercise-info-sheet .btn { margin-top: 20px; }
+
+#exercise-info-sheet .gym-label { margin-inline: 0; }
+
+@media (max-width: 379px) {
+  .gym-box button { width: 31px; }
+}
+/* Large text on a small phone: the figure is typed, there is no room to step it. */
+@media (max-width: 339px) {
+  .gym-box button { display: none; }
+  .gym-rest-word { visibility: hidden; }
+}
+
+@keyframes gym-pop {
+  50% { transform: scale(1.12); }
+}
+@keyframes gym-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gym-tick, .gym-check, .gym-exercise, .gym-rest { animation: none !important; }
+}
+
+/* --- the Train tab: this week and the last workouts ----------------------- */
 /* Seven equal columns rather than the horizontally-scrolling flex row the Plan
    Builder used. In a fullscreen builder a scroll was acceptable; as a glance
    surface the whole week has to be visible without moving, or it stops
@@ -11973,7 +11668,6 @@
 }
 .wd-week-day-check svg { width: 100%; height: 100%; display: block; }
 
-/* --- Zone 3: recent ------------------------------------------------------- */
 #train-recent-list .log-item { cursor: pointer; }
 
 /* --- The Pantry's back button --------------------------------- */
@@ -11998,226 +11692,6 @@
 @media (hover: hover) {
   .pantry-back-btn:hover { color: var(--text-primary); background: var(--glass-bg-strong); }
 }
-
-/* ===========================================================================
-   SET-ENTRY STEPPERS — src/train/SessionLogger.tsx (Stepper)
-   =========================================================================== */
-/* Value on its own row, the two buttons side by side beneath it — NOT the
-   obvious `[-] [value] [+]`. Two of these sit side by side at 375px, which
-   leaves each field about 160px: minus 44px + 44px of buttons and the gaps, a
-   flanked input is left with ~30px and clips "82.5" to a sliver. Stacking gives
-   the number the full width (it is the thing being read back) and still gives
-   both buttons their full 44px. */
-.wd-stepper {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-areas:
-    "value value"
-    "minus plus";
-  gap: 6px;
-}
-.wd-stepper input { grid-area: value; }
-.wd-stepper-btn[data-dir="-1"] { grid-area: minus; }
-.wd-stepper-btn[data-dir="1"] { grid-area: plus; }
-/* 44px square is the floor, not a preference: it is the smallest reliable
-   thumb target, and this control exists precisely so a set can be logged
-   without the precision a text field demands. */
-.wd-stepper-btn {
-  min-width: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--text-primary);
-  background: var(--surface-inset);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  transition: background-color 0.13s, border-color 0.13s, transform 0.13s var(--ease);
-  /* The value is what the user reads back; the buttons are for hitting, not
-     reading. Stopping selection keeps a fast double-tap from highlighting the
-     glyph instead of registering as two steps. */
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.wd-stepper-btn:active {
-  transform: scale(var(--press-scale));
-  border-color: rgba(var(--c-calories-rgb), 0.45);
-  background: var(--glass-bg-strong);
-}
-@media (hover: hover) {
-  .wd-stepper-btn:hover { background: var(--glass-bg-strong); }
-}
-/* The field keeps its own styling and its full width. Native spinners are
-   hidden — a desktop affordance, far too small for this job, and now redundant. */
-.wd-stepper input { width: 100%; }
-.wd-stepper input::-webkit-outer-spin-button,
-.wd-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.wd-stepper input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-
-/* ===========================================================================
-   WORKOUT SESSION LOGGER — #workout-session-view
-   Three fixed regions inside the fullscreen surface: a header that never
-   scrolls away, a body that does, and a pinned footer holding the controls.
-   =========================================================================== */
-.ws-view {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  /* PREVENTIVE, and honestly labelled as such: removing this line changes
-     nothing measurable today. A grid with only `grid-template-rows` gets an
-     implicit `auto` COLUMN, and an auto track's minimum is its items'
-     min-content contribution, so a row wider than the viewport would grow the
-     track past the container and the `overflow: hidden` below would CLIP the
-     result rather than prevent it — which is what "content shifted sideways
-     and overlapping" looks like. This pins the track's floor at zero so the
-     rows must fit and wrap or scroll within themselves instead.
-     The reason it is not currently load-bearing was checked rather than
-     assumed: a sweep of 5 widths (320-414) x 2 languages, with a 43-character
-     exercise name, three sets, a cardio entry and the rest timer running,
-     overflows in none of them WITH OR WITHOUT this declaration. Kept anyway —
-     it costs nothing and it converts "does not overflow" into "cannot". */
-  grid-template-columns: minmax(0, 1fr);
-  /* The surface itself does not scroll — only .ws-body does. Without this the
-     whole column scrolls and the pinned footer stops being pinned the moment
-     the set list grows past one screen. */
-  overflow: hidden;
-}
-
-/* --- header --------------------------------------------------------------- */
-.ws-header {
-  padding: calc(10px + var(--safe-top)) 14px 10px;
-  border-radius: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  z-index: 2; /* over the body's scrolled content */
-}
-.ws-header-row { display: flex; align-items: center; gap: 10px; }
-.ws-header-titles {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.ws-header-titles h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Elapsed time sits under the name rather than beside it: it changes every
-   second, and a number that reflows its neighbour once a second is the kind of
-   motion that pulls the eye away from the set being logged. */
-.ws-elapsed { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.ws-header-icon-btn {
-  width: 38px; height: 38px;
-  display: flex; align-items: center; justify-content: center;
-  flex: 0 0 auto;
-  border: none; background: transparent; color: var(--text-muted);
-  border-radius: 50%;
-  transition: color 0.15s, background-color 0.15s, transform 0.15s var(--ease);
-}
-.ws-header-icon-btn svg { width: 19px; height: 19px; }
-.ws-header-icon-btn:active { transform: scale(var(--press-scale)); }
-
-/* --- the rest timer, now IN the header ------------------------ */
-/* It used to be absolutely positioned over the bottom of the view, where it
-   covered the set list and the primary action it was timing. In the header it
-   is always visible, never overlaps anything, and reflows nothing when it
-   appears because the header's own gap already reserves the column. */
-.ws-view .wd-rest-timer {
-  position: static;
-  left: auto; right: auto; bottom: auto;
-  padding: 8px 12px;
-  animation: none; /* it no longer flies in over content — it is part of the bar */
-  box-shadow: none;
-  background: rgba(var(--c-calories-rgb), 0.1);
-  border: 1px solid rgba(var(--c-calories-rgb), 0.24);
-}
-
-/* --- the exercise rail ---------------------------------------- */
-.ws-rail {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  /* The rail scrolls horizontally inside a surface where the tab swipe (tabSwipe.ts)
-     also listens for horizontal drags; keeping the gesture to the rail itself
-     is what stops the two competing. */
-  overscroll-behavior-x: contain;
-}
-.ws-rail::-webkit-scrollbar { display: none; }
-.ws-rail-chip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--surface-inset);
-  border: 1px solid transparent;
-  max-width: 70vw;
-  transition: color 0.15s, background-color 0.15s, border-color 0.15s, transform 0.15s var(--ease);
-}
-.ws-rail-chip:active { transform: scale(var(--press-scale)); }
-.ws-rail-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-rail-chip-count {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(var(--c-protein-rgb), 0.2);
-  color: var(--c-protein);
-}
-/* Done and current are distinguished by more than colour: done carries its set
-   count, current carries a filled accent border. */
-.ws-rail-chip-done { color: var(--text-primary); }
-.ws-rail-chip-active {
-  color: var(--text-primary);
-  background: rgba(var(--c-calories-rgb), 0.16);
-  border-color: rgba(var(--c-calories-rgb), 0.5);
-}
-.ws-rail-chip-add { padding: 6px 10px; }
-.ws-rail-chip-add svg { width: 16px; height: 16px; }
-
-/* --- body ----------------------------------------------------------------- */
-.ws-body {
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: 14px 14px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.ws-body .wd-current-exercise { margin: 0; }
-
-/* --- footer --------------------------------------------------------------- */
-.ws-footer {
-  padding: 10px 14px calc(10px + var(--safe-bottom));
-  border-radius: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 2;
-}
-.ws-footer .wd-set-entry { display: flex; flex-direction: column; gap: 10px; }
-/* Finishing is deliberately the quiet control. It ends the thing the user came
-   here to do, and it sits next to the button they press dozens of times — a
-   second filled button beside "+ Add set" would invite exactly the mis-tap
-   whose cost is highest on this screen. */
-.ws-finish-btn { margin: 0; }
 
 /* ===========================================================================
    CARDIO SHEET — src/train/CardioSheet.tsx
@@ -12329,10 +11803,6 @@
   border-color: transparent;
 }
 .cardio-estimate[data-estimate="true"] .cardio-estimate-kcal { color: var(--text-primary); }
-
-/* The Train card's secondary action row (Free session / + Cardio) */
-.train-today-actions { display: flex; gap: 8px; }
-.train-today-actions .btn { flex: 1; margin: 0; }
 
 /* ===========================================================================
    WORKOUTS IDENTITY — .wk-card and friends
@@ -12551,36 +12021,6 @@
   .muscle-region { transition: none; }
 }
 
-/* --- the identity on the two surfaces that are not plates ------------------ */
-/* The Train hero and the logger's pinned footer keep their own materials
-   (.glass-strong, because both sit OVER content and want the blur) and borrow
-   only the two marks that carry the identity: the squared top-left corner and
-   the knurled edge. .train-today's ::before is already its accent wash, so the
-   knurl goes on ::after here — same 2px milled hairline, different pseudo. */
-.wk-hero {
-  border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg);
-}
-.wk-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--wk-knurl) 0 2px, transparent 2px 4px);
-  pointer-events: none;
-}
-/* The footer's knurl sits on its TOP edge, where the surface meets the set
-   list it is pinned below — the one place in the logger a material seam is
-   actually visible. */
-.ws-footer { position: relative; }
-.ws-footer::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--wk-knurl) 0 2px, transparent 2px 4px);
-  pointer-events: none;
-}
-
 /* ===========================================================================
    CARDIO IN THE LOGGER — src/train/CardioList.tsx
    The session's own cardio, and the first surface any of it has ever had.
@@ -12589,9 +12029,7 @@
    panel bolted onto it.
    =========================================================================== */
 .wd-cardio-section { display: flex; flex-direction: column; gap: 8px; }
-/* The React root the section renders into: nothing at all while the session
-   has no cardio, so it adds no gap to the logger's flex column. */
-#wd-cardio-root:empty { display: none; }
+
 .wd-cardio-list { display: flex; flex-direction: column; gap: 6px; }
 .wd-cardio-row {
   display: grid;
@@ -12648,16 +12086,6 @@
 .wd-cardio-delete svg { width: 17px; height: 17px; }
 .wd-cardio-delete:active { transform: scale(var(--press-scale)); color: var(--c-danger); }
 
-/* The line that says what the number above it means. Deliberately
-   quiet: it is context for a figure, not a warning about one. */
-.wd-summary-basis {
-  margin: -6px 0 0;
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: var(--text-dim);
-  text-align: center;
-}
-
 /* ===========================================================================
    ON A COMPUTER (style.css has the home screen's half)
    =========================================================================== */
@@ -12688,9 +12116,8 @@
 @media (min-width: 720px) {
   .fullscreen-view-header,
   .fullscreen-view-body,
-  .ws-header,
-  .ws-body,
-  .ws-footer { padding-inline: max(16px, 50% - 340px); }
+  .gym-head, .gym-progress, .gym-tabs, .gym-foot { padding-inline: max(16px, 50% - 340px); }
+  .gym-search { margin-inline: max(16px, 50% - 340px); }
 }
 @media (min-width: 1024px) {
   #view-progress {
@@ -12723,9 +12150,7 @@
   .accordion-header-stat { max-width: 30vw; }
   .pantry-name, .discover-card-meta { -webkit-line-clamp: 3; }
   .momentum-top { gap: 8px; }
-  .wd-summary-stat-row { gap: 6px; }
-  .wd-summary-stat { padding-inline: 8px; }
-  .wd-summary-stat .analytics-stat-value { font-size: 13px; }
+
   .wd-calendar-weekday { letter-spacing: 0; font-size: 9.5px; }
   #wd-session-list .log-item { flex-wrap: wrap; row-gap: 0; }
   #wd-session-list .log-item-body { flex-basis: 100%; }

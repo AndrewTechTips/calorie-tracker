@@ -20,7 +20,7 @@ import { createContext, type ReactNode, useContext, useEffect, useId, useLayoutE
 import { createPortal } from "react-dom";
 import { watchLayer } from "../shell/backButton";
 import { isBackdropTap } from "./backdrop";
-import { enterDialog, keepTabInside } from "./dialogFocus";
+import { enterDialog, keepTabInside, viewOver } from "./dialogFocus";
 import { closeSheet, openSheet, registerSheet, unregisterSheet } from "./sheets";
 
 const SheetContext = createContext<{ id: string; close: () => void } | null>(null);
@@ -108,7 +108,7 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const overlay = overlayRef.current;
       const sheet = sheetRef.current;
-      if (!overlay || !sheet || !isTopSheet(overlay)) return;
+      if (!overlay || !sheet || !isTopSheet(overlay) || viewOver(overlay)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         latest.current.onClose();

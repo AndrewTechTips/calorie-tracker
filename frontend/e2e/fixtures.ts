@@ -396,7 +396,7 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
         started_at: NOW,
         created_at: NOW,
         ended_at: null,
-        name: null,
+        name: (body as { name?: string }).name ?? null,
         calories_burned: null,
         cardio: [],
         sets: [],
@@ -701,6 +701,16 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
           logged_at: new Date().toISOString(),
           created_at: new Date().toISOString(),
         });
+        return resum(session);
+      },
+    ],
+    [
+      /^PATCH \/workouts\/sets\/([^/]+)$/,
+      ([, id], body) => {
+        api.writes.push({ key: "PATCH /workouts/sets/:id", body: { set: id, ...(body as object) } });
+        const session = api.sessions.find((x) => x.sets.some((set) => set.id === id));
+        if (!session) return null;
+        session.sets = session.sets.map((set) => (set.id === id ? { ...set, ...(body as object) } : set));
         return resum(session);
       },
     ],

@@ -1,20 +1,22 @@
 // Discover's detail sheets. The plan and exercise sheets hand off to the Train
-// tab's logger: an exercise from either opens today's session on that exercise.
-// The recipe sheet logs the recipe, or opens cook mode on it.
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { translateMuscle } from "../train/exerciseI18n";
+// tab: a day of a plan is started or kept as a routine, an exercise opens
+// today's workout on it. The recipe sheet logs the recipe, or opens cook mode.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { closeSheet } from "../components/sheets";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { toast } from "../components/toast";
 import { useLanguage, useT } from "../i18n";
 import { IngredientRows, IngredientTotals } from "../log/IngredientsView";
 import { asImplicitIngredient, createIngredientsModel } from "../log/ingredientsModel";
-import { openWorkoutDiary } from "../train/index";
+import { openWorkoutDiary, startRoutineToday } from "../train/index";
+import { saveRoutine, usePlan } from "../train/planActions";
+import { loadRoutines } from "../train/weeklyPlan";
 import { DEFAULT_PLAN_ICON, DETAIL_IMAGE_WIDTH, iconKeyFor, wikimediaThumb } from "./art";
 import { DetailHero } from "./DiscoverCard";
 import { closeExercise, closePlan, closeRecipe, openCook, useDiscover } from "./discoverStore";
 import { useDT } from "./i18n";
-import { firstNumberFrom, tagLabel } from "./labels";
+import { dayName, firstNumberFrom, schemeLabel, tagLabel } from "./labels";
+import { translateMuscle } from "./muscles";
 import { persistRecipeLog, type Portion } from "./recipes";
 
 /** Hands off to the logger. The sheet is closed in place first, not on
@@ -22,9 +24,9 @@ import { persistRecipeLog, type Portion } from "./recipes";
  *  when today's session already exists the logger takes that lock at once,
  *  so a close landing after it would leave the page scrolling under the
  *  logger. */
-function logExercise(sheetId: string, name: string, reps: number | null, category: string | null) {
-  closeSheet(sheetId);
-  openWorkoutDiary(name, reps, category);
+function logExercise(name: string, category: string | null) {
+  closeSheet("exercise-detail-sheet");
+  openWorkoutDiary(name, null, category);
 }
 
 function Tags({ items, label }: { items: readonly string[]; label: (item: string) => string }) {
@@ -39,14 +41,83 @@ function Tags({ items, label }: { items: readonly string[]; label: (item: string
   );
 }
 
+type Plan = NonNullable<ReturnType<typeof useDiscover>["plan"]>;
+type Day = Plan["days"][number];
+
+/** The names as the workout screens say them. The list behind them comes only
+ *  once a plan is opened; until then they stand as they came. */
+function useExerciseNames(wanted: boolean): (name: string) => string {
+  const lang = useLanguage();
+  const [find, setFind] = useState<typeof import("../train/exercises/find") | null>(null);
+  useEffect(() => {
+    if (wanted) import("../train/exercises/find").then(setFind, () => {});
+  }, [wanted]);
+  return (name) => find?.nameOf(name, lang) ?? name;
+}
+
+/** A day of the plan, ready to be done now or kept for later. */
+function PlanDay({ plan, day, nameOf }: { plan: Plan; day: Day; nameOf: (name: string) => string }) {
+  const dt = useDT();
+  const { routines } = usePlan();
+  const [busy, setBusy] = useState(false);
+  const name = dayName(plan.name, day.label);
+  const kept = routines.some((r) => r.name === name);
+  const exercises = day.exercises.map((ex) => ({ exercise_name: ex.name, category: null, target_sets: ex.sets, target_reps: firstNumberFrom(ex.reps) }));
+  return (
+    <div className="discover-plan-day">
+      <div className="discover-plan-day-label">{day.label}</div>
+      {day.exercises.map((ex, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a day may list the same exercise twice
+        <div key={i} className="discover-plan-exercise-row">
+          <div className="discover-plan-exercise-row-main">
+            <span className="discover-plan-exercise-name">{nameOf(ex.name)}</span>
+            <span className="discover-plan-exercise-scheme">{schemeLabel(ex.sets, ex.reps)}</span>
+          </div>
+          {ex.description ? <p className="discover-plan-exercise-howto">{ex.description}</p> : null}
+        </div>
+      ))}
+      <div className="discover-plan-day-actions">
+        <button
+          type="button"
+          className="btn btn-sm discover-plan-day-start"
+          aria-label={dt("discover.startDayAria", { name: day.label })}
+          onClick={() => {
+            closeSheet("workout-plan-detail-sheet");
+            startRoutineToday({ exercises }, name);
+          }}
+        >
+          {dt("discover.startDayBtn")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost-sm"
+          aria-label={kept ? undefined : dt("discover.keepDayAria", { name: day.label })}
+          disabled={kept || busy}
+          onClick={async () => {
+            setBusy(true);
+            await saveRoutine(null, { name, exercises });
+            setBusy(false);
+          }}
+        >
+          {dt(kept ? "discover.dayKept" : "discover.keepDayBtn")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function PlanDetailSheet() {
   const t = useT();
-  const dt = useDT();
   const { plan, planOpen } = useDiscover();
+  const open = planOpen && Boolean(plan);
+  const nameOf = useExerciseNames(open);
+  useEffect(() => {
+    if (open) void loadRoutines(); // which days are kept already
+  }, [open]);
   return (
     <Sheet
       id="workout-plan-detail-sheet"
-      open={planOpen && Boolean(plan)}
+      open={open}
       onClose={closePlan}
       title={plan?.name ?? ""}
       header={plan ? <DetailHero imageUrl={wikimediaThumb(plan.image_url, DETAIL_IMAGE_WIDTH)} iconKey={iconKeyFor(plan.icon)} /> : null}
@@ -57,32 +128,7 @@ export function PlanDetailSheet() {
           <div id="workout-plan-detail-days">
             {plan.days.map((day, d) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a plan's days are fixed and in order
-              <div key={d} className="discover-plan-day">
-                <div className="discover-plan-day-label">{day.label}</div>
-                {day.exercises.map((ex, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a day may list the same exercise twice
-                  <div key={i} className="discover-plan-exercise-row">
-                    <div className="discover-plan-exercise-row-main">
-                      <span className="discover-plan-exercise-name">{ex.name}</span>
-                      <span className="discover-plan-exercise-scheme">{`${ex.sets} × ${ex.reps}`}</span>
-                      <button
-                        type="button"
-                        className="discover-plan-exercise-log-btn"
-                        aria-label={dt("discover.logExerciseAriaLabel", { name: ex.name })}
-                        // Only the reps carry over: the logger logs one set at
-                        // a time, so the plan's set count is the number of
-                        // times the user taps "Add set".
-                        onClick={() => logExercise("workout-plan-detail-sheet", ex.name, firstNumberFrom(ex.reps), null)}
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                          <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    </div>
-                    {ex.description ? <p className="discover-plan-exercise-howto">{ex.description}</p> : null}
-                  </div>
-                ))}
-              </div>
+              <PlanDay key={d} plan={plan} day={day} nameOf={nameOf} />
             ))}
           </div>
         </>
@@ -110,9 +156,7 @@ export function ExerciseDetailSheet() {
           <p className="settings-hint" id="exercise-detail-category">
             {exercise.category}
           </p>
-          {/* Muscle names come from wger's free text, so they go through
-              exerciseI18n.ts's own dictionary; exercise names stay as they
-              are (universal gym vocabulary). */}
+          {/* The muscles come from wger as free text (muscles.ts). */}
           <Tags items={exercise.muscles} label={(muscle) => translateMuscle(muscle, lang)} />
           <Tags items={exercise.equipment} label={tagLabel} />
           {exercise.description ? <p className="discover-plan-exercise-howto">{exercise.description}</p> : null}
@@ -121,7 +165,7 @@ export function ExerciseDetailSheet() {
             type="button"
             className="btn btn-primary btn-block"
             id="exercise-detail-log-btn"
-            onClick={() => logExercise("exercise-detail-sheet", exercise.name, null, exercise.category || null)}
+            onClick={() => logExercise(exercise.name, exercise.category || null)}
           >
             {dt("discover.addToLogBtn")}
           </button>
@@ -131,7 +175,6 @@ export function ExerciseDetailSheet() {
     </Sheet>
   );
 }
-
 
 export function RecipeDetailSheet() {
   const t = useT();

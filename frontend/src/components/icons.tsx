@@ -117,6 +117,12 @@ export const ReportIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const RiseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 18l5-5 3 3 8-8M15 8h5v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </Icon>
+);
+
 export const ScanFrameIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

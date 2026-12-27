@@ -482,25 +482,12 @@
   </main>
 
   <!-- ---------- PROGRESS VIEW ---------- -->
-  <!-- ======================= TRAIN =======================
-       The bottom-nav tab that replaced Saved meals. Three zones, top to
-       bottom, in the order a lifter actually needs them (see
-       src/train/TrainTab.tsx):
-         1. TODAY — the hero. One card that answers "what am I doing right
-            now" and starts it in a single tap.
-         2. THIS WEEK — seven cells carrying the PLANNED split as a label and
-            the TRAINED state as a mark. Replaces the month calendar as the
-            default zoom: seven cells can each carry a word, forty-two can
-            only carry a dot.
-         3. RECENT — the last few sessions, with the full month calendar
-            (#workout-diary-view) one tap away behind "Calendar".
-       The Weekly Plan Builder's own fullscreen view is gone; its week strip
-       lives here, its day detail and routine list moved into the two sheets
-       below. -->
+  <!-- TRAIN: today, the week, what it covered and the last workouts. The month
+       calendar, choosing exercises and the workout itself are full screens over
+       it, at the end of the page. -->
   <main id="view-train" class="view" hidden>
-    <!-- The Train tab is React: src/train/TrainTab.tsx
-         renders its four zones (Today, this week, coverage, recent) here,
-         mounted at the boot warm-up or on the first visit. -->
+    <!-- src/train/TrainTab.tsx, mounted at the boot warm-up or on the first
+         visit. -->
     <div id="train-root"></div>
   </main>
 
@@ -644,9 +631,9 @@
      stays at this position so the session view below still stacks above it. -->
 <div id="workout-diary-root"></div>
 
-<!-- The session logger is src/train/SessionLogger.tsx, mounted the
-     first time a session is opened. It stays at this position, after the diary,
-     so it stacks above it. -->
+<!-- The workout under way, and its review, is src/train/SessionLogger.tsx,
+     mounted the first time one is opened. It stays at this position, after the
+     diary, so it stacks above it. -->
 <div id="workout-session-root"></div>
 
 <!-- ======================= CARDIO =======================

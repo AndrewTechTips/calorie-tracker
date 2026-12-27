@@ -224,6 +224,8 @@ export function initBackButton({ closeSheet }: { closeSheet: (sheetId: string) =
  *  src/components/Sheet.tsx) is not among the nodes observed above. Its
  *  open/close must reach reconcile() the same way, or opening it pushes no
  *  history entry and back leaves the app with it still open. */
-export function watchLayer(node: Node): void {
+export function watchLayer(node: HTMLElement): void {
   observer?.observe(node, { attributes: true, attributeFilter: ["hidden"] });
+  // One mounted already open has no change left to notice.
+  if (observer && !node.hidden) reconcile();
 }

@@ -7,7 +7,7 @@
 // not rebuild them.
 import { CloseIcon, DumbbellIcon } from "../components/icons";
 import { useLayoutEffect } from "react";
-import { translateExerciseName } from "../train/exerciseI18n";
+import { nameOf } from "../train/exercises/find";
 import { closeSheet } from "../components/sheets";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useLanguage, useT } from "../i18n";
@@ -42,7 +42,7 @@ function TrainingBlock() {
     parts.push(t("workouts.cardSessionsThisWeek", { count: summary.sessionsThisWeek }));
     if (summary.streak > 0) parts.push(t("workouts.cardStreak", { days: summary.streak }));
     if (summary.burnedToday > 0) parts.push(t("workouts.cardBurnedToday", { kcal: Math.round(summary.burnedToday) }));
-    if (summary.lastExercise) parts.push(t("workouts.cardLastExercise", { name: translateExerciseName(summary.lastExercise, lang) as string }));
+    if (summary.lastExercise) parts.push(t("workouts.cardLastExercise", { name: nameOf(summary.lastExercise, lang) as string }));
   }
   return (
     <div className="pd-block">

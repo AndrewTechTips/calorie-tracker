@@ -12,8 +12,11 @@
 //     unfilled region tappable at all.
 import { countedSets } from "../i18n/counted";
 import { type CSSProperties, type MouseEvent, type ReactElement, useState } from "react";
-import { translateExerciseName } from "./exerciseI18n";
 import { useLanguage, useT } from "../i18n";
+import type { Group } from "./exercises/catalogue";
+import { keyOf } from "./exercises/find";
+import { shownName, useGT } from "./i18n";
+import { chooseExercises } from "./index";
 import { computeMuscleStats, daysSince, MUSCLE_HEATMAP_CATEGORIES, type MuscleGroup } from "./muscleStats";
 import { useSessions } from "./useSessions";
 
@@ -122,7 +125,7 @@ function Figure({
 
 export function MuscleMap() {
   const t = useT();
-  const lang = useLanguage();
+  useLanguage();
   const sessions = useSessions();
   const [picked, setPicked] = useState<MuscleGroup | null>(null);
   const { stats, max } = computeMuscleStats(sessions.flatMap((s) => s.sets || []));
@@ -196,7 +199,7 @@ export function MuscleMap() {
           </button>
         ))}
       </div>
-      {selected ? <Detail group={selected} entry={stats[selected]} label={label(selected)} lang={lang} /> : null}
+      {selected ? <Detail group={selected} entry={stats[selected]} label={label(selected)} /> : null}
       <p className="muscle-map-hint" id="muscle-map-hint" data-tone={neglected.length ? "warn" : "ok"}>
         {neglected.length ? t("muscleMap.neglected", { names: neglected.map(label).join(", ") }) : t("muscleMap.allCovered")}
       </p>
@@ -204,8 +207,30 @@ export function MuscleMap() {
   );
 }
 
-function Detail({ group, entry, label, lang }: { group: MuscleGroup; entry: ReturnType<typeof computeMuscleStats>["stats"][MuscleGroup]; label: string; lang: string }) {
+/** What the exercise list calls the parts of the drawing. */
+const GROUPS_IN: Record<MuscleGroup, Group[]> = {
+  Chest: ["chest"],
+  Back: ["back"],
+  Legs: ["legs", "glutes", "calves"],
+  Shoulders: ["shoulders"],
+  Arms: ["biceps", "triceps"],
+  Core: ["abs"],
+};
+
+/** One exercise under two old names is one line. */
+function merged(exercises: { name: string; count: number }[]) {
+  const byKey = new Map<string, { name: string; count: number }>();
+  for (const { name, count } of exercises) {
+    const known = byKey.get(keyOf(name));
+    if (known) known.count += count;
+    else byKey.set(keyOf(name), { name, count });
+  }
+  return [...byKey.values()].sort((a, b) => b.count - a.count);
+}
+
+function Detail({ group, entry, label }: { group: MuscleGroup; entry: ReturnType<typeof computeMuscleStats>["stats"][MuscleGroup]; label: string }) {
   const t = useT();
+  const gt = useGT();
   const days = daysSince(entry.lastTrainedAt);
   const last =
     days === null
@@ -221,9 +246,9 @@ function Detail({ group, entry, label, lang }: { group: MuscleGroup; entry: Retu
       <p className="muscle-detail-meta">{`${t("muscleMap.setsThisWeek", { count: countedSets(entry.count) })} · ${last}`}</p>
       <ul className="muscle-detail-list">
         {entry.exercises.length ? (
-          entry.exercises.slice(0, DETAIL_EXERCISE_LIMIT).map((ex) => (
-            <li key={ex.name}>
-              <span>{translateExerciseName(ex.name, lang)}</span>
+          merged(entry.exercises).slice(0, DETAIL_EXERCISE_LIMIT).map((ex) => (
+            <li key={keyOf(ex.name)}>
+              <span>{shownName(ex.name)}</span>
               <span className="mono">{ex.count}</span>
             </li>
           ))
@@ -231,6 +256,9 @@ function Detail({ group, entry, label, lang }: { group: MuscleGroup; entry: Retu
           <li className="muscle-detail-none">{t("muscleMap.detailNone")}</li>
         )}
       </ul>
+      <button type="button" className="gym-quiet-btn" id="muscle-detail-exercises" onClick={() => chooseExercises(GROUPS_IN[group])}>
+        {gt("gym.exercisesFor", { group: label.toLowerCase() })}
+      </button>
     </div>
   );
 }

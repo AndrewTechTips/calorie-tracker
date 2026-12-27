@@ -10,13 +10,14 @@ import * as discover from "../../src/i18n/chunks/discover";
 import * as mealSuggester from "../../src/i18n/chunks/mealSuggester";
 import * as onboarding from "../../src/i18n/chunks/onboarding";
 import * as progress from "../../src/i18n/chunks/progress";
+import * as train from "../../src/i18n/chunks/train";
 import { en } from "../../src/i18n/core/en";
 import { ro } from "../../src/i18n/core/ro";
 import type { Strings } from "../../src/i18n/dictionary";
 import { CHUNK_NAMES } from "../../src/i18n/keys.generated";
 
 const root = new URL("../..", import.meta.url).pathname;
-const chunks = { analytics, coach, discover, mealSuggester, onboarding, progress };
+const chunks = { analytics, coach, discover, mealSuggester, onboarding, progress, train };
 const all = { core: { en, ro }, ...chunks };
 
 function leaves(node: Strings, prefix = ""): [string, string][] {

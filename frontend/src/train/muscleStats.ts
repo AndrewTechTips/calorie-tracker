@@ -1,5 +1,5 @@
 // What this week covered, per muscle group.
-// Pure counting, moved verbatim in behaviour from js/workouts/muscleMap.js.
+// Pure counting.
 // src/progress/ (the bento's least-trained line) and celebrations.ts (the
 // "every group covered" moment) import computeMuscleHeatmap from here, so all
 // three agree on what "trained this week" means.
@@ -7,10 +7,8 @@
 // Sets, not tonnage, are the volume proxy: it is the only measure that still
 // counts bodyweight work (weight_kg = 0) as real training. Cardio and
 // full-body sets are not a muscle-group signal, so they are not counted.
-import { MUSCLE_GROUPS } from "./exerciseI18n";
-
 export type MuscleGroup = "Chest" | "Back" | "Legs" | "Shoulders" | "Arms" | "Core";
-export const MUSCLE_HEATMAP_CATEGORIES = MUSCLE_GROUPS as MuscleGroup[];
+export const MUSCLE_HEATMAP_CATEGORIES: MuscleGroup[] = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"];
 export const MUSCLE_WINDOW_DAYS = 7;
 const DAY_MS = 86400000;
 
@@ -29,9 +27,12 @@ export interface GroupStats {
   exercises: { name: string; count: number }[];
 }
 
+/** The exercise list is finer than the drawing. */
+const PART_OF: Record<string, MuscleGroup> = { biceps: "Arms", triceps: "Arms", glutes: "Legs", calves: "Legs", abs: "Core" };
+
 function categoryOf(set: CountedSet): MuscleGroup | null {
-  const raw = (set?.category || "").toLowerCase();
-  return MUSCLE_HEATMAP_CATEGORIES.find((c) => c.toLowerCase() === raw) || null;
+  const raw = (set?.category || "").trim().toLowerCase();
+  return PART_OF[raw] ?? MUSCLE_HEATMAP_CATEGORIES.find((c) => c.toLowerCase() === raw) ?? null;
 }
 
 export function computeMuscleHeatmap(sets: CountedSet[] | null | undefined, now = Date.now()) {

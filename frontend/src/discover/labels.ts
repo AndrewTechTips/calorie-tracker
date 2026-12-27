@@ -27,6 +27,18 @@ export function firstNumberFrom(text: string): number | null {
   return match ? Number(match[0]) : null;
 }
 
+/** "3 × 8-10", with the two things a scheme says in English put into words. */
+export function schemeLabel(sets: number, reps: string): string {
+  const said = reps.replace(/amrap/i, translate("discover.asManyAsYouCan")).replace(/per leg/i, translate("discover.perLeg"));
+  return `${sets} × ${said}`;
+}
+
+/** "Push / Pull / Legs: Pull", from names that explain themselves in brackets. */
+export function dayName(plan: string, day: string): string {
+  const bare = (text: string) => text.replace(/\s*\(.*?\)/g, "").trim();
+  return `${bare(plan)}: ${bare(day)}`.slice(0, 100);
+}
+
 /** One product card's meta line: brand (when known) and kcal per 100 g. */
 export function productMeta(product: { brand?: string | null; calories: number }): string {
   const kcal = `${Math.round(product.calories)} kcal/100g`;

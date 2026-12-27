@@ -7,11 +7,17 @@ import { ensureBodyweight } from "./bodyweight";
 import type { StoredCardio } from "./cardioModel";
 import { openCardioEditor, openNewCardio } from "./cardioSheetStore";
 import { openRoutinesSheet } from "./routineSheetsStore";
+import { ExerciseInfo } from "./ExerciseInfo";
+import { ExercisePicker } from "./ExercisePicker";
+import type { Group } from "./exercises/catalogue";
+import type { OpenOptions } from "./logger";
+import { pickToAdd, pickToStart } from "./pickerStore";
 import { RoutineSheets } from "./RoutineSheets";
 import { SessionLogger } from "./SessionLogger";
 import { TrainTab } from "./TrainTab";
 import { openDiary, WorkoutDiary } from "./WorkoutDiary";
 import { loadRoutines } from "./weeklyPlan";
+import { openWorkout } from "./workout";
 
 const mounted = new Set<string>();
 
@@ -50,9 +56,29 @@ export function openWorkoutDiaryView(): void {
   openDiary();
 }
 
-/** The session logger (src/train/logger.ts decides what it shows). */
-export function mountLogger(): void {
+/** What the screens open over themselves. */
+function mountHelpers(): void {
+  mountOnce("exercise-picker-root", ExercisePicker);
+  mountOnce("exercise-info-root", ExerciseInfo);
+}
+
+/** The workout logger.ts has on screen. */
+export function mountLogger(options: OpenOptions): void {
+  mountHelpers();
   mountOnce("workout-session-root", SessionLogger);
+  openWorkout(options);
+}
+
+/** Choosing exercises for a new workout, on the diary's selected day. */
+export function openPickerToStart(groups: Group[]): void {
+  mountHelpers();
+  pickToStart(groups);
+}
+
+/** Choosing exercises for a routine. */
+export function openPickerToAdd(...args: Parameters<typeof pickToAdd>): void {
+  mountHelpers();
+  pickToAdd(...args);
 }
 
 export function openCardio(entry?: StoredCardio): void {

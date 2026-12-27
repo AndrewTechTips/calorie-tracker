@@ -12,16 +12,16 @@
 //            so it fires once, on the session that closed the gap.
 //   session  at least one set. Finishing an empty session is not a feat.
 //
-// One headline per finish: all are judged, the highest-ranked gets the
-// confetti and the toast, and Ollie speaks for that one. Three bursts for one
-// tap would read as a bug.
-import { fireConfetti } from "../lib/confetti";
-import { getLocale, t } from "../i18n/runtime";
+// One headline per finish: all are judged, the highest-ranked is the title of
+// the last screen, and Ollie speaks for that one. Three bursts for one tap
+// would read as a bug.
 import { PetHud } from "../coach/petModel";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { type CountedSet, computeMuscleHeatmap, MUSCLE_HEATMAP_CATEGORIES } from "./muscleStats";
-import { sessionVolume } from "./sessionModel";
+import { keyOf } from "./exercises/find";
+import { loadOfSession } from "./history";
+import { gt, number, shownName } from "./i18n";
 
 /** Three is the smallest count for which "your best ever" is a claim rather
  *  than an artefact of having barely started. */
@@ -46,6 +46,8 @@ interface JudgedSet extends CountedSet {
   reps?: number | null;
 }
 
+type Loaded = Parameters<typeof loadOfSession>[0];
+
 export interface JudgedSession {
   id: string;
   name?: string | null;
@@ -62,21 +64,21 @@ export function evaluateSessionCelebrations(
 ): CelebrationEvent[] {
   const sets = session?.sets || [];
   if (!sets.length) return [];
-  const volume = sessionVolume(session);
+  const volume = loadOfSession(session as Loaded);
   const events: CelebrationEvent[] = [{ kind: "session", sets: sets.length, volume }];
 
   const priorVolumes = sessions
     .filter((s) => s.id !== session.id && Boolean(s.ended_at))
-    .map(sessionVolume)
+    .map((s) => loadOfSession(s as Loaded))
     .filter((v) => v > 0);
   if (volume > 0 && priorVolumes.length >= MIN_SESSIONS_FOR_VOLUME_RECORD && volume > Math.max(...priorVolumes)) {
     events.push({ kind: "volume", volume, sets: sets.length });
   }
 
-  const planned = routineExercises.map((ex) => (ex.exercise_name || "").trim().toLowerCase()).filter(Boolean);
+  const planned = routineExercises.map((ex) => ex.exercise_name).filter(Boolean).map(keyOf);
   if (planned.length) {
-    const logged = new Set(sets.map((s) => (s.exercise_name || "").trim().toLowerCase()));
-    if (planned.every((name) => logged.has(name))) events.push({ kind: "routine", routine: session.name || "", sets: sets.length });
+    const logged = new Set(sets.map((s) => keyOf(s.exercise_name)));
+    if (planned.every((key) => logged.has(key))) events.push({ kind: "routine", routine: session.name || "", sets: sets.length });
   }
 
   // Measured with and without this session's sets, through the same function
@@ -100,46 +102,18 @@ export function headlineEvent<E extends { kind: string }>(events: E[]): E | null
   return null;
 }
 
-function toastFor(event: CelebrationEvent): string | null {
-  switch (event.kind) {
-    case "volume":
-      return t("workoutDiary.celebrateVolume", { volume: Math.round(event.volume || 0).toLocaleString(getLocale()) });
-    case "coverage":
-      return t("workoutDiary.celebrateCoverage");
-    case "routine":
-      return t("workoutDiary.celebrateRoutine");
-    default:
-      return null; // "session" already has the finish toast
-  }
-}
-
-/** Called once the server has confirmed a finish. Every effect degrades to
- *  nothing on its own (reduced motion, Ollie's sheet closed), so this can
- *  never be the reason a finish fails. */
+/** Called once the server has confirmed a finish. Ollie speaks for the
+ *  headline; the screen says it and throws the confetti (WorkoutReview.tsx). */
 export function celebrateFinishedSession(session: JudgedSession, sessions: JudgedSession[], routineExercises: { exercise_name?: string | null }[]): CelebrationEvent | null {
   const headline = headlineEvent(evaluateSessionCelebrations(session, { sessions, routineExercises }));
-  if (!headline) return null;
-  PetHud.pulseWorkout(headline);
-  const message = toastFor(headline);
-  if (message) {
-    vibrate([20, 60, 20]);
-    showToast(message, "success");
-    fireConfetti(document.getElementById("train-today") || document.getElementById("wd-finish-session-btn"));
-  }
+  if (headline) PetHud.pulseWorkout(headline);
   return headline;
 }
 
-/** A new estimated 1RM. The badge shines again on every PR: removing and
- *  re-adding the class restarts its animation (one deliberate reflow, for a
- *  rare moment). */
-export function celebratePr(newEst: number, exerciseName: string): void {
+/** A set stronger than any before it. */
+export function celebratePr({ name, weightKg, reps }: { name: string; weightKg: number; reps: number }): void {
+  const shown = shownName(name);
   vibrate([20, 60, 20]);
-  showToast(t("workoutDiary.newPrToast", { est: newEst }), "success");
-  PetHud.pulseWorkout({ kind: "pr", exercise: exerciseName, est: newEst });
-  const badge = document.getElementById("wd-onerm-pr-badge");
-  fireConfetti(badge);
-  if (!badge) return;
-  badge.classList.remove("wd-onerm-pr-shine");
-  void badge.offsetWidth;
-  badge.classList.add("wd-onerm-pr-shine");
+  showToast(gt("gym.record", { name: shown, kg: number(weightKg), n: reps }), "success");
+  PetHud.pulseWorkout({ kind: "pr", exercise: shown, est: weightKg });
 }

@@ -7,7 +7,7 @@ import { waterRefused, waterSynced } from "../dashboard/water";
 import { t } from "../i18n";
 import { refused, sendQueuedLog } from "../log/foodLogs";
 import { pendingDeletes } from "../log/pendingDeletes";
-import { applySyncedWorkoutSession, dropUnsyncableWorkoutSession } from "../train";
+import { applySyncedWorkoutSession, dropUnsyncableSet, dropUnsyncableWorkoutSession } from "../train";
 import { onAccountChange } from "./accountStorage";
 
 let session = 0;
@@ -40,7 +40,7 @@ async function send(item: QueuedWrite, still: () => boolean): Promise<void> {
     case "addWorkoutSet": {
       const saved = await api.addWorkoutSet(item.sessionId as string, item.payload);
       await removeQueuedWrite(item.id);
-      if (still()) applySyncedWorkoutSession(saved);
+      if (still()) applySyncedWorkoutSession(saved, null, item.tempId);
       return;
     }
     default: // from a version that knew more
@@ -56,6 +56,7 @@ function drop(item: QueuedWrite): void {
   }
   if (item.type === "addWater") waterRefused(item.tempId);
   else if (item.type === "createWorkoutSession") dropUnsyncableWorkoutSession(item.tempId);
+  else if (item.type === "addWorkoutSet") dropUnsyncableSet(item.tempId);
   showToast(t("toast.couldNotSyncQueuedRemoved"), "error");
 }
 

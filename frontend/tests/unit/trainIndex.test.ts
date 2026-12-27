@@ -17,7 +17,7 @@ vi.mock("../../src/train/lazy", () => ({ withTrain: vi.fn() }));
 import { queryClient } from "../../src/data/queryClient";
 import { getDiary, setDiary } from "../../src/train/diaryStore";
 import { applySyncedWorkoutSession, dropUnsyncableWorkoutSession, resetTrain } from "../../src/train/index";
-import { getLogger, openSession } from "../../src/train/logger";
+import { activeSessionId, openSession } from "../../src/train/logger";
 import { getSessions, replaceSession, type StoredSession } from "../../src/train/sessionsStore";
 
 const s = (id: string): StoredSession => ({ id, session_date: "2026-12-03", started_at: "2026-12-03T10:00:00Z", sets: [] });
@@ -35,7 +35,7 @@ describe("the offline drain", () => {
     openSession("temp-session-1");
     applySyncedWorkoutSession(s("real-1"), "temp-session-1");
     expect(getSessions().map((x) => x.id)).toEqual(["real-1"]);
-    expect(getLogger().sessionId).toBe("real-1");
+    expect(activeSessionId()).toBe("real-1");
   });
 
   test("a replayed set's session is swapped in place", () => {
@@ -49,7 +49,7 @@ describe("the offline drain", () => {
     openSession("temp-session-2");
     dropUnsyncableWorkoutSession("temp-session-2");
     expect(getSessions()).toEqual([]);
-    expect(getLogger().sessionId).toBeNull();
+    expect(activeSessionId()).toBeNull();
   });
 });
 
@@ -59,7 +59,7 @@ describe("sign-out", () => {
     openSession("mine");
     setDiary({ open: true, selected: "2026-11-01" });
     resetTrain();
-    expect(getLogger().sessionId).toBeNull();
+    expect(activeSessionId()).toBeNull();
     expect(getDiary().open).toBe(false);
     expect(getDiary().selected).not.toBe("2026-11-01");
     expect(unlockAppScroll).toHaveBeenCalledWith("logger");

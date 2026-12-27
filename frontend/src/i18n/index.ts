@@ -35,6 +35,7 @@ const CHUNK_LOADERS: Record<ChunkName, () => Promise<Chunk>> = {
   mealSuggester: () => import("./chunks/mealSuggester"),
   onboarding: () => import("./chunks/onboarding"),
   progress: () => import("./chunks/progress"),
+  train: () => import("./chunks/train"),
 };
 
 const loaded = new Map<ChunkName, Promise<void>>();

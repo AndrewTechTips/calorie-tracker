@@ -81,7 +81,7 @@ function product(food_name: string, brand: string | null, calories: number): Sch
 const planCards = (page: Page) => page.locator("#discover-plans-grid .discover-card");
 const exerciseCards = (page: Page) => page.locator("#discover-exercises-grid .discover-card");
 const productCards = (page: Page) => page.locator("#discover-products-grid .discover-card");
-const planSheet = (page: Page) => page.getByRole("dialog", { name: "Push Pull Legs" });
+const planSheet = (page: Page) => page.getByRole("dialog", { name: "Push Pull Legs", exact: true });
 
 test.describe("Discover → Workouts", () => {
   test("nothing loads until the tab is shown, and a second visit does not refetch", async ({ page, api }) => {
@@ -209,7 +209,7 @@ test.describe("Discover → Workouts", () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.locator(".discover-card-tag")).toHaveText(["Gym", "Bulk", "Strength"]);
     await expect(sheet.locator(".discover-plan-day-label")).toHaveText(["Push", "Pull", "Legs"]);
-    await expect(sheet.locator(".discover-plan-exercise-scheme")).toHaveText(["4 × 8-10", "3 × AMRAP", "4 × 10", "5 × 5"]);
+    await expect(sheet.locator(".discover-plan-exercise-scheme")).toHaveText(["4 × 8-10", "3 × as many as you can", "4 × 10", "5 × 5"]);
     await expect(sheet.locator(".discover-plan-exercise-howto")).toHaveText(["Lower the bar to mid-chest."]);
     await expect(sheet.locator(".discover-detail-image-placeholder svg")).toBeVisible();
     // Escape closes it, and focus goes back to the card.
@@ -218,25 +218,31 @@ test.describe("Discover → Workouts", () => {
     await expect(planCards(page)).toBeFocused();
   });
 
-  test("+ on a plan exercise opens today's logger on it with the scheme's reps", async ({ page, api }) => {
+  test("a day of the plan is started in one tap, with its sets", async ({ page, api }) => {
     api.plans = [PUSH_PULL];
     await openDiscover(page, "Workouts");
     await planCards(page).click();
-    await planSheet(page).getByRole("button", { name: "Log Bench Press" }).click();
+    await planSheet(page).getByRole("button", { name: "Start today: Push" }).click();
     await expect(planSheet(page)).toBeHidden();
     await expect(page.locator("#workout-session-view")).toBeVisible();
-    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Bench Press");
-    await expect(page.locator("#wd-set-reps")).toHaveValue("8");
+    await expect(page.locator(".gym-exercise-head h3")).toHaveText("Bench press");
+    await expect(page.locator(".gym-set")).toHaveCount(4);
+    await expect(page.locator('.gym-set input[data-field="r"]').first()).toHaveValue("8");
+    await page.waitForTimeout(400);
     await expect(page.locator("#app")).toHaveClass(/no-scroll/);
   });
 
-  test("a scheme with no number leaves the reps blank", async ({ page, api }) => {
+  test("or kept as a routine, once", async ({ page, api }) => {
     api.plans = [PUSH_PULL];
     await openDiscover(page, "Workouts");
     await planCards(page).click();
-    await planSheet(page).getByRole("button", { name: "Log Overhead Press" }).click();
-    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Overhead Press");
-    await expect(page.locator("#wd-set-reps")).toHaveValue("");
+    const day = planSheet(page).locator(".discover-plan-day").first();
+    await day.getByRole("button", { name: "Keep as a routine: Push" }).click();
+    await expect(day.getByRole("button", { name: "Kept in Routines" })).toBeDisabled();
+    // A scheme with no number in it keeps its sets and leaves the reps open.
+    expect(api.writes.filter((w) => w.key === "POST /routines").map((w) => w.body)).toMatchObject([
+      { exercises: [{ exercise_name: "Bench Press", target_sets: 4, target_reps: 8 }, { exercise_name: "Overhead Press", target_sets: 3, target_reps: null }] },
+    ]);
   });
 
   test("the exercise search waits for a pause, says when nothing matched, and goes back to the popular list", async ({ page, api }) => {
@@ -279,10 +285,9 @@ test.describe("Discover → Workouts", () => {
     await expect(sheet.locator(".discover-detail-attribution")).toHaveText("Exercise data: wger.de, wger team (CC-BY-SA)");
     await sheet.getByRole("button", { name: "Add to my log" }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Back Squat");
-    await page.locator("#wd-set-weight").fill("100");
-    await page.locator("#wd-set-reps").fill("5");
-    await page.getByRole("button", { name: "+ Add set" }).click();
+    await expect(page.locator(".gym-exercise-head h3")).toHaveText("Back squat");
+    await page.locator('.gym-set input[data-field="w"]').first().fill("100");
+    await page.locator(".gym-check").first().click();
     await expect.poll(() => api.writes.filter((w) => w.key === "POST /workouts/sessions/:id/sets").map((w) => (w.body as { category: string }).category)).toEqual(["Legs"]);
   });
 
@@ -304,7 +309,7 @@ test.describe("Discover → Workouts", () => {
     await openDiscover(page, "Workouts");
     await exerciseCards(page).click();
     await page.getByRole("dialog", { name: "Bench Press" }).getByRole("button", { name: "Add to my log" }).click();
-    await expect(page.locator("#wd-current-exercise-name")).toHaveText("Bench Press");
+    await expect(page.locator(".gym-exercise-head h3")).toHaveText("Bench press");
     await expect(page.locator("#exercise-detail-sheet")).toBeHidden();
     await page.waitForTimeout(400);
     await expect(page.locator("#app")).toHaveClass(/no-scroll/);
