@@ -811,8 +811,8 @@ class WorkoutSessionCreate(BaseModel):
 class WorkoutSessionUpdate(BaseModel):
     name: Optional[str] = Field(default=None, max_length=100)
     notes: Optional[str] = Field(default=None, max_length=1000)
-    # Set true from the Workout Diary's "Finish workout" action — locks in
-    # ended_at = now() server-side (see routers/workouts.py), which in turn
+    # Set true by "Finish workout": ended_at is set server-side
+    # (workout_service.session_end), which in turn
     # switches estimate_session_duration_hours from its in-progress estimate
     # to the session's real elapsed time.
     finish: Optional[bool] = None

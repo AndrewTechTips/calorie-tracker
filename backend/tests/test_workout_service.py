@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 
 from services.analytics_service import calculate_bmr
@@ -344,3 +347,13 @@ def test_cardio_longer_than_the_session_clamps_rather_than_going_negative():
     # Logging a 30-minute ride against a session that has only been open for
     # ten minutes is legitimate — people log after the fact.
     assert strength_duration_hours(10 / 60, 30.0, measured_duration=True) == 0.0
+
+
+def test_every_group_of_the_apps_own_exercises_has_its_own_figure():
+    """What frontend/src/train/exercises/catalogue.ts stores a set under."""
+    source = (Path(__file__).parents[2] / "frontend/src/train/exercises/catalogue.ts").read_text(encoding="utf-8")
+    block = re.search(r"export const CATEGORY[^{]*\{(.*?)\};", source, re.S)
+    assert block
+    groups = re.findall(r': "([^"]+)"', block.group(1))
+    assert len(groups) == 10
+    assert [g for g in groups if g.lower() not in BASE_MET_BY_CATEGORY] == []

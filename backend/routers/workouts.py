@@ -380,15 +380,21 @@ async def create_session(payload: WorkoutSessionCreate, user=Depends(get_current
 @_503_if_not_migrated
 async def update_session(session_id: str, payload: WorkoutSessionUpdate, user=Depends(get_current_user)):
     supabase = get_supabase()
-    await _fetch_session_or_404(supabase, session_id, user.id)
+    session, sets, cardio = await asyncio.gather(
+        _fetch_session_or_404(supabase, session_id, user.id),
+        _fetch_sets(supabase, user.id, session_id),
+        _fetch_cardio(supabase, user.id, [session_id]),
+    )
+    cardio = cardio.get(session_id, [])
 
-    updates: dict = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    now = datetime.now(timezone.utc)
+    updates: dict = {"updated_at": now.isoformat()}
     if payload.name is not None:
         updates["name"] = payload.name
     if payload.notes is not None:
         updates["notes"] = payload.notes
     if payload.finish:
-        updates["ended_at"] = datetime.now(timezone.utc).isoformat()
+        updates["ended_at"] = workout_service.session_end(session, sets, cardio, now).isoformat()
 
     result = await run_in_threadpool(
         lambda: supabase.table("workout_sessions").update(updates).eq("id", session_id).eq("user_id", user.id).execute()
@@ -402,10 +408,9 @@ async def update_session(session_id: str, payload: WorkoutSessionUpdate, user=De
         # in-progress set-count heuristic to the session's real elapsed
         # time (see workout_service.estimate_session_duration_hours) — worth
         # a real recompute, not just returning the row as-is.
-        return await _recompute_and_save(supabase, session, user.id)
+        return await _recompute_and_save(supabase, session, user.id, sets=sets, cardio=cardio)
 
-    sets = await _fetch_sets(supabase, user.id, session_id)
-    return _to_session_response(session, sets)
+    return _to_session_response(session, sets, cardio)
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

@@ -38,6 +38,7 @@ wrap it.
 """
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi import FastAPI
@@ -440,6 +441,35 @@ def test_a_finished_session_still_prices_on_real_elapsed_time(client):
         ended_at="2026-09-28T10:00:00+00:00",
     )
     assert resp.json()["calories_burned"] == pytest.approx(expected)
+
+
+def finish(client, *, set_minutes_ago, started_minutes_ago=600):
+    now = datetime.now(timezone.utc)
+    ago = lambda minutes: (now - timedelta(minutes=minutes)).isoformat()  # noqa: E731
+    sets = [{**make_set(n), "logged_at": ago(minutes)} for n, minutes in enumerate(set_minutes_ago, 1)]
+    fake = client.install(FakeSupabase(session=make_session(started_at=ago(started_minutes_ago)), sets=sets))
+    resp = client.patch(f"/workouts/sessions/{SESSION_ID}", json={"finish": True})
+    assert resp.status_code == 200
+    ended = datetime.fromisoformat(resp.json()["ended_at"])
+    return (now - ended).total_seconds() / 60, resp.json(), fake
+
+
+def test_finishing_ends_the_workout_now(client):
+    minutes_ago, _, _ = finish(client, set_minutes_ago=[50, 20], started_minutes_ago=60)
+    assert minutes_ago == pytest.approx(0, abs=0.5)
+
+
+def test_a_finish_that_was_forgotten_ends_at_the_last_set(client):
+    """Ten hours between the last set and the button are not ten hours of
+    training: they used to be priced as such."""
+    minutes_ago, body, _ = finish(client, set_minutes_ago=[555, 540])
+    assert minutes_ago == pytest.approx(540, abs=0.5)
+    assert body["calories_burned"] < 600
+
+
+def test_a_finish_with_nothing_logged_ends_now(client):
+    minutes_ago, _, _ = finish(client, set_minutes_ago=[])
+    assert minutes_ago == pytest.approx(0, abs=0.5)
 
 
 # ---------------------------------------------------------------------------

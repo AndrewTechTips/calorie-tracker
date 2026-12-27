@@ -49,14 +49,13 @@ discovered later.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, TypedDict
 
-# Keyed by lowercased category — matches both the curated
-# backend/data/discover_data.py::POPULAR_EXERCISES categories (Chest, Back,
-# Legs, Shoulders, Arms, Core, Cardio) and wger.de's own exerciseinfo
-# category names (services/exercise_cache_service.py), which use the same
-# vocabulary plus a few extras (e.g. "Calves"). Anything not covered here
+# Keyed by lowercased category: the groups of the app's own exercises
+# (frontend/src/train/exercises/catalogue.ts, CATEGORY), of the curated
+# POPULAR_EXERCISES (data/discover_data.py) and of wger.de
+# (services/exercise_cache_service.py). Anything not covered here
 # (an unmapped category, or the sets of the first training log, which never
 # had one) falls back to DEFAULT_MET.
 BASE_MET_BY_CATEGORY: dict[str, float] = {
@@ -65,6 +64,9 @@ BASE_MET_BY_CATEGORY: dict[str, float] = {
     "legs": 6.0,
     "shoulders": 4.5,
     "arms": 4.0,
+    "biceps": 4.0,
+    "triceps": 4.0,
+    "glutes": 6.0,
     "core": 4.0,
     "abs": 4.0,
     "calves": 4.0,
@@ -132,6 +134,25 @@ def estimate_session_duration_hours(
         end = datetime.fromisoformat(ended_at.replace("Z", "+00:00"))
         return max((end - start).total_seconds() / 3600, 0.0)
     return max(set_count, 1) * AVG_SECONDS_PER_SET / 3600
+
+
+# Longer than any rest: past it, the workout ended at its last set and the
+# button was pressed later.
+FORGOTTEN_AFTER = timedelta(minutes=60)
+
+
+def session_end(session: dict, sets: list[dict], cardio: list[dict], now: datetime) -> datetime:
+    """When a workout that is being finished ended: now, or, when "finish" was
+    forgotten, at the last thing logged in it. The hours in between used to be
+    priced as training."""
+    logged = [
+        datetime.fromisoformat(row["logged_at"].replace("Z", "+00:00")) for row in (*sets, *cardio) if row.get("logged_at")
+    ]
+    if not logged or now - max(logged) <= FORGOTTEN_AFTER:
+        return now
+    started_at = session.get("started_at")
+    started = datetime.fromisoformat(started_at.replace("Z", "+00:00")) if started_at else max(logged)
+    return max(started, max(logged))
 
 
 def estimate_session_calories(
