@@ -27,7 +27,8 @@ async function watch(page: Page) {
   });
   return { asked, before: () => asked.slice(0, early < 0 ? 0 : early) };
 }
-const OTHER_SCREENS = /\/assets\/(progress|discover|pantry|coachSheet|words-|mountLog|mountTools|ollie-)|jsdelivr/;
+// The words of the language in use do come first; no others.
+const OTHER_SCREENS = /\/assets\/(progress|discover|pantry|coachSheet|words-(?!en-)|mountLog|mountTools|ollie-)|jsdelivr/;
 
 test("the ring waits for nothing but its own files; the rest follows by itself", async ({ page, api: _api }) => {
   // Everything takes a while, as on a phone line: the order shows.
@@ -52,7 +53,7 @@ test("React, the home screen and the fonts are named in the page itself, and ask
     [...document.querySelectorAll<HTMLLinkElement>("head > link[rel=modulepreload], head > link[rel=preload]")].map((l) => l.href),
   );
   const names = named.map((href) => href.split("/").pop() ?? "");
-  for (const needed of [/^jsx-runtime-/, /^mountShell-/, /^JournalList-/, /^auth-/, /^inter-latin-.*woff2/, /^spacegrotesk-latin-.*woff2/, /^jetbrainsmono-latin-.*woff2/]) {
+  for (const needed of [/^client-/, /^mountShell-/, /^JournalList-/, /^auth-/, /^inter-latin-.*woff2/, /^spacegrotesk-latin-.*woff2/, /^jetbrainsmono-latin-.*woff2/]) {
     expect(names.some((name) => needed.test(name)), String(needed)).toBe(true);
   }
   await page.waitForTimeout(500);
