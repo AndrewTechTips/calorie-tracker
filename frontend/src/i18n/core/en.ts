@@ -74,7 +74,7 @@ export const en = {
     "macroAbbrCarbs": "C",
     "macroAbbrFats": "F",
     "water": "Water",
-    "waterCustom": "Custom",
+    "waterCustom": "Other",
     "todaysLog": "Today's Journal",
     "logAgain": "Log again",
     "logAgainItem": "Log {{name}} again, {{calories}} kcal",

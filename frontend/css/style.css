@@ -1168,12 +1168,18 @@ button { cursor: pointer; }
 .btn-danger:active { transform: scale(var(--press-scale)); }
 .btn-danger:disabled { opacity: 0.4; filter: none; cursor: not-allowed; }
 
-/* flex-wrap: the two buttons are nowrap + flex-shrink: 0 (see .btn-water), so
-   when they do not fit side by side the only thing left for them to do was
-   overflow. Measured 2026-11-15 at 320px in Romanian: "Personalizat" ended
-   at x=357 inside a card ending at x=302, cut off and partly off-screen.
-   Wrapping puts the second button on its own line instead. */
+/* Side by side down to a 320px phone: with less room, less padding and no
+   icon. With enlarged text on a narrow one they cannot fit, so each takes a
+   whole line, the same width. */
 .water-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+@container water (max-width: 200px) {
+  .water-actions-row .btn-water { padding-inline: 13px; }
+  .water-actions-row .btn-water-ghost svg { display: none; }
+}
+@container water (max-width: 156px) {
+  .water-info .water-figure { font-size: 14px; }
+  .water-actions-row .btn-water { flex: 1 0 100%; justify-content: center; }
+}
 
 .icon-btn {
   position: relative;
@@ -2938,7 +2944,7 @@ input[type="time"] {
 /* min-width: 0 — a flex item's default min-width is its content's own
    width, so without it .water-info refuses to be narrower than the button
    row and pushes straight through the card's right edge. */
-.water-info { flex: 1; min-width: 0; }
+.water-info { flex: 1; min-width: 0; container: water / inline-size; }
 .water-figure { font-size: 18px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
 
 /* ---------------------------------------------------------------------------

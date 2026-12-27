@@ -41,7 +41,7 @@ test.describe("the water card", () => {
     await expect(current(page)).toHaveText("1,250");
     await expect(page.locator("#water-target")).toHaveText("2,500");
     await expect(page.locator(".water-card .eyebrow")).toHaveText("Water");
-    await expect(page.locator("#water-manage-btn")).toHaveText("Custom");
+    await expect(page.locator("#water-manage-btn")).toHaveText("Other");
     await expect(capsule(page)).toHaveClass("water-capsule has-water");
     await expect(visual(page)).toHaveClass("water-visual");
     expect(await page.locator("#water-liquid").evaluate((e) => (e as HTMLElement).style.height)).toBe("50%");
@@ -139,12 +139,30 @@ test.describe("the water card", () => {
     });
     await page.reload();
     await expect(page.locator(".water-card .eyebrow")).toHaveText("Apă");
-    await expect(page.locator("#water-manage-btn")).toHaveText("Personalizat");
+    await expect(page.locator("#water-manage-btn")).toHaveText("Altele");
     await expect(current(page)).toHaveText("1.250");
     await openWater(page);
     await expect(sheet(page).getByRole("heading", { level: 2 }).first()).toHaveText("Apă");
     await expect(rows(page).first()).toContainText("ml");
   });
+
+  for (const lang of ["ro", "en"]) {
+    test(`its two buttons share a line on a narrow phone (${lang})`, async ({ page, api }) => {
+      drunk(api, ["a", 1250]);
+      await page.addInitScript((l) => localStorage.setItem("ironlog_lang", l), lang);
+      await openApp(page);
+      const tops = () => page.locator(".water-actions-row .btn").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+      for (const width of [412, 393, 375, 360, 344, 320]) {
+        await page.setViewportSize({ width, height: 780 });
+        expect(new Set(await tops()).size, `${width}px`).toBe(1);
+      }
+      // 360px with text at 130%: one under the other, as wide as each other.
+      await page.setViewportSize({ width: 277, height: 780 });
+      const boxes = await page.locator(".water-actions-row .btn").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().width)));
+      expect(boxes[0]).toBe(boxes[1]);
+      expect(await page.locator(".water-figure").evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    });
+  }
 });
 
 test.describe("the water sheet", () => {

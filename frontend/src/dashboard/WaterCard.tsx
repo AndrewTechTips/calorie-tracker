@@ -107,6 +107,7 @@ export function WaterCard() {
               type="button"
               id="water-manage-btn"
               className="btn btn-water btn-water-ghost"
+              aria-label={`${t("dashboard.waterCustom")}: ${t("dashboard.water")}`}
               onClick={() => {
                 setWaterSheet(true);
                 void refreshWater();

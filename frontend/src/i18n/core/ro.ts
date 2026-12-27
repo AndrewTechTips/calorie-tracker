@@ -75,7 +75,7 @@ export const ro: Translation<typeof en> = {
     "macroAbbrCarbs": "C",
     "macroAbbrFats": "G",
     "water": "Apă",
-    "waterCustom": "Personalizat",
+    "waterCustom": "Altele",
     "todaysLog": "Jurnalul de azi",
     "logAgain": "Adaugă din nou",
     "logAgainItem": "Adaugă din nou {{name}}, {{calories}} kcal",
