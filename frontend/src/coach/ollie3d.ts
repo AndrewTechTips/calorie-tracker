@@ -130,6 +130,8 @@ let facing = orbitAt(4);
 let releasedSrc: string | null = null;
 /** The sheet asked for the model before the stage was rendered. */
 let wantsModel = false;
+/** An opening that waits before it loads him. */
+let remountTimer: ReturnType<typeof setTimeout> | null = null;
 
 const has = (clip: Clip) => availableAnimations.includes(clip);
 const clipOf = (state: PetState): Clip => (state === "idle" && isTired ? "tired" : state);
@@ -300,6 +302,11 @@ function teardownModel() {
   model.removeAttribute("src");
 }
 
+function dropRemount(): void {
+  if (remountTimer) clearTimeout(remountTimer);
+  remountTimer = null;
+}
+
 export const PetController = {
   /** OllieStage.tsx, once its elements are in the document. Returns the
    *  detach (the island never unmounts, but StrictMode runs it twice). */
@@ -388,7 +395,7 @@ export const PetController = {
       }),
     );
 
-    if (wantsModel) PetController.remount();
+    if (wantsModel && !remountTimer) PetController.remount();
 
     const detach = () => {
       live = false;
@@ -405,13 +412,18 @@ export const PetController = {
   },
 
   /** Every open of the sheet: cancels an armed teardown, and loads the model
-   *  if it is released (or remembers to, if the stage is not rendered yet). */
-  remount(): void {
+   *  if it is released (or remembers to, if the stage is not rendered yet).
+   *  `after`: how long to wait first. Reading the model holds the page up for
+   *  a moment, which is seen if the sheet is still coming up. */
+  remount(after = 0): void {
     PetController.cancelIdleTeardown();
-    if (!model) {
-      wantsModel = true;
+    dropRemount();
+    wantsModel = true;
+    if (after && (!model || releasedSrc)) {
+      remountTimer = setTimeout(() => PetController.remount(), after);
       return;
     }
+    if (!model) return;
     wantsModel = false;
     if (!releasedSrc) return;
     const src = releasedSrc;
@@ -424,6 +436,7 @@ export const PetController = {
    *  model-viewer's shared singleton); the scene and its clips go. */
   scheduleIdleTeardown(): void {
     wantsModel = false;
+    dropRemount();
     if (!model || releasedSrc) return;
     if (idleTeardownTimer) clearTimeout(idleTeardownTimer);
     idleTeardownTimer = setTimeout(teardownModel, MODEL_IDLE_TEARDOWN_MS);

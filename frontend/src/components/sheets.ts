@@ -38,6 +38,24 @@ function setSheetCovered(id: string, covered: boolean): void {
 
 const anyOpen = () => SHEET_IDS.some((sid) => el(sid)?.hidden === false);
 
+const stillness = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+/** Marks a sheet as moving, for so long or until it is said again: see
+ *  `.sheet select` in style.css. */
+function moving(sheet: HTMLElement, forMs?: number): void {
+  clearTimeout(stillness.get(sheet));
+  sheet.setAttribute("data-moving", "");
+  if (forMs !== undefined) {
+    stillness.set(
+      sheet,
+      setTimeout(() => sheet.removeAttribute("data-moving"), forMs),
+    );
+  }
+}
+
+/** How long a sheet takes to come up (.sheet's animation, style.css). */
+const COMING_UP_MS = 350;
+
 export function openSheet(id: string): void {
   const overlay = el(id);
   if (!overlay) return;
@@ -48,6 +66,7 @@ export function openSheet(id: string): void {
     sheet.style.transform = "";
     sheet.style.transition = "";
     sheet.style.animation = "";
+    moving(sheet, COMING_UP_MS);
   }
   overlay.style.opacity = "";
   overlay.style.transition = "";
@@ -177,6 +196,7 @@ function wireSheetDrag(id: string): void {
       sheet.style.transform = "translateY(0)";
       overlay.style.opacity = "1";
     }
+    moving(sheet, DRAG_SETTLE_MS);
   };
 
   const onPointerUp = (e: PointerEvent) => {
@@ -192,6 +212,7 @@ function wireSheetDrag(id: string): void {
 
   handle.addEventListener("pointerdown", (e) => {
     dragging = true;
+    moving(sheet);
     startY = e.clientY;
     startTime = performance.now();
     handle.setPointerCapture?.(e.pointerId);

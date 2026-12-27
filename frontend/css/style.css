@@ -4576,6 +4576,13 @@ input[type="time"] {
 .sheet.glass { background: var(--sheet-bg); }
 .sheet.glass-strong { background: var(--sheet-bg-strong); }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+/* Chrome draws all of a moving layer again, on every frame, while there is a
+   <select> anywhere in it, seen or not (measured: 314 pieces drawn for the
+   Weight sheet, 39 without). One whose words are not drawn costs nothing, so
+   they wait until the sheet is up; its box stays, at the same size. Settings'
+   folded sections do the same (screens.css). */
+.sheet select { contain-intrinsic-height: auto 1lh; }
+.sheet[data-moving] select { content-visibility: hidden; } /* moving() in components/sheets.ts */
 .sheet-handle {
   /* This element is purely the invisible drag hit-target (88x32, well
      beyond the 4px-tall visible pill) — the negative top margin/reduced

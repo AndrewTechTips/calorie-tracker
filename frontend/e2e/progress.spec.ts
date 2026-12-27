@@ -335,6 +335,20 @@ test.describe("Progress → Weight: body measurements", () => {
     await expect(page.locator("#measurement-trend-chart")).toHaveAttribute("hidden", "");
   });
 
+  // Chrome draws the whole sheet again on every frame while a <select> in it is
+  // drawn, so its words wait for the sheet to stop (components/sheets.ts).
+  test("the filter's words wait until the sheet is up, and its box keeps its size", async ({ page, api: _api }) => {
+    await openWeightSheet(page);
+    const filter = page.locator("#measurement-filter");
+    const sheet = page.locator("#progress-detail-sheet > .sheet");
+    await expect(sheet).not.toHaveAttribute("data-moving", "");
+    await expect(filter).toHaveCSS("content-visibility", "visible");
+    const still = await filter.boundingBox();
+    await sheet.evaluate((node) => node.setAttribute("data-moving", ""));
+    await expect(filter).toHaveCSS("content-visibility", "hidden");
+    expect((await filter.boundingBox())?.height).toBe(still?.height);
+  });
+
   test("the history, newest first, with the value, unit, date and time; names sorted in the filter", async ({ page, api }) => {
     api.measurements = rows();
     await openWeightSheet(page);

@@ -2113,6 +2113,7 @@
 }
 .settings-accordion.expanded .settings-accordion-panel { grid-template-rows: 1fr; }
 .settings-accordion-panel-inner { overflow: hidden; min-height: 0; }
+.settings-accordion:not(.expanded) select { content-visibility: hidden; } /* see .sheet select, style.css */
 /* All visual padding + the fade/rise reveal live here. will-change is
    scoped to exactly this element's own COLLAPSED state (below) — not the
    whole card, not the grid track above, and deliberately not the expanded

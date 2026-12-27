@@ -1,6 +1,5 @@
 // Loading the account's day, at sign-in and whenever it is asked for again
 // (was in js/app.js), and noticing when that day is over.
-import { styled } from "./screenStyles";
 import { api, type RequestError, warmBackend } from "../api/api";
 import type { components } from "../api/schema";
 import OLLIE_GLB from "../coach/ollie.glb?url";
@@ -23,7 +22,7 @@ import { refreshThumbnailCache } from "../log/scanThumbs";
 import { loadSmallSheets } from "../log/smallSheetsMount";
 import { prewarmTrain } from "../train/index";
 import { loadWeeklyPlan } from "../train/weeklyPlan";
-import { loadDiscover, loadPantry, loadProgress } from "./lazy";
+import { loadCoach, loadDiscover, loadPantry, loadProgress } from "./lazy";
 import { render } from "./render";
 
 /** Asked once, as the page opens: the first load waits for the server to
@@ -256,12 +255,12 @@ async function warmUp(): Promise<void> {
   await next(warmCoach);
 }
 
-/** Downloaded only. Setting the coach up decodes his 3D model, which blocked
- *  the page for a sheet most sessions never open. The model and what draws it
+/** Set up, all but his 3D model: reading that blocks the page for a moment,
+ *  for a sheet most sessions never open. The model and what draws it
  *  are 600 kB, a third of everything the app downloads: on a slow line, or a
  *  saved one, they wait until he is asked for. */
 async function warmCoach(): Promise<void> {
-  await Promise.all([styled(import("../coach/coachSheet")), import("../coach/coachInsight")]);
+  await loadCoach();
   const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
   if (connection?.saveData || (connection?.effectiveType ?? "4g") !== "4g") return;
   await (await fetch(OLLIE_GLB, { priority: "low" })).arrayBuffer(); // to its end, or it is not kept

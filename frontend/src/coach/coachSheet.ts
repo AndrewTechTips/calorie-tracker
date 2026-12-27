@@ -14,6 +14,9 @@ import { computeInsight } from "./coachInsight";
 import { PetHud } from "./petModel";
 import { setWardrobeOpen } from "./wardrobe";
 
+/** How long his sheet takes to come in (.sheet-ollie-3d's animation). */
+const STEP_IN_MS = 450;
+
 const insight = () => computeInsight();
 
 /** Also the dashboard's status line's, which is a preview of the same coach. */
@@ -22,7 +25,7 @@ export function openCoachSheet(at?: "wardrobe"): void {
   // warm-up already fetched them (memoised either way).
   import("./modelViewerLoader").then((mod) => mod.lazyLoadModelViewer()).catch(() => {});
   // Cancels an armed teardown of the model, or restores it if one ran.
-  PetController.remount();
+  PetController.remount(STEP_IN_MS);
   openSheet("ai-coach-sheet");
   PetController.setState("idle");
   // His hello, and a recall of what was just logged, from a clean idle.

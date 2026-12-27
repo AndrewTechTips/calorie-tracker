@@ -203,6 +203,24 @@ describe("the 3D controller", () => {
     expect(model.getAttribute("src")).toBe("ollie.glb");
   });
 
+  it("waits for the sheet to come up before it loads him, however late the stage is there", async () => {
+    const mod = await import("../../src/coach/ollie3d");
+    mod.PetController.remount(450);
+    const model = new FakeModel();
+    mod.PetController.attach({ model: model as never, stage: { classList: new FakeClassList() } as never });
+    expect(model.getAttribute("src")).toBeNull();
+    vi.advanceTimersByTime(450);
+    expect(model.getAttribute("src")).toBe("ollie.glb");
+  });
+
+  it("closed before he was loaded, he is not", async () => {
+    const { PetController, model } = await setup();
+    PetController.remount(450);
+    PetController.scheduleIdleTeardown();
+    vi.advanceTimersByTime(1000);
+    expect(model.getAttribute("src")).toBeNull();
+  });
+
   it("releases the model after a long close, never while the sheet is open, and a reopen cancels it", async () => {
     const { PetController, model, MODEL_IDLE_TEARDOWN_MS } = await setup();
     PetController.remount();
