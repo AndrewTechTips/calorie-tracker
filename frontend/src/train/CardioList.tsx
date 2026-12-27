@@ -5,6 +5,7 @@
 // does: a treadmill priced by the ACSM equation and an elliptical priced from
 // a MET band must not look equally certain. Tapping a row reopens the sheet on
 // it; deleting goes through the shared undo toast, like deleting a session.
+import { TrashIcon } from "../components/icons";
 import { api } from "../api/api";
 import { deleteWithUndo } from "../components/deleteWithUndo";
 import { useT } from "../i18n";
@@ -71,14 +72,7 @@ export function CardioList() {
               </button>
               <span className="wd-cardio-kcal mono">{Math.round(row.calories_burned || 0)}</span>
               <button type="button" className="wd-cardio-delete" data-action="delete" aria-label={t("cardio.deleteAria")} onClick={() => remove(row)}>
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <TrashIcon />
               </button>
             </div>
           );

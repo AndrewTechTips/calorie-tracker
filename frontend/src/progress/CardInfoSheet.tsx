@@ -1,6 +1,7 @@
 // The "About this card" sheet. Each icon is that metric's own card-header glyph
 // and its accent the card's data-accent, so the sheet reads as a continuation of
 // what opened it.
+import { CloseIcon } from "../components/icons";
 import type { ReactNode } from "react";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { t } from "../i18n";
@@ -121,9 +122,7 @@ export function CardInfoSheet() {
         </span>
         <h2 id="card-info-sheet-title">{title}</h2>
         <SheetClose className="card-info-sheet-close" label={t("common.close")}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <CloseIcon />
         </SheetClose>
       </div>
       <p className="card-info-sheet-body" id="card-info-sheet-body">

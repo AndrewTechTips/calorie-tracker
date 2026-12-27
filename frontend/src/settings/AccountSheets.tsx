@@ -4,6 +4,7 @@
 // explicit confirm, and for deleting the account a typed word. There is no
 // undo endpoint behind either, so a toast with "Undo" would be a false
 // safety net.
+import { WarningIcon } from "../components/icons";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { api } from "../api/api";
 import { logOut } from "../auth/session";
@@ -31,13 +32,10 @@ export const RELOAD_DELAY_MS = 900;
 
 const SHEET_IDS = { legal: "legal-sheet", reset: "reset-progress-sheet", remove: "delete-account-sheet" } as const;
 
-function WarningIcon() {
+function Warning() {
   return (
     <span className="status-banner-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
+      <WarningIcon />
     </span>
   );
 }
@@ -111,7 +109,7 @@ function ResetProgressSheet() {
   return (
     <Sheet id={SHEET_IDS.reset} open={reset} onClose={closeResetProgress} title={t("settings.resetProgressTitle")}>
       <div className="status-banner tone-warning" data-tone="warning">
-        <WarningIcon />
+        <Warning />
         <p className="status-banner-text">{t("settings.resetProgressWarning")}</p>
       </div>
       <button type="button" className="btn btn-danger btn-block" disabled={busy} onClick={confirm}>
@@ -163,7 +161,7 @@ function DeleteAccountSheet() {
   return (
     <Sheet id={SHEET_IDS.remove} open={remove} onClose={closeDeleteAccount} title={t("settings.deleteAccountTitle")}>
       <div className="status-banner tone-danger" data-tone="danger">
-        <WarningIcon />
+        <Warning />
         <p className="status-banner-text">{t("settings.deleteAccountWarning")}</p>
       </div>
       <label className="field">

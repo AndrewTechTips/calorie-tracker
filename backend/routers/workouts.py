@@ -1,5 +1,4 @@
 import asyncio
-import functools
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -19,9 +18,10 @@ from models import (
     WorkoutSetUpdate,
 )
 from rate_limit import limiter
+from routers._not_set_up import not_set_up_as
 from routers.day import get_day_context
 from services import analytics_service, cardio_service, workout_service
-from services.db_tolerance import UNDEFINED_TABLE_CODES, read_tolerant, write_tolerant, write_tolerant_rows
+from services.db_tolerance import read_tolerant, write_tolerant, write_tolerant_rows
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 
@@ -57,29 +57,7 @@ def _not_migrated_detail(exc: APIError) -> str:
     return _NOT_MIGRATED_DETAIL
 
 
-def _503_if_not_migrated(fn):
-    """Every route below reads/writes workout_sessions/workout_sets, tables
-    this feature introduces (sql/schema.sql) that — unlike an existing
-    table's new column (see db_tolerance.write_tolerant) — a not-yet-migrated
-    project doesn't have at all. There's no partial-write fallback for a
-    missing table the way there is for a missing column, so this is a flat
-    "not set up yet" 503 instead of the raw 500 an unhandled APIError would
-    otherwise surface. Pre-existing routes that merely *read* this table
-    incidentally (routers/trends.py, routers/analytics.py) use
-    db_tolerance.read_tolerant instead, since they must keep working with no
-    workout data at all rather than fail outright — this router IS the
-    feature, so failing loudly (with a clear reason) is correct here."""
-
-    @functools.wraps(fn)
-    async def wrapper(*args, **kwargs):
-        try:
-            return await fn(*args, **kwargs)
-        except APIError as exc:
-            if exc.code in UNDEFINED_TABLE_CODES:
-                raise ApiError(503, "not_set_up", _not_migrated_detail(exc)) from exc
-            raise
-
-    return wrapper
+_503_if_not_migrated = not_set_up_as(_not_migrated_detail)
 
 
 # Workouts are kept for good (sql/schema.sql), so there is no retention window

@@ -1,5 +1,6 @@
 // A past day's sheet and the "From Saved" list over it. The state is
 // dayDetail.ts's.
+import { BookmarkIcon, CalendarIcon, EditIcon, TrashIcon } from "../components/icons";
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { animateNumber } from "../components/motion";
 import { computeDailyTotals } from "../lib/nutritionMath";
@@ -79,19 +80,10 @@ function Row({ log, isNew, entering, onEntered }: { log: FoodLog; isNew: boolean
       <div className="log-item-cal">{Math.round(log.calories)}</div>
       <div className="log-item-actions">
         <button type="button" data-action="edit" aria-label={t("common.edit")} onClick={() => editRow(log)}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-          </svg>
+          <EditIcon />
         </button>
         <button type="button" data-action="delete" aria-label={t("common.delete")} onClick={() => removeRow(log)}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
+          <TrashIcon />
         </button>
       </div>
     </li>
@@ -170,18 +162,13 @@ export function SavedPicker() {
   return (
     <Sheet id="day-detail-saved-sheet" open={choosing !== null} onClose={stopChoosing} title={t("dayDetail.savedPickerTitle", { date: day })}>
       <div className="date-context-pill" id="day-detail-saved-date-pill">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M3.5 9.5h17M8 3v3.5M16 3v3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
+        <CalendarIcon />
         <span id="day-detail-saved-date-pill-text">{t("dayDetail.addingToDate", { date: day })}</span>
       </div>
       <ul id="day-detail-saved-list" className="log-list">
         <li className="empty-state" id="day-detail-saved-empty" hidden={!!choosing?.length}>
           <span className="empty-state-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-            </svg>
+            <BookmarkIcon />
           </span>
           <span>{t("dayDetail.savedPickerEmpty")}</span>
         </li>

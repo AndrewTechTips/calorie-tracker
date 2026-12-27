@@ -2,9 +2,7 @@
 # (on main only, after tests pass) SSH into the Hetzner host and run the
 # existing deploy.sh, which itself does `git pull` + `docker compose build/up`.
 #
-# There is no build/lint step here beyond pytest — see CLAUDE.md: "there is
-# still no linter/formatter configured" for this repo. tests/conftest.py
-# already `setdefault`s dummy Supabase/Gemini env vars before any backend
+# tests/conftest.py already `setdefault`s dummy Supabase/Gemini env vars before any backend
 # module is imported, so `pytest` runs here with no real secrets and never
 # makes a network call.
 name: Backend CI/CD

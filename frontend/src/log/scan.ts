@@ -15,6 +15,7 @@ import { isWithinLogWindow } from "./logDay";
 import { describeCacheKey, photoCacheKey } from "./scanCacheKeys";
 import { type ApiError, attachErrorMessage, barcodeErrorMessage, scanErrorMessage } from "./scanErrors";
 import { compressImage } from "./scanImage";
+import type { FavoriteType } from "./manualStore";
 import { mountScanSheet } from "./scanMount";
 import {
   getReview,
@@ -25,7 +26,6 @@ import {
   setReviewCached,
   setReviewContext,
   setReviewHooks,
-  type FavoriteType,
 } from "./scanReviewStore";
 import { getScan, resetScanState, type ScanMode, type ScannedProduct, scanDay, setScan, whenScanViewReady } from "./scanStore";
 import { saveScanThumbnail } from "./scanThumbs";

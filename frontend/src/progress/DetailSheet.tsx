@@ -5,6 +5,7 @@
 // charts inside are measured at the sheet's width when it opens (index.ts's
 // openedHook bumps the stores' layout counters), and switching tiles must
 // not rebuild them.
+import { CloseIcon, DumbbellIcon } from "../components/icons";
 import { useLayoutEffect } from "react";
 import { translateExerciseName } from "../train/exerciseI18n";
 import { closeSheet } from "../components/sheets";
@@ -47,9 +48,7 @@ function TrainingBlock() {
     <div className="pd-block">
       <p className="empty-state" id="workout-diary-card-empty" hidden={!!summary}>
         <span className="empty-state-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 12h16M4 9v6M7 8v8M17 8v8M20 9v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <DumbbellIcon />
         </span>
         <span>{t("workouts.cardEmpty")}</span>
       </p>
@@ -110,9 +109,7 @@ export function DetailSheet() {
             </svg>
           </button>
           <SheetClose className="progress-detail-close" label={t("common.close")}>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
+            <CloseIcon />
           </SheetClose>
         </div>
       }

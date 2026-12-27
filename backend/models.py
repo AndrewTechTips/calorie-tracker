@@ -994,7 +994,7 @@ class DayTrend(BaseModel):
     fats: float
     water_ml: int
     weight_kg: Optional[float] = None
-    # Display-only (see CLAUDE.md's Workout Diary section / analytics_service
+    # Display-only (see CLAUDE.md's Workouts section / analytics_service
     # for why burned calories never adjust `calories`/`adherent` above) —
     # summed workout_sessions.calories_burned for this date, 0 when no
     # session happened.

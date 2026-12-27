@@ -122,9 +122,8 @@ export interface paths {
          *     client-echoed number — same defense-in-depth spirit as every other
          *     write in this app) and writes it as the user's new daily targets. A
          *     deliberate, user-initiated action (the frontend only calls this from an
-         *     explicit "Apply" tap on the insights card), never automatic — see
-         *     CLAUDE.md's Adaptive Goals section for why this stays suggest-then-
-         *     confirm rather than silently auto-adjusting someone's targets.
+         *     explicit "Apply" tap on the insights card), never automatic:
+         *     nobody's targets change without them.
          */
         post: operations["apply_adaptive_goal_analytics_apply_adaptive_goal_post"];
         delete?: never;

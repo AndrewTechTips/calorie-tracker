@@ -1,15 +1,16 @@
 // The manual-entry sheet's contents: the title, the day a new entry goes into, the Smart
 // Tools row, and the form. The sheet's overlay stays static, opened and closed by
 // manualSheet.ts through sheets.ts; this renders inside it.
+import { MicIcon, ScanFrameIcon, UnfoldIcon } from "../components/icons";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { closeSheet } from "../components/sheets";
+import { FavoriteToggle } from "./FavoriteToggle";
 import { useLanguage, useT } from "../i18n";
 import { addRowAndFocus, IngredientRows, IngredientTotals } from "./IngredientsView";
 import { fromDateStr } from "./logDay";
 import { LogDayPicker } from "./LogDayPicker";
 import {
-  type FavoriteType,
   getManual,
   hasWorkoutTag,
   manualDay,
@@ -37,10 +38,7 @@ const SMART_TOOLS = [
     label: "manual.smartPhoto",
     aria: "manual.smartPhotoAriaLabel",
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        <circle cx="12" cy="12" r="3.5" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
+      <ScanFrameIcon />
     ),
   },
   {
@@ -48,10 +46,7 @@ const SMART_TOOLS = [
     label: "manual.smartDescribe",
     aria: "manual.smartDescribeAriaLabel",
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M6 11a6 6 0 0012 0M12 19v3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
+      <MicIcon />
     ),
   },
   {
@@ -186,9 +181,7 @@ export function ManualForm() {
         <details className="nutrient-detail" id="manual-nutrient-detail">
           <summary>
             <span>{t("nutrients.moreLabel")}</span>
-            <svg className="nutrient-detail-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <UnfoldIcon className="nutrient-detail-chevron" />
           </summary>
           <div className="nutrient-detail-grid">
             <div className="nutrient-detail-item">
@@ -203,27 +196,7 @@ export function ManualForm() {
         </details>
         {/* Only a fresh entry: saving as a favorite IS a template's whole
             point, and an edit already has a home. */}
-        <label className="favorite-toggle-row" id="manual-save-favorite-row" hidden={mode !== "new"}>
-          <span className="favorite-toggle-content">
-            <span className="favorite-toggle-icon" aria-hidden="true">
-              <svg className="ft-icon-outline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-              </svg>
-              <svg className="ft-icon-fill" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 4h12v16l-6-4-6 4V4z" fill="currentColor" />
-              </svg>
-            </span>
-            <span>{t("scan.saveFavorite")}</span>
-          </span>
-          <input type="checkbox" id="manual-save-favorite" checked={form.saveFavorite} onChange={(e) => setSaveFavorite(e.target.checked)} />
-        </label>
-        <div className="pill-tabs" id="manual-favorite-type" hidden={!form.saveFavorite}>
-          {(["meal", "product"] as FavoriteType[]).map((type) => (
-            <button key={type} type="button" className={`pill-tab${form.favoriteType === type ? " active" : ""}`} data-type={type} onClick={() => setFavoriteType(type)}>
-              {t(type === "meal" ? "saved.typeMeal" : "saved.typeProduct")}
-            </button>
-          ))}
-        </div>
+        <FavoriteToggle at="manual" hidden={mode !== "new"} on={form.saveFavorite} type={form.favoriteType} onToggle={setSaveFavorite} onType={setFavoriteType} />
         <button type="submit" className="btn btn-primary btn-block" id="manual-submit-btn" disabled={busy !== null}>
           {submitLabel}
         </button>

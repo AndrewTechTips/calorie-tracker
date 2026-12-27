@@ -9,6 +9,7 @@
 //     flashed every greyed-out day to full opacity.
 //   - A dot marks every day with at least one session, kept in step with the
 //     cached sessions (src/train/sessionsStore.ts).
+import { CloseThinIcon, TrashIcon } from "../components/icons";
 import { countedSets } from "../i18n/counted";
 import { useRef, useSyncExternalStore } from "react";
 import { useFullscreenDialog } from "../components/dialogFocus";
@@ -60,12 +61,6 @@ function moveMonth(delta: number): void {
   const { cursor } = getDiary();
   setDiary({ cursor: new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1) });
 }
-
-const CLOSE_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
 
 function Calendar({ cursor, selected, sessions }: { cursor: Date; selected: string; sessions: StoredSession[] }) {
   const t = useT();
@@ -154,14 +149,7 @@ function DayDetail({ selected, all }: { selected: string; all: StoredSession[] }
                   deleteSession(s.id);
                 }}
               >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <TrashIcon />
               </button>
             </div>
           </li>
@@ -181,7 +169,7 @@ export function WorkoutDiary() {
     <div id="workout-diary-view" className="fullscreen-view" ref={view} role="dialog" aria-modal="true" aria-labelledby="workout-diary-title" tabIndex={-1} hidden={!open}>
       <div className="fullscreen-view-header">
         <button type="button" className="fullscreen-view-close" id="workout-diary-close-btn" aria-label={t("workoutDiary.closeAriaLabel")} onClick={closeDiary}>
-          {CLOSE_ICON}
+          <CloseThinIcon />
         </button>
         <h2 id="workout-diary-title">{t("workoutDiary.title")}</h2>
       </div>

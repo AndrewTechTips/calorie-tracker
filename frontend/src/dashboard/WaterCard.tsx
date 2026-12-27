@@ -4,6 +4,7 @@
 // The classes that make the glass move (bump, pour, disturbed…) are water.ts's
 // alone: every className here is constant, and has-water/at-target are set by
 // hand, so a re-render can never cut an animation short.
+import { TrashIcon } from "../components/icons";
 import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { animateNumber } from "../components/motion";
@@ -211,14 +212,7 @@ function Entries() {
           </div>
           <div className="log-item-actions">
             <button type="button" data-action="delete-water" aria-label={t("common.delete")} onClick={() => deleteWater(entry.id)}>
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <TrashIcon />
             </button>
           </div>
         </li>

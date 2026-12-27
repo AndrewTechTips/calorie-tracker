@@ -1,5 +1,6 @@
 // The two Predictive Analytics blocks in the Progress detail sheet. The data and
 // the writes are analytics.ts's.
+import { CheckIcon, WarningIcon } from "../components/icons";
 import { useLayoutEffect, useRef } from "react";
 import { useLanguage, useT } from "../i18n";
 import { applyAdaptiveGoal, type LockChoice, saveLockedMacro, useAnalytics } from "./analytics";
@@ -25,19 +26,10 @@ const REASON_TEXT: Record<Reason, AnalyticsKey> = {
   insufficient_data: "analytics.reasonInsufficientData",
 };
 
-const WarningIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M12 3.5L22 20H2L12 3.5z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    <path d="M12 9.5v4.2M12 16.7v.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
 function ReasonIcon({ reason }: { reason: Reason }) {
   if (reason === "on_track") {
     return (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <CheckIcon />
     );
   }
   if (reason === "insufficient_data") {

@@ -7,6 +7,7 @@
 //              today's calories are spent; nothing before the first context
 //              or without a catalog.
 //   the rail   the next best four, never the recipe the pick shows.
+import { SparkIcon } from "../components/icons";
 import { useState } from "react";
 import { CARD_IMAGE_WIDTH, DETAIL_IMAGE_WIDTH, iconKeyFor, wikimediaThumb } from "./art";
 import { ArtPlaceholder, DiscoverCard, Photo } from "./DiscoverCard";
@@ -20,14 +21,6 @@ const EYEBROW_KEY = {
   midday: "discover.pickEyebrowMidday",
   evening: "discover.pickEyebrowEvening",
 } as const;
-
-function SparkIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 3l1.8 5.6L19.5 10l-5.7 1.4L12 17l-1.8-5.6L4.5 10l5.7-1.4L12 3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 const reasonText = (dt: DiscoverT, reason: FitReason) =>
   (dt as (key: DiscoverKey, vars?: Record<string, number>) => string)(reason.key as DiscoverKey, reason.vars);

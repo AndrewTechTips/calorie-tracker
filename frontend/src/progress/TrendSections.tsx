@@ -6,7 +6,8 @@
 // All of it reads the trends store, which index.ts fills; nothing here
 // fetches. The "show more" toggles are src/components/collapsibleList.ts, as in BodySections.tsx.
 import { memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { updateCollapsibleList, wireCollapsibleListToggle } from "../components/collapsibleList";
+import { CollapseToggle } from "../components/CollapseToggle";
+import { updateCollapsibleList } from "../components/collapsibleList";
 import { t } from "../i18n";
 import { drawCalorieChart } from "./calorieChart";
 import { type ProgressT, useLocale, usePT } from "./i18n";
@@ -30,19 +31,6 @@ import { getLocale } from "../i18n/runtime";
 
 /** collapsibleList.ts's collapsed window for these lists. */
 const ENTRANCE_BUDGET = 3;
-
-/** The "show more" button under a list, driven by collapsibleList.ts. */
-function CollapseToggle({ id, listId }: { id: string; listId: string }) {
-  useEffect(() => wireCollapsibleListToggle(listId, id), [listId, id]);
-  return (
-    <button type="button" className="list-collapse-toggle" id={id} hidden aria-expanded="false">
-      <span className="list-collapse-toggle-label" />
-      <svg className="list-collapse-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Calories: the chart

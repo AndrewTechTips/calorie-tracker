@@ -1,15 +1,16 @@
 // The scan sheet's review form: the product header, the name, the meal timing,
 // the hero tile with its trust badge, the macro tiles, the rows, the trust note,
 // the nutrition facts, the favorite toggle and the confirm button.
+import { UnfoldIcon } from "../components/icons";
 import { type FormEvent, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { closeSheet } from "../components/sheets";
+import { FavoriteToggle } from "./FavoriteToggle";
 import { useLanguage, useT } from "../i18n";
 import { addRowAndFocus, IngredientRows } from "./IngredientsView";
 import { fromDateStr } from "./logDay";
 import { CONFIDENCE_ICONS, CONFIDENCE_LABEL_KEYS, verifiedCount } from "./scanConfidence";
 import {
-  type FavoriteType,
   getReview,
   markCorrected,
   reviewHooks,
@@ -262,9 +263,7 @@ export function ScanReview() {
             </span>
             <span>{t("nutrients.facts")}</span>
           </span>
-          <svg className="nutrient-detail-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <UnfoldIcon className="nutrient-detail-chevron" />
         </summary>
         <div className="scan-nutri-panel">
           <p className="scan-nutri-serving" id="scan-nutri-serving">
@@ -307,27 +306,14 @@ export function ScanReview() {
       </details>
 
       {/* Not when appending: nothing new is created to favorite. */}
-      <label className="favorite-toggle-row" id="scan-save-favorite-row" hidden={review.appending}>
-        <span className="favorite-toggle-content">
-          <span className="favorite-toggle-icon" aria-hidden="true">
-            <svg className="ft-icon-outline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-            </svg>
-            <svg className="ft-icon-fill" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 4h12v16l-6-4-6 4V4z" fill="currentColor" />
-            </svg>
-          </span>
-          <span>{t("scan.saveFavorite")}</span>
-        </span>
-        <input type="checkbox" id="scan-save-favorite" checked={review.saveFavorite} onChange={(e) => setReviewSaveFavorite(e.target.checked)} />
-      </label>
-      <div className="pill-tabs" id="scan-favorite-type" hidden={!review.saveFavorite}>
-        {(["meal", "product"] as FavoriteType[]).map((type) => (
-          <button key={type} type="button" className={`pill-tab${review.favoriteType === type ? " active" : ""}`} data-type={type} onClick={() => setReviewFavoriteType(type)}>
-            {t(type === "meal" ? "saved.typeMeal" : "saved.typeProduct")}
-          </button>
-        ))}
-      </div>
+      <FavoriteToggle
+        at="scan"
+        hidden={review.appending}
+        on={review.saveFavorite}
+        type={review.favoriteType}
+        onToggle={setReviewSaveFavorite}
+        onType={setReviewFavoriteType}
+      />
       <button type="submit" className="btn btn-primary btn-block" id="scan-confirm-btn">
         {confirmLabel}
       </button>

@@ -1,6 +1,7 @@
 // The top of the dashboard: the calorie ring
 // and the macros, Ollie's status line, and End day with its recap. What they
 // show is day.ts.
+import { CheckIcon } from "../components/icons";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { computeDailyTotals, computeMacroContributions } from "../lib/nutritionMath";
@@ -170,9 +171,7 @@ function MacroRow({ macro, current, target, logs, open, onToggle }: MacroRowProp
             aria-hidden={flagged ? undefined : true}
           >
             {BONUS_MACROS.has(macro) ? (
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <CheckIcon />
             ) : (
               <StatusIcon name="alert" />
             )}

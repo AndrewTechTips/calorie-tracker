@@ -12,8 +12,8 @@
 //   * compute it here.
 //
 // So it is computed here, and the DUPLICATION IS HAND-SYNCED — the same
-// discipline CLAUDE.md already documents for VAPID_PUBLIC_KEY across
-// config.js/sw.js and RETENTION_DAYS across config.py/schema.sql. If an
+// discipline CLAUDE.md asks for VAPID_PUBLIC_KEY across
+// config.ts/sw.js and RETENTION_DAYS across config.py/schema.sql. If an
 // equation or constant changes on either side, it must change on both.
 //
 // Two things keep that from being as fragile as it sounds:

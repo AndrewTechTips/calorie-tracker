@@ -1,6 +1,7 @@
 // The Smart Meal Suggester sheet. Ideas come from the free AI tier (POST
 // /coach/suggest-meals); each card's portions can be dialled per ingredient
 // before it is logged, and what is logged is what the card shows.
+import { BoltIcon, CheckIcon, UnfoldIcon } from "../components/icons";
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
 import { translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
@@ -110,9 +111,7 @@ function Loading() {
 }
 
 const Chevron = () => (
-  <svg className="nutrient-detail-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+  <UnfoldIcon className="nutrient-detail-chevron" />
 );
 
 function SuggestionCard({ card, index }: { card: Card; index: number }) {
@@ -245,13 +244,9 @@ function SuggestionCard({ card, index }: { card: Card; index: number }) {
         onClick={log}
       >
         {card.logged ? (
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <CheckIcon />
         ) : (
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-          </svg>
+          <BoltIcon />
         )}
         {` ${mt(card.logged ? "mealSuggester.loggedBtn" : "mealSuggester.logBtn")}`}
       </button>

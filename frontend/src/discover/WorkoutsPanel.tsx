@@ -7,6 +7,7 @@
 //              IndexedDB and painted from there first (offline included).
 //   EXERCISES  a live wger.de search. An empty query answers the curated
 //              popular list, which sw.js has already warmed for offline.
+import { NothingIcon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/api";
 import { cacheDiscoverList, getCachedDiscoverList } from "../data/db";
@@ -189,10 +190,7 @@ function ExerciseLibrary({ active }: { active: boolean }) {
       </div>
       <p className="empty-state" id="discover-exercises-empty" hidden={!empty}>
         <span className="empty-state-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M9.5 9.5l5 5m0-5l-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          <NothingIcon />
         </span>
         <span>{searched ? dt("discover.exercisesNoResults") : dt("discover.exercisesEmpty")}</span>
       </p>

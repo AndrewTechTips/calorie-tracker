@@ -83,18 +83,12 @@ def _sum_calories_by_day(log_rows: list[dict]) -> dict[str, float]:
     return totals
 
 
-@router.get("/insights", response_model=AnalyticsInsightsResponse)
-async def get_insights(user=Depends(get_current_user)):
-    """Weight forecast (30/60/90 day, with under-logging days flagged and
-    excluded) + the weekly Adaptive Goals evaluation, computed fresh from
-    daily_logs/weight_logs/profiles — no separate storage, same "compute at
-    read time" philosophy as GET /trends. See services/analytics_service.py
-    for the actual math; this route is just the Supabase plumbing."""
+async def _forecast_for(supabase, user_id: str):
+    """(profile, weight forecast, average calories a day from workouts)."""
     settings = get_settings()
-    supabase = get_supabase()
     (profile, weight_rows, log_rows), avg_workout_calories = await asyncio.gather(
-        _fetch_profile_and_history(supabase, user.id, settings.retention_days),
-        _fetch_avg_workout_calories(supabase, user.id),
+        _fetch_profile_and_history(supabase, user_id, settings.retention_days),
+        _fetch_avg_workout_calories(supabase, user_id),
     )
 
     forecast = analytics_service.build_weight_forecast(
@@ -107,55 +101,11 @@ async def get_insights(user=Depends(get_current_user)):
         retention_days=settings.retention_days,
         avg_daily_workout_calories=avg_workout_calories,
     )
-
-    adaptive_goal = None
-    if forecast.data_sufficient:
-        adaptive_goal = analytics_service.evaluate_adaptive_goal(
-            goal_type=profile.get("goal_type") or "maintain",
-            current_daily_calories=profile.get("daily_calories") or 2200,
-            current_protein_g=profile.get("daily_protein") or 0,
-            current_carbs_g=profile.get("daily_carbs") or 0,
-            current_fats_g=profile.get("daily_fats") or 0,
-            weight_kg=forecast.current_weight_kg,
-            tdee_estimate=forecast.tdee_estimate,
-            weekly_rate_kg=forecast.weekly_rate_kg,
-            method=forecast.method,
-            locked_macro=profile.get("locked_macro"),
-        )
-
-    return AnalyticsInsightsResponse(forecast=forecast, adaptive_goal=adaptive_goal, avg_daily_calories_burned=avg_workout_calories)
+    return profile, forecast, avg_workout_calories
 
 
-@router.post("/apply-adaptive-goal", response_model=TargetsResponse)
-async def apply_adaptive_goal(user=Depends(get_current_user)):
-    """Recomputes the current suggestion server-side (never trusts a
-    client-echoed number — same defense-in-depth spirit as every other
-    write in this app) and writes it as the user's new daily targets. A
-    deliberate, user-initiated action (the frontend only calls this from an
-    explicit "Apply" tap on the insights card), never automatic — see
-    CLAUDE.md's Adaptive Goals section for why this stays suggest-then-
-    confirm rather than silently auto-adjusting someone's targets."""
-    settings = get_settings()
-    supabase = get_supabase()
-    (profile, weight_rows, log_rows), avg_workout_calories = await asyncio.gather(
-        _fetch_profile_and_history(supabase, user.id, settings.retention_days),
-        _fetch_avg_workout_calories(supabase, user.id),
-    )
-
-    forecast = analytics_service.build_weight_forecast(
-        weight_rows=weight_rows,
-        daily_calories=_sum_calories_by_day(log_rows),
-        age=profile.get("age"),
-        height_cm=profile.get("height_cm"),
-        biological_sex=profile.get("biological_sex"),
-        activity_level=profile.get("activity_level") or "moderate",
-        retention_days=settings.retention_days,
-        avg_daily_workout_calories=avg_workout_calories,
-    )
-    if not forecast.data_sufficient:
-        raise ApiError(400, "weight_needed", "Log your weight at least once before applying a suggested goal.")
-
-    suggestion = analytics_service.evaluate_adaptive_goal(
+def _suggest_goal(profile: dict, forecast):
+    return analytics_service.evaluate_adaptive_goal(
         goal_type=profile.get("goal_type") or "maintain",
         current_daily_calories=profile.get("daily_calories") or 2200,
         current_protein_g=profile.get("daily_protein") or 0,
@@ -167,6 +117,38 @@ async def apply_adaptive_goal(user=Depends(get_current_user)):
         method=forecast.method,
         locked_macro=profile.get("locked_macro"),
     )
+
+
+@router.get("/insights", response_model=AnalyticsInsightsResponse)
+async def get_insights(user=Depends(get_current_user)):
+    """Weight forecast (30/60/90 day, with under-logging days flagged and
+    excluded) + the weekly Adaptive Goals evaluation, computed fresh from
+    daily_logs/weight_logs/profiles — no separate storage, same "compute at
+    read time" philosophy as GET /trends. See services/analytics_service.py
+    for the actual math; this route is just the Supabase plumbing."""
+    profile, forecast, avg_workout_calories = await _forecast_for(get_supabase(), user.id)
+
+    adaptive_goal = None
+    if forecast.data_sufficient:
+        adaptive_goal = _suggest_goal(profile, forecast)
+
+    return AnalyticsInsightsResponse(forecast=forecast, adaptive_goal=adaptive_goal, avg_daily_calories_burned=avg_workout_calories)
+
+
+@router.post("/apply-adaptive-goal", response_model=TargetsResponse)
+async def apply_adaptive_goal(user=Depends(get_current_user)):
+    """Recomputes the current suggestion server-side (never trusts a
+    client-echoed number — same defense-in-depth spirit as every other
+    write in this app) and writes it as the user's new daily targets. A
+    deliberate, user-initiated action (the frontend only calls this from an
+    explicit "Apply" tap on the insights card), never automatic:
+    nobody's targets change without them."""
+    supabase = get_supabase()
+    profile, forecast, _ = await _forecast_for(supabase, user.id)
+    if not forecast.data_sufficient:
+        raise ApiError(400, "weight_needed", "Log your weight at least once before applying a suggested goal.")
+
+    suggestion = _suggest_goal(profile, forecast)
 
     update_data = {
         "daily_calories": suggestion.suggested_daily_calories,

@@ -61,7 +61,7 @@ def compute_trends(
     user's local calendar date, set at write time by routers/workouts.py,
     same as log_date) are summed per date into DayTrend.calories_burned —
     display-only, deliberately never folded into `calories`/`adherent`
-    above (see CLAUDE.md's Workout Diary section on why burned calories
+    above (see CLAUDE.md's Workouts section on why burned calories
     don't touch the daily adherence/ring math).
 
     summary_rows (daily_calorie_summary) carry the streak past the window, and

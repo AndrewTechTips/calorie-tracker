@@ -7,6 +7,7 @@
 // scrim's opacity) is written here by hand, never rendered, so a re-render
 // cannot undo an animation mid-flight. `hidden` is flipped by hand too, after
 // mount, so the back button's observer sees the open.
+import { CloseIcon } from "../components/icons";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
 import { watchLayer } from "../shell/backButton";
@@ -175,9 +176,7 @@ export function PhotoViewer() {
       }}
     >
       <button ref={closeRef} type="button" className="photo-lightbox-close" aria-label={t("common.close")} onClick={closePhoto}>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <CloseIcon />
       </button>
       <div ref={stageRef} className="photo-lightbox-stage" onPointerDown={startDrag}>
         {log ? <img className="photo-lightbox-img" src={hero ?? thumb} alt="" draggable={false} /> : null}

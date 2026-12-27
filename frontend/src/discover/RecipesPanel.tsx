@@ -8,6 +8,7 @@
 //   COLLECTION  one shelf drilled into, as a grid; its bar goes back.
 //   SEARCH      a server-side text search, as a grid. Clearing the field goes
 //               back to the shelves.
+import { BookmarkIcon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "../components/toast";
 import { useLanguage } from "../i18n";
@@ -108,9 +109,7 @@ function RecipeGrid({ recipes }: { recipes: Recipe[] | null }) {
       </div>
       <p className="empty-state" id="discover-recipes-empty" hidden={!(recipes && recipes.length === 0)}>
         <span className="empty-state-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-          </svg>
+          <BookmarkIcon />
         </span>
         <span>{dt("discover.recipesEmpty")}</span>
       </p>

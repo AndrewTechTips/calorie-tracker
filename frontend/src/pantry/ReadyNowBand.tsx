@@ -1,4 +1,5 @@
 // Ready now and the recipe builder.
+import { BoltIcon, BookmarkIcon } from "../components/icons";
 import { useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
 import { getLocale, translate } from "../i18n/runtime";
@@ -15,12 +16,6 @@ import { closeRecipe, pantryHooks, usePantry } from "./pantryStore";
  *  transition, 0.22s, plus a margin; a backgrounded tab never fires
  *  transitionend, so this is a timer). */
 const LEAVE_MS = 260;
-
-const BookmarkIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-  </svg>
-);
 
 /** The user's own saved meals ranked against what is left today, as a
  *  horizontal strip under the heading. The whole card is the log button. */
@@ -76,9 +71,7 @@ export function ReadyNow() {
                 <span className="ready-card-cal">{Math.round(meal.calories)}</span>
                 <span className="ready-card-unit">kcal</span>
                 <span className="ready-card-bolt" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                  </svg>
+                  <BoltIcon />
                 </span>
               </span>
               <span className="ready-card-name">{meal.name}</span>

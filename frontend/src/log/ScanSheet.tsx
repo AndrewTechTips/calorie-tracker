@@ -6,6 +6,7 @@
 // scan.ts's cameras). Two things here are theirs, never React's: a mic
 // button's "listening" class with its hint's `hidden`, and a barcode frame's
 // success flash.
+import { CloseIcon, MicIcon, ScanFrameIcon } from "../components/icons";
 import { type DragEvent, type ReactNode, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { scaleMacrosByWeight } from "../lib/nutritionMath";
 import { closeSheet } from "../components/sheets";
@@ -24,20 +25,11 @@ const TABS: { mode: ScanMode; key: "scan.tabPhoto" | "scan.tabDescribe" | "scan.
 
 const DESCRIBE_MAX = 800;
 
-const CloseIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
 function MicButton({ id, field, hidden }: { id: string; field: "describe" | "photo"; hidden: boolean }) {
   const t = useT();
   return (
     <button type="button" id={id} className="mic-btn" aria-label={t("scan.micAriaLabel")} hidden={hidden} onClick={() => scan.toggleScanVoice(field)}>
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M6 11a6 6 0 0012 0M12 19v3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
+      <MicIcon />
     </button>
   );
 }
@@ -109,10 +101,7 @@ function PhotoMode({ s, speech }: { s: ScanState; speech: boolean }) {
       <div id="photo-source-row" className="photo-source-row" hidden={!s.showSources}>
         <Dropzone session={s.session} pointerFine={pointerFine} />
         <button type="button" id="open-photo-camera-btn" className="camera-option-btn" hidden={pointerFine} onClick={() => scan.startPhotoCamera()}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            <circle cx="12" cy="12" r="3.5" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
+          <ScanFrameIcon />
           <span>{t("scan.takePhotoBtn")}</span>
         </button>
       </div>

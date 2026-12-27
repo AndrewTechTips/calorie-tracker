@@ -16,6 +16,7 @@
 // value when the model's number differs from what the text means: "12."
 // stays "12." (it is 12), and a weight set by a chip or rescaled by the
 // other field replaces the text.
+import { UnfoldIcon } from "../components/icons";
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { roundTo1 } from "../lib/nutritionMath";
@@ -416,9 +417,7 @@ function TrustRow(props: { model: IngredientsModel; idx: number; row: Row; t: T;
           </span>
         </span>
         <span className="trust-cal">{Math.round(Number(ing.calories) || 0)}</span>
-        <svg className="trust-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <UnfoldIcon className="trust-chevron" />
       </button>
       <div className="trust-row-detail">
         <div className="trust-row-detail-inner">

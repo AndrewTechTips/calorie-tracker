@@ -3,6 +3,7 @@
 // A tap on a meal's card logs it (with an Undo toast, src/log/logging.ts's) and lifts a
 // +kcal chip off the card; a My Foods card opens its editor; the … button
 // opens a sheet to edit or delete either.
+import { BackIcon, BookmarkIcon, CloseIcon, EditIcon, InfoIcon, LabelIcon, TrashIcon } from "../components/icons";
 import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { getLocale, translate } from "../i18n/runtime";
@@ -55,34 +56,11 @@ const POP_CLEANUP_MS = 2000;
 const RO_LINKING_DE_FROM = 20;
 const countPhraseKey = (base: string, count: number) => (count === 1 ? `${base}One` : count >= RO_LINKING_DE_FROM ? `${base}Many` : base);
 
-const BookmarkIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-  </svg>
-);
-const CustomFoodGlyph = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M6.5 3.5h11a1.5 1.5 0 011.5 1.5v15.2a.6.6 0 01-.93.5L12 16.4l-6.07 4.3a.6.6 0 01-.93-.5V5a1.5 1.5 0 011.5-1.5z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-    />
-    <path d="M9.2 9.3l1.9 1.9 3.7-3.9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
 const MoreIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <circle cx="5.5" cy="12" r="1.6" fill="currentColor" />
     <circle cx="12" cy="12" r="1.6" fill="currentColor" />
     <circle cx="18.5" cy="12" r="1.6" fill="currentColor" />
-  </svg>
-);
-const InfoIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M12 11v5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    <circle cx="12" cy="8.2" r="1" fill="currentColor" />
   </svg>
 );
 
@@ -98,9 +76,7 @@ export function PantryHeading() {
         {/* The Pantry has no nav button (Train took the slot), so it needs
             its own way back to the dashboard it was opened from. */}
         <button type="button" className="pantry-back-btn" id="pantry-back-btn" aria-label={t("saved.backAria")} onClick={() => pantryHooks().back()}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <BackIcon />
         </button>
         <h2>{t("saved.heading")}</h2>
         <button
@@ -274,7 +250,7 @@ function CustomCard({ food, abbr }: { food: CustomFood; abbr: [string, string, s
           </span>
           <span className="pantry-tag pantry-tag-custom">
             <span className="pantry-tag-glyph" aria-hidden="true">
-              <CustomFoodGlyph />
+              <LabelIcon />
             </span>
             {t("scan.trustYourLabel")}
           </span>
@@ -445,22 +421,6 @@ export function PantryList() {
   );
 }
 
-const EditIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-  </svg>
-);
-const DeleteIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
 /** Edit or delete one card's item. A bottom sheet, titled with the item's
  *  own name, so there is no doubt which row the actions apply to. */
 export function ItemSheet() {
@@ -499,7 +459,7 @@ export function ItemSheet() {
           id="pantry-item-delete"
           onClick={() => act(() => (food ? pantryHooks().deleteCustomFood(food) : meal && pantryHooks().deleteMeal(meal.id)))}
         >
-          <DeleteIcon />
+          <TrashIcon />
           <div>
             <strong>{t("common.delete")}</strong>
             <span>{t(custom ? "saved.deleteCustomDesc" : "saved.deleteMealDesc")}</span>
@@ -534,9 +494,7 @@ export function InfoSheet() {
           </span>
           <h2>{t("saved.infoTitle")}</h2>
           <SheetClose className="card-info-sheet-close" label={t("common.close")}>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
+            <CloseIcon />
           </SheetClose>
         </div>
       }
@@ -554,7 +512,7 @@ export function InfoSheet() {
         </div>
         <div className="trust-info-row">
           <span className="trust-info-icon custom" aria-hidden="true">
-            <CustomFoodGlyph />
+            <LabelIcon />
           </span>
           <span className="trust-info-text">
             <strong>{t("saved.infoCustomTitle")}</strong>

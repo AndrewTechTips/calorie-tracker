@@ -1,8 +1,6 @@
 """Predictive Analytics — weight forecast + Adaptive Goals engine.
 
-Pure, deterministic math only — no AI/LLM call anywhere in this module (see
-CLAUDE.md/the task this was built against: "do NOT use any external AI/LLM
-API calls for these features"). Every formula here is a named, published,
+Pure, deterministic math only — no AI/LLM call anywhere in this module. Every formula here is a named, published,
 industry-standard method:
 
   - Mifflin-St Jeor for BMR (the same formula frontend/src/lib/nutritionMath.ts's

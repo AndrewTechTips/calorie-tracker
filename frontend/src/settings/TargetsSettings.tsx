@@ -8,6 +8,7 @@
 //
 // A save writes the server's answer into the shared boot cache, which
 // src/main.ts puts into the state and draws, so this never imports it.
+import { TrendIcon } from "../components/icons";
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../api/api";
 import { calculateTargets } from "../lib/nutritionMath";
@@ -224,9 +225,7 @@ function CalculatorSheet({
         {/* biome-ignore lint/a11y/useSemanticElements: same group markup as index.html, styled by .pref-toggle-card */}
         <div className="pref-toggle-card" role="group" aria-label={t("settings.goalType")}>
           <span className="pref-toggle-label">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 6l5 5 3-3 8 8M15 16h5v-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <TrendIcon />
             <span>{t("settings.goalType")}</span>
           </span>
           <SegmentedToggle
@@ -388,9 +387,7 @@ export function TargetsSettings() {
     <>
       <form id="settings-form" className="add-form" onSubmit={save}>
         <div className="settings-goal-summary" id="settings-goal-summary">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4 6l5 5 3-3 8 8M15 16h5v-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <TrendIcon />
           <span>{t("settings.goalSummaryLabel")}</span>
           <strong id="settings-goal-summary-value">{t(GOAL_LABEL_KEYS[goal])}</strong>
         </div>

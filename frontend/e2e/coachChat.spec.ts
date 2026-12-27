@@ -335,8 +335,9 @@ test.describe("Ollie's pet HUD", () => {
     await openApp(page);
     await page.locator("#water-add-btn").click();
     await openCoach(page);
-    // The model's src is set on the first open (it starts released).
-    await expect(page.locator("#ollie-3d-model")).toHaveAttribute("src", /ollie-[\w-]{8}\.glb$/);
+    // The model's src is set once the sheet is up (it starts released). Drawing
+    // him without a graphics card then holds the page for several seconds.
+    await expect(page.locator("#ollie-3d-model")).toHaveAttribute("src", /ollie-[\w-]{8}\.glb$/, { timeout: 30_000 });
     await poke(page);
     await expect(ollieSays(page)).toContainText("ml earlier? Still doing their thing.", { timeout: 15_000 });
     const bubble = page.locator("#ollie-speech-bubble");

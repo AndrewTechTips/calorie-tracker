@@ -135,7 +135,7 @@ def test_workout_calories_are_summed_per_calendar_date():
 def test_workout_calories_never_affect_adherence():
     # A day whose food intake is way over target must NOT be pulled back
     # into "adherent" by a large logged workout burn — calories_burned is
-    # display-only (see CLAUDE.md's Workout Diary section).
+    # display-only (see CLAUDE.md's Workouts section).
     logs = [_log("2026-07-22", 4000)]
     sessions = [{"session_date": "2026-07-22", "calories_burned": 2000}]
     result = compute_trends(logs, [], [], sessions, retention_days=7, target_calories=2000, today=TODAY)

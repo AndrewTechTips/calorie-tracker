@@ -5,6 +5,7 @@
 // The sheet shell stays static in index.html, so this is one island
 // portalled into the hosts in that shell; the 3D scene and Ollie's speech
 // bubble are OllieStage.tsx, portalled the same way.
+import { CloseThinIcon, MicIcon } from "../components/icons";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { isBackdropTap } from "../components/backdrop";
@@ -255,10 +256,7 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
             hidden={!micSupported}
             onClick={() => toggleVoiceInput(VOICE_TARGET)}
           >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-              <path d="M6 11a6 6 0 0012 0M12 19v3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
+            <MicIcon />
           </button>
           <button ref={sendRef} type="submit" className="icon-btn ai-coach-chat-send" id="ai-coach-chat-send-btn" aria-label={ct("coach.sendAriaLabel")} disabled={locked}>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -359,9 +357,7 @@ function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
     >
       <div className="ollie-help-modal" role="dialog" aria-modal="true" aria-labelledby="ollie-help-title">
         <button ref={closeRef} type="button" className="ollie-help-close" id="ollie-help-close" aria-label={ct("coach.closeAriaLabel")} onClick={onClose}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <CloseThinIcon />
         </button>
         <h2 id="ollie-help-title">{ct("coach.helpTitle")}</h2>
         <p className="ollie-help-intro">{ct("coach.helpIntro")}</p>

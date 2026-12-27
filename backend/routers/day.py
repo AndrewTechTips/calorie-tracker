@@ -1,10 +1,11 @@
-from datetime import date
+from datetime import date, timedelta
 from zoneinfo import available_timezones
 
 from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 
 from auth import get_current_user
+from config import get_settings
 from database import get_supabase
 from errors import ApiError
 from models import DayStateResponse, TimezoneUpdate
@@ -33,6 +34,20 @@ async def get_day_context(supabase, user_id: str) -> dict:
     today = local_today(tz_name)
     ended_date = date.fromisoformat(data["day_ended_date"]) if data.get("day_ended_date") else None
     return {"date": today, "timezone": tz_name, "ended": is_day_ended(ended_date, today)}
+
+
+def day_to_log(day: dict, asked: date | None) -> date:
+    """The day a new entry goes into: the one asked for, or today. Refuses a
+    future day, one older than the retained window, and today once ended."""
+    retention_days = get_settings().retention_days
+    target_date = asked or day["date"]
+    if target_date > day["date"]:
+        raise ApiError(422, "date_in_future", "Can't log a future date")
+    if target_date < day["date"] - timedelta(days=retention_days - 1):
+        raise ApiError(422, "date_too_old", f"Can't log a date older than {retention_days} days ago", values={"days": retention_days})
+    if target_date == day["date"] and day["ended"]:
+        raise ApiError(409, "day_ended", "Today has been ended — logging resumes at midnight")
+    return target_date
 
 
 @router.get("", response_model=DayStateResponse)

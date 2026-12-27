@@ -70,8 +70,7 @@ jobs:
 
       # npm ci, not npm install: fails on a package.json/package-lock.json
       # mismatch instead of silently re-resolving, and is meaningfully
-      # faster in CI — needs package-lock.json committed (see the frontend/
-      # README or CLAUDE.md's own note on this).
+      # faster in CI — needs package-lock.json committed.
       - name: Install dependencies
         working-directory: frontend
         run: npm ci

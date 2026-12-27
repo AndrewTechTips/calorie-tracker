@@ -6,6 +6,7 @@
 // The language goes with every search because it chooses which of a
 // product's localized fields Open Food Facts searches, so a language switch
 // re-runs the current search.
+import { NothingIcon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/api";
 import { openProductResult } from "../log/scan";
@@ -114,10 +115,7 @@ export function ProductsPanel() {
       </div>
       <p className="empty-state" id="discover-products-empty" hidden={emptyText === null}>
         <span className="empty-state-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M9.5 9.5l5 5m0-5l-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          <NothingIcon />
         </span>
         <span>{emptyText}</span>
       </p>

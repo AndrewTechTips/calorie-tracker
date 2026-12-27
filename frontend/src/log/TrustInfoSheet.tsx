@@ -1,4 +1,5 @@
 // What the scan review's trust badges mean.
+import { CloseIcon } from "../components/icons";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { GLYPH_CUSTOM, GLYPH_ESTIMATE, GLYPH_MANUAL, GLYPH_VERIFIED } from "./IngredientsView";
@@ -25,9 +26,7 @@ export function TrustInfoSheet({ open, onClose }: { open: boolean; onClose: () =
         <Glyph className="card-info-sheet-icon card-icon-badge" svg={GLYPH_VERIFIED} />
         <h2>{t("scan.trustInfoTitle")}</h2>
         <SheetClose className="card-info-sheet-close" label={t("common.close")}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <CloseIcon />
         </SheetClose>
       </div>
       <p className="card-info-sheet-body">{t("scan.trustInfoIntro")}</p>

@@ -1,6 +1,6 @@
 // The muscle map: what this week covered, drawn on a body.
 //
-// Constraints carried over unchanged (see CLAUDE.md "The Workouts surface"):
+// Constraints carried over unchanged (see CLAUDE.md, "Workouts"):
 //   - Hand-authored inline SVG: the CSP allows no muscle-map library.
 //   - The drawing is decorative (aria-hidden). The legend of real buttons,
 //     each carrying its group's name and set count as text, is the control;

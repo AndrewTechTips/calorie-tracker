@@ -360,8 +360,7 @@ async def scan_food(
     # actually answered Stage 1; it logs the fallback case itself, and this
     # line ties that to the route and user so "how many of TODAY's scans were
     # fallback answers" is one grep rather than a correlation exercise.
-    # ScanResult ignores unknown keys, so nothing here reaches the client —
-    # see the PROPOSAL note in CLAUDE.md about whether it should.
+    # ScanResult ignores unknown keys, so nothing here reaches the client.
     provider = result.get(VISION_PROVIDER_KEY, VISION_PROVIDER_PRIMARY)
     if provider != VISION_PROVIDER_PRIMARY:
         logger.warning(

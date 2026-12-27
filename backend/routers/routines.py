@@ -1,9 +1,7 @@
-import functools
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
-from postgrest.exceptions import APIError
 
 from auth import get_current_user
 from database import get_supabase
@@ -15,7 +13,7 @@ from models import (
     WeeklyPlanDayAssign,
     WeeklyPlanDayResponse,
 )
-from services.db_tolerance import UNDEFINED_TABLE_CODES
+from routers._not_set_up import not_set_up_as
 
 router = APIRouter(prefix="/routines", tags=["routines"])
 
@@ -25,22 +23,7 @@ _NOT_MIGRATED_DETAIL = (
 )
 
 
-def _503_if_not_migrated(fn):
-    """Same "the feature IS the route, so fail loudly with a clear reason"
-    shape as routers/workouts.py's identical decorator — workout_routines/
-    weekly_plan_days are new tables a not-yet-migrated project simply
-    doesn't have yet, unlike an existing table's new column."""
-
-    @functools.wraps(fn)
-    async def wrapper(*args, **kwargs):
-        try:
-            return await fn(*args, **kwargs)
-        except APIError as exc:
-            if exc.code in UNDEFINED_TABLE_CODES:
-                raise ApiError(503, "not_set_up", _NOT_MIGRATED_DETAIL) from exc
-            raise
-
-    return wrapper
+_503_if_not_migrated = not_set_up_as(lambda _: _NOT_MIGRATED_DETAIL)
 
 
 # Template data, not history — generous but bounded so the picker/management

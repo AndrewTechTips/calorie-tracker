@@ -13,12 +13,14 @@
 // The "show more" toggles are collapsibleList.ts's: updateCollapsibleList() and its FLIP
 // set the list's classes and max-height and the toggle's hidden state and
 // label, and React never re-applies those props because they never change.
+import { EditIcon, TrashIcon } from "../components/icons";
 import { type FormEvent, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
 import { computeWeightVerdict } from "../lib/nutritionMath";
 import { deleteWithUndo } from "../components/deleteWithUndo";
 import { showToast } from "../components/toast";
-import { updateCollapsibleList, wireCollapsibleListToggle } from "../components/collapsibleList";
+import { CollapseToggle } from "../components/CollapseToggle";
+import { updateCollapsibleList } from "../components/collapsibleList";
 import { drawTrendLine, setSvgHidden } from "../lib/charts";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { putBack } from "../data/undo";
@@ -56,40 +58,6 @@ const NO_MEASUREMENTS: MeasurementEntry[] = [];
 const ENTRANCE_BUDGET = 3;
 
 const errorMessage = (err: unknown) => (err instanceof Error && err.message) || "";
-
-function DeleteIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function EditIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** The "show more" button under a list, driven by collapsibleList.ts. */
-function CollapseToggle({ id, listId }: { id: string; listId: string }) {
-  useEffect(() => wireCollapsibleListToggle(listId, id), [listId, id]);
-  return (
-    <button type="button" className="list-collapse-toggle" id={id} hidden aria-expanded="false">
-      <span className="list-collapse-toggle-label" />
-      <svg className="list-collapse-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Weight
@@ -210,7 +178,7 @@ const WeightRows = memo(function WeightRows({ entries, locale }: { entries: read
           </div>
           <div className="log-item-actions">
             <button type="button" data-action="delete-weight" aria-label={deleteLabel} onClick={() => deleteWeight(entry.id)}>
-              <DeleteIcon />
+              <TrashIcon />
             </button>
           </div>
         </li>
@@ -339,7 +307,7 @@ const MeasurementRows = memo(function MeasurementRows({
                 aria-label={deleteLabel}
                 onClick={() => deleteMeasurement(entry.id)}
               >
-                <DeleteIcon />
+                <TrashIcon />
               </button>
             </div>
           </li>

@@ -8,6 +8,7 @@
 //
 // It owns no state. The sessions come from the query cache (useSessions), the
 // plan from weeklyPlan.ts, and every action is one that already existed.
+import { DumbbellIcon } from "../components/icons";
 import { countedExercises, countedSets } from "../i18n/counted";
 import { useSyncExternalStore } from "react";
 import { translateExerciseName } from "./exerciseI18n";
@@ -178,9 +179,7 @@ function Recent({ sessions }: { sessions: StoredSession[] }) {
       {recent.length ? null : (
         <p className="empty-state" id="train-recent-empty">
           <span className="empty-state-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 12h16M4 9v6M7 8v8M17 8v8M20 9v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
+            <DumbbellIcon />
           </span>
           <span>{t("train.recentEmpty")}</span>
         </p>

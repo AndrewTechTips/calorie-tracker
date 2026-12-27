@@ -1,6 +1,7 @@
 // The Damage Control card. Shown at once with the opener and the estimated
 // overage; the chart, the average and the deflation line arrive with the plan,
 // and the actions wait for it.
+import { CloseIcon } from "../components/icons";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getLocale, translate } from "../i18n/runtime";
 import { useT } from "../i18n";
@@ -109,9 +110,7 @@ export function DamageControlCard() {
           </span>
         </div>
         <button type="button" className="damage-control-close" id="damage-control-dismiss-btn" aria-label={t("damageControl.dismiss")} onClick={hideDamageControl}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <CloseIcon />
         </button>
       </div>
       <div className="damage-control-body">

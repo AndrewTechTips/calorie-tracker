@@ -5535,7 +5535,7 @@
    default rather than living in the main ingredient/macro grid: sugar and
    sodium are checked less often than the primary macros, and this app's
    dashboard/forms already work hard to keep the primary macro row from
-   getting busier (see CLAUDE.md) — the same philosophy extends here to the
+   getting busier — the same philosophy extends here to the
    logging forms themselves. Native <details> costs zero JS for the
    expand/collapse interaction itself.
 --------------------------------------------------------------------------- */

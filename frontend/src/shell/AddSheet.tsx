@@ -1,4 +1,5 @@
 // The + button's menu.
+import { BookmarkIcon } from "../components/icons";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { closeSheet } from "../components/sheets";
 import { Sheet, SheetClose } from "../components/Sheet";
@@ -13,7 +14,7 @@ const ICONS: Record<AddChoice, ReactNode> = {
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><circle cx="12" cy="12" r="2.6" fill="currentColor" /></svg>
   ),
   saved: (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 4h12v16l-6-4-6 4V4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+    <BookmarkIcon />
   ),
   manual: (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>

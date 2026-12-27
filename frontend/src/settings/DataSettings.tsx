@@ -1,5 +1,6 @@
 // Settings → Your data: the PDF export and the on-device archive of every report
 // exported.
+import { ForwardIcon, ReportIcon, TrashIcon } from "../components/icons";
 import { useEffect, useState } from "react";
 import { getLocale } from "../i18n/runtime";
 import { putBack } from "../data/undo";
@@ -24,13 +25,6 @@ export const EXPORT_RANGES = [
 ] as const;
 
 const rangeKey = (days: number) => EXPORT_RANGES.find((r) => r.days === days)?.key ?? "export.rangeAll";
-
-const DOC_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M7 3.5h7l4 4V20a1 1 0 01-1 1H7a1 1 0 01-1-1V4.5a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    <path d="M9.5 12.5h5M9.5 16h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
 
 function ExportCard() {
   const t = useT();
@@ -115,7 +109,7 @@ function ArchiveRow({ entry, canShare }: { entry: ArchiveEntry; canShare: boolea
 
   return (
     <li className="log-item" data-id={entry.id}>
-      <div className="log-item-icon history-item-icon">{DOC_ICON}</div>
+      <div className="log-item-icon history-item-icon"><ReportIcon /></div>
       <div className="log-item-body">
         <div className="log-item-name">{entry.filename}</div>
         <div className="log-item-meta">{meta}</div>
@@ -153,14 +147,7 @@ function ArchiveRow({ entry, canShare }: { entry: ArchiveEntry; canShare: boolea
           </svg>
         </button>
         <button type="button" data-action="delete-report" aria-label={t("common.delete")} onClick={remove}>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
+          <TrashIcon />
         </button>
       </div>
     </li>
@@ -181,7 +168,7 @@ function ArchiveSheet({ open, onClose }: { open: boolean; onClose: () => void })
         {listed && entries.length === 0 ? (
           <li className="empty-state" id="pdf-archive-empty">
             <span className="empty-state-icon" aria-hidden="true">
-              {DOC_ICON}
+              <ReportIcon />
             </span>
             <span>{t("pdfArchive.empty")}</span>
           </li>
@@ -218,10 +205,7 @@ export function DataSettings() {
         }}
       >
         <span className="settings-link-row-label">
-          <svg className="settings-link-row-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M7 3.5h7l4 4V20a1 1 0 01-1 1H7a1 1 0 01-1-1V4.5a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-            <path d="M9.5 12.5h5M9.5 16h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          <ReportIcon className="settings-link-row-icon" />
           <span>{t("pdfArchive.linkLabel")}</span>
           {count > 0 ? (
             <span className="settings-link-row-badge" id="pdf-archive-count-badge">
@@ -229,9 +213,7 @@ export function DataSettings() {
             </span>
           ) : null}
         </span>
-        <svg className="settings-link-row-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ForwardIcon className="settings-link-row-chevron" />
       </button>
       <ArchiveSheet open={archiveOpen} onClose={() => setArchiveOpen(false)} />
     </>

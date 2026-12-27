@@ -1,6 +1,7 @@
 // The bottom bar: four tabs and the + button in its notch. Its <nav> is static
 // and this fills it. The bar's outline and the pill are drawn by navGeometry.ts
 // from what is measured; the pill is tabSwipe.ts's while a tab is being dragged.
+import { PlusIcon } from "../components/icons";
 import { type ReactNode, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { useT } from "../i18n";
 import type { View } from "../router/routes";
@@ -91,9 +92,7 @@ function AddButton() {
       {...fabPress}
     >
       <span className="fab-glow" aria-hidden="true" />
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
+      <PlusIcon />
     </button>
   );
 }

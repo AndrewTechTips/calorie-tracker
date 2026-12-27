@@ -10,6 +10,7 @@
 // What it reads, it reads at render time from the cached sessions
 // (src/train/sessionsStore.ts), re-rendering when they change: the set list, the rail's counts, the routine's
 // checkmarks, the "last time" values, the 1RM card and the totals.
+import { PlusIcon, TrashIcon } from "../components/icons";
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFullscreenDialog } from "../components/dialogFocus";
 import { drawTrendLine } from "../lib/charts";
@@ -53,12 +54,6 @@ function useSecondTick(active: boolean) {
     return () => clearInterval(id);
   }, [active]);
 }
-
-const TRASH = (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
 
 const CHECK = (
   <svg className="wd-routine-chip-check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -144,9 +139,7 @@ function ExerciseRail({ session, routine, exercise }: { session: LoggerSession; 
         );
       })}
       <button type="button" className="ws-rail-chip ws-rail-chip-add" aria-label={t("workoutSession.addExerciseAria")} onClick={showPicker}>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
+        <PlusIcon />
       </button>
     </div>
   );
@@ -266,7 +259,7 @@ function SetList({ session, exerciseName }: { session: LoggerSession; exerciseNa
           <span className="wd-set-row-detail mono">{`${set.weight_kg > 0 ? `${set.weight_kg}kg × ` : ""}${set.reps}`}</span>
           <span className="wd-set-row-rpe mono">{set.rpe ? `RPE ${set.rpe}` : ""}</span>
           <button type="button" className="wd-set-row-delete" aria-label={t("workoutDiary.deleteSetAriaLabel")} data-set-id={set.id} onClick={() => deleteSet(set.id)}>
-            {TRASH}
+            <TrashIcon />
           </button>
         </div>
       ))}
@@ -455,7 +448,7 @@ export function SessionLogger() {
                 <Elapsed session={session} />
               </div>
               <button type="button" className="ws-header-icon-btn" id="wd-delete-session-btn" aria-label={t("workoutDiary.deleteSessionAriaLabel")} onClick={() => deleteSession(session.id)}>
-                {TRASH}
+                <TrashIcon />
               </button>
             </div>
             <RestTimer />

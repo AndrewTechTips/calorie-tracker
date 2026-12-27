@@ -1,10 +1,10 @@
 // The scan sheet's review form. No React: scan.ts seeds it when a result comes
 // back and reads it at confirm time, synchronously. ScanReview.tsx renders it.
+import type { FavoriteType } from "./manualStore";
 import { asImplicitIngredient, createIngredientsModel } from "./ingredientsModel";
 import { classifyConfidence, type ConfidenceTier } from "./scanConfidence";
 
 export type WorkoutTag = "regular" | "pre_workout" | "post_workout";
-export type FavoriteType = "meal" | "product";
 
 export interface ScanResultLike {
   food_name: string;

@@ -1,4 +1,5 @@
 // The Milestones card, its trophy shelf and the badge sheet.
+import { InfoIcon, SparkIcon } from "../components/icons";
 import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { fireConfetti } from "../lib/confetti";
 import { getLocale, translate } from "../i18n/runtime";
@@ -191,20 +192,6 @@ function Shelf() {
   );
 }
 
-const StarIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M12 3l1.8 5.6L19.5 10l-5.7 1.4L12 17l-1.8-5.6L4.5 10l5.7-1.4L12 3z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
-);
-
-const InfoIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M12 11v5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    <circle cx="12" cy="8.2" r="1" fill="currentColor" />
-  </svg>
-);
-
 export function MilestonesCard() {
   const pt = usePT();
   const { consistency } = useMilestones();
@@ -217,7 +204,7 @@ export function MilestonesCard() {
     >
       <div className="section-heading">
         <span className="card-icon-badge" data-accent="achievements" aria-hidden="true">
-          <StarIcon />
+          <SparkIcon />
         </span>
         <span className="progress-card-header-content">
           <span className="progress-card-header-title" id="milestones-card-title">

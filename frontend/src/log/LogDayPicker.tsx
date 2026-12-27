@@ -1,4 +1,5 @@
 // The day pill and its chips (see logDay.ts for what it is for).
+import { CalendarIcon } from "../components/icons";
 import { useSyncExternalStore } from "react";
 import { getLocale } from "../i18n/runtime";
 import { useLanguage, useT } from "../i18n";
@@ -26,10 +27,7 @@ export function LogDayPicker({ model, optionsId, onChange }: { model: LogDayMode
         aria-label={t("logDay.changeAria", { day: name, date: shortDate })}
         onClick={() => model.toggleOpen()}
       >
-        <svg className="log-day-pill-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M3.5 9.5h17M8 3v3.5M16 3v3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
+        <CalendarIcon className="log-day-pill-icon" />
         <span className="log-day-pill-text">{t("logDay.pill", { day: name, date: shortDate })}</span>
         <svg className="log-day-pill-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M7 10l5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

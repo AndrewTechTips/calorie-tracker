@@ -3,6 +3,7 @@
 //
 // The routine editor's exercise search is ExerciseSearch.tsx, the same one
 // the session logger uses.
+import { DumbbellIcon, TrashIcon } from "../components/icons";
 import { countedExercises } from "../i18n/counted";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { getLocale } from "../i18n/runtime";
@@ -73,9 +74,7 @@ function PlanDaySheet() {
           <>
             <p className="empty-state plan-day-empty">
               <span className="empty-state-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M4 12h16M4 9v6M7 8v8M17 8v8M20 9v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
+                <DumbbellIcon />
               </span>
               <span>{t("routines.emptyDayHint")}</span>
             </p>
@@ -187,14 +186,7 @@ function RoutinesSheet() {
                 aria-label={t("routines.deleteRoutineAriaLabel", { name: routine.name })}
                 onClick={() => deleteRoutine(routine)}
               >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0v12a1 1 0 001 1h6a1 1 0 001-1V7"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <TrashIcon />
               </button>
             </div>
           </div>

@@ -5,6 +5,7 @@
 // in the same update that opens the sheet). A collapsed panel is `inert`,
 // not just clipped to zero height, so its controls are out of the tab order
 // and cannot be reached unseen — "Delete account" included.
+import { ForwardIcon, UnfoldBoldIcon } from "../components/icons";
 import { type ReactNode, useLayoutEffect } from "react";
 import { openDeleteAccount, openFeedback, openLegal, openResetProgress } from "./sheetStore";
 import { Sheet, SheetClose } from "../components/Sheet";
@@ -19,9 +20,7 @@ import { TargetsSettings, TargetsStat } from "./TargetsSettings";
 import { vibrate } from "../lib/haptics";
 
 const CHEVRON = (
-  <svg className="accordion-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+  <UnfoldBoldIcon className="accordion-chevron" />
 );
 
 function Section({
@@ -91,9 +90,7 @@ const icon = (children: ReactNode) => (
 );
 
 const LINK_CHEVRON = (
-  <svg className="settings-link-row-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+  <ForwardIcon className="settings-link-row-chevron" />
 );
 
 function LegalLinks() {

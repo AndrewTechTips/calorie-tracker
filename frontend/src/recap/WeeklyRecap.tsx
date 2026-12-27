@@ -4,6 +4,7 @@
 // stable kind/variant keys, never prose; every line is localized here from
 // the recap.* strings. The one AI-written part is the optional caption, and
 // the sheet reads fine without it.
+import { CloseIcon } from "../components/icons";
 import { type ReactNode, useState } from "react";
 import { getLocale, translate } from "../i18n/runtime";
 import { Sheet } from "../components/Sheet";
@@ -239,9 +240,7 @@ export function WeeklyRecap() {
   return (
     <Sheet id={SHEET_ID} open={open} onClose={closeRecap} label={t("aiCoach.recapLabel")} sheetClassName="sheet glass recap-sheet">
       <button type="button" className="recap-close-btn" id="weekly-recap-close-btn" aria-label={t("recap.close")} data-close={SHEET_ID} onClick={closeRecap}>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <CloseIcon />
       </button>
       <div className="recap-body" id="weekly-recap-body">
         {status === "ready" && recap ? (
