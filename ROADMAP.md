@@ -34,8 +34,8 @@ Everything else that was planned is in the app. How it came to be is in the git 
   subject. The domain root needs a short page about the app; today it opens on a sign-in form.
 - **Bot protection at sign-up.** The code is ready (`TURNSTILE_SITE_KEY`); it needs a Cloudflare
   Turnstile site and its secret in Supabase.
-- **Paid version.** What is free, what is paid, the price, and the provider. The licence goes with it:
-  the README's badge says MIT, but there is no licence file.
+- **Paid version.** What is free, what is paid, the price, and the provider. (The code is
+  "all rights reserved" since 2026-12-27: `LICENSE`.)
 - **Google Play.** A developer account (25 USD once), the health and data-safety forms, the app
   wrapped as a TWA with `assetlinks.json` on the domain, and a closed test with 12 people for 14
   days. iOS stays an installable web app.

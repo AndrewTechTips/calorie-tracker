@@ -26,7 +26,7 @@ no barcode required.
 [![Backend](https://img.shields.io/badge/backend-Hetzner_VPS-003A70?style=flat-square&logo=linux&logoColor=white)](#backend--docker-compose-on-a-vps)
 [![Frontend](https://img.shields.io/badge/frontend-GitHub_Pages-222222?style=flat-square&logo=githubpages&logoColor=white)](#frontend--github-pages)
 [![First screen](https://img.shields.io/badge/first_screen-under_330_kB-success?style=flat-square)](#%EF%B8%8F-tech-stack)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](#)
+[![License](https://img.shields.io/badge/license-All_rights_reserved-lightgrey?style=flat-square)](LICENSE)
 
 <sub>Built solo, end to end — backend, frontend, database, infra, design, and AI pipeline.</sub>
 
@@ -699,3 +699,9 @@ in a throwaway Postgres (`sql/rehearse.py`) and applied by hand.
 <i>Built solo, end to end — backend, frontend, design, infra, and everything in between.</i>
 
 </div>
+
+---
+
+## 📄 Licence
+
+All rights reserved: the code is here to be read, not reused. See [LICENSE](LICENSE).
