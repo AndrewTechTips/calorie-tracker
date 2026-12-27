@@ -43,6 +43,13 @@ logger = logging.getLogger("custom_food_service")
 # there would silently never match.
 _ROMANIAN_DIACRITIC_MAP = str.maketrans("ăâîșşțţ", "aaisstt")
 
+# What is read of a row. Never "*": the table also holds each food's vector for
+# the corpus search, ten times the size of everything else in the row.
+_COLUMNS = (
+    "id,normalized_name,display_name,calories_per_100g,protein_per_100g,carbs_per_100g,"
+    "fats_per_100g,fiber_per_100g,sugar_per_100g,sodium_per_100g,updated_at"
+)
+
 # The four the caller must be able to produce for an entry to be worth
 # storing at all; the rest default to 0.
 _REQUIRED_FIELDS = (
@@ -163,7 +170,7 @@ async def _fetch_chunk(user_id: str, keys: list[str]) -> list[dict]:
     try:
         result = await run_in_threadpool(
             lambda: supabase.table("custom_foods")
-            .select("*")
+            .select(_COLUMNS)
             .eq("user_id", user_id)
             # .in_() is a PostgREST filter, not string interpolation — the
             # keys travel as query-parameter values and are never spliced
@@ -217,7 +224,7 @@ async def get(user_id: str, food_name: str) -> dict | None:
     try:
         result = await run_in_threadpool(
             lambda: supabase.table("custom_foods")
-            .select("*")
+            .select(_COLUMNS)
             .eq("user_id", user_id)
             .eq("normalized_name", key)
             .maybe_single()
@@ -252,7 +259,7 @@ async def list_all(user_id: str) -> list[dict]:
     try:
         result = await run_in_threadpool(
             lambda: supabase.table("custom_foods")
-            .select("*")
+            .select(_COLUMNS)
             .eq("user_id", user_id)
             .order("updated_at", desc=True)
             .execute()
