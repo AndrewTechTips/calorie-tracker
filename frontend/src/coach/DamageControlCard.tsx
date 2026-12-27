@@ -4,7 +4,7 @@
 // chart, the average and the deflation line arrive with the plan, and the
 // actions wait for it.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { translate } from "../i18n/runtime";
+import { getLocale, translate } from "../i18n/runtime";
 import { useT } from "../i18n";
 import { coast, getDamage, hideDamageControl, moveIt, type Plan, subscribeDamage, trimTomorrow } from "./damageModel";
 
@@ -107,7 +107,7 @@ export function DamageControlCard() {
           {/* Empty, not "0 kcal over", when one big meal fired it on a day
               that is not over yet. */}
           <span className="damage-control-subtitle" id="damage-control-subtitle">
-            {over > 0 ? t("damageControl.subtitleOver", { amount: Math.round(over).toLocaleString() }) : ""}
+            {over > 0 ? t("damageControl.subtitleOver", { amount: Math.round(over).toLocaleString(getLocale()) }) : ""}
           </span>
         </div>
         <button type="button" className="damage-control-close" id="damage-control-dismiss-btn" aria-label={t("damageControl.dismiss")} onClick={hideDamageControl}>
@@ -127,12 +127,12 @@ export function DamageControlCard() {
               <>
                 <span>
                   {t("damageControl.trailingAvgLabel", {
-                    before: Math.round(plan.trailing_avg_excl_today).toLocaleString(),
-                    after: Math.round(plan.trailing_avg).toLocaleString(),
+                    before: Math.round(plan.trailing_avg_excl_today).toLocaleString(getLocale()),
+                    after: Math.round(plan.trailing_avg).toLocaleString(getLocale()),
                   })}
                 </span>
                 {delta !== 0 ? (
-                  <span className="dc-caption-delta">{t("damageControl.trailingAvgDelta", { delta: (delta > 0 ? "+" : "") + delta.toLocaleString() })}</span>
+                  <span className="dc-caption-delta">{t("damageControl.trailingAvgDelta", { delta: (delta > 0 ? "+" : "") + delta.toLocaleString(getLocale()) })}</span>
                 ) : null}
               </>
             ) : null}
@@ -141,7 +141,7 @@ export function DamageControlCard() {
         <p className="damage-control-deflation" id="damage-control-deflation" hidden={!plan}>
           {plan
             ? t("damageControl.deflationLine", {
-                perDay: Math.round(plan.deflation?.per_day_kcal || 0).toLocaleString(),
+                perDay: Math.round(plan.deflation?.per_day_kcal || 0).toLocaleString(getLocale()),
                 days: plan.deflation?.spread_days || 7,
               })
             : ""}

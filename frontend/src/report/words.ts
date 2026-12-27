@@ -1,14 +1,7 @@
 // The PDF report's own words. Its language is chosen next to the Export
 // button and can differ from the app's, so none of this goes through t().
+import { counted } from "../i18n/counted";
 import type { Lang } from "../i18n/runtime";
-
-/** "1 entry", "3 entries". Romanian adds "de" from 20 on: "20 de intrări". */
-export function counted(n: number, one: string, many: string, lang: Lang): string {
-  if (n === 1) return `1 ${one}`;
-  const lastTwo = n % 100;
-  const de = lang === "ro" && n !== 0 && (lastTwo === 0 || lastTwo >= 20);
-  return `${n} ${de ? "de " : ""}${many}`;
-}
 
 const words = (one: string, many: string, lang: Lang) => (n: number) => counted(n, one, many, lang);
 

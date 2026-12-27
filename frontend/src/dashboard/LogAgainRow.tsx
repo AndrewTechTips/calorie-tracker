@@ -5,6 +5,7 @@ import { useT } from "../i18n";
 import { MacroMark } from "../pantry/MacroMark";
 import { holdStill } from "./holdStill";
 import { type Again, getLogAgain, logAgainHost, subscribeLogAgain } from "./logAgain";
+import { getLocale } from "../i18n/runtime";
 
 const MARK_SIZE = 38;
 /** How long a card says it was logged. Taps on it meanwhile are the same one. */
@@ -50,7 +51,7 @@ function Card({ item }: { item: Again }) {
       <span className="log-again-media">{item.photo ? <img src={item.photo} alt="" draggable={false} /> : <MacroMark macros={item.macros} size={MARK_SIZE} />}</span>
       <span className="log-again-text">
         <span className="log-again-name">{item.name}</span>
-        <span className="log-again-cal">{`${item.calories.toLocaleString()} kcal`}</span>
+        <span className="log-again-cal">{`${item.calories.toLocaleString(getLocale())} kcal`}</span>
       </span>
       <span className="log-again-add" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

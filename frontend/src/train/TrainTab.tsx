@@ -10,6 +10,7 @@
 //
 // It owns no state. The sessions come from the query cache (useSessions), the
 // plan from weeklyPlan.ts, and every action is one that already existed.
+import { countedExercises, countedSets } from "../i18n/counted";
 import { useSyncExternalStore } from "react";
 import { translateExerciseName } from "./exerciseI18n";
 import { getLocale } from "../i18n/runtime";
@@ -119,7 +120,7 @@ function TodayCard({ sessions }: { sessions: StoredSession[] }) {
     case "planned": {
       const day = plan as PlanDay;
       title = day.routine_name;
-      sub = t("train.plannedSub", { count: day.exercises.length });
+      sub = t("train.plannedSub", { count: countedExercises(day.exercises.length) });
       chipsFor = day;
       primary = { label: t("train.startRoutineBtn", { name: day.routine_name }), run: () => startRoutineToday(day) };
       // The plan is a suggestion the user wrote, not a gate.
@@ -188,15 +189,17 @@ function Recent({ sessions }: { sessions: StoredSession[] }) {
       )}
       <ul className="log-list" id="train-recent-list">
         {recent.map((s) => {
-          const sets = (s.sets || []).length;
+          const sets = countedSets((s.sets || []).length);
           const date = parseIsoDate(s.session_date).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
-          const meta = s.calories_burned ? t("train.sessionMeta", { sets, kcal: Math.round(s.calories_burned) }) : t("train.sessionMetaNoCal", { sets });
+          const meta = s.calories_burned ? `${sets} · ${Math.round(s.calories_burned)} kcal` : sets;
           return (
             // Every .log-item list in the app opens on a row tap the same way.
             // biome-ignore lint/a11y/useKeyWithClickEvents: parity with every other .log-item list
             <li key={s.id} className="log-item" data-id={s.id} onClick={() => openSession(s.id)}>
               <div className="log-item-body">
-                <div className="log-item-name">{s.name || t("workoutDiary.sessionUntitled")}</div>
+                <button type="button" className="log-item-name row-open">
+                  {s.name || t("workoutDiary.sessionUntitled")}
+                </button>
                 <div className="log-item-meta">{`${date} · ${meta}`}</div>
               </div>
               <div className="log-item-cal">{kcal(s.calories_burned)}</div>

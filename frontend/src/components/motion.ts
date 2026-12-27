@@ -1,10 +1,11 @@
 // Small motions shared across screens (was js/ui.js).
+import { getLocale } from "../i18n/runtime";
 
 const counting = new WeakMap<HTMLElement, number>();
 
 /** Counts a displayed number from its last value to the new one (calories
  *  left, macro grams, water) instead of snapping. */
-export function animateNumber(id: string, to: number, formatter: (n: number) => string = (n) => Math.round(n).toLocaleString()): void {
+export function animateNumber(id: string, to: number, formatter: (n: number) => string = (n) => Math.round(n).toLocaleString(getLocale())): void {
   const node = document.getElementById(id);
   if (!node) return;
   const from = node.dataset.rawValue !== undefined ? Number(node.dataset.rawValue) : 0;

@@ -8,7 +8,7 @@
 // mounted the first time it is needed.
 import { styled } from "../app/screenStyles";
 import { api } from "../api/api";
-import { translate } from "../i18n/runtime";
+import { getLocale, translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import type { components } from "../api/schema";
 
@@ -160,7 +160,7 @@ export async function trimTomorrow(): Promise<void> {
   try {
     const res = (await api.trimTomorrow()) as components["schemas"]["TrimTomorrowResponse"];
     hooks.onTrim(res);
-    showToast(translate("damageControl.trimApplied", { target: Math.round(res.temp_calorie_override).toLocaleString() }), "success");
+    showToast(translate("damageControl.trimApplied", { target: Math.round(res.temp_calorie_override).toLocaleString(getLocale()) }), "success");
     set({ trimming: false });
     hideDamageControl();
   } catch {

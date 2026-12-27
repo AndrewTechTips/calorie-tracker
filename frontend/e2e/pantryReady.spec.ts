@@ -81,7 +81,7 @@ test.describe("Ready now", () => {
     await expect(top.locator(".ready-card-macros")).toHaveText("P45 C30 F10");
     await expect(top.locator(".ready-card-reason")).toHaveText("Covers 45g of your remaining protein");
     await expect(top.locator(".ready-card-reason")).toHaveClass(/is-protein/);
-    await expect(top.locator(".ready-card-btn")).toHaveAccessibleName("Log Chicken");
+    await expect(top.locator(".ready-card-btn")).toHaveAccessibleName("Log Chicken, 400 kcal");
     await expect(page.locator("#suggestions-food-empty")).toBeHidden();
   });
 

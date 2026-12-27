@@ -963,7 +963,8 @@
    :not(.is-collapsed) so it never fights the collapse state's own
    margin-top: -16px above (which needs to win cleanly during reset mode, not
    get overridden by this rule's higher ID specificity). */
-#forgot-password-wrap:not(.is-collapsed) { margin-top: 4px; }
+#forgot-password-wrap:not(.is-collapsed) { margin-top: 0; }
+#forgot-password-link { padding: 8px 0; margin-bottom: -4px; }
 
 /* ---------------------------------------------------------------------------
    Floating-label inputs
@@ -2479,9 +2480,8 @@
   font-size: 10px;
   font-weight: 600;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 
@@ -3200,6 +3200,7 @@
    just the icon: a quiet affordance, not a control competing with the
    heading. */
 .progress-detail-info-btn {
+  position: relative;
   flex-shrink: 0;
   width: 22px;
   height: 22px;
@@ -3212,6 +3213,7 @@
   border-radius: 50%;
   transition: transform 0.15s var(--ease), color 0.2s;
 }
+.progress-detail-info-btn::before { content: ""; position: absolute; inset: -11px; }
 .progress-detail-info-btn svg { width: 16px; height: 16px; }
 .progress-detail-info-btn:active { transform: scale(0.86); }
 @media (hover: hover) and (pointer: fine) {
@@ -4109,7 +4111,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   transition: color 0.25s var(--ease), transform 0.25s var(--ease);
 }
@@ -4362,7 +4364,7 @@
 .retention-note { font-size: 11.5px; color: var(--text-dim); text-align: center; padding: 0 12px 90px; }
 
 /* ---- Lists of logs: a day's sheet, Pantry, Train ---- */
-.section-heading-actions { display: flex; gap: 8px; }
+.section-heading-actions { display: flex; margin-left: auto; gap: 8px; }
 /* Keeps a heading and an ⓘ that belongs to it as ONE flex child of the
    space-between row above, so the glyph stays tucked against the last word of
    the title instead of drifting into the gap between the title and the action
@@ -5073,6 +5075,7 @@
    of ever truncating. Reverts to the plain single-row .pill-tabs layout at
    the same min-width:720px breakpoint the rest of this file already treats
    as "desktop" (see below), since a single row fits comfortably there. */
+.workout-tag-pills .pill-tab { flex: 1 1 auto; }
 #analytics-lock-tabs.pill-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -5321,9 +5324,6 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Secondary caption line — the per-serving figure on a recipe, the "Your
@@ -6160,6 +6160,7 @@
   background-size: 200% 100%;
 }
 .discover-pick-img.discover-card-image-placeholder { display: grid; place-items: center; }
+.discover-pick-img.discover-card-image-placeholder svg { opacity: 0.35; }
 .discover-pick-img.discover-card-image-placeholder svg { width: 60px; height: 60px; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.2)); }
 .discover-pick-scrim {
   position: absolute;
@@ -7047,9 +7048,10 @@
   font-weight: 600;
   color: rgba(255, 255, 255, 0.86);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 /* Floating stat chip (e.g. "520 kcal") pinned over the top-right corner of
    the photo — the single scannable number a fitness audience cares about
@@ -10905,7 +10907,7 @@
 .wd-calendar-title { font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em; text-transform: capitalize; }
 .wd-calendar-weekdays, .wd-calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .wd-calendar-weekdays { margin-bottom: 6px; }
 .wd-calendar-weekday {
@@ -10920,6 +10922,7 @@
 .wd-calendar-grid { gap: 3px; }
 .wd-calendar-day {
   position: relative;
+  padding: 0;
   aspect-ratio: 1;
   display: flex;
   flex-direction: column;
@@ -11587,9 +11590,7 @@
   font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .plan-routine-row-count { flex-shrink: 0; font-size: 12px; color: var(--text-muted); }
 .plan-routine-row-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
@@ -12428,7 +12429,7 @@
   color: var(--text-muted);
   background: var(--surface-inset);
   border: 1px solid transparent;
-  max-width: 46vw;
+  max-width: 70vw;
   transition: color 0.15s, background-color 0.15s, border-color 0.15s, transform 0.15s var(--ease);
 }
 .ws-rail-chip:active { transform: scale(var(--press-scale)); }
@@ -12888,7 +12889,7 @@
 }
 .wd-cardio-main:active { transform: scale(var(--press-scale)); }
 .wd-cardio-name { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
-.wd-cardio-meta { font-size: 11.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-cardio-meta { font-size: 11.5px; color: var(--text-muted); }
 .wd-cardio-provenance { font-size: 10.5px; color: var(--text-dim); }
 .wd-cardio-kcal { font-size: 15px; font-weight: 700; color: var(--wk-accent); font-variant-numeric: tabular-nums; }
 .wd-cardio-row[data-estimate="true"] .wd-cardio-kcal { color: var(--text-primary); }
@@ -12973,4 +12974,22 @@
   .discover-pick-card { aspect-ratio: 3 / 1; }
   .discover-pick-cta { width: 280px; }
   .pantry-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* A phone with its text enlarged: the page is this narrow in its own pixels. */
+@media (max-width: 330px) {
+  .pill-tabs { border-radius: 20px; }
+  .pill-tab, .auth-tab { flex: 1 1 auto; padding-inline: 6px; line-height: 1.2; white-space: normal; overflow: visible; }
+  .auth-tab { flex: 1 1 0; min-width: 0; font-size: 12.5px; }
+  .accordion-header-stat { max-width: 30vw; }
+  .pantry-name, .discover-card-meta { -webkit-line-clamp: 3; }
+  .momentum-top { gap: 8px; }
+  .wd-summary-stat-row { gap: 6px; }
+  .wd-summary-stat { padding-inline: 8px; }
+  .wd-summary-stat .analytics-stat-value { font-size: 13px; }
+  .wd-calendar-weekday { letter-spacing: 0; font-size: 9.5px; }
+  #wd-session-list .log-item { flex-wrap: wrap; row-gap: 0; }
+  #wd-session-list .log-item-body { flex-basis: 100%; }
+  #wd-session-list .log-item-cal { flex: 1; }
+  .momentum-dial { zoom: 0.8; }
+  .momentum-sub { letter-spacing: 0; font-size: 11px; }
 }

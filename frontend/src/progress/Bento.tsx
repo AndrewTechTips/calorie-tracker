@@ -9,6 +9,7 @@
 // Weight sheet waited for the next tab visit.
 import { memo, type ReactNode, useMemo, useState } from "react";
 import { Button } from "../components/primitives";
+import { useT } from "../i18n";
 import { useSessions } from "../train/useSessions";
 import { useBody } from "./bodyStore";
 import { type BentoTile, openBentoDetail, openTargetsFromReview } from "./bentoHooks";
@@ -28,6 +29,7 @@ import {
 import { usePT } from "./i18n";
 import { calorieAverage, DEFAULT_CALORIE_TARGET } from "./trendsMath";
 import { useTrends } from "./trendsStore";
+import { getLocale } from "../i18n/runtime";
 
 const Arrow = () => (
   <svg className="bento-tile-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -42,7 +44,7 @@ function Tile({ tile, label, aria, children }: { tile: BentoTile; label: string;
       className={`glass-strong bento-tile bento-tile-${tile}`}
       id={`bento-tile-${tile}`}
       data-detail={tile}
-      aria-label={aria}
+      aria-description={aria}
       onClick={() => openBentoDetail(tile)}
     >
       <span className="bento-tile-head">
@@ -94,10 +96,10 @@ function CaloriesTile() {
         <>
           <span className="bento-tile-main">
             <span className="bento-tile-value mono" id="bento-cal-value">
-              {average === null ? "—" : average.toLocaleString()}
+              {average === null ? "—" : average.toLocaleString(getLocale())}
             </span>
             <span className="bento-tile-unit mono" id="bento-cal-unit">
-              {average === null ? "" : pt("progress.bentoCalUnit", { target: Math.round(target).toLocaleString() })}
+              {average === null ? "" : pt("progress.bentoCalUnit", { target: Math.round(target).toLocaleString(getLocale()) })}
             </span>
           </span>
           <Sparkline bars={bars} />
@@ -108,6 +110,7 @@ function CaloriesTile() {
 }
 
 function MacrosTile() {
+  const t = useT();
   const pt = usePT();
   const { days, targets, logs } = useTrends();
   const rows = useMemo<BentoMacroRow[] | null>(
@@ -119,7 +122,7 @@ function MacrosTile() {
       {rows ? (
         <span className="bento-macro-rows" id="bento-macro-rows">
           {rows.map((row) => (
-            <span className="bento-macro-row" key={row.key}>
+            <span className="bento-macro-row" key={row.key} role="img" aria-label={`${t(`dashboard.${row.key}`)} ${row.label}`}>
               <span className="bento-macro-letter mono">{row.letter}</span>
               <span className="bento-macro-track">
                 <span className="bento-macro-fill" data-macro={row.key} style={{ transform: `scaleX(${row.scale.toFixed(3)})` }} />

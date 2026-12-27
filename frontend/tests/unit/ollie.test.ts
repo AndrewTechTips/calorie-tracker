@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/coach/ollie3d", () => ({ PetController: { answer: vi.fn(), setPokeResponder: vi.fn() } }));
-vi.mock("../../src/i18n/runtime", () => ({ translate: (key: string) => key }));
+vi.mock("../../src/i18n/runtime", () => ({ translate: (key: string) => key, getLocale: () => "en-US" }));
 const page = vi.hoisted(() => ({ view: "dashboard", locked: false, wake: () => {} }));
 vi.mock("../../src/shell/views", () => ({ getView: () => page.view }));
 vi.mock("../../src/shell/scrollLock", () => ({ isAppScrollLocked: () => page.locked }));

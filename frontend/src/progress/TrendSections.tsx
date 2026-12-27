@@ -27,6 +27,7 @@ import {
 } from "./trendsMath";
 import { openTrendDay, useTrends } from "./trendsStore";
 import { useRowEntrance } from "./useRowEntrance";
+import { getLocale } from "../i18n/runtime";
 
 /** collapsibleList.ts's collapsed window for these lists. */
 const ENTRANCE_BUDGET = 3;
@@ -82,7 +83,7 @@ export function CalorieChartBlock() {
       <p className="pd-stat mono" id="calorie-avg-stat">
         {average === null
           ? ""
-          : `${pt("progress.avgLabel")}: ${average.toLocaleString()} / ${Math.round(target).toLocaleString()}`}
+          : `${pt("progress.avgLabel")}: ${average.toLocaleString(getLocale())} / ${Math.round(target).toLocaleString(getLocale())}`}
       </p>
     </>
   );
@@ -173,12 +174,14 @@ const DayRows = memo(function DayRows({
               </svg>
             </div>
             <div className="log-item-body">
-              <div className="log-item-name">{isToday ? todayLabel : dateLabel}</div>
+              <button type="button" className="log-item-name row-open">
+                {isToday ? todayLabel : dateLabel}
+              </button>
               <div className="log-item-meta">{isToday ? `${dateLabel} · ${macroText}` : macroText}</div>
             </div>
             <div className="day-history-cal">
-              <span className="day-history-cal-value">{hasLogs ? Math.round(day.calories).toLocaleString() : "—"}</span>
-              {hasLogs ? <span className="day-history-cal-target">/ {Math.round(target).toLocaleString()} kcal</span> : null}
+              <span className="day-history-cal-value">{hasLogs ? Math.round(day.calories).toLocaleString(getLocale()) : "—"}</span>
+              {hasLogs ? <span className="day-history-cal-target">/ {Math.round(target).toLocaleString(getLocale())} kcal</span> : null}
             </div>
           </li>
         );
@@ -304,7 +307,7 @@ export function TopFoodsBlock() {
               <div className="top-food-main">
                 <div className="top-food-row">
                   <span className="top-food-name">{item.name}</span>
-                  <span className="top-food-value mono">{Math.round(item.calories).toLocaleString()} kcal</span>
+                  <span className="top-food-value mono">{Math.round(item.calories).toLocaleString(getLocale())} kcal</span>
                 </div>
                 <div
                   className="top-food-macro-bar"

@@ -14,6 +14,7 @@
 // (src/train/sessionsStore.ts), re-rendering when they change: the set list, the rail's counts, the routine's
 // checkmarks, the "last time" values, the 1RM card and the totals.
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useFullscreenDialog } from "../components/dialogFocus";
 import { drawTrendLine } from "../lib/charts";
 import { translateExerciseName } from "./exerciseI18n";
 import { oneRepMaxSeries } from "./oneRepMax";
@@ -429,9 +430,20 @@ export function SessionLogger() {
   const { sessionId, exercise, routine, selection, pickerOpens, prefillReps } = useLogger();
   const session = sessionId ? (findSession(sessionId) as LoggerSession | null) : null;
   const lang = useLanguage();
+  const view = useRef<HTMLDivElement>(null);
+  useFullscreenDialog(view, !!session, closeSession);
 
   return (
-    <div id="workout-session-view" className="fullscreen-view ws-view" hidden={!session}>
+    <div
+      id="workout-session-view"
+      className="fullscreen-view ws-view"
+      ref={view}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wd-active-session-title"
+      tabIndex={-1}
+      hidden={!session}
+    >
       {session ? (
         <>
           <header className="ws-header glass-strong">

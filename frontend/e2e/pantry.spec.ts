@@ -151,7 +151,7 @@ test.describe("the Pantry", () => {
     await expect(oat.locator(".pantry-meta")).toHaveText("250g · P30 C40 F10");
     await expect(oat.locator(".pantry-cal")).toHaveText("410kcal");
     await expect(oat.locator(".pantry-count")).toHaveCount(0);
-    await expect(oat.locator(".pantry-card-hit")).toHaveAccessibleName("Log Oat bowl");
+    await expect(oat.locator(".pantry-card-hit")).toHaveAccessibleName("Log Oat bowl, 410 kcal");
     await expect(oat.locator(".pantry-card-hit")).toHaveAttribute("data-wear", "0");
     // The mark: a faint track per macro, and an arc sweeping its calorie
     // share (P30 C40 F10 → 120, 160, 90 kcal of 370).
@@ -173,13 +173,13 @@ test.describe("the Pantry", () => {
     await expect(oat.locator(".pantry-more")).toHaveAccessibleName("More options for Oat bowl");
     const prep = card(page, "m4");
     await expect(prep.locator(".pantry-tag")).toHaveText("4 servings · 450 kcal/serving");
-    await expect(prep.locator(".pantry-card-hit")).toHaveAccessibleName("Log one serving of Meal prep");
+    await expect(prep.locator(".pantry-card-hit")).toHaveAccessibleName("Log one serving of Meal prep, 450 kcal");
     const tele = card(page, "c1");
     await expect(tele).toHaveClass(/is-custom/);
     await expect(tele.locator(".pantry-meta")).toHaveText("per 100g · P17 C1 F21");
     await expect(tele.locator(".pantry-cal")).toHaveText("264kcal");
     await expect(tele.locator(".pantry-tag-custom")).toHaveText("Your label");
-    await expect(tele.locator(".pantry-card-hit")).toHaveAccessibleName("Edit Telemea");
+    await expect(tele.locator(".pantry-card-hit")).toHaveAccessibleName("Edit Telemea, 264 kcal per 100g");
   });
 
   test("the chips filter additively, and each empty case says the right thing", async ({ page, api }) => {
@@ -218,12 +218,12 @@ test.describe("the Pantry", () => {
     await expect(toast(page)).toContainText("Logged!");
     await expect.poll(() => api.writes.filter((w) => w.key === "POST /meals/:id/log").length).toBe(1);
     await expect(oat.locator(".pantry-count")).toHaveText("1×");
-    await expect(oat.locator(".pantry-card-hit")).toHaveAccessibleName("Log Oat bowl. You've logged this once");
+    await expect(oat.locator(".pantry-card-hit")).toHaveAccessibleName("Log Oat bowl, 410 kcal. You've logged this once");
     await expect(oat.locator(".pantry-card-hit")).toHaveAttribute("data-wear", "1");
     await page.locator("#toast-action").click();
     await expect.poll(() => api.writes.filter((w) => w.key === "DELETE /logs/:id").length).toBe(1);
     await expect(oat.locator(".pantry-count")).toHaveCount(0);
-    await expect(oat.locator(".pantry-card-hit")).toHaveAccessibleName("Log Oat bowl");
+    await expect(oat.locator(".pantry-card-hit")).toHaveAccessibleName("Log Oat bowl, 410 kcal");
   });
 
   test("a multi-serving recipe logs one serving", async ({ page, api }) => {
@@ -281,7 +281,7 @@ test.describe("the Pantry", () => {
     await expect(card(page, "m1").locator(".pantry-card-hit")).toHaveAttribute("data-wear", "2");
     await expect(card(page, "m1").locator(".pantry-count")).toHaveText("12×");
     await expect(card(page, "m2").locator(".pantry-card-hit")).toHaveAttribute("data-wear", "3");
-    await expect(card(page, "m2").locator(".pantry-card-hit")).toHaveAccessibleName("Log Chicken rice. You've logged this 26 times");
+    await expect(card(page, "m2").locator(".pantry-card-hit")).toHaveAccessibleName("Log Chicken rice, 620 kcal. You've logged this 26 times");
     await expect(card(page, "m2").locator(".pantry-mark.is-photo img")).toHaveCount(1);
     await expect(card(page, "m1").locator(".pantry-mark.is-photo")).toHaveCount(0);
     const rotation = list(page).locator(".pantry-card.is-rotation");

@@ -1,6 +1,7 @@
 // The bottom sheets: opening, stacking, drag-to-dismiss, closing them all
 // (was js/ui.js). React sheets join through
 // src/components/Sheet.tsx, which registers itself here.
+import { enterDialog, keepTabInside } from "./dialogFocus";
 import { lockAppScroll, releaseAppScroll, unlockAppScroll } from "../shell/scrollLock";
 
 const el = (id: string) => document.getElementById(id);
@@ -19,6 +20,12 @@ const SHEET_IDS: string[] = [
   "routines-sheet",
   "cardio-sheet",
 ];
+
+// The three whose shell is in index.html; the others are on Sheet.tsx, which
+// has its own Escape and focus.
+const STATIC_SHEETS = new Set(["scan-sheet", "manual-sheet", "ai-coach-sheet"]);
+/** Where the focus was when each of them opened. */
+const goBack = new Map<string, () => void>();
 
 // Open sheets, in open order. The one underneath a newer sheet stops
 // compositing its own backdrop blur while it is covered (see
@@ -62,11 +69,15 @@ export function openSheet(id: string): void {
   sheetStack = sheetStack.filter((sid) => sid !== id);
   sheetStack.push(id);
   lockAppScroll("sheets");
+  // A React sheet does this itself (Sheet.tsx).
+  if (sheet && STATIC_SHEETS.has(id)) goBack.set(id, enterDialog(sheet));
 }
 
 export function closeSheet(id: string): void {
   const overlay = el(id);
   if (overlay) overlay.hidden = true;
+  goBack.get(id)?.();
+  goBack.delete(id);
   setSheetCovered(id, false);
   sheetStack = sheetStack.filter((sid) => sid !== id);
   const newTop = sheetStack[sheetStack.length - 1];
@@ -89,17 +100,18 @@ export function initSheetDragToDismiss(): void {
   SHEET_IDS.forEach(wireSheetDrag);
 }
 
-// The three sheets whose shell is in index.html; the others are on Sheet.tsx,
-// which has its own Escape.
-const STATIC_SHEETS = new Set(["scan-sheet", "manual-sheet", "ai-coach-sheet"]);
-
-/** Escape closes the top sheet. Once, at boot: ahead of every listener a
+/** Escape closes the top sheet, Tab stays in it. Once, at boot: ahead of every listener a
  *  sheet adds later, or the one underneath would find itself on top while the
  *  same key press is still being handled, and close too. */
 export function initSheetEscape(): void {
   document.addEventListener("keydown", (event) => {
     const top = sheetStack[sheetStack.length - 1];
-    if (event.key !== "Escape" || event.isComposing || !top || !STATIC_SHEETS.has(top)) return;
+    if (event.isComposing || !top || !STATIC_SHEETS.has(top)) return;
+    // Something of Ollie's own is open over him, with its own keys.
+    const over = [...document.querySelectorAll<HTMLElement>(`#${top} [role="dialog"] [role="dialog"]`)].find((node) => node.getClientRects().length > 0);
+    const sheet = over ?? el(top)?.querySelector<HTMLElement>(".sheet");
+    if (sheet) keepTabInside(sheet, event);
+    if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopImmediatePropagation();
     closeSheet(top);

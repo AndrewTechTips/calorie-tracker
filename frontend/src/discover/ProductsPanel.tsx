@@ -89,7 +89,7 @@ export function ProductsPanel() {
             setQuery(event.target.value);
           }}
         />
-        <select id="discover-products-country" value={country} onChange={(event) => setCountry(event.target.value)}>
+        <select id="discover-products-country" aria-label={dt("discover.countryLabel")} value={country} onChange={(event) => setCountry(event.target.value)}>
           <option value="romania">{dt("discover.countryRomania")}</option>
           <option value="">{dt("discover.countryAny")}</option>
         </select>

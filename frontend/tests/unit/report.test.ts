@@ -32,7 +32,8 @@ import {
   withinDays,
   workoutBlocks,
 } from "../../src/report/model";
-import { counted, WORDS } from "../../src/report/words";
+import { counted } from "../../src/i18n/counted";
+import { WORDS } from "../../src/report/words";
 
 /** A local time on a day of December 2026. */
 const at = (day: number, h = 12, m = 0) => new Date(2026, 11, day, h, m).toISOString();

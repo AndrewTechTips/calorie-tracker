@@ -15,6 +15,7 @@ export interface CoreKeys {
   "addSheet.title": never;
   "aiCoach.closeAriaLabel": never;
   "aiCoach.ollieAlt": never;
+  "aiCoach.ollieTurn": never;
   "aiCoach.petCookLine1": "dish";
   "aiCoach.petCookLine2": "dish";
   "aiCoach.petCookLine3": "dish";
@@ -546,7 +547,6 @@ export interface CoreKeys {
   "routines.editorTitleEdit": never;
   "routines.editorTitleNew": never;
   "routines.emptyDayHint": never;
-  "routines.exerciseCount": "count";
   "routines.myRoutinesHeading": never;
   "routines.nameLabel": never;
   "routines.namePlaceholder": never;
@@ -891,6 +891,8 @@ export interface CoreKeys {
   "train.continueBtn": never;
   "train.doneSub": never;
   "train.doneTitle": never;
+  "train.exercise": never;
+  "train.exercises": never;
   "train.freeSessionBtn": never;
   "train.heading": never;
   "train.inProgressSub": never;
@@ -903,8 +905,8 @@ export interface CoreKeys {
   "train.recentEmpty": never;
   "train.recentLabel": never;
   "train.routinesBtn": never;
-  "train.sessionMeta": "kcal" | "sets";
-  "train.sessionMetaNoCal": "sets";
+  "train.set": never;
+  "train.sets": never;
   "train.startBtn": never;
   "train.startRoutineBtn": "name";
   "train.statSets": never;
@@ -949,7 +951,6 @@ export interface CoreKeys {
   "workoutDiary.restTimerAriaLabel": never;
   "workoutDiary.restTimerSkip": never;
   "workoutDiary.restTimerSubtractAriaLabel": never;
-  "workoutDiary.sessionSetsCount": "count";
   "workoutDiary.sessionUntitled": never;
   "workoutDiary.startWorkoutBtn": never;
   "workoutDiary.summaryCalories": never;
@@ -1131,6 +1132,7 @@ export interface Chunk_discover {
   "discover.cookedCounter": "count" | "total";
   "discover.cookedCounterLabel": never;
   "discover.countryAny": never;
+  "discover.countryLabel": never;
   "discover.countryRomania": never;
   "discover.exerciseAttribution": "author";
   "discover.exerciseLibraryLabel": never;

@@ -245,7 +245,7 @@ export function WeightSection() {
     <>
       <WeightStat entries={entries} pt={pt} />
       <WeightForm pt={pt} />
-      <svg ref={chartRef} id="weight-trend-chart" className="trend-chart" viewBox="0 0 320 140" />
+      <svg ref={chartRef} id="weight-trend-chart" className="trend-chart" viewBox="0 0 320 140" aria-hidden="true" />
       <div className="chart-legend" id="weight-chart-legend" hidden={!chartable}>
         <span className="chart-legend-item">
           <span className="chart-legend-dash chart-legend-dash-raw" aria-hidden="true" />
@@ -390,7 +390,7 @@ export function MeasurementsSection() {
           ))}
         </select>
       </label>
-      <svg ref={chartRef} id="measurement-trend-chart" className="trend-chart" viewBox="0 0 320 140" />
+      <svg ref={chartRef} id="measurement-trend-chart" className="trend-chart" viewBox="0 0 320 140" aria-hidden="true" />
       <ul id="measurement-list" className="log-list">
         <li className="empty-state" id="measurement-empty" hidden={entries.length > 0}>
           <span className="empty-state-icon" aria-hidden="true">

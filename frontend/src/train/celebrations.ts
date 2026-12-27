@@ -17,7 +17,7 @@
 // confetti and the toast, and Ollie speaks for that one. Three bursts for one
 // tap would read as a bug.
 import { fireConfetti } from "../lib/confetti";
-import { t } from "../i18n/runtime";
+import { getLocale, t } from "../i18n/runtime";
 import { PetHud } from "../coach/petModel";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
@@ -104,7 +104,7 @@ export function headlineEvent<E extends { kind: string }>(events: E[]): E | null
 function toastFor(event: CelebrationEvent): string | null {
   switch (event.kind) {
     case "volume":
-      return t("workoutDiary.celebrateVolume", { volume: Math.round(event.volume || 0).toLocaleString() });
+      return t("workoutDiary.celebrateVolume", { volume: Math.round(event.volume || 0).toLocaleString(getLocale()) });
     case "coverage":
       return t("workoutDiary.celebrateCoverage");
     case "routine":

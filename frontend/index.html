@@ -553,7 +553,7 @@
 
 <!-- ======================= SCAN SHEET ======================= -->
 <div id="scan-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="scan-sheet-title" tabindex="-1">
     <div class="sheet-handle"></div>
     <!-- The sheet's contents are React: src/log/ScanSheet.tsx. -->
     <div id="scan-root" class="ollie-react-host"></div>
@@ -562,7 +562,7 @@
 
 <!-- ======================= MANUAL ENTRY SHEET ======================= -->
 <div id="manual-sheet" class="sheet-overlay" hidden>
-  <div class="sheet glass">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="manual-sheet-title" tabindex="-1">
     <div class="sheet-handle"></div>
     <!-- The title, the day picker, the Smart Tools row and the form are React:
          src/log/ManualForm.tsx, mounted here. -->
@@ -592,7 +592,7 @@
      design/ollie/make_ollie.py. It needs no decoder (Draco, KTX2): theirs
      load from another server, which the CSP at the top of this file blocks. -->
 <div id="ai-coach-sheet" class="sheet-overlay" hidden>
-  <div class="sheet sheet-ollie-3d">
+  <div class="sheet sheet-ollie-3d" role="dialog" aria-modal="true" aria-labelledby="ollie-sheet-title" tabindex="-1">
     <div class="sheet-handle"></div>
 
     <!-- Ollie's scene: the grove backdrop, the <model-viewer> and his speech
@@ -601,12 +601,12 @@
 
     <!-- Top HUD bar — floats over the 3D scene, doesn't box it in. -->
     <div class="ollie-top-bar">
-      <h2 class="ollie-top-bar-title" data-i18n="aiCoach.title">Ollie</h2>
+      <h2 class="ollie-top-bar-title" id="ollie-sheet-title" data-i18n="aiCoach.title">Ollie</h2>
       <div class="ollie-top-bar-actions">
         <!-- Help and reset: src/coach/CoachLayer.tsx (TopActions). -->
         <div id="ollie-actions-root" class="ollie-react-host"></div>
         <button type="button" class="ollie-hud-btn ollie-3d-close" data-close="ai-coach-sheet" aria-label="Close" data-i18n-aria-label="aiCoach.closeAriaLabel">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </div>
     </div>

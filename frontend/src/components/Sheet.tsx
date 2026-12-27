@@ -20,10 +20,8 @@ import { createContext, type ReactNode, useContext, useEffect, useId, useLayoutE
 import { createPortal } from "react-dom";
 import { watchLayer } from "../shell/backButton";
 import { isBackdropTap } from "./backdrop";
+import { enterDialog, keepTabInside } from "./dialogFocus";
 import { closeSheet, openSheet, registerSheet, unregisterSheet } from "./sheets";
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const SheetContext = createContext<{ id: string; close: () => void } | null>(null);
 
@@ -56,7 +54,7 @@ function isTopSheet(overlay: HTMLElement): boolean {
 export function Sheet({ id, open, onClose, title, label, header, sheetClassName = "sheet glass", handle = true, children }: SheetProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const returnFocus = useRef<(() => void) | null>(null);
   const titleId = useId();
   // Read inside listeners, so they never call a stale onClose or see a
   // stale `open` without being re-attached on every render.
@@ -93,14 +91,13 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
     const overlay = overlayRef.current;
     if (!overlay) return;
     if (open && overlay.hidden) {
-      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       openSheet(id);
-      sheetRef.current?.focus({ preventScroll: true });
+      if (sheetRef.current) returnFocus.current = enterDialog(sheetRef.current);
     } else if (!open && !overlay.hidden) {
       closeSheet(id);
     }
     if (!open && returnFocus.current) {
-      if (returnFocus.current.isConnected) returnFocus.current.focus({ preventScroll: true });
+      returnFocus.current();
       returnFocus.current = null;
     }
   }, [open, id]);
@@ -117,20 +114,7 @@ export function Sheet({ id, open, onClose, title, label, header, sheetClassName 
         latest.current.onClose();
         return;
       }
-      if (event.key !== "Tab") return;
-      const focusable = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) {
-        event.preventDefault();
-        sheet.focus();
-      } else if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      keepTabInside(sheet, event);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

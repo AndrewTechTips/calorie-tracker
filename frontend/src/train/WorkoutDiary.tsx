@@ -10,7 +10,9 @@
 //     flashed every greyed-out day to full opacity.
 //   - A dot marks every day with at least one session, kept in step with the
 //     cached sessions (src/train/sessionsStore.ts).
-import { useSyncExternalStore } from "react";
+import { countedSets } from "../i18n/counted";
+import { useRef, useSyncExternalStore } from "react";
+import { useFullscreenDialog } from "../components/dialogFocus";
 import { getLocale } from "../i18n/runtime";
 import { lockAppScroll, unlockAppScroll } from "../shell/scrollLock";
 import { useLanguage, useT } from "../i18n";
@@ -31,9 +33,9 @@ interface DiarySession {
 }
 
 /** "5 sets · 18:30" */
-function sessionMeta(session: DiarySession, t: ReturnType<typeof useT>): string {
+function sessionMeta(session: DiarySession): string {
   const time = new Date(session.started_at).toLocaleTimeString(getLocale(), { hour: "numeric", minute: "2-digit" });
-  return `${t("workoutDiary.sessionSetsCount", { count: (session.sets || []).length })} · ${time}`;
+  return `${countedSets((session.sets || []).length)} · ${time}`;
 }
 
 export function openDiary(): void {
@@ -137,8 +139,10 @@ function DayDetail({ selected, all }: { selected: string; all: StoredSession[] }
           // biome-ignore lint/a11y/useKeyWithClickEvents: parity with every other .log-item list
           <li key={s.id} className="log-item" data-id={s.id} onClick={() => open(s.id)}>
             <div className="log-item-body">
-              <div className="log-item-name">{s.name || t("workoutDiary.sessionUntitled")}</div>
-              <div className="log-item-meta">{sessionMeta(s, t)}</div>
+              <button type="button" className="log-item-name row-open">
+                {s.name || t("workoutDiary.sessionUntitled")}
+              </button>
+              <div className="log-item-meta">{sessionMeta(s)}</div>
             </div>
             <div className="log-item-cal">{s.calories_burned ? `${Math.round(s.calories_burned)} kcal` : ""}</div>
             <div className="log-item-actions">
@@ -172,13 +176,15 @@ export function WorkoutDiary() {
   const t = useT();
   const { open, cursor, selected } = useSyncExternalStore(subscribeDiary, getDiary);
   const sessions = useSessions();
+  const view = useRef<HTMLDivElement>(null);
+  useFullscreenDialog(view, open, closeDiary);
   return (
-    <div id="workout-diary-view" className="fullscreen-view" hidden={!open}>
+    <div id="workout-diary-view" className="fullscreen-view" ref={view} role="dialog" aria-modal="true" aria-labelledby="workout-diary-title" tabIndex={-1} hidden={!open}>
       <div className="fullscreen-view-header">
         <button type="button" className="fullscreen-view-close" id="workout-diary-close-btn" aria-label={t("workoutDiary.closeAriaLabel")} onClick={closeDiary}>
           {CLOSE_ICON}
         </button>
-        <h2>{t("workoutDiary.title")}</h2>
+        <h2 id="workout-diary-title">{t("workoutDiary.title")}</h2>
       </div>
       <div className="fullscreen-view-body" id="workout-diary-body">
         {open ? (

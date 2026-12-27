@@ -12,6 +12,7 @@
 //     whole overlap, which once made every Shoulders region untappable.
 //     `pointer-events: all` on .muscle-region (style.css) is what makes an
 //     unfilled region tappable at all.
+import { countedSets } from "../i18n/counted";
 import { type CSSProperties, type MouseEvent, type ReactElement, useState } from "react";
 import { translateExerciseName } from "./exerciseI18n";
 import { useLanguage, useT } from "../i18n";
@@ -189,6 +190,7 @@ export function MuscleMap() {
             data-group={group}
             data-empty={stats[group].count === 0 ? "true" : "false"}
             aria-pressed={selected === group}
+            aria-label={`${label(group)}: ${countedSets(stats[group].count)}`}
             onClick={() => select(group)}
           >
             <span className="muscle-legend-name">{label(group)}</span>
@@ -218,7 +220,7 @@ function Detail({ group, entry, label, lang }: { group: MuscleGroup; entry: Retu
   return (
     <div className="muscle-map-detail" id="muscle-map-detail" data-group={group}>
       <p className="muscle-detail-title">{label}</p>
-      <p className="muscle-detail-meta">{`${t("muscleMap.setsThisWeek", { count: entry.count })} · ${last}`}</p>
+      <p className="muscle-detail-meta">{`${t("muscleMap.setsThisWeek", { count: countedSets(entry.count) })} · ${last}`}</p>
       <ul className="muscle-detail-list">
         {entry.exercises.length ? (
           entry.exercises.slice(0, DETAIL_EXERCISE_LIMIT).map((ex) => (

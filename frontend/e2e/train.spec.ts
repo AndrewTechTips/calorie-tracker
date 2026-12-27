@@ -123,7 +123,7 @@ test.describe("muscle map", () => {
     // Another chip moves the selection.
     await card.getByRole("button", { name: /^Legs/ }).click();
     await expect(chest).toHaveAttribute("aria-pressed", "false");
-    await expect(detail.locator(".muscle-detail-meta")).toHaveText("1 sets this week · last trained 2 days ago");
+    await expect(detail.locator(".muscle-detail-meta")).toHaveText("1 set this week · last trained 2 days ago");
 
     await card.getByRole("button", { name: /^Legs/ }).click();
     await expect(card.locator("#muscle-map-detail")).toHaveCount(0);
@@ -1049,7 +1049,7 @@ test.describe("weekly plan in Romanian", () => {
     api.routines = [push()];
     api.plan = [planned(TODAY_WD, push())];
     await openApp(page);
-    await expect(page.locator("#routine-today-banner-text")).toHaveText("Azi este Push · 2 exerciții planificate");
+    await expect(page.locator("#routine-today-banner-text")).toHaveText("Azi este Push · 2 exerciții în plan");
     await page.locator('.nav-btn[data-view="train"]').click();
     await expect(cell(page, 0).locator(".wd-week-day-abbr")).toHaveText(shortDay(0, "ro-RO"));
     await expect(strip(page).getByRole("img", { name: "Zi de repaus" })).toHaveCount(6);
@@ -1716,10 +1716,10 @@ test.describe("Train tab: recent sessions and the header", () => {
     const date = (daysAgo: number) =>
       new Date(Date.now() - daysAgo * 86400000).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
     await expect(rows.nth(0).locator(".log-item-name")).toHaveText("Heavy legs");
-    await expect(rows.nth(0).locator(".log-item-meta")).toHaveText(`${date(1)} · 1 sets · 200 kcal`);
+    await expect(rows.nth(0).locator(".log-item-meta")).toHaveText(`${date(1)} · 1 set · 200 kcal`);
     await expect(rows.nth(0).locator(".log-item-cal")).toHaveText("200 kcal");
     await expect(rows.nth(1).locator(".log-item-name")).toHaveText("Workout");
-    await expect(rows.nth(1).locator(".log-item-meta")).toHaveText(`${date(2)} · 1 sets`);
+    await expect(rows.nth(1).locator(".log-item-meta")).toHaveText(`${date(2)} · 1 set`);
     await expect(rows.nth(1).locator(".log-item-cal")).toHaveText("");
     await expect(page.locator("#train-recent-empty")).toHaveCount(0);
     await rows.nth(2).click();
@@ -1871,6 +1871,6 @@ test.describe("Train tab in Romanian", () => {
     await expect(page.locator("#train-today-badge")).toHaveText("În curs");
     await expect(page.locator("#train-today-primary")).toHaveText("Continuă antrenamentul");
     await expect(page.locator(".train-today-stat-label")).toHaveText(["Volum", "Serii", "Calorii estimate"]);
-    await expect(page.locator('#train-recent-list .log-item[data-id="y"] .log-item-meta')).toContainText("1 serii · 200 kcal");
+    await expect(page.locator('#train-recent-list .log-item[data-id="y"] .log-item-meta')).toContainText("1 set · 200 kcal");
   });
 });

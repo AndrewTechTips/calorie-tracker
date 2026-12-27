@@ -3,7 +3,7 @@
 // and classes.
 import { useMemo, useRef, useState } from "react";
 import { api } from "../api/api";
-import { translate } from "../i18n/runtime";
+import { getLocale, translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
@@ -71,7 +71,7 @@ export function ReadyNow() {
               type="button"
               className="ready-card-btn"
               data-action="log-suggested-food"
-              aria-label={t("suggestions.logFoodBtn", { name: meal.name })}
+              aria-label={`${t("suggestions.logFoodBtn", { name: meal.name })}, ${Math.round(meal.calories)} kcal`}
               onClick={() => log(meal.id)}
             >
               <span className="ready-card-top">
@@ -169,7 +169,7 @@ function RecipeForm() {
         <div className="calculator-preview-row">
           <span>{t("settings.calories")}</span>
           <span className="mono" id="recipe-preview-calories">
-            {Math.round(totals.calories).toLocaleString()}
+            {Math.round(totals.calories).toLocaleString(getLocale())}
           </span>
         </div>
         <div className="calculator-preview-row">

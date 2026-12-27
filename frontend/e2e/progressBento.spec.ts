@@ -141,13 +141,16 @@ test.describe("Progress → the bento", () => {
     seed(api);
     await openProgress(page);
     const cases = [
-      ["calories", "Open calorie details", "Calories vs target"],
-      ["macros", "Open macro details", "Macro consistency"],
-      ["weight", "Open weight details", "Body weight"],
-      ["training", "Open training details", "Training"],
+      ["calories", /^Calories 2,010/, "Open calorie details", "Calories vs target"],
+      ["macros", /^Macros Protein \d+% Carbs/, "Open macro details", "Macro consistency"],
+      ["weight", /^Weight /, "Open weight details", "Body weight"],
+      ["training", /^Training /, "Open training details", "Training"],
     ] as const;
-    for (const [name, aria, title] of cases) {
-      await expect(page.getByRole("button", { name: aria })).toHaveId(`bento-tile-${name}`);
+    for (const [name, says, opens, title] of cases) {
+      // Its figures are its name; what a tap does is its description.
+      const button = page.getByRole("button", { name: says });
+      await expect(button).toHaveId(`bento-tile-${name}`);
+      await expect(button).toHaveAccessibleDescription(opens);
       await tile(page, name).click();
       await expect(page.locator("#progress-detail-sheet")).toBeVisible();
       await expect(page.locator("#progress-detail-title")).toHaveText(title);
@@ -307,10 +310,10 @@ test.describe("Progress → the bento in Romanian", () => {
     api.sessions = [workoutSession("a", 0, [["Bench Press", "Chest"]])];
     await openProgress(page);
     await expect(tile(page, "calories").locator(".bento-tile-label")).toHaveText("Calorii");
-    await expect(page.locator("#bento-cal-unit")).toHaveText(/^\/ 2.200 medie$|^\/ 2,200 medie$/);
+    await expect(page.locator("#bento-cal-unit")).toHaveText("/ 2.200 medie");
     await expect(page.locator("#bento-training-value")).toHaveText("1 săptămâna asta");
     await expect(page.locator("#bento-training-sub")).toHaveText("Cel mai puțin: Spate");
-    await expect(page.getByRole("button", { name: "Deschide detaliile macro" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Macro Proteine \d+% Carbohidrați/ })).toHaveAccessibleDescription("Deschide detaliile macro");
     await expect(page.locator("#target-review-text")).toContainText("peste obiectivul caloric timp de 5 zile");
     await expect(page.getByRole("button", { name: "Nu acum" })).toBeVisible();
   });

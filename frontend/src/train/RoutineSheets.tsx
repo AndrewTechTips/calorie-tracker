@@ -5,6 +5,7 @@
 //
 // The routine editor's exercise search is ExerciseSearch.tsx, the same one
 // the session logger uses.
+import { countedExercises } from "../i18n/counted";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { getLocale } from "../i18n/runtime";
 import { getLanguage } from "../i18n/runtime";
@@ -121,7 +122,7 @@ function RoutinePickerSheet() {
           routines.map((routine) => (
             <button key={routine.id} type="button" className="wd-exercise-result" disabled={busy} onClick={() => pick(routine)}>
               <span className="wd-exercise-result-name">{routine.name}</span>
-              <span className="wd-exercise-result-meta">{t("routines.exerciseCount", { count: routine.exercises.length })}</span>
+              <span className="wd-exercise-result-meta">{countedExercises(routine.exercises.length)}</span>
             </button>
           ))
         ) : (
@@ -163,7 +164,7 @@ function RoutinesSheet() {
         {routines.map((routine) => (
           <div key={routine.id} className="plan-routine-row" data-routine-id={routine.id}>
             <span className="plan-routine-row-name">{routine.name}</span>
-            <span className="plan-routine-row-count mono">{t("routines.exerciseCount", { count: routine.exercises.length })}</span>
+            <span className="plan-routine-row-count mono">{countedExercises(routine.exercises.length)}</span>
             <div className="plan-routine-row-actions">
               <button
                 type="button"

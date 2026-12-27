@@ -16,6 +16,7 @@ import { PetHud } from "../coach/petModel";
 import { waterWith, waterWithout } from "../data/undo";
 import { t } from "../i18n";
 import { playOneShot } from "./oneShot";
+import { getLocale } from "../i18n/runtime";
 
 export type WaterEntry = Pick<components["schemas"]["WaterLogResponse"], "id" | "amount_ml" | "logged_at"> & {
   /** Logged offline, not sent yet. */
@@ -185,7 +186,7 @@ export async function addWater(amount: number): Promise<void> {
   sending.add(id);
   splash();
   PetHud.pulseHydrate(amount);
-  showToast(t("toast.waterLogged", { amount: amount.toLocaleString() }), "success");
+  showToast(t("toast.waterLogged", { amount: amount.toLocaleString(getLocale()) }), "success");
   try {
     const saved = (await api.addWater(amount)) as WaterEntry;
     if (ownerId === currentQueueOwner()) waterSynced(id, saved);

@@ -12,6 +12,7 @@
 // check left them in the previous language after a switch.
 import { sizeSvgToContainer, svgEl } from "../lib/charts";
 import { CALORIE_CHART_HEIGHT, calorieChartLayout, type TrendDay } from "./trendsMath";
+import { getLocale } from "../i18n/runtime";
 
 const drawn = new WeakMap<SVGSVGElement, string>();
 
@@ -72,7 +73,7 @@ export function drawCalorieChart(svg: SVGSVGElement, days: readonly TrendDay[], 
         "text-anchor": "middle",
         class: classes("chart-value-label", bar.over && "over", bar.today && "today"),
       });
-      valueLabel.textContent = Math.round(bar.calories).toLocaleString();
+      valueLabel.textContent = Math.round(bar.calories).toLocaleString(getLocale());
       svg.appendChild(valueLabel);
     }
     // Weekday names: within a 7-day window they are unambiguous, and read
@@ -91,6 +92,6 @@ export function drawCalorieChart(svg: SVGSVGElement, days: readonly TrendDay[], 
   // hides it or its figure.
   svg.appendChild(svgEl("line", { x1: 0, x2: width, y1: layout.targetY, y2: layout.targetY, class: "chart-target" }));
   const targetLabel = svgEl("text", { x: 2, y: Math.max(layout.targetY - 4, 9), class: "chart-target-label" });
-  targetLabel.textContent = Math.round(targetCalories).toLocaleString();
+  targetLabel.textContent = Math.round(targetCalories).toLocaleString(getLocale());
   svg.appendChild(targetLabel);
 }

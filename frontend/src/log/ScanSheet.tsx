@@ -120,15 +120,15 @@ function PhotoMode({ s, speech }: { s: ScanState; speech: boolean }) {
       </div>
 
       <img id="scan-preview" className="scan-preview" hidden={!s.previewUrl} src={s.previewUrl ?? undefined} alt="Food preview" />
-      <label className="field">
-        <span>
+      <div className="field">
+        <label htmlFor="scan-context">
           <span>{t("scan.contextLabel")}</span> <span className="dim">{t("scan.contextHint")}</span>
-        </span>
+        </label>
         <div className="describe-input-row">
           <textarea id="scan-context" rows={2} maxLength={300} placeholder={t("scan.contextPlaceholder")} value={s.contextText} onChange={(e) => scan.setContextText(e.target.value)} />
           <MicButton id="scan-photo-mic-btn" field="photo" hidden={!speech} />
         </div>
-      </label>
+      </div>
       <p className="describe-hint" id="scan-photo-mic-hint" hidden>
         {t("scan.micListening")}
       </p>
@@ -140,14 +140,16 @@ function DescribeMode({ s, speech }: { s: ScanState; speech: boolean }) {
   const t = useT();
   return (
     <div id="scan-describe-mode" hidden={s.mode !== "describe"}>
-      <label className="field">
-        <span>{t("scan.describeLabel")}</span>
+      <div className="field">
+        <label htmlFor="scan-describe-text">
+          <span>{t("scan.describeLabel")}</span>
+        </label>
         <div className="describe-input-row">
           <textarea id="scan-describe-text" rows={3} maxLength={DESCRIBE_MAX} placeholder={t("scan.describePlaceholder")} value={s.describeText} onChange={(e) => scan.setDescribeText(e.target.value)} />
           <MicButton id="scan-mic-btn" field="describe" hidden={!speech} />
         </div>
         <span className="describe-char-count" id="scan-describe-count">{`${s.describeText.length} / ${DESCRIBE_MAX}`}</span>
-      </label>
+      </div>
       <p className="describe-hint" id="scan-mic-hint" hidden>
         {t("scan.micListening")}
       </p>
@@ -346,7 +348,7 @@ export function ScanSheet() {
   useLayoutEffect(scanViewIsReady, []);
   return (
     <>
-      <h2>{t("scan.title")}</h2>
+      <h2 id="scan-sheet-title">{t("scan.title")}</h2>
       {/* Above every stage, so it stays on screen for the whole flow. */}
       <div id="scan-day-picker" className={`log-day-picker${day.open ? " open" : ""}`} hidden={!day.visible}>
         <LogDayPicker model={scanDay} optionsId="scan-day-picker-options" onChange={scan.pickDay} />

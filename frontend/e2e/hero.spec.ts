@@ -317,7 +317,7 @@ for (const [lang, width, height] of [["ro", 412, 860], ["en", 412, 860], ["ro", 
       api.targets = { ...api.targets, daily_protein: 220, daily_carbs: 1050 } as MockApi["targets"];
       api.logs = [food("Feast", 1500, 1234, 1180, 135, 142)];
       await openApp(page);
-      await expect(page.locator("#carbs-current")).toHaveText("1,180");
+      await expect(page.locator("#carbs-current")).toHaveText(lang === "ro" ? "1.180" : "1,180");
       const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".macro-cell, .macro-name, .macro-amount")].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
       expect(cut).toEqual([]);
       expect((await page.locator("#ring-wrap").boundingBox())?.width).toBe(width > 360 ? 210 : 182);

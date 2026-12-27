@@ -95,7 +95,7 @@ export function WaterCard() {
           <p className="mono water-figure">
             <span id="water-current">0</span>
             <span className="dim">
-              /<span id="water-target">{target_ml.toLocaleString()}</span> ml
+              /<span id="water-target">{target_ml.toLocaleString(getLocale())}</span> ml
             </span>
           </p>
           <div className="water-actions-row">
@@ -149,7 +149,7 @@ function CustomAmount() {
     if (!input) return;
     const amount = Math.round(Number(input.value));
     if (!amount || amount <= 0) return showToast(t("toast.enterAmountGreaterThanZero"), "error");
-    if (amount > MAX_WATER_ENTRY_ML) return showToast(t("toast.maxAmountPerEntry", { max: MAX_WATER_ENTRY_ML.toLocaleString() }), "error");
+    if (amount > MAX_WATER_ENTRY_ML) return showToast(t("toast.maxAmountPerEntry", { max: MAX_WATER_ENTRY_ML.toLocaleString(getLocale()) }), "error");
     input.value = "";
     void addWater(amount);
   };
@@ -200,7 +200,7 @@ function Entries() {
           </div>
           <div className="log-item-body">
             <div className="log-item-name">
-              {Math.round(entry.amount_ml).toLocaleString()} ml
+              {Math.round(entry.amount_ml).toLocaleString(getLocale())} ml
               {entry._pending ? (
                 <span className="pending-sync-dot" role="img" aria-label={t("sync.pendingLabel")} title={t("sync.pendingLabel")} />
               ) : null}

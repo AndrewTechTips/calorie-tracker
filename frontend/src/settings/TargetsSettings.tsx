@@ -23,6 +23,7 @@ import { bootKeys, queryClient } from "../data/queryClient";
 import { type CoreKey, useT } from "../i18n";
 import { useBootData } from "../react/island";
 import { closeSettings, useSettingsOpens } from "./settingsSession";
+import { getLocale } from "../i18n/runtime";
 
 type Targets = components["schemas"]["TargetsResponse"];
 export type Goal = "cut" | "maintain" | "bulk";
@@ -106,7 +107,7 @@ export function TargetsStat() {
   const calories = targets ? (targets.effective_daily_calories ?? targets.daily_calories) : null;
   return (
     <span className="accordion-header-stat" id="accordion-targets-stat">
-      {calories != null ? t("settings.targetsHeaderStat", { calories: Math.round(calories).toLocaleString() }) : ""}
+      {calories != null ? t("settings.targetsHeaderStat", { calories: Math.round(calories).toLocaleString(getLocale()) }) : ""}
     </span>
   );
 }
@@ -260,7 +261,7 @@ function CalculatorSheet({
           <div className="calculator-preview-row">
             <span>{t("settings.calories")}</span>
             <span className="mono" id="calc-preview-calories">
-              {preview ? preview.calories.toLocaleString() : ""}
+              {preview ? preview.calories.toLocaleString(getLocale()) : ""}
             </span>
           </div>
           <div className="calculator-preview-row">

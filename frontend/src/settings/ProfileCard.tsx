@@ -280,7 +280,7 @@ export function ProfileCard() {
           className="profile-banner-chip"
           id="profile-banner-edit-btn"
           aria-expanded={pickerOpen}
-          aria-controls="profile-banner-picker"
+          aria-controls={pickerOpen ? "profile-banner-picker" : undefined}
           aria-label={t("settings.bannerChangeAriaLabel")}
           onClick={() => {
             setPickerOpen((open) => !open);
@@ -379,20 +379,20 @@ export function ProfileCard() {
       <div className="profile-stats-row" id="profile-stats-row">
         <div className="profile-stat">
           <strong className="profile-stat-value" id="profile-stat-days-here">
-            {daysHere != null ? daysHere.toLocaleString() : "—"}
+            {daysHere != null ? daysHere.toLocaleString(getLocale()) : "—"}
           </strong>
           <span className="profile-stat-label">{t("settings.statDaysHere")}</span>
         </div>
         <div className="profile-stat">
           <strong className="profile-stat-value" id="profile-stat-streak">
-            {currentStreak().toLocaleString()}
+            {currentStreak().toLocaleString(getLocale())}
           </strong>
           <span className="profile-stat-label">{t("settings.statStreak")}</span>
         </div>
         <div className="profile-stat">
           {/* Server-counted: daily_logs itself keeps only 7 days. */}
           <strong className="profile-stat-value" id="profile-stat-days-logged">
-            {(targets.days_logged ?? 0).toLocaleString()}
+            {(targets.days_logged ?? 0).toLocaleString(getLocale())}
           </strong>
           <span className="profile-stat-label">{t("settings.statDaysLogged")}</span>
         </div>

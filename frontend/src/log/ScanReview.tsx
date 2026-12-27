@@ -119,13 +119,15 @@ export function ScanReview() {
           entry keeps its own when appending. */}
       <div className="workout-tag-row" id="scan-workout-tag-row" hidden={review.appending}>
         <span className="workout-tag-label">{t("workoutTag.label")}</span>
-        <div className="pill-tabs workout-tag-pills" id="scan-workout-tag" role="tablist">
+        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row everywhere */}
+        <div className="pill-tabs workout-tag-pills" id="scan-workout-tag" role="group" aria-label={t("workoutTag.label")}>
           {TAGS.map((tag) => (
             <button
               key={tag.type}
               type="button"
               className={`pill-tab${review.workoutTag === tag.type ? " active" : ""}`}
               data-type={tag.type}
+              aria-pressed={review.workoutTag === tag.type}
               onClick={() => setReviewWorkoutTag(tag.type)}
             >
               {t(tag.key)}

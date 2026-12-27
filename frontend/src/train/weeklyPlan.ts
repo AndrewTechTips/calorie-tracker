@@ -9,6 +9,7 @@
 // "Today is X" banner, which is rendered here too, so this module is in the
 // first-load bundle. The week strip and the routine sheets read it through
 // usePlan.ts, inside the lazily loaded Train chunk.
+import { countedExercises } from "../i18n/counted";
 import { api } from "../api/api";
 import { onLanguageChange, t } from "../i18n/runtime";
 import type { components } from "../api/schema";
@@ -94,7 +95,7 @@ function renderBanner() {
     banner.hidden = true;
     return;
   }
-  text.textContent = [t("routines.dashboardPrompt", { name: plan.routine_name }), t("routines.dashboardSubtitle", { count: plan.exercises.length })].join(" · ");
+  text.textContent = [t("routines.dashboardPrompt", { name: plan.routine_name }), t("routines.dashboardSubtitle", { count: countedExercises(plan.exercises.length) })].join(" · ");
   banner.hidden = false;
 }
 

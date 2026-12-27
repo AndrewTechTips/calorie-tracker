@@ -11,7 +11,8 @@
 // never client-writable). Hunger and hydration are not stored anywhere: they
 // are today's calories and water as a share of target, computed by src/app/render.ts's
 // render() like every other dashboard number.
-import { translate } from "../i18n/runtime";
+import { countedSets } from "../i18n/counted";
+import { getLocale, translate } from "../i18n/runtime";
 import { type Clip, PetController } from "./ollie3d";
 import { getWardrobe, setNewsResponder } from "./wardrobe";
 
@@ -229,8 +230,8 @@ export function recallLine(now = Date.now(), line?: string | null): string | nul
   if (pokeCount > POKE_SPAM_THRESHOLD) return translate(`aiCoach.${randomKey(POKE_SPAM_KEYS)}`);
   const last = state.lastAction;
   if (last?.kind === "feed") return last.food ? translate("aiCoach.petRecallFeedLine", { food: last.food }) : translate("aiCoach.petFedGeneric");
-  if (last?.kind === "hydrate") return translate("aiCoach.petRecallHydrateLine", { amount: last.amountMl.toLocaleString() });
-  if (last?.kind === "train") return translate("aiCoach.petRecallTrainLine", { sets: last.sets });
+  if (last?.kind === "hydrate") return translate("aiCoach.petRecallHydrateLine", { amount: last.amountMl.toLocaleString(getLocale()) });
+  if (last?.kind === "train") return translate("aiCoach.petRecallTrainLine", { sets: countedSets(last.sets) });
   return translate(`aiCoach.${randomKey(POKE_GREETING_KEYS)}`);
 }
 
@@ -278,7 +279,7 @@ export const PetHud = {
   pulseHydrate(amountMl?: number): void {
     const amount = Math.round(amountMl || 0);
     set({ lastAction: { kind: "hydrate", amountMl: amount } });
-    react("hydrate", translate(`aiCoach.${randomKey(HYDRATE_LINE_KEYS)}`, { amount: amount.toLocaleString() }));
+    react("hydrate", translate(`aiCoach.${randomKey(HYDRATE_LINE_KEYS)}`, { amount: amount.toLocaleString(getLocale()) }));
   },
   /** A reaction, never a reward: hearts are judged on nutrition alone. */
   pulseWorkout(event: { kind?: string; sets?: number; volume?: number; routine?: string; exercise?: string; est?: number } = {}): void {
@@ -288,8 +289,8 @@ export const PetHud = {
     react(
       "workout",
       translate(`aiCoach.${key}`, {
-        sets: Math.round(event.sets || 0),
-        volume: Math.round(event.volume || 0).toLocaleString(),
+        sets: countedSets(Math.round(event.sets || 0)),
+        volume: Math.round(event.volume || 0).toLocaleString(getLocale()),
         routine: event.routine || "",
         exercise: event.exercise || "",
         est: Math.round(event.est || 0),
@@ -315,7 +316,7 @@ export const PetHud = {
     react(
       kind === "hydrate" ? "hydrate" : "feed",
       kind === "hydrate"
-        ? translate("aiCoach.petUndoHydrateLine", { amount: Math.round(amountMl || 0).toLocaleString() })
+        ? translate("aiCoach.petUndoHydrateLine", { amount: Math.round(amountMl || 0).toLocaleString(getLocale()) })
         : food
           ? translate("aiCoach.petUndoFeedLine", { food })
           : short,

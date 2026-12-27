@@ -213,7 +213,8 @@ function MealCard({ item, abbr }: { item: Extract<PantryItem, { kind: "meal" }>;
   // per-serving figure is spelled out and a tap logs one serving.
   const base = servings > 1 ? t("saved.logOneServingAria", { name: meal.name }) : t("suggestions.logFoodBtn", { name: meal.name });
   // The count is in the label too: a screen reader never sees the tint.
-  const aria = count > 0 ? `${base}. ${translate(countPhraseKey("saved.logCountAria", count), { count })}` : base;
+  const kcal = Math.round(meal.calories / servings);
+  const aria = count > 0 ? `${base}, ${kcal} kcal. ${translate(countPhraseKey("saved.logCountAria", count), { count })}` : `${base}, ${kcal} kcal`;
   return (
     <>
       <button
@@ -262,7 +263,7 @@ function CustomCard({ food, abbr }: { food: CustomFood; abbr: [string, string, s
         type="button"
         className="pantry-card-hit"
         data-action="edit-custom"
-        aria-label={t("customFoods.editAria", { name: food.display_name })}
+        aria-label={`${t("customFoods.editAria", { name: food.display_name })}, ${Math.round(food.calories_per_100g)} kcal ${t("customFoods.per100g")}`}
         onClick={() => pantryHooks().editCustomFood(food)}
       >
         <span className="pantry-mark">

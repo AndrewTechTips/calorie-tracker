@@ -153,13 +153,15 @@ export function ManualForm() {
         </label>
         <div className="workout-tag-row" id="manual-workout-tag-row" hidden={!hasWorkoutTag(mode)}>
           <span className="workout-tag-label">{t("workoutTag.label")}</span>
-          <div className="pill-tabs workout-tag-pills" id="manual-workout-tag" role="tablist">
+          {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row everywhere */}
+          <div className="pill-tabs workout-tag-pills" id="manual-workout-tag" role="group" aria-label={t("workoutTag.label")}>
             {TAGS.map((tag) => (
               <button
                 key={tag.type}
                 type="button"
                 className={`pill-tab${form.workoutTag === tag.type ? " active" : ""}`}
                 data-type={tag.type}
+                aria-pressed={form.workoutTag === tag.type}
                 onClick={() => setWorkoutTag(tag.type)}
               >
                 {t(tag.key)}

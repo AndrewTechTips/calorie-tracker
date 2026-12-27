@@ -1041,7 +1041,7 @@ test.describe("profile card", () => {
 test.describe("settings sheet", () => {
   test("every visit starts at the top, every section collapsed and out of reach", async ({ page, api: _api, consoleErrors }) => {
     await openSettings(page);
-    const sections = page.locator("#settings-sheet .settings-accordion");
+    const sections = page.locator("#settings-sheet .settings-accordion[id]");
     await expect(sections).toHaveCount(7);
     expect(await sections.evaluateAll((els) => els.map((e) => e.id))).toEqual([
       "accordion-preferences",

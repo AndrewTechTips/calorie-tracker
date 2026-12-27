@@ -152,11 +152,11 @@ function Card({ id, log, isNew, open, leaving, inserted, onEntered, wasDragged }
           if (open && !e.currentTarget.contains(e.relatedTarget)) reveal(null);
         }}
       >
-        <button type="button" className="journal-swipe-btn journal-swipe-save" data-action="save-favorite" aria-label={t("saved.saveAction")} onClick={() => journalHost.saveAsMeal(log)}>
+        <button type="button" className="journal-swipe-btn journal-swipe-save" data-action="save-favorite" aria-label={`${t("saved.saveAction")}: ${log.food_name}`} onClick={() => journalHost.saveAsMeal(log)}>
           <SaveIcon />
           <span>{t("dashboard.swipeSave")}</span>
         </button>
-        <button type="button" className="journal-swipe-btn journal-swipe-delete" data-action="swipe-delete" aria-label={t("common.delete")} onClick={() => journalHost.remove(log)}>
+        <button type="button" className="journal-swipe-btn journal-swipe-delete" data-action="swipe-delete" aria-label={`${t("common.delete")}: ${log.food_name}`} onClick={() => journalHost.remove(log)}>
           <DeleteIcon />
           <span>{t("common.delete")}</span>
         </button>
@@ -205,7 +205,7 @@ function Card({ id, log, isNew, open, leaving, inserted, onEntered, wasDragged }
             <span className="journal-cal-flame" aria-hidden="true">
               <FlameIcon />
             </span>
-            <span className="journal-cal-value mono">{Math.round(log.calories || 0).toLocaleString()}</span>{" "}
+            <span className="journal-cal-value mono">{Math.round(log.calories || 0).toLocaleString(getLocale())}</span>{" "}
             <span className="journal-cal-unit">{t("dashboard.caloriesWord")}</span>
           </div>
           <div className="journal-card-macros">
@@ -213,7 +213,7 @@ function Card({ id, log, isNew, open, leaving, inserted, onEntered, wasDragged }
             {(["protein", "carbs", "fats"] as const).map((macro) => {
               const Icon = MACRO_ICONS[macro];
               return (
-                <span key={macro} className={`journal-macro journal-macro-${macro}`}>
+                <span key={macro} className={`journal-macro journal-macro-${macro}`} role="img" aria-label={`${t(`dashboard.${macro}`)} ${Math.round(log[macro] || 0)}g`}>
                   <span className="journal-macro-icon" aria-hidden="true">
                     <Icon />
                   </span>

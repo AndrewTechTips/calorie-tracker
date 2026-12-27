@@ -129,6 +129,7 @@ export function OllieStage() {
           className="ollie-3d-model"
           data-src={OLLIE_GLB}
           alt={t("aiCoach.ollieAlt")}
+          a11y={`{"interaction-prompt":${JSON.stringify(t("aiCoach.ollieTurn"))}}`}
           camera-controls=""
           disable-zoom=""
           disable-pan=""

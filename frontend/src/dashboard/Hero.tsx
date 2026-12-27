@@ -33,6 +33,7 @@ import { vibrate } from "../lib/haptics";
 import { OllieSays } from "./OllieSays";
 import { StatusIcon } from "./StatusIcon";
 import { getWater, subscribeWater } from "./water";
+import { getLocale } from "../i18n/runtime";
 
 const NO_TARGETS: DayTargets = { daily_calories: 0, daily_protein: 0, daily_carbs: 0, daily_fats: 0, daily_fiber: 0 };
 const useDay = () => useSyncExternalStore(subscribeDay, getDay);
@@ -210,7 +211,7 @@ function StatusLine({ day, totals }: { day: Day; totals: DayTotals }) {
   if (day.targets && !day.ended) status = day.comeback ? { tone: "success", icon: "leaf", text: t("day.comeback") } : getCalorieStatus(totals, day.targets);
   return <OllieSays day={day} status={status} />;
 }
-const figures = ({ calories, protein }: { calories: number; protein: number }) => ({ calories: calories.toLocaleString(), protein });
+const figures = ({ calories, protein }: { calories: number; protein: number }) => ({ calories: calories.toLocaleString(getLocale()), protein });
 
 // ------------------------------------------------------------------- End day
 /** From this hour the button stands out: the day is about done. */
@@ -282,7 +283,7 @@ function Recap({ totals, targets }: { totals: DayTotals; targets: DayTargets }) 
   const water = useSyncExternalStore(subscribeWater, getWater);
   const good = todayDone(targets.daily_calories);
   const next = tomorrow();
-  const whole = (n: number) => Math.round(n).toLocaleString();
+  const whole = (n: number) => Math.round(n).toLocaleString(getLocale());
   return (
     <>
       {good.length ? (

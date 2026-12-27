@@ -141,7 +141,7 @@ test.describe("the water card", () => {
     await page.reload();
     await expect(page.locator(".water-card .eyebrow")).toHaveText("Apă");
     await expect(page.locator("#water-manage-btn")).toHaveText("Personalizat");
-    await expect(current(page)).toHaveText("1,250");
+    await expect(current(page)).toHaveText("1.250");
     await openWater(page);
     await expect(sheet(page).getByRole("heading", { level: 2 }).first()).toHaveText("Apă");
     await expect(rows(page).first()).toContainText("ml");

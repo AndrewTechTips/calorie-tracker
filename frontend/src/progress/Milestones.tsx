@@ -3,7 +3,7 @@
 // initMilestoneTilt and their static markup). Same ids and classes.
 import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { fireConfetti } from "../lib/confetti";
-import { translate } from "../i18n/runtime";
+import { getLocale, translate } from "../i18n/runtime";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
 import { Sheet, SheetClose } from "../components/Sheet";
@@ -278,7 +278,7 @@ export function MilestoneSheet() {
           />
         </div>
         <span className="milestone-detail-progress-label mono" id="milestone-detail-progress-label">
-          {state ? `${state.shown.toLocaleString()} / ${state.def.target.toLocaleString()}` : ""}
+          {state ? `${state.shown.toLocaleString(getLocale())} / ${state.def.target.toLocaleString(getLocale())}` : ""}
         </span>
       </div>
       {gift && (

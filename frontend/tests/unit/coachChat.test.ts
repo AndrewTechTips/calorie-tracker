@@ -19,6 +19,7 @@ vi.mock("../../src/i18n/runtime", () => ({
   translate: (key: string, vars?: Record<string, unknown>) => (vars ? `${key} ${JSON.stringify(vars)}` : key),
   getLanguage: () => "en",
   getLocale: () => "en-US",
+  t: (key: string) => key,
 }));
 
 // The models touch a few elements by id; node has no DOM.
