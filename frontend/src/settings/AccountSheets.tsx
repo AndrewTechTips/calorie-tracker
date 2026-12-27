@@ -21,6 +21,7 @@ import { clearAllSavedMealPhotos } from "../pantry/savedMealPhotos";
 import { clearAllSavedMealStats } from "../pantry/savedMealStats";
 import { showToast } from "../components/toast";
 import { Sheet, SheetClose } from "../components/Sheet";
+import { FeedbackSheet } from "./FeedbackSheet";
 import { useLanguage, useT } from "../i18n";
 import {
   closeDeleteAccount,
@@ -200,6 +201,7 @@ export function AccountSheets() {
       <LegalSheet />
       <ResetProgressSheet />
       <DeleteAccountSheet />
+      <FeedbackSheet />
     </>
   );
 }

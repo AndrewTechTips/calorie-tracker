@@ -8,7 +8,7 @@
 // not just clipped to zero height, so its controls are out of the tab order
 // and cannot be reached unseen — "Delete account" included.
 import { type ReactNode, useLayoutEffect } from "react";
-import { openDeleteAccount, openLegal, openResetProgress } from "./sheetStore";
+import { openDeleteAccount, openFeedback, openLegal, openResetProgress } from "./sheetStore";
 import { Sheet, SheetClose } from "../components/Sheet";
 import { useT } from "../i18n";
 import { AiLimits } from "./AiLimits";
@@ -295,6 +295,20 @@ export function SettingsSheet() {
       >
         <LegalLinks />
       </Section>
+      <div className="settings-group settings-accordion">
+        <button type="button" className="settings-accordion-header" id="open-feedback-btn" onClick={openFeedback}>
+          <span className="settings-group-label">
+            {icon(
+              <>
+                <path d="M4 5.5h16a1 1 0 011 1v10a1 1 0 01-1 1h-8.5L7 21v-3.5H4a1 1 0 01-1-1v-10a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                <path d="M8 10h8M8 13.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </>,
+            )}
+            <span>{t("settings.feedbackOpen")}</span>
+          </span>
+          {LINK_CHEVRON}
+        </button>
+      </div>
       <Section
         id="danger"
         danger

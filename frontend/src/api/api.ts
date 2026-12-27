@@ -309,4 +309,5 @@ export const api = {
 
   // What broke in the app (src/app/errorReports.ts)
   reportFault: (fault: S["ClientError"]) => request("/client-errors", { method: "POST", json: fault }),
+  sendFeedback: (feedback: S["FeedbackCreate"]) => request("/feedback", { method: "POST", json: feedback }),
 };

@@ -1711,6 +1711,58 @@
         "title": "ExerciseResult",
         "type": "object"
       },
+      "FeedbackCreate": {
+        "properties": {
+          "browser": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Browser",
+            "type": "string"
+          },
+          "build": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Build",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "problem",
+              "idea",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ro"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "screen": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Screen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "message"
+        ],
+        "title": "FeedbackCreate",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -6057,6 +6109,58 @@
         "summary": "List Workout Plans",
         "tags": [
           "discover"
+        ]
+      }
+    },
+    "/feedback": {
+      "post": {
+        "operationId": "send_feedback_feedback_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Feedback",
+        "tags": [
+          "feedback"
         ]
       }
     },

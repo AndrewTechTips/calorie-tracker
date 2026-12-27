@@ -14,9 +14,10 @@ export interface AccountSheetsState {
   legalOpens: number;
   reset: boolean;
   remove: boolean;
+  feedback: boolean;
 }
 
-let state: AccountSheetsState = { legal: null, legalOpen: false, legalOpens: 0, reset: false, remove: false };
+let state: AccountSheetsState = { legal: null, legalOpen: false, legalOpens: 0, reset: false, remove: false, feedback: false };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<AccountSheetsState>): void {
@@ -33,6 +34,8 @@ export const openResetProgress = () => set({ reset: true });
 export const closeResetProgress = () => set({ reset: false });
 export const openDeleteAccount = () => set({ remove: true });
 export const closeDeleteAccount = () => set({ remove: false });
+export const openFeedback = () => set({ feedback: true });
+export const closeFeedback = () => set({ feedback: false });
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

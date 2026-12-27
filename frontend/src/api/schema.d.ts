@@ -621,6 +621,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Feedback */
+        post: operations["send_feedback_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/foods/custom": {
         parameters: {
             query?: never;
@@ -2350,6 +2367,37 @@ export interface components {
             muscles: string[];
             /** Name */
             name: string;
+        };
+        /** FeedbackCreate */
+        FeedbackCreate: {
+            /**
+             * Browser
+             * @default
+             */
+            browser: string;
+            /**
+             * Build
+             * @default
+             */
+            build: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "problem" | "idea" | "other";
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "ro";
+            /** Message */
+            message: string;
+            /**
+             * Screen
+             * @default
+             */
+            screen: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4180,6 +4228,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WorkoutPlanResult"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_feedback_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -2,7 +2,7 @@ import re
 from datetime import date, datetime
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 
 # ---------------------------------------------------------------------------
@@ -1488,3 +1488,16 @@ class ClientError(BaseModel):
     screen: str = Field(default="", max_length=40)
     build: str = Field(default="", max_length=40)
     browser: str = Field(default="", max_length=200)
+
+
+# ---------------------------------------------------------------------------
+# What someone writes to us from Settings (routers/feedback.py)
+# ---------------------------------------------------------------------------
+class FeedbackCreate(BaseModel):
+    kind: Literal["problem", "idea", "other"]
+    # The same bounds as public.feedback's own check.
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    screen: str = Field(default="", max_length=40)
+    build: str = Field(default="", max_length=40)
+    browser: str = Field(default="", max_length=200)
+    language: Literal["en", "ro"] = "en"

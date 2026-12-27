@@ -279,6 +279,10 @@ async function installMocks(page: Page, lang: "en" | "ro"): Promise<MockApi> {
       api.writes.push({ key: "POST /account/reset", body });
       return NO_CONTENT;
     },
+    "POST /feedback": (_route, body) => {
+      api.writes.push({ key: "POST /feedback", body });
+      return NO_CONTENT;
+    },
     "DELETE /account": (_route, body) => {
       api.writes.push({ key: "DELETE /account", body });
       return NO_CONTENT;

@@ -85,6 +85,8 @@ BEHAVIOUR = [
      f"set role service_role; delete from daily_logs where user_id = '{DAN}' and log_date = current_date;"
      f" select count(*) from daily_calorie_summary where user_id = '{DAN}' and date = current_date", "0"),
     ("the server still cleans up", "set role service_role; select cleanup_old_logs() is null", "f|t"),
+    ("nobody reads what people wrote to us, not even their own",
+     f"insert into feedback (user_id, kind, message) values ('{ANA}', 'idea', 'x'); {AS_ANA} select count(*) from feedback", None),
     ("the record is the server's alone", "set role anon; select count(*) from schema_migrations", None),
     ("deleting the account deletes its data",
      f"delete from auth.users where id = '{DAN}'; select (select count(*) from profiles where id = '{DAN}') +"

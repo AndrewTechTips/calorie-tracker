@@ -1370,6 +1370,12 @@
 .reminder-time-row { margin-top: 10px; }
 .settings-hint { font-size: 11.5px; color: var(--text-dim); margin-top: 8px; line-height: 1.4; }
 
+/* "Tell us what's wrong" (src/settings/FeedbackSheet.tsx) */
+.feedback-kinds { display: flex; margin-bottom: 16px; }
+#feedback-sheet .settings-hint { color: var(--text-muted); margin-bottom: 16px; }
+.feedback-failed { margin-bottom: 14px; font-size: 13px; line-height: 1.45; color: var(--text-primary); }
+.feedback-failed a { color: var(--c-water); overflow-wrap: anywhere; }
+
 /* Push is on for the account but cannot reach this device — see
    js/notifications.js's device-health block. A tinted callout rather than
    another .settings-hint, because it asks for an action. Built from the

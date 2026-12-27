@@ -101,6 +101,15 @@
   "discover_challenges.target": "smallint not null",
   "discover_challenges.updated_at": "timestamp with time zone not null default now()",
   "discover_challenges.user_id": "uuid not null",
+  "feedback.browser": "text not null default ''::text",
+  "feedback.build": "text not null default ''::text",
+  "feedback.created_at": "timestamp with time zone not null default now()",
+  "feedback.id": "uuid not null default gen_random_uuid()",
+  "feedback.kind": "text not null",
+  "feedback.language": "text not null default ''::text",
+  "feedback.message": "text not null",
+  "feedback.screen": "text not null default ''::text",
+  "feedback.user_id": "uuid not null",
   "notification_preferences.daily_reminder_enabled": "boolean not null default true",
   "notification_preferences.daily_reminder_time": "text not null default '19:00'::text",
   "notification_preferences.language": "text not null default 'en'::text",
@@ -299,6 +308,10 @@
   "discover_challenges.discover_challenges_progress_check": "CHECK ((progress >= 0))",
   "discover_challenges.discover_challenges_target_check": "CHECK ((target > 0))",
   "discover_challenges.discover_challenges_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "feedback.feedback_kind_check": "CHECK ((kind = ANY (ARRAY['problem'::text, 'idea'::text, 'other'::text])))",
+  "feedback.feedback_message_check": "CHECK (((char_length(message) >= 1) AND (char_length(message) <= 2000)))",
+  "feedback.feedback_pkey": "PRIMARY KEY (id)",
+  "feedback.feedback_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
   "notification_preferences.notification_preferences_language_check": "CHECK ((language = ANY (ARRAY['en'::text, 'ro'::text])))",
   "notification_preferences.notification_preferences_pkey": "PRIMARY KEY (user_id)",
   "notification_preferences.notification_preferences_reminder_interval_hours_check": "CHECK (((reminder_interval_hours >= 1) AND (reminder_interval_hours <= 12)))",
@@ -481,6 +494,7 @@
   "public.daily_calorie_summary_pkey": "CREATE UNIQUE INDEX daily_calorie_summary_pkey ON public.daily_calorie_summary USING btree (user_id, date)",
   "public.daily_logs_pkey": "CREATE UNIQUE INDEX daily_logs_pkey ON public.daily_logs USING btree (id)",
   "public.discover_challenges_pkey": "CREATE UNIQUE INDEX discover_challenges_pkey ON public.discover_challenges USING btree (user_id, iso_week)",
+  "public.feedback_pkey": "CREATE UNIQUE INDEX feedback_pkey ON public.feedback USING btree (id)",
   "public.idx_ai_feature_usage_monthly_user_month": "CREATE INDEX idx_ai_feature_usage_monthly_user_month ON public.ai_feature_usage_monthly USING btree (user_id, usage_month)",
   "public.idx_ai_feature_usage_user_date": "CREATE INDEX idx_ai_feature_usage_user_date ON public.ai_feature_usage USING btree (user_id, usage_date)",
   "public.idx_body_measurements_user_time": "CREATE INDEX idx_body_measurements_user_time ON public.body_measurements USING btree (user_id, logged_at DESC)",
@@ -494,6 +508,7 @@
   "public.idx_daily_logs_user_date": "CREATE INDEX idx_daily_logs_user_date ON public.daily_logs USING btree (user_id, log_date)",
   "public.idx_daily_logs_user_time": "CREATE INDEX idx_daily_logs_user_time ON public.daily_logs USING btree (user_id, logged_at DESC)",
   "public.idx_discover_challenges_completed": "CREATE INDEX idx_discover_challenges_completed ON public.discover_challenges USING btree (user_id, completed_at) WHERE (completed_at IS NOT NULL)",
+  "public.idx_feedback_user": "CREATE INDEX idx_feedback_user ON public.feedback USING btree (user_id, created_at DESC)",
   "public.idx_nutrition_corpus_embedding": "CREATE INDEX idx_nutrition_corpus_embedding ON public.nutrition_corpus USING hnsw (embedding public.vector_cosine_ops)",
   "public.idx_nutrition_corpus_fts": "CREATE INDEX idx_nutrition_corpus_fts ON public.nutrition_corpus USING gin (fts)",
   "public.idx_nutrition_corpus_search_text": "CREATE INDEX idx_nutrition_corpus_search_text ON public.nutrition_corpus USING btree (search_text)",
@@ -535,7 +550,8 @@
   "4": "match_the_files",
   "5": "keep_daily_totals",
   "6": "trimmed_days",
-  "7": "wardrobe"
+  "7": "wardrobe",
+  "8": "feedback"
  },
  "policies": {
   "ai_feature_usage.ai_feature_usage_owner_read": "r | public | (auth.uid() = user_id)",
@@ -614,6 +630,11 @@
    "rls": true
   },
   "discover_challenges": {
+   "kind": "r",
+   "options": null,
+   "rls": true
+  },
+  "feedback": {
    "kind": "r",
    "options": null,
    "rls": true
