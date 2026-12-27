@@ -213,14 +213,6 @@
   "weight_logs.logged_at": "timestamp with time zone not null default now()",
   "weight_logs.user_id": "uuid not null",
   "weight_logs.weight_kg": "numeric not null",
-  "workout_logs.created_at": "timestamp with time zone not null default now()",
-  "workout_logs.exercise_name": "text not null",
-  "workout_logs.id": "uuid not null default extensions.uuid_generate_v4()",
-  "workout_logs.logged_at": "timestamp with time zone not null default now()",
-  "workout_logs.reps": "integer not null",
-  "workout_logs.sets": "integer not null",
-  "workout_logs.user_id": "uuid not null",
-  "workout_logs.weight_kg": "numeric not null default 0",
   "workout_routines.created_at": "timestamp with time zone not null default now()",
   "workout_routines.exercises": "jsonb not null default '[]'::jsonb",
   "workout_routines.id": "uuid not null default extensions.uuid_generate_v4()",
@@ -361,11 +353,6 @@
   "weight_logs.weight_logs_pkey": "PRIMARY KEY (id)",
   "weight_logs.weight_logs_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
   "weight_logs.weight_logs_weight_kg_check": "CHECK (((weight_kg > (0)::numeric) AND (weight_kg < (500)::numeric)))",
-  "workout_logs.workout_logs_pkey": "PRIMARY KEY (id)",
-  "workout_logs.workout_logs_reps_check": "CHECK (((reps > 0) AND (reps <= 200)))",
-  "workout_logs.workout_logs_sets_check": "CHECK (((sets > 0) AND (sets <= 50)))",
-  "workout_logs.workout_logs_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
-  "workout_logs.workout_logs_weight_kg_check": "CHECK (((weight_kg >= (0)::numeric) AND (weight_kg < (500)::numeric)))",
   "workout_routines.workout_routines_name_check": "CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100)))",
   "workout_routines.workout_routines_pkey": "PRIMARY KEY (id)",
   "workout_routines.workout_routines_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
@@ -517,9 +504,7 @@
   "public.idx_water_logs_logged_at": "CREATE INDEX idx_water_logs_logged_at ON public.water_logs USING btree (logged_at)",
   "public.idx_water_logs_user_date": "CREATE INDEX idx_water_logs_user_date ON public.water_logs USING btree (user_id, log_date)",
   "public.idx_water_logs_user_time": "CREATE INDEX idx_water_logs_user_time ON public.water_logs USING btree (user_id, logged_at DESC)",
-  "public.idx_weekly_plan_days_user": "CREATE INDEX idx_weekly_plan_days_user ON public.weekly_plan_days USING btree (user_id)",
   "public.idx_weight_logs_user_time": "CREATE INDEX idx_weight_logs_user_time ON public.weight_logs USING btree (user_id, logged_at DESC)",
-  "public.idx_workout_logs_user_time": "CREATE INDEX idx_workout_logs_user_time ON public.workout_logs USING btree (user_id, logged_at DESC)",
   "public.idx_workout_routines_user": "CREATE INDEX idx_workout_routines_user ON public.workout_routines USING btree (user_id)",
   "public.idx_workout_sessions_user_date": "CREATE INDEX idx_workout_sessions_user_date ON public.workout_sessions USING btree (user_id, session_date DESC)",
   "public.idx_workout_sets_session": "CREATE INDEX idx_workout_sets_session ON public.workout_sets USING btree (session_id)",
@@ -538,7 +523,6 @@
   "public.weekly_plan_days_pkey": "CREATE UNIQUE INDEX weekly_plan_days_pkey ON public.weekly_plan_days USING btree (id)",
   "public.weekly_plan_days_user_id_weekday_key": "CREATE UNIQUE INDEX weekly_plan_days_user_id_weekday_key ON public.weekly_plan_days USING btree (user_id, weekday)",
   "public.weight_logs_pkey": "CREATE UNIQUE INDEX weight_logs_pkey ON public.weight_logs USING btree (id)",
-  "public.workout_logs_pkey": "CREATE UNIQUE INDEX workout_logs_pkey ON public.workout_logs USING btree (id)",
   "public.workout_routines_pkey": "CREATE UNIQUE INDEX workout_routines_pkey ON public.workout_routines USING btree (id)",
   "public.workout_sessions_pkey": "CREATE UNIQUE INDEX workout_sessions_pkey ON public.workout_sessions USING btree (id)",
   "public.workout_sets_pkey": "CREATE UNIQUE INDEX workout_sets_pkey ON public.workout_sets USING btree (id)"
@@ -551,7 +535,8 @@
   "5": "keep_daily_totals",
   "6": "trimmed_days",
   "7": "wardrobe",
-  "8": "feedback"
+  "8": "feedback",
+  "9": "old_workout_log"
  },
  "policies": {
   "ai_feature_usage.ai_feature_usage_owner_read": "r | public | (auth.uid() = user_id)",
@@ -571,7 +556,6 @@
   "water_logs.water_logs_owner": "* | public | (auth.uid() = user_id) | (auth.uid() = user_id)",
   "weekly_plan_days.weekly_plan_days_owner": "* | public | (auth.uid() = user_id) | (auth.uid() = user_id)",
   "weight_logs.weight_logs_owner": "* | public | (auth.uid() = user_id) | (auth.uid() = user_id)",
-  "workout_logs.workout_logs_owner": "* | public | (auth.uid() = user_id) | (auth.uid() = user_id)",
   "workout_routines.workout_routines_owner": "* | public | (auth.uid() = user_id) | (auth.uid() = user_id)",
   "workout_sessions.workout_sessions_owner": "* | public | (auth.uid() = user_id) | (auth.uid() = user_id)",
   "workout_sets.workout_sets_owner": "* | public | (auth.uid() = user_id) | (auth.uid() = user_id)"
@@ -685,11 +669,6 @@
    "rls": true
   },
   "weight_logs": {
-   "kind": "r",
-   "options": null,
-   "rls": true
-  },
-  "workout_logs": {
    "kind": "r",
    "options": null,
    "rls": true

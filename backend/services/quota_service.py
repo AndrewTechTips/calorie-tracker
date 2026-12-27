@@ -272,19 +272,6 @@ def _in_cooldown(provider: str, model: str) -> bool:
     return until is not None and _now_ts() < until
 
 
-def filter_cooled_down(provider: str, models: list[str]) -> list[str]:
-    """Drop cooled-down models from a REACTIVE-fallover list — UNLESS that would
-    empty it, in which case return it unchanged (a wasted round-trip on a
-    probably-dead model still beats having nothing left to try).
-    select_candidate()/select_from() already skip cooled-down models for the
-    PROACTIVE pick via _candidate_capacity below; this is the reactive-list
-    equivalent, so a dead model also isn't retried mid-walk on every call — only
-    as the genuine last resort."""
-    with _lock:
-        live = [m for m in models if not _in_cooldown(provider, m)]
-    return live or models
-
-
 def _candidate_capacity(provider: str, model: str, *, rpm: int, rpd: int | None) -> dict:
     with _lock:
         state = _get_state(provider, model)

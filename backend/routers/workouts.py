@@ -82,12 +82,9 @@ def _503_if_not_migrated(fn):
     return wrapper
 
 
-# Same reasoning as the old flat workout_logs endpoint this replaces: kept
-# indefinitely (see sql/schema.sql), no retention window to clamp against,
-# but capped regardless of how long someone's been using the app. A session
-# is one gym visit rather than one exercise entry now, so this covers a
-# genuinely longer history than the old MAX_WORKOUT_ROWS=500 (which counted
-# individual exercise entries) did.
+# Workouts are kept for good (sql/schema.sql), so there is no retention window
+# to clamp against; capped however long someone has been using the app. A
+# session is one gym visit.
 MAX_SESSION_ROWS = 500
 
 

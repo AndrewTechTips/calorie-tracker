@@ -15,7 +15,7 @@ router = APIRouter(prefix="/account", tags=["account"])
 # activity", not "my account". Deliberately excludes saved_meals (reusable
 # templates/favorites, not a log of past events) and profiles itself (targets,
 # display_name, avatar_url, timezone — account configuration, not history).
-# weight_logs/body_measurements/workout_logs/workout_sessions are normally
+# weight_logs/body_measurements/workout_sessions are normally
 # kept indefinitely (never touched by the retention cleanup job, see
 # cleanup_service.py) — a user-initiated "start fresh" is the one deliberate
 # exception to that. workout_sets isn't listed separately: it has its own
@@ -28,8 +28,7 @@ router = APIRouter(prefix="/account", tags=["account"])
 # trusted. Verified against sql/schema.sql rather than assumed.
 # daily_calorie_summary comes after daily_logs: deleting a meal recounts its day.
 RESET_TABLES = (
-    "daily_logs", "daily_calorie_summary", "water_logs", "weight_logs", "body_measurements", "workout_logs",
-    "workout_sessions",
+    "daily_logs", "daily_calorie_summary", "water_logs", "weight_logs", "body_measurements", "workout_sessions",
 )
 
 
@@ -83,7 +82,7 @@ async def delete_account(request: Request, response: Response, payload: AccountA
     is what the Admin API requires (see database.py's get_supabase()
     docstring). Every public.* table this user ever wrote to (profiles,
     daily_logs, saved_meals, water_logs, weight_logs, body_measurements,
-    workout_logs, workout_sessions, workout_sets) declares
+    workout_sessions, workout_sets) declares
     `references auth.users(id) on delete cascade` in sql/schema.sql, so
     Postgres removes every row for this user as an
     automatic side effect of this single call — there is no separate manual

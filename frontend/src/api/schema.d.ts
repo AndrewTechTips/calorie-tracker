@@ -45,7 +45,7 @@ export interface paths {
          *     is what the Admin API requires (see database.py's get_supabase()
          *     docstring). Every public.* table this user ever wrote to (profiles,
          *     daily_logs, saved_meals, water_logs, weight_logs, body_measurements,
-         *     workout_logs, workout_sessions, workout_sets) declares
+         *     workout_sessions, workout_sets) declares
          *     `references auth.users(id) on delete cascade` in sql/schema.sql, so
          *     Postgres removes every row for this user as an
          *     automatic side effect of this single call — there is no separate manual
@@ -203,7 +203,7 @@ export interface paths {
         /**
          * Coach Chat
          * @description One turn of the capped free-text Coach chat — the interactive
-         *     counterpart to the zero-cost preset insights in frontend/js/aiCoach.js.
+         *     counterpart to the zero-cost preset insights in frontend/src/coach/coachInsight.ts.
          *     Gated by this user's own daily chat allowance
          *     (services/ai_usage_service.py, feature "coach_chat" — see config.py's
          *     coach_chat_daily_limit, which now bounds how hard one user can lean on
@@ -234,7 +234,7 @@ export interface paths {
         /**
          * Damage Control
          * @description "Damage Control" — 100% deterministic, no AI, no request body. The
-         *     frontend (frontend/js/damageControl.js) decides WHEN to show the card;
+         *     frontend (frontend/src/coach/damageModel.ts) decides WHEN to show the card;
          *     everything it renders is computed here from this user's own rows:
          *
          *       - the overage + remaining macros for today (_remaining_macros, measured
@@ -864,11 +864,11 @@ export interface paths {
         /**
          * Update Saved Meal
          * @description Full replace of an existing saved meal's fields — the 'edit' action on
-         *     a saved meal card (frontend/js/app.js), so a weight/macro snapshot saved
+         *     a saved meal card (frontend/src/), so a weight/macro snapshot saved
          *     before fiber was tracked (or just entered wrong) can be corrected the
          *     same way a daily log entry already could. The frontend recomputes the
          *     proportional macro/fiber rescale itself before submitting (same
-         *     nutritionMath.js helpers PATCH /logs/{id}'s editor uses) — this endpoint
+         *     nutritionMath.ts helpers PATCH /logs/{id}'s editor uses) — this endpoint
          *     just persists whatever it's given, no guessing.
          */
         put: operations["update_saved_meal_meals__meal_id__put"];
@@ -895,7 +895,7 @@ export interface paths {
          *     this is the 'fast logging' path.
          *
          *     The optional body is the "closing the loop" hook: the Discover
-         *     recipe-log path (frontend/js/discover.js) sends
+         *     recipe-log path (frontend/src/discover/recipes.ts) sends
          *     {"discover_recipe_id": "<recipe id>"} so the resulting row is tagged as
          *     a Discover "cook" for GET /discover/activity. Every other caller (the
          *     Saved Meals quick-log button, offline write replay) sends no body and
@@ -1230,7 +1230,7 @@ export interface paths {
         /**
          * Scan Description
          * @description The no-photo logging path: the user types (or voice-dictates, see
-         *     frontend/js/scan.js) a description instead of taking a photo, optionally
+         *     frontend/src/log/scan.ts) a description instead of taking a photo, optionally
          *     with barcode-scanned product(s) attached (payload.attached_items). Text
          *     estimation runs on gemini-3.8-flash with one non-Google fallback attempt
          *     (see gemini_service.py's _generate_text). Unlike POST /scan above it has
@@ -2929,7 +2929,7 @@ export interface components {
          * @description Optional body for POST /meals/{id}/log. Every existing caller (the
          *     Saved Meals quick-log button, offline write replay) sends no body at all
          *     and gets the all-None default; the Discover recipe-log path
-         *     (frontend/js/discover.js::persistRecipeLog) sends
+         *     (frontend/src/discover/recipes.ts::persistRecipeLog) sends
          *     {"discover_recipe_id": "<recipe id>"} so the resulting daily_logs row is
          *     tagged as a Discover "cook" for the read-time activity aggregation.
          */

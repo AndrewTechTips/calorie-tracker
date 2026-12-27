@@ -69,7 +69,7 @@ class TargetsUpdate(BaseModel):
     profile_banner: Optional[str] = Field(default=None, max_length=400000)
     # Defaulted, same reasoning as daily_fiber above — a not-yet-migrated
     # profile row has no goal_type column yet. "maintain" also happens to be
-    # the value that keeps coach.js's existing calorie-overage tone
+    # the value that keeps calorieStatus.ts's existing calorie-overage tone
     # completely unchanged, so an unset goal never alters today's behavior.
     goal_type: Literal["cut", "maintain", "bulk"] = "maintain"
 
@@ -127,7 +127,7 @@ class TargetsResponse(TargetsUpdate):
     created_at: Optional[datetime] = None
     # Count of rows in daily_calorie_summary for this user — "how many
     # distinct days have you logged at least one food item", for the
-    # Settings profile card's Wrapped-style stat (frontend/js/settings.js).
+    # Settings profile card's Wrapped-style stat (frontend/src/settings/ProfileCard.tsx).
     # NOT a true lifetime total: that table is pruned at
     # Settings.summary_retention_days (90, see sql/schema.sql's own comment
     # on why 90 days is enough for the longitudinal features it exists for)
@@ -256,7 +256,7 @@ class NotificationPreferences(BaseModel):
     # Drives which language backend/services/notification_copy.py generates
     # the actual push body text in — a background sweep has no live request/
     # Accept-Language header to read, so the frontend's current UI language
-    # (js/i18n.js::getLanguage()) is pushed here on every preferences save.
+    # (src/i18n getLanguage()) is pushed here on every preferences save.
     language: Literal["en", "ro"] = "en"
 
 
@@ -413,11 +413,6 @@ class DescriptionScanRequest(BaseModel):
     language: Literal["en", "ro"] = "en"
 
 
-class ScanError(BaseModel):
-    error: Literal["invalid_input"]
-    message: str = "The image/text did not appear to contain identifiable food."
-
-
 class AIFeatureUsage(BaseModel):
     """One row of GET /ai-usage's payload — this user's own count today
     against one AI feature's daily quota (services/ai_usage_service.py).
@@ -467,7 +462,7 @@ class DailyLogCreate(BaseModel):
     # protein/carbs/fats/fiber below, which keep 1-decimal precision. The
     # frontend always rounds calories before submitting (see
     # frontend/src/lib/nutritionMath.ts's scaleMacrosByWeight/caloriesFromMacros
-    # and ingredientsList.js's createIngredientsEditor); this int type is the
+    # and the ingredient editor's); this int type is the
     # backend's own guarantee of that same contract.
     calories: int = Field(ge=0, le=20000)
     protein: float = Field(ge=0, le=2000)
@@ -593,7 +588,7 @@ class DailyLogListItem(BaseModel):
     # reasons as discover_recipe_id above: rows written before this column
     # existed, and projects that have not run that migration yet, both read
     # back without the key and must still validate. A null here is what tells
-    # the frontend "this entry cannot be attributed" — see app.js's
+    # the frontend "this entry cannot be attributed" — see the frontend's
     # deleteJournalEntry, which then leaves every tally untouched rather than
     # guessing by name.
     saved_meal_id: Optional[str] = None
@@ -687,7 +682,7 @@ class SavedMealCreate(BaseModel):
     # single-serving meals/products default to 1 (unchanged behavior). A
     # Recipe Builder result can set this >1; POST /meals/{id}/log still logs
     # the stored snapshot verbatim regardless — any per-serving scaling
-    # happens client-side before that call (see frontend/js/app.js).
+    # happens client-side before that call (see frontend/src/).
     servings: float = Field(gt=0, default=1, le=100)
 
 
@@ -695,7 +690,7 @@ class SavedMealLogRequest(BaseModel):
     """Optional body for POST /meals/{id}/log. Every existing caller (the
     Saved Meals quick-log button, offline write replay) sends no body at all
     and gets the all-None default; the Discover recipe-log path
-    (frontend/js/discover.js::persistRecipeLog) sends
+    (frontend/src/discover/recipes.ts::persistRecipeLog) sends
     {"discover_recipe_id": "<recipe id>"} so the resulting daily_logs row is
     tagged as a Discover "cook" for the read-time activity aggregation."""
 
@@ -753,8 +748,6 @@ class MeasurementResponse(BaseModel):
 # are the individual set-by-set entries (exercise_name/category/set_number/
 # reps/weight_kg/rpe) underneath it. Both kept indefinitely, same reasoning
 # as weight_logs/measurements above — see sql/schema.sql's table comments.
-# Supersedes the old flat WorkoutLog*/workout_logs shape (migrated, see
-# sql/schema.sql's guarded migration).
 # ---------------------------------------------------------------------------
 class WorkoutSetCreate(BaseModel):
     exercise_name: str = Field(min_length=1, max_length=100)
@@ -866,16 +859,6 @@ class CardioUpdate(BaseModel):
     params: Optional[dict] = None
     duration_minutes: Optional[float] = Field(default=None, gt=0, le=600)
     net: Optional[bool] = None
-
-
-class CardioSegmentResponse(BaseModel):
-    machine: str
-    params: dict
-    duration_minutes: float
-    calories_burned: float
-    met: float
-    equation_id: str
-    is_estimate: bool
 
 
 class CardioResponse(BaseModel):
@@ -1134,7 +1117,7 @@ class AnalyticsInsightsResponse(BaseModel):
 #     model error) — the recap is fully usable without it.
 # Insight prose is NOT here: each insight is a stable `kind` + `variant` +
 # numeric `data`, and the frontend renders the localized sentence from
-# i18n.js (recap.insights.*), keeping the backend free of user-facing prose.
+# the app's dictionaries (recap.insights.*), keeping the backend free of user-facing prose.
 # ---------------------------------------------------------------------------
 class RecapInsight(BaseModel):
     kind: str
@@ -1226,7 +1209,7 @@ class CoachChatResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # "Damage Control" intervention (GET /coach/damage-control,
 # services/damage_control_service.py) — triggered client-side
-# (frontend/js/damageControl.js) right after a log that pushes today's
+# (frontend/src/coach/damageModel.ts) right after a log that pushes today's
 # calories well past target. 100% deterministic now: every field is computed
 # from this user's own daily_logs / daily_calorie_summary / profiles rows.
 # No AI, no request body — the frontend already knows the trigger food name
@@ -1285,7 +1268,7 @@ class MealSuggestion(BaseModel):
     name: str
     # Typical serving weight for the WHOLE suggestion, in grams — lets a
     # logged suggestion support the same weight-based rescale every other
-    # food entry in this app gets (see nutritionMath.js's
+    # food entry in this app gets (see nutritionMath.ts's
     # scaleMacrosByWeight), instead of being a dead flat number forever.
     # NOT part of Gemini's own per-suggestion schema (see
     # gemini_service.py::_MEAL_SUGGESTION_ITEM_SCHEMA's own comment on why) —
@@ -1330,7 +1313,7 @@ class MealSuggestionsResponse(BaseModel):
 # ---------------------------------------------------------------------------
 class RecipeResult(BaseModel):
     id: str
-    icon: str  # category key — see frontend/js/discover.js's ICONS map for the pictogram/color
+    icon: str  # category key — see frontend/src/discover/art.ts's ICONS map for the pictogram/color
     name: str
     # Short, punchy one-line hook shown under the name on the card/detail
     # sheet (e.g. "Restaurant-style char, zero guesswork") — editorial copy,
@@ -1373,7 +1356,7 @@ class WorkoutPlanDay(BaseModel):
 
 class WorkoutPlanResult(BaseModel):
     id: str
-    icon: str  # category key — see frontend/js/discover.js's ICONS map for the pictogram/color
+    icon: str  # category key — see frontend/src/discover/art.ts's ICONS map for the pictogram/color
     name: str
     tags: list[str]
     level: str  # "beginner" | "intermediate" | "advanced"

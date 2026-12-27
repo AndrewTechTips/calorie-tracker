@@ -286,25 +286,6 @@ def test_record_failure_does_not_touch_rpm_rpd_counters(monkeypatch):
     assert quota_service.get_usage()["used"] == 0
 
 
-def test_filter_cooled_down_removes_a_failed_model(monkeypatch):
-    _reset_state(monkeypatch)
-    quota_service.record_failure("groq", "groq-model-a", immediate=True)
-    assert quota_service.filter_cooled_down(
-        "groq", ["groq-model-a", "groq-model-b"]
-    ) == ["groq-model-b"]
-
-
-def test_filter_cooled_down_never_returns_an_empty_list(monkeypatch):
-    _reset_state(monkeypatch)
-    quota_service.record_failure("groq", "groq-model-a", immediate=True)
-    quota_service.record_failure("groq", "groq-model-b", immediate=True)
-    # Every candidate cooled down -> list returned unchanged (a wasted
-    # round-trip on a probably-dead model still beats nothing left to try).
-    assert quota_service.filter_cooled_down(
-        "groq", ["groq-model-a", "groq-model-b"]
-    ) == ["groq-model-a", "groq-model-b"]
-
-
 def test_has_capacity_reflects_the_cooldown(monkeypatch):
     _reset_state(monkeypatch)
     quota_service.record_failure("groq", "groq-model-a", immediate=True)

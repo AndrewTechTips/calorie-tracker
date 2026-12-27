@@ -12,6 +12,6 @@ Apply a migration before the code that needs it goes live. A new function must b
 `revoke all ... from public, anon, authenticated`; the rehearsal fails if one is left open.
 
 An applied file is never edited: the database would not notice. `schema.sql` is the starting
-point and is frozen for the same reason. Both only add to what is there, so the code that is
-live keeps working while they run. If you ever run `schema.sql` again on an existing database, run
+point and is frozen for the same reason. They add to what is there, so the code that is
+live keeps working while they run; one that removes something says to run it after the deploy. If you ever run `schema.sql` again on an existing database, run
 every migration after it: it puts back the first versions of functions they have since fixed.

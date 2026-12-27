@@ -57,8 +57,8 @@ from typing import Optional, TypedDict
 # Legs, Shoulders, Arms, Core, Cardio) and wger.de's own exerciseinfo
 # category names (services/exercise_cache_service.py), which use the same
 # vocabulary plus a few extras (e.g. "Calves"). Anything not covered here
-# (an unmapped/legacy category, or the pre-existing workout_logs migration
-# rows that never had a category at all) falls back to DEFAULT_MET.
+# (an unmapped category, or the sets of the first training log, which never
+# had one) falls back to DEFAULT_MET.
 BASE_MET_BY_CATEGORY: dict[str, float] = {
     "chest": 5.0,
     "back": 5.0,
@@ -319,7 +319,7 @@ def session_energy(
 
 # Duration-based cardio (a walk/run/ride), logged as a whole activity with a
 # time — not as sets of reps. Used by the "Move it" action in Damage Control
-# (frontend/js/damageControl.js -> POST /workouts/sessions with
+# (frontend/src/coach/damageModel.ts -> POST /workouts/sessions with
 # activity/duration_minutes) and available to any future "quick cardio"
 # entry. Same MET x bodyweight x hours formula as estimate_session_calories
 # above, just with the duration given directly instead of inferred from set

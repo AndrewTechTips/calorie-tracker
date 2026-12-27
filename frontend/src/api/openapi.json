@@ -3037,7 +3037,7 @@
         "type": "object"
       },
       "SavedMealLogRequest": {
-        "description": "Optional body for POST /meals/{id}/log. Every existing caller (the\nSaved Meals quick-log button, offline write replay) sends no body at all\nand gets the all-None default; the Discover recipe-log path\n(frontend/js/discover.js::persistRecipeLog) sends\n{\"discover_recipe_id\": \"<recipe id>\"} so the resulting daily_logs row is\ntagged as a Discover \"cook\" for the read-time activity aggregation.",
+        "description": "Optional body for POST /meals/{id}/log. Every existing caller (the\nSaved Meals quick-log button, offline write replay) sends no body at all\nand gets the all-None default; the Discover recipe-log path\n(frontend/src/discover/recipes.ts::persistRecipeLog) sends\n{\"discover_recipe_id\": \"<recipe id>\"} so the resulting daily_logs row is\ntagged as a Discover \"cook\" for the read-time activity aggregation.",
         "properties": {
           "discover_recipe_id": {
             "anyOf": [
@@ -4769,7 +4769,7 @@
     },
     "/account": {
       "delete": {
-        "description": "Full account teardown. Deletes the auth.users row itself via the\nSupabase Admin API — reachable through get_supabase() because that\nclient is already constructed with the service-role (secret) key, which\nis what the Admin API requires (see database.py's get_supabase()\ndocstring). Every public.* table this user ever wrote to (profiles,\ndaily_logs, saved_meals, water_logs, weight_logs, body_measurements,\nworkout_logs, workout_sessions, workout_sets) declares\n`references auth.users(id) on delete cascade` in sql/schema.sql, so\nPostgres removes every row for this user as an\nautomatic side effect of this single call — there is no separate manual\ndelete-each-table pass here, deliberately: doing that first would open a\nwindow where a failure partway through (or a failure on this final call\nitself) leaves an account that still exists but has already lost some or\nall of its data, which is a strictly worse state than either \"fully\nintact\" or \"fully gone\". This call is atomic from the caller's\nperspective — it either fully succeeds or changes nothing.",
+        "description": "Full account teardown. Deletes the auth.users row itself via the\nSupabase Admin API — reachable through get_supabase() because that\nclient is already constructed with the service-role (secret) key, which\nis what the Admin API requires (see database.py's get_supabase()\ndocstring). Every public.* table this user ever wrote to (profiles,\ndaily_logs, saved_meals, water_logs, weight_logs, body_measurements,\nworkout_sessions, workout_sets) declares\n`references auth.users(id) on delete cascade` in sql/schema.sql, so\nPostgres removes every row for this user as an\nautomatic side effect of this single call — there is no separate manual\ndelete-each-table pass here, deliberately: doing that first would open a\nwindow where a failure partway through (or a failure on this final call\nitself) leaves an account that still exists but has already lost some or\nall of its data, which is a strictly worse state than either \"fully\nintact\" or \"fully gone\". This call is atomic from the caller's\nperspective — it either fully succeeds or changes nothing.",
         "operationId": "delete_account_account_delete",
         "parameters": [
           {
@@ -5126,7 +5126,7 @@
     },
     "/coach/chat": {
       "post": {
-        "description": "One turn of the capped free-text Coach chat — the interactive\ncounterpart to the zero-cost preset insights in frontend/js/aiCoach.js.\nGated by this user's own daily chat allowance\n(services/ai_usage_service.py, feature \"coach_chat\" — see config.py's\ncoach_chat_daily_limit, which now bounds how hard one user can lean on\nthe free tier rather than what they can spend). Runs on the FREE text\ntier (gemini_service._generate_free_text — Groq first for latency,\nMistral behind it for headroom), so this feature has no recurring API\ncost at all and cannot eat the scan budget. No proactive \"at capacity\"\ngate, unlike the photo-scan route: the free tier's own 429 is what the\ncandidate walk reacts to, and there is no per-user quota to pre-check. Chat history is never\nstored server-side — the client resends it each turn (see models.py's\nCoachChatRequest), and gemini_service trims it to the most recent turns\nbefore it reaches the model.",
+        "description": "One turn of the capped free-text Coach chat — the interactive\ncounterpart to the zero-cost preset insights in frontend/src/coach/coachInsight.ts.\nGated by this user's own daily chat allowance\n(services/ai_usage_service.py, feature \"coach_chat\" — see config.py's\ncoach_chat_daily_limit, which now bounds how hard one user can lean on\nthe free tier rather than what they can spend). Runs on the FREE text\ntier (gemini_service._generate_free_text — Groq first for latency,\nMistral behind it for headroom), so this feature has no recurring API\ncost at all and cannot eat the scan budget. No proactive \"at capacity\"\ngate, unlike the photo-scan route: the free tier's own 429 is what the\ncandidate walk reacts to, and there is no per-user quota to pre-check. Chat history is never\nstored server-side — the client resends it each turn (see models.py's\nCoachChatRequest), and gemini_service trims it to the most recent turns\nbefore it reaches the model.",
         "operationId": "coach_chat_coach_chat_post",
         "parameters": [
           {
@@ -5186,7 +5186,7 @@
     },
     "/coach/damage-control": {
       "get": {
-        "description": "\"Damage Control\" — 100% deterministic, no AI, no request body. The\nfrontend (frontend/js/damageControl.js) decides WHEN to show the card;\neverything it renders is computed here from this user's own rows:\n\n  - the overage + remaining macros for today (_remaining_macros, measured\n    against today's EFFECTIVE target so a \"Trim tomorrow\" day stays\n    self-consistent);\n  - the deflation math (\"~N kcal/day if you even it out over a week\");\n  - the `damage_control_sparkline_days`-day \"zoom-out\" series from\n    daily_calorie_summary (today's spike as one notch on a steady line);\n  - the \"Move it\" brisk-walk estimate and the \"Trim tomorrow\" target.\n\nSee services/damage_control_service.py for the (pure, unit-tested) math.\nNo rate-limit override — the app-wide default covers a bodyless read with\nnothing expensive behind it.",
+        "description": "\"Damage Control\" — 100% deterministic, no AI, no request body. The\nfrontend (frontend/src/coach/damageModel.ts) decides WHEN to show the card;\neverything it renders is computed here from this user's own rows:\n\n  - the overage + remaining macros for today (_remaining_macros, measured\n    against today's EFFECTIVE target so a \"Trim tomorrow\" day stays\n    self-consistent);\n  - the deflation math (\"~N kcal/day if you even it out over a week\");\n  - the `damage_control_sparkline_days`-day \"zoom-out\" series from\n    daily_calorie_summary (today's spike as one notch on a steady line);\n  - the \"Move it\" brisk-walk estimate and the \"Trim tomorrow\" target.\n\nSee services/damage_control_service.py for the (pure, unit-tested) math.\nNo rate-limit override — the app-wide default covers a bodyless read with\nnothing expensive behind it.",
         "operationId": "damage_control_coach_damage_control_get",
         "parameters": [
           {
@@ -6870,7 +6870,7 @@
         ]
       },
       "put": {
-        "description": "Full replace of an existing saved meal's fields — the 'edit' action on\na saved meal card (frontend/js/app.js), so a weight/macro snapshot saved\nbefore fiber was tracked (or just entered wrong) can be corrected the\nsame way a daily log entry already could. The frontend recomputes the\nproportional macro/fiber rescale itself before submitting (same\nnutritionMath.js helpers PATCH /logs/{id}'s editor uses) — this endpoint\njust persists whatever it's given, no guessing.",
+        "description": "Full replace of an existing saved meal's fields — the 'edit' action on\na saved meal card (frontend/src/), so a weight/macro snapshot saved\nbefore fiber was tracked (or just entered wrong) can be corrected the\nsame way a daily log entry already could. The frontend recomputes the\nproportional macro/fiber rescale itself before submitting (same\nnutritionMath.ts helpers PATCH /logs/{id}'s editor uses) — this endpoint\njust persists whatever it's given, no guessing.",
         "operationId": "update_saved_meal_meals__meal_id__put",
         "parameters": [
           {
@@ -6939,7 +6939,7 @@
     },
     "/meals/{meal_id}/log": {
       "post": {
-        "description": "Instantly writes a saved meal into today's daily_logs. No AI call at all —\nthis is the 'fast logging' path.\n\nThe optional body is the \"closing the loop\" hook: the Discover\nrecipe-log path (frontend/js/discover.js) sends\n{\"discover_recipe_id\": \"<recipe id>\"} so the resulting row is tagged as\na Discover \"cook\" for GET /discover/activity. Every other caller (the\nSaved Meals quick-log button, offline write replay) sends no body and\nthe row's discover_recipe_id stays null.",
+        "description": "Instantly writes a saved meal into today's daily_logs. No AI call at all —\nthis is the 'fast logging' path.\n\nThe optional body is the \"closing the loop\" hook: the Discover\nrecipe-log path (frontend/src/discover/recipes.ts) sends\n{\"discover_recipe_id\": \"<recipe id>\"} so the resulting row is tagged as\na Discover \"cook\" for GET /discover/activity. Every other caller (the\nSaved Meals quick-log button, offline write replay) sends no body and\nthe row's discover_recipe_id stays null.",
         "operationId": "log_saved_meal_meals__meal_id__log_post",
         "parameters": [
           {
@@ -8137,7 +8137,7 @@
     },
     "/scan/describe": {
       "post": {
-        "description": "The no-photo logging path: the user types (or voice-dictates, see\nfrontend/js/scan.js) a description instead of taking a photo, optionally\nwith barcode-scanned product(s) attached (payload.attached_items). Text\nestimation runs on gemini-3.8-flash with one non-Google fallback attempt\n(see gemini_service.py's _generate_text). Unlike POST /scan above it has\nno proactive \"at capacity\" gate: on a paid tier there is no realistic\n\"everything is exhausted\" state left to guard against here.",
+        "description": "The no-photo logging path: the user types (or voice-dictates, see\nfrontend/src/log/scan.ts) a description instead of taking a photo, optionally\nwith barcode-scanned product(s) attached (payload.attached_items). Text\nestimation runs on gemini-3.8-flash with one non-Google fallback attempt\n(see gemini_service.py's _generate_text). Unlike POST /scan above it has\nno proactive \"at capacity\" gate: on a paid tier there is no realistic\n\"everything is exhausted\" state left to guard against here.",
         "operationId": "scan_description_scan_describe_post",
         "parameters": [
           {
