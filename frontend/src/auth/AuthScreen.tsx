@@ -7,7 +7,8 @@ import { styled } from "../app/screenStyles";
 import { auth } from "./supabaseClient";
 import { showToast } from "../components/toast";
 import { vibrate } from "../lib/haptics";
-import { type CoreKey, getLanguage, setLanguage, t, useLanguage, useT } from "../i18n";
+import { couldNotOpen } from "../components/couldNotOpen";
+import { changeLanguage, type CoreKey, getLanguage, t, useLanguage, useT } from "../i18n";
 import { resolvedTheme, setTheme, subscribeTheme } from "../settings/theme";
 import { useAuthView } from "./authStore";
 import { AuthOllie, GoogleLogo, LampFixture, ProofChips } from "./authArt";
@@ -122,10 +123,15 @@ function LanguageFlag() {
     if (!popping.current) setShown(lang);
   }, [lang]);
 
-  const toggle = () => {
+  const toggle = async () => {
     if (popping.current) return;
     const next = getLanguage() === "en" ? "ro" : "en";
     popping.current = true;
+    if (!(await changeLanguage(next))) {
+      popping.current = false;
+      couldNotOpen();
+      return;
+    }
     const done = () => {
       clearTimeout(unstick);
       popping.current = false;
@@ -135,7 +141,6 @@ function LanguageFlag() {
       setShown(getLanguage());
       done();
     }, 600);
-    setLanguage(next);
     const out = flag.current?.animate(
       [
         { transform: "scale(1)", opacity: 1 },
@@ -162,7 +167,7 @@ function LanguageFlag() {
   };
 
   return (
-    <button type="button" className="auth-lang-switcher" id="auth-lang-switcher" aria-label={tr("auth.langSwitcherAriaLabel")} onClick={toggle}>
+    <button type="button" className="auth-lang-switcher" id="auth-lang-switcher" aria-label={tr("auth.langSwitcherAriaLabel")} onClick={() => void toggle()}>
       <span className="auth-lang-flag" id="auth-lang-flag" aria-hidden="true" ref={flag}>
         {FLAGS[shown]}
       </span>

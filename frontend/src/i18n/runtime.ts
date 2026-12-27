@@ -1,12 +1,10 @@
 // The words on screen, in English and Romanian, and which of the two it is.
-// No React here: main.ts loads this at once. Components use index.ts, which
+// No React here: start.ts loads this before anything else. Components use index.ts, which
 // adds the hooks and the screens' own words.
 //
 // The compiler checks t(): a key that does not exist, or lives in a chunk that
 // may not be here yet, or a missing {{placeholder}}, does not build. The keys
 // are generated from the dictionaries (`npm run i18n:types`).
-import { en } from "./core/en";
-import { ro } from "./core/ro";
 import type { Chunk, Strings } from "./dictionary";
 import type { CoreKeys } from "./keys.generated";
 
@@ -20,7 +18,14 @@ export type TranslateArgs<P> = [P] extends [never] ? [] : [vars: Record<P & stri
 export type Translate<Keys> = <K extends keyof Keys & string>(key: K, ...vars: TranslateArgs<Keys[K]>) => string;
 
 const STORAGE_KEY = "ironlog_lang";
-const dict: Record<Lang, Strings> = { en, ro };
+const dict: Record<Lang, Strings> = { en: {}, ro: {} };
+/** Only the language in use is downloaded before the first screen. The other
+ *  comes once nothing else is going on (warmUp), or when it is chosen. */
+const CORE: Record<Lang, () => Promise<Strings>> = {
+  en: async () => (await import("./core/en")).en,
+  ro: async () => (await import("./core/ro")).ro,
+};
+const here = new Set<Lang>();
 const isLang = (value: unknown): value is Lang => value === "en" || value === "ro";
 
 function startLanguage(): Lang {
@@ -36,6 +41,42 @@ function startLanguage(): Lang {
 
 let current: Lang = startLanguage();
 const listeners = new Set<(lang: Lang) => void>();
+
+/** Downloads a language's words, once. */
+export async function bringLanguage(lang: Lang): Promise<void> {
+  if (here.has(lang)) return;
+  const words = await CORE[lang]();
+  if (here.has(lang)) return; // two asked at once
+  merge(dict[lang], words);
+  here.add(lang);
+}
+
+export const otherLanguage = (): Lang => (current === "ro" ? "en" : "ro");
+
+/** start.ts: the words the app opens with. */
+export async function bringFirstLanguage(): Promise<void> {
+  try {
+    await bringLanguage(current);
+  } catch {
+    // Offline, with only the other one kept on the device.
+    await bringLanguage(otherLanguage());
+    current = otherLanguage();
+  }
+}
+
+let wanted: Lang | null = null;
+/** A switch asked for by the user. False when the words could not be
+ *  downloaded: nothing has changed then. */
+export async function changeLanguage(lang: Lang): Promise<boolean> {
+  wanted = lang;
+  try {
+    await bringLanguage(lang);
+  } catch {
+    return false;
+  }
+  if (wanted === lang) setLanguage(lang); // or another was chosen meanwhile
+  return true;
+}
 
 function lookup(lang: Lang, key: string): string | undefined {
   let node: Strings | string | undefined = dict[lang];
@@ -61,6 +102,7 @@ export const getLanguage = (): Lang => current;
 export const localeOf = (lang: Lang): string => (lang === "ro" ? "ro-RO" : "en-US");
 export const getLocale = (): string => localeOf(current);
 
+/** At once; its words must be here (changeLanguage brings them). */
 export function setLanguage(lang: Lang): void {
   if (!isLang(lang)) return;
   current = lang;

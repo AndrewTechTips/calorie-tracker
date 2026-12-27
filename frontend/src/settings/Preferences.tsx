@@ -5,8 +5,9 @@
 import { type ReactNode, useSyncExternalStore } from "react";
 import { vibrate } from "../lib/haptics";
 import type { components } from "../api/schema";
+import { couldNotOpen } from "../components/couldNotOpen";
 import { type SegmentedOption, SegmentedToggle } from "../components/SegmentedToggle";
-import { type Lang, setLanguage, useLanguage, useT } from "../i18n";
+import { changeLanguage, type Lang, useLanguage, useT } from "../i18n";
 import { useBootData } from "../react/island";
 import { getStoredTheme, setTheme, subscribeTheme, type ThemeChoice } from "./theme";
 
@@ -141,7 +142,7 @@ export function Preferences() {
           value={lang}
           options={LANG_OPTIONS}
           onChange={(next) => {
-            setLanguage(next);
+            void changeLanguage(next).then((done) => done || couldNotOpen());
             vibrate(15);
           }}
         />

@@ -12,6 +12,7 @@ import { type AppState, setDayState, state, turnPage } from "../data/appState";
 import { adoptCachedSlice, cachedBootSlice, fetchBootSlice } from "../data/cacheBridge";
 import { type BootSlice, BOOT_SLICES } from "../data/queryClient";
 import { t } from "../i18n";
+import { bringLanguage, otherLanguage } from "../i18n/runtime";
 import { withLaterGlasses } from "../dashboard/water";
 import { localDateStr } from "../lib/dates";
 import { finishDeletes, withUnsent } from "../log/foodLogs";
@@ -250,6 +251,8 @@ async function warmUp(): Promise<void> {
   warm = true;
   prewarmTrain();
   await next(async () => (await import("../dashboard/ollieAlive")).enliven());
+  // So that it can be chosen offline too.
+  await next(() => bringLanguage(otherLanguage()));
   await next(warmCoach);
 }
 

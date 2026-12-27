@@ -11,6 +11,25 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 // Several plain pages (rollupOptions.input), one of them the app. Everything
 // Vite emits is named by its content, so a deploy never leaves a browser with
 // half of an old version.
+type ModuleInfo = (id: string) => { importedIds: readonly string[] } | null;
+let mains: Set<string> | null = null;
+/** Is it loaded by main.ts at once, by itself or through another? */
+function startsWithMain(id: string, info: ModuleInfo): boolean {
+  if (!mains) {
+    const found = new Set<string>();
+    const add = (one: string) => {
+      if (found.has(one)) return;
+      found.add(one);
+      for (const next of info(one)?.importedIds ?? []) add(next);
+    };
+    const main = resolve(root, "src/main.ts");
+    add(main);
+    found.delete(main);
+    mains = found;
+  }
+  return mains.has(id);
+}
+
 export default defineConfig(({ mode }) => ({
   root,
 
@@ -88,7 +107,7 @@ export default defineConfig(({ mode }) => ({
     // pattern (each gets its own independent module graph / output
     // bundle). The legal pages' own inline `<script type="module">` blocks
     // and their `src/settings/legalPage.ts` import are picked up automatically as
-    // part of each page's own entry, same as index.html's src/main.ts.
+    // part of each page's own entry, same as index.html's src/start.ts.
     rollupOptions: {
       input: {
         main: resolve(root, "index.html"),
@@ -106,20 +125,24 @@ export default defineConfig(({ mode }) => ({
           : {}),
       },
       output: {
+        // "main" is src/main.ts's file; index.html's own is the few lines
+        // of src/start.ts.
+        entryFileNames: ({ name }) => (name === "main" ? "assets/start-[hash].js" : "assets/[name]-[hash].js"),
         // A chunk of translations is named apart from the code it goes with.
         chunkFileNames: ({ facadeModuleId }) =>
-          facadeModuleId?.includes("/src/i18n/chunks/") ? "assets/words-[name]-[hash].js" : "assets/[name]-[hash].js",
-        // The core dictionary (src/i18n/core/, ~100 kB) is its own chunk, as it
-        // always was: it changes on a different rhythm from the app code, so
-        // a copy edit should not re-download main.js, nor an app change the
-        // dictionary. Rollup only split it out by accident of which lazy
-        // modules imported it, and deleting the old tutorial
-        // folded it into main.js. Pinned here so that cannot happen again.
-        manualChunks(id) {
-          if (id.includes("/src/i18n/core/") || id.endsWith("/src/i18n/runtime.ts")) return "i18n";
-          // Changes when we update it, not when the app does.
-          if (id.includes("/node_modules/@supabase/")) return "auth";
-          return undefined;
+          /\/src\/i18n\/(chunks|core)\//.test(facadeModuleId ?? "") ? "assets/words-[name]-[hash].js" : "assets/[name]-[hash].js",
+        codeSplitting: {
+          groups: [
+            // Apart from the rest, which waits for it (src/start.ts).
+            { name: "i18n", test: /\/src\/i18n\/runtime\.ts$/, priority: 3 },
+            // These change when we update them, not when the app does.
+            { name: "auth", test: /\/node_modules\/@supabase\//, priority: 2 },
+            { name: "query", test: /\/node_modules\/(@tanstack|react)\//, priority: 2 },
+            // All that main.ts needs to start, in one file: what it shares
+            // with the screens would otherwise be some thirty small ones. Not
+            // main.ts itself: loading any part of a file runs all of it.
+            { name: (id, context) => (startsWithMain(id, (one) => context.getModuleInfo(one)) ? "app" : null), priority: 1 },
+          ],
         },
       },
     },

@@ -6,7 +6,7 @@ const CHECK_MS = 60 * 60 * 1000;
 /** Boot; after the page has loaded, so it does not slow that down. */
 export function initServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
-  window.addEventListener("load", () => {
+  const start = () => {
     navigator.serviceWorker
       .register("sw.js")
       .then((registration: ServiceWorkerRegistration | undefined) => {
@@ -30,5 +30,8 @@ export function initServiceWorker(): void {
       reloading = true;
       window.location.reload();
     });
-  });
+  };
+  // The app itself may have come after the page had finished (src/start.ts).
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start, { once: true });
 }

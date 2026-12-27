@@ -14,10 +14,10 @@ const dist = new URL("../dist/", import.meta.url).pathname;
 const BUDGETS_KB = {
   "index.html": 10,
   "main.css": 18, // the home screen's; the others' come after it
-  "main.js": 60,
+  "app.js": 80, // all of src/ that main.ts needs to start
   "screens.css": 44,
 };
-const FIRST_LOAD_BUDGET_KB = 330;
+const FIRST_LOAD_BUDGET_KB = 310;
 
 /** @param {string} file */
 const gzKb = (file) => gzipSync(readFileSync(file)).length / 1024;
@@ -31,7 +31,7 @@ const main = (ext, start = "main-") => {
 const firstLoad = {
   "index.html": join(dist, "index.html"),
   "main.css": main(".css"),
-  "main.js": main(".js"),
+  "app.js": main(".js", "app-"),
   "screens.css": main(".css", "screens-"),
 };
 
@@ -52,11 +52,13 @@ for (const name of /** @type {(keyof typeof BUDGETS_KB)[]} */ (Object.keys(BUDGE
 const html = readFileSync(join(dist, "index.html"), "utf8");
 const referenced = [...html.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+\.(?:js|css|woff2))"/g)].map((m) => m[1] ?? "");
 const fetched = [...new Set(referenced)];
-const realKb = gzKb(join(dist, "index.html")) + fetched.reduce((sum, f) => sum + gzKb(join(dist, f)), 0);
+// The words of the language in use, which index.html cannot name: the larger.
+const wordsKb = Math.max(...["words-en-", "words-ro-"].map((start) => gzKb(main(".js", start) ?? "")));
+const realKb = wordsKb + gzKb(join(dist, "index.html")) + fetched.reduce((sum, f) => sum + gzKb(join(dist, f)), 0);
 const realOk = realKb <= FIRST_LOAD_BUDGET_KB;
 if (!realOk) failed = true;
 console.log(
-  `${realOk ? "✓" : "✗"} first screen ${realKb.toFixed(1).padStart(6)} kB gz  (budget ${FIRST_LOAD_BUDGET_KB} kB; index.html + ${fetched.length} files it loads)`,
+  `${realOk ? "✓" : "✗"} first screen ${realKb.toFixed(1).padStart(6)} kB gz  (budget ${FIRST_LOAD_BUDGET_KB} kB; index.html + ${fetched.length} files it loads + one language)`,
 );
 const lazy = assets.filter((f) => f.endsWith(".js") && !fetched.includes(`assets/${f}`));
 const lazyKb = lazy.reduce((sum, f) => sum + gzKb(join(dist, "assets", f)), 0);

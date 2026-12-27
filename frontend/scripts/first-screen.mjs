@@ -8,8 +8,9 @@
 // a secure connection, takes several trips on a phone line, and can be done
 // while the code is still on its way.
 
-/** The modules main.ts imports to draw the first screen, by the end of their path. */
-const FIRST_SCREEN = ["/src/react/island.tsx", "/src/shell/mountShell.tsx", "/src/dashboard/mount.tsx"];
+/** main.ts, and the modules it imports to draw the first screen, by the end of
+ *  their path. The words are not here: which language is not known yet. */
+const FIRST_SCREEN = ["/src/main.ts", "/src/react/island.tsx", "/src/shell/mountShell.tsx", "/src/dashboard/mount.tsx"];
 
 /**
  * The files `modules` end up in, with everything they import.
@@ -53,7 +54,7 @@ export function firstScreenPlugin({ servers }) {
         const files = bundle ? filesFor(/** @type {Parameters<typeof filesFor>[0]} */ (bundle), FIRST_SCREEN) : [];
         const preloads = files
           .map((file) => `./${file}`)
-          .filter((href) => !html.includes(`"${href}"`)) // main.js's own, which Vite has named
+          .filter((href) => !html.includes(`"${href}"`)) // start.js's own, which Vite has named
           .map((href) => ({ rel: "modulepreload", crossorigin: "", href }));
         return [...links, ...preloads].map((attrs) => ({ tag: "link", attrs, injectTo: /** @type {const} */ ("head") }));
       },

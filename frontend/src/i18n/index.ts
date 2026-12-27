@@ -10,9 +10,8 @@ import type { Chunk } from "./dictionary";
 import type { ChunkKeys, CoreKeys } from "./keys.generated";
 import { getLanguage, type Lang, onLanguageChange, registerDictionary, type Translate, translate } from "./runtime";
 
-export { type CoreKey, getLanguage, type Lang, setLanguage, t, type TranslateArgs } from "./runtime";
+export { changeLanguage, type CoreKey, getLanguage, type Lang, setLanguage, t, type TranslateArgs } from "./runtime";
 export type ChunkName = keyof ChunkKeys & string;
-export type ChunkKey<C extends ChunkName> = keyof ChunkKeys[C] & string;
 
 /** The current language; the component re-renders when it changes. */
 export function useLanguage(): Lang {
