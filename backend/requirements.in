@@ -4,7 +4,7 @@
 # and commit both. Before the lock, the ~70 packages these pull in floated:
 # CI resolved them afresh on every run while the server kept whatever its
 # cached Docker layer held, so CI could audit versions production did not run.
-apscheduler==3.11.3
+apscheduler==3.11.4
 tzdata==2026.6
 fastapi==0.168.3
 pydantic==2.14.4
