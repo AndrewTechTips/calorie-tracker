@@ -1769,7 +1769,7 @@ input[type="time"] {
 
 /* The date and, from three days on, the streak. One line: where there is no
    room for the flame it wraps out of sight, and nothing ends in dots. */
-.greeting-day { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; height: 16px; overflow: hidden; }
+.greeting-day { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; height: 16px; overflow: hidden; }
 .greeting-streak {
   display: inline-flex;
   align-items: center;

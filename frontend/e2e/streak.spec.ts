@@ -94,6 +94,24 @@ for (const [lang, width] of [["ro", 412], ["ro", 320], ["en", 320], ["ro", 280],
       });
       expect(date[0]).toBeLessThanOrEqual(date[1]);
       expect(row.height).toBe(16);
-      expect(flameTop).toBeCloseTo(row.top, 0);
+      // English on the narrowest phone has room for it on most days, not on a
+      // Wednesday in every browser: then it is out of sight, not cut.
+      if (lang === "en" && width === 280 && flameTop > row.top + 1) expect(flameTop).toBeGreaterThanOrEqual(row.bottom);
+      else expect(flameTop).toBeCloseTo(row.top, 0);
     });
   });
+
+test("where there is no room for the flame, none of it shows and the date is whole", async ({ page, api }) => {
+  await page.setViewportSize({ width: 230, height: 700 });
+  onTarget(api, upTo(80));
+  await openApp(page);
+  await expect(flame(page)).toBeAttached();
+  const { date, below } = await page.locator(".greeting-day").evaluate((e) => {
+    const d = e.querySelector("#greeting-date") as HTMLElement;
+    d.textContent = "Wednesday";
+    const f = e.querySelector("#greeting-streak") as HTMLElement;
+    return { date: [d.scrollWidth, d.clientWidth] as const, below: f.getBoundingClientRect().top - e.getBoundingClientRect().bottom };
+  });
+  expect(date[0]).toBeLessThanOrEqual(date[1]);
+  expect(below).toBeGreaterThanOrEqual(0);
+});
