@@ -1,21 +1,35 @@
-// The PDF report: what it says (model.ts), and where its pages break.
-import { beforeEach, describe, expect, test, vi } from "vitest";
+// The report: what it says (model.ts, contents.ts), and how its pages are laid
+// out (pdf.ts), read back from what was written on them.
+import { describe, expect, test, vi } from "vitest";
 
-const bands: { page: number; bottom: number }[] = [];
-vi.mock("../../src/report/draw", async (original) => {
-  const draw = await original<typeof import("../../src/report/draw")>();
-  return {
-    ...draw,
-    drawMeasurementGroup: (...args: Parameters<typeof draw.drawMeasurementGroup>) => {
-      const [doc, cell] = args;
-      bands.push({ page: doc.getCurrentPageInfo().pageNumber, bottom: cell.y + cell.height });
-      draw.drawMeasurementGroup(...args);
-    },
-  };
+interface Written {
+  page: number;
+  text: string;
+  left: number;
+  right: number;
+  y: number;
+}
+const written: Written[] = [];
+vi.mock("jspdf", async (original) => {
+  const real = await original<typeof import("jspdf")>();
+  function jsPDF(options: object) {
+    const doc = new real.jsPDF(options);
+    const write = doc.text.bind(doc);
+    doc.text = ((text: string, x: number, y: number, how?: { align?: string }) => {
+      const width = doc.getTextWidth(text);
+      const left = how?.align === "right" ? x - width : how?.align === "center" ? x - width / 2 : x;
+      written.push({ page: doc.getCurrentPageInfo().pageNumber, text, left, right: left + width, y });
+      return write(text, x, y, how as object);
+    }) as typeof doc.text;
+    return doc;
+  }
+  return { ...real, jsPDF };
 });
 
-import { buildReport } from "../../src/report/build";
+import { counted } from "../../src/i18n/counted";
+import { type Block, type Report, reportContents, type ReportOptions, type SectionId } from "../../src/report/contents";
 import {
+  bestSet,
   dailyTotals,
   dayLabel,
   type FoodLog,
@@ -23,16 +37,15 @@ import {
   type Measurement,
   measurementGroups,
   num,
+  period,
   printable,
-  readingChange,
   type ReportData,
-  reportStats,
   type Session,
   signed,
+  weekday,
   withinDays,
-  workoutBlocks,
 } from "../../src/report/model";
-import { counted } from "../../src/i18n/counted";
+import { drawReport } from "../../src/report/pdf";
 import { WORDS } from "../../src/report/words";
 
 /** A local time on a day of December 2026. */
@@ -63,12 +76,20 @@ describe("as printed", () => {
   test("numbers follow the report's language, not the device's", () => {
     expect([num(2870.4, "en"), num(2870.4, "ro")]).toEqual(["2,870", "2.870"]);
     expect([num(12.345, "en", 1), num(12.345, "ro", 1)]).toEqual(["12.3", "12,3"]);
-    expect([signed(2.5, "en"), signed(-2.5, "ro"), signed(-0.04, "en"), signed(0.04, "en")]).toEqual(["+2.5", "-2,5", "0.0", "0.0"]);
+    expect([signed(2.5, "en"), signed(-2.5, "ro"), signed(-0.04, "en"), signed(0.04, "en")]).toEqual(["+2.5", "−2,5", "0.0", "0.0"]);
     expect(num(-0.4, "en")).toBe("0");
   });
 
   test("dates put the day first", () => {
     expect([dayLabel("2026-07-01", "en"), dayLabel("2026-07-01", "ro")]).toEqual(["1 Jul 2026", "1 iul. 2026"]);
+    expect([weekday("2026-12-31", "ro"), weekday("2026-12-27", "en")]).toEqual(["Joi", "Sunday"]);
+  });
+
+  test("a period says only what its ends do not share", () => {
+    expect(period("2026-12-25", "2026-12-31", "ro")).toBe("25–31 dec. 2026");
+    expect(period("2026-11-28", "2026-12-04", "en")).toBe("28 Nov – 4 Dec 2026");
+    expect(period("2026-12-26", "2027-01-01", "ro")).toBe("26 dec. 2026 – 1 ian. 2027");
+    expect(period("2026-12-26", "2027-01-01", "ro", false)).toBe("26 dec. – 1 ian.");
   });
 
   test("a name keeps its accents, loses what the font cannot draw, and is never blank", () => {
@@ -95,94 +116,178 @@ describe("the chosen days", () => {
   });
 });
 
-describe("the cards", () => {
-  const stats = (d: ReportData, from = date(1)) => reportStats(d, dailyTotals(d.logs, d.water), from);
-
-  test("average over days with food: a day with only water is active, not fasted", () => {
-    const s = stats(data({ logs: [food(20, 2000), food(20, 500), food(21, 1500)], water: [water(22)] }));
-    expect(s).toMatchObject({ calories: 2000, protein: 15, water: 250, activeDays: 3 });
-  });
-
-  test("nothing logged is no data, never zero", () => {
-    expect(stats(data({ water: [water(22)] }))).toMatchObject({ calories: null, protein: null, weightChange: null });
-    expect(stats(data({ weight: [weigh(20, 80)] })).weightChange).toBeNull();
-  });
-
-  test("weight goes from the first reading to the last, whatever order they came in", () => {
-    expect(stats(data({ weight: [weigh(22, 81), weigh(20, 83), weigh(21, 90)] })).weightChange).toBe(-2);
-  });
-
-  test("workouts are those of the chosen days that had something in them", () => {
-    const workouts = [
-      session(1, { sets: [set(1), set(2)] }),
-      session(20, { sets: [set(1)] }),
-      session(21, { cardio: [ride()] }),
-      session(21, { calories_burned: 200 }),
-      session(22),
-    ];
-    expect(stats(data({ workouts }), date(20))).toMatchObject({ workouts: 3, sets: 1, cardioMinutes: 30 });
-  });
-});
-
 describe("measurements", () => {
   test("one group per thing, whatever its case, current ones first", () => {
     const groups = measurementGroups([measure("waist", 1, 90), measure("Arm", 2, 35), measure("Waist ", 20, 85), measure("Zone", 20, 1)]);
-    expect(groups.map((g) => [g.name, g.entries.length, g.change])).toEqual([["Waist", 2, -5], ["Zone", 1, null], ["Arm", 1, null]]);
+    expect(groups.map((g) => [g.name, g.entries.length, g.first.value])).toEqual([["Waist", 2, 90], ["Zone", 1, 1], ["Arm", 1, 35]]);
+  });
+});
+
+const targets: NonNullable<ReportOptions["targets"]> = {
+  daily_calories: 2000,
+  daily_protein: 150,
+  daily_carbs: 200,
+  daily_fats: 70,
+  daily_fiber: 30,
+  daily_water_ml: 2500,
+  recent_days: [],
+};
+const say = (d: Partial<ReportData>, x: Partial<ReportOptions> = {}) => reportContents(data(d), { days: 7, lang: "en", today: date(22), targets, ...x });
+const blocksOf = <K extends Block["kind"]>(report: Report, id: SectionId, kind: K) =>
+  (report.sections.find((s) => s.id === id)?.blocks ?? []).filter((b): b is Extract<Block, { kind: K }> => b.kind === kind);
+const plain = (text: string | undefined) => text?.replaceAll("\u00a0", " ");
+const lead = (report: Report) => plain(blocksOf(report, "summary", "lead")[0]?.text);
+const figures = (report: Report) => blocksOf(report, "summary", "figures")[0]?.items.map((f) => `${f.value} ${f.label}`);
+
+describe("the summary", () => {
+  test("averages the finished days with food: not today, nor a day with only water", () => {
+    const report = say({ logs: [food(20, 2000), food(20, 500), food(21, 1500), food(22, 100)], water: [water(19, 1000), water(20, 2000), water(22, 100)] });
+    expect(figures(report)).toEqual(["2,000 kcal a day on average", "15 g protein a day", "1.5 L water a day"]);
+    expect(blocksOf(report, "nutrition", "heading")[0]?.note).toBe(WORDS.en.nutrition.withoutToday);
   });
 
-  test("readings in different units are never subtracted", () => {
-    const [g] = measurementGroups([measure("Waist", 1, 90), measure("Waist", 2, 35, "in"), measure("Waist", 3, 34, "in")]);
-    expect(g).toMatchObject({ sameUnit: false, change: null });
-    expect([0, 1, 2].map((i) => g && readingChange(g, i))).toEqual([
-      { step: null, total: null },
-      { step: null, total: null },
-      { step: -1, total: null },
-    ]);
+  test("today counts when it is all there is", () => {
+    const report = say({ logs: [food(22, 1900)] });
+    expect(figures(report)?.[0]).toBe("1,900 kcal a day on average");
+    expect(blocksOf(report, "nutrition", "heading")[0]?.note).toBeUndefined();
+  });
+
+  test("says what was logged and what went well, never what did not", () => {
+    expect(lead(say({ logs: [food(20, 2000), food(21, 900)] }))).toBe("Meals logged on 2 days. Calories on target on 1 day.");
+    expect(lead(say({ logs: [food(20, 900)] }, { lang: "ro" }))).toBe("Mese notate în 1 zi.");
+  });
+
+  test("an account with nothing logged gets one kind sentence and no empty tables", () => {
+    const report = say({});
+    expect(report.sections.map((s) => s.id)).toEqual(["summary"]);
+    expect(lead(report)).toBe(WORDS.en.nothing);
+  });
+
+  test("a day's bar keeps the target it had, and the caption then names none", () => {
+    const report = say({ logs: [food(21, 1700), food(22, 1800)] }, { targets: { ...targets, recent_days: [{ date: date(21), calories: 1700, target: 1700 }] } });
+    const [bars] = blocksOf(report, "summary", "bars");
+    expect(bars?.bars.slice(-2).map((b) => [b.calories, b.target])).toEqual([[1700, 1700], [1800, 2000]]);
+    expect(bars?.caption).toBe(WORDS.en.band(null));
+    expect(bars?.bars).toHaveLength(7);
+  });
+});
+
+describe("thirty and ninety days", () => {
+  const recent_days = Array.from({ length: 60 }, (_, i) => ({ date: firstDay(date(22), i + 1), calories: 2000, target: 2000 }));
+  test("take the calories from the days' totals, by week, and no meals", () => {
+    const report = say({ logs: recent_days.slice(0, 7).map((_, i) => food(22 - i, 2000)) }, { days: 30, targets: { ...targets, recent_days } });
+    expect(lead(report)).toBe("Meals logged on 30 days. Calories on target on 30 days.");
+    const [weeks] = blocksOf(report, "nutrition", "table");
+    expect(weeks?.rows.map((r) => r[1])).toEqual(["2", "7", "7", "7", "7"]);
+    expect(weeks?.rows[0]?.[0]).toBe("23–24 Nov");
+    expect(report.sections.some((s) => s.id === "meals")).toBe(false);
+  });
+
+  test("an exercise is one row, under either of its names, with its heaviest set", () => {
+    const bench = (day: number, name: string, weight_kg: number) => session(day, { sets: [{ ...set(1), exercise_name: name, weight_kg, reps: 6 }] });
+    const report = say({ workouts: [bench(1, "Bench Press", 60), bench(5, "Bench press", 70), bench(9, "bench press", 65)] }, { days: 30 });
+    expect(blocksOf(report, "training", "rows")[0]?.rows).toEqual([{ name: "Bench press", about: "3 workouts, 3 sets", value: "70 kg × 6", note: "heaviest set" }]);
+    expect(blocksOf(report, "training", "table")[0]?.rows).toHaveLength(3);
+  });
+});
+
+describe("weight", () => {
+  test("the line goes back ninety days, the weigh-ins listed are the period's", () => {
+    const old = { ...weigh(1, 85), logged_at: new Date(2026, 9, 10, 8).toISOString() };
+    const report = say({ weight: [weigh(22, 81), weigh(20, 82), old] });
+    expect(blocksOf(report, "body", "heading")[0]).toMatchObject({ text: "Weight: 81.0 kg", note: "−4.0 kg since 10 Oct" });
+    expect(blocksOf(report, "body", "line")[0]?.points.map((p) => p.value)).toEqual([85, 82, 81]);
+    expect(blocksOf(report, "body", "readings")[0]?.items.map((i) => i.value)).toEqual(["82.0 kg", "81.0 kg"]);
+  });
+  test("one reading is a fact, not a line", () => {
+    const report = say({ weight: [weigh(20, 82)] });
+    expect(blocksOf(report, "body", "line")).toEqual([]);
+    expect(blocksOf(report, "body", "heading")[0]).toMatchObject({ text: "Weight: 82.0 kg", note: "20 Dec 2026" });
   });
 });
 
 describe("workouts", () => {
-  test("cardio and burn-only sessions are in the log, in the order things happened", () => {
-    const blocks = workoutBlocks(
-      [session(22, { name: "Push 💪", calories_burned: 300 }), session(20, { sets: [set(2, 20), set(1, 18)], cardio: [ride()] }), session(21)],
-      "ro",
-      WORDS.ro,
-    );
-    expect(blocks.map((b) => b.label)).toEqual(["Antrenament  ·  20 dec. 2026", "Push  ·  22 dec. 2026  ·  300 kcal"]);
-    expect(blocks[0]?.rows.map((r) => [r.time, r.name])).toEqual([["18:00", "Squat"], ["19:00", "Bandă"], ["20:00", "Squat"]]);
-    expect(blocks[0]?.rows[1]).toMatchObject({ detail: "30 min  ·  10km/h  ·  320 kcal" });
-    expect(blocks[1]?.rows).toEqual([]);
+  const groups = (workouts: Session[], lang: "en" | "ro" = "en") => blocksOf(say({ workouts }, { lang }), "training", "groups")[0]?.groups;
+
+  test("one row per exercise, newest workout first, each with how it was done", () => {
+    const sets = [set(2, 20), { ...set(1, 18), weight_kg: 80, reps: 8 }];
+    const shown = groups([session(20, { sets, cardio: [ride()] }), session(21, { name: "Push 💪", calories_burned: 300 }), session(22)], "ro");
+    expect(shown?.map((g) => [g.title, g.value])).toEqual([["Push", "Luni, 21 dec."], ["Antrenament", "Duminică, 20 dec."]]);
+    expect(shown?.[0]?.rows).toEqual([{ name: "Activitate", value: "300 kcal", note: "consumate, estimare" }]);
+    expect(shown?.[1]?.rows).toEqual([
+      { name: "Genuflexiuni cu bara", about: "2 seturi: 8, 5 repetări, 80–100 kg", value: "100 kg × 5", note: "cel mai greu set" },
+      { name: "Bandă", about: "30 min, 10km/h", value: "320 kcal", note: "consumate" },
+    ]);
   });
 
-  test("an estimate says it is one, and a typed activity keeps its name", () => {
-    const [b] = workoutBlocks([session(20, { cardio: [ride({ machine: "Kayak", params: {}, is_estimate: true })] })], "en", WORDS.en);
-    expect(b?.rows[0]).toMatchObject({ name: "Kayak", detail: "30 min  ·  320 kcal (estimate)" });
+  test("without a weight the most repetitions stand out, and a held one is in seconds", () => {
+    const of = (exercise_name: string, reps: number) => ({ ...set(1), exercise_name, reps, weight_kg: 0 });
+    const shown = groups([session(20, { sets: [of("Push-up", 15), of("Push-up", 12), of("Plank", 60)] })]);
+    expect(shown?.[0]?.rows.map((r) => [r.about, r.value])).toEqual([["2 sets: 15, 12 reps", "15 reps"], ["1 set: 60 seconds", "60 s"]]);
+    expect(bestSet([])).toBeNull();
+  });
+
+  test("those of the chosen days, and a typed activity keeps its name", () => {
+    const shown = groups([session(1, { sets: [set(1)] }), session(20, { cardio: [ride({ machine: "Kayak", params: {}, is_estimate: true })] })]);
+    expect(shown).toHaveLength(1);
+    expect(shown?.[0]?.rows[0]).toEqual({ name: "Kayak", about: "30 min", value: "320 kcal", note: "burned, estimate" });
   });
 });
 
+test("the last page says how many foods the AI priced", () => {
+  const report = say({ logs: [food(20), food(20, 300, { source: "manual" })] });
+  expect(blocksOf(report, "about", "text")[0]?.text).toContain("1 of the 2 foods was");
+  expect(blocksOf(say({ logs: [food(20)] }, { days: 30 }), "about", "text")[0]?.text).toContain("1 of the 1 foods of the last 7 days");
+  expect(dailyTotals([food(20), food(20, 300)], [])[0]?.meals).toBe(2);
+});
+
 describe("the pages", () => {
-  beforeEach(() => {
-    bands.length = 0;
+  const draw = (report: Report) => {
+    written.length = 0;
+    return drawReport(report);
+  };
+  const LONG = "Piept de pui la grătar cu orez basmati, salată de varză și sos de iaurt cu usturoi";
+  const full = (meals: number): Partial<ReportData> => ({
+    logs: Array.from({ length: meals }, (_, i) => food(16 + (i % 7), 400, { food_name: i % 3 ? "Supă" : LONG, logged_at: at(16 + (i % 7), 8 + (i % 12)) })),
+    water: [water(20)],
+    weight: [weigh(16, 82), weigh(19, 81.5), weigh(22, 81)],
+    measurements: ["Talie", "Piept", "Circumferința coapsei drepte la jumătatea distanței"].map((name) => measure(name, 20, 90)),
+    workouts: Array.from({ length: 7 }, (_, i) =>
+      session(16 + i, { name: i % 2 ? LONG : "Picioare", ended_at: at(16 + i, 13), sets: ["Squat", "Bench Press", "Exercițiul meu cu un nume foarte lung, de la sală"].flatMap((exercise_name) => [1, 2, 3, 4, 5, 6].map((n) => ({ ...set(n), exercise_name }))) }),
+    ),
   });
-  const options = { days: 7, lang: "ro", today: date(22), targetCalories: 2200, now: new Date(2026, 11, 22, 15) } as const;
 
-  test("an account with nothing logged still gets its cover", () => {
-    expect(buildReport(data(), options).getNumberOfPages()).toBe(1);
-  });
-
-  test("a measurement never starts at the foot of a page with its readings on the next", () => {
-    // Every number of readings before it, so some land exactly on the edge.
-    for (let before = 1; before <= 24; before++) {
-      const measurements = [
-        ...Array.from({ length: before }, (_, i) => measure("Waist", 1, 80 + i)),
-        ...["Arm", "Hip", "Neck"].map((name) => measure(name, 1, 40)),
-      ];
-      const doc = buildReport(data({ measurements }), options);
-      // Page height 210 mm, 18 kept for the footer, one reading's row 9.
-      for (const band of bands) expect(band.bottom + 9, `${before} readings, page ${band.page}`).toBeLessThan(210 - 18 + 0.5);
-      expect(bands).toHaveLength(4);
-      expect(doc.getNumberOfPages()).toBeLessThanOrEqual(3);
-      bands.length = 0;
+  test("nothing is written over the edge, over the foot, or over something else", () => {
+    for (const lang of ["ro", "en"] as const) {
+      for (const days of [7, 30, 90]) {
+        for (const meals of [1, 9, 30, 31, 32, 33]) {
+          draw(say(full(meals), { days, lang }));
+          for (const a of written) {
+            expect(a.left, a.text).toBeGreaterThan(10.5);
+            expect(a.right, a.text).toBeLessThan(137.5);
+            expect(a.y, a.text).toBeLessThan(202);
+          }
+          for (const a of written) {
+            const over = written.find((b) => b !== a && b.page === a.page && Math.abs(b.y - a.y) < 2.4 && a.left < b.right - 0.1 && b.left < a.right - 0.1);
+            expect(over?.text, `over "${a.text}", ${lang} ${days} ${meals}`).toBeUndefined();
+          }
+        }
+      }
     }
+  });
+
+  test("a day's name is never the last thing on its page", () => {
+    for (let meals = 1; meals <= 40; meals++) {
+      draw(say(full(meals), { lang: "ro" }));
+      written.forEach((a, i) => {
+        if (!/^(Luni|Marți|Miercuri|Joi|Vineri|Sâmbătă|Duminică), \d+ dec\./.test(a.text)) return;
+        const after = written.slice(i + 1).find((b) => b.y > a.y + 3 || b.page !== a.page);
+        expect(after?.page, `${a.text}, ${meals} meals`).toBe(a.page);
+      });
+    }
+  });
+
+  test("an account with nothing logged gets one page", () => {
+    expect(draw(say({})).getNumberOfPages()).toBe(1);
   });
 });

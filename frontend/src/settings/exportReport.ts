@@ -1,51 +1,46 @@
-// Settings → Export data: everything the report needs, the PDF, the download
-// and a copy for the archive. The PDF code and its library (src/report/) are
-// loaded the first time.
+// Settings → Your report: everything it needs, then the report on the screen.
+// Its code (src/report/) is loaded the first time.
 import { api } from "../api/api";
-import { calorieTarget, todayDate } from "../data/appState";
+import { styled } from "../app/screenStyles";
+import { state, todayDate } from "../data/appState";
 import { thisVisit } from "../data/accountStorage";
 import { type Lang, t } from "../i18n/runtime";
-import { saveFile } from "../lib/shareFile";
-import { refreshArchiveUsage } from "./archiveStore";
-import { archivePdfReport } from "./pdfArchive";
+import { addDays } from "../lib/dates";
 
-async function reportData(days: number) {
+/** The server's "last N days" goes by the hour: one more, and the report cuts
+ *  by the calendar. Meals and water are kept for a week. */
+const MEAL_DAYS = 7;
+const WEIGHT_DAYS = 91;
+
+async function reportData(from: string) {
   const [logs, water, weight, measurements, workouts] = await Promise.all([
-    api.listLogs(days),
-    api.listWaterHistory(days),
-    api.listWeight(days),
+    api.listLogs(MEAL_DAYS),
+    api.listWaterHistory(MEAL_DAYS),
+    api.listWeight(WEIGHT_DAYS),
     api.listMeasurements(),
-    api.listWorkoutSessions(),
+    api.listWorkoutSessions({ start: from }),
   ]);
   return { logs, water, weight, measurements, workouts };
 }
 
-/** False if someone else is signed in by the time it is ready: nothing is
- *  saved. Fails with a message to show. */
-export async function exportReport(days: number, lang: Lang): Promise<boolean> {
+/** Nothing opens if someone else is signed in by the time it is ready. Fails
+ *  with a message to show. */
+export async function viewReport(days: number, lang: Lang): Promise<void> {
   const here = thisVisit();
   const today = todayDate();
-  const targetCalories = calorieTarget();
-  const [{ buildReport }, data] = await Promise.all([
+  const targets = state.targets;
+  const [{ showReport }, data] = await Promise.all([
     // The browser's own words for this name a file, not the problem.
-    import("../report/build").catch(() => {
+    styled(import("../report/mount")).catch(() => {
       throw new Error(t("api.unreachable"));
     }),
-    reportData(days),
+    reportData(addDays(today, 1 - days)),
   ]);
-  if (!here()) return false;
-  let blob: Blob;
+  if (!here()) return;
   try {
-    blob = buildReport(data, { days, lang, today, targetCalories }).output("blob");
+    showReport(data, { days, lang, today, targets });
   } catch (error) {
     console.error("The report could not be made", error);
     throw new Error(t("export.exportFailed"));
   }
-  const filename = `iron-log-export-${today}.pdf`;
-  saveFile(blob, filename);
-  // Kept if it can be; the download above is what was asked for.
-  void archivePdfReport({ blob, filename, days, lang }).then((kept) => {
-    if (kept) void refreshArchiveUsage();
-  });
-  return true;
 }

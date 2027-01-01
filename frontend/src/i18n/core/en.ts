@@ -480,20 +480,21 @@ export const en = {
     "atCapacity": "AI scanning is at capacity right now. Try again a bit later, or log manually."
   },
   "export": {
-    "sectionTitle": "Export your data",
-    "hint": "Download a clean, printable PDF report of your food, water, and weight logs.",
-    "rangeLabel": "Range",
-    "range2days": "Last 2 days",
-    "range3days": "Last 3 days",
-    "rangeAll": "Whole week",
-    "exportBtn": "Export data",
-    "exportSuccess": "Export downloaded",
-    "exportFailed": "Could not export your data"
+    "sectionTitle": "Your report",
+    "hint": "Your meals, weight and workouts on a few clear pages. Read it here, then save it as a PDF or send it to your coach or doctor.",
+    "rangeLabel": "Period",
+    "day": "day",
+    "days": "days",
+    "exportBtn": "View report",
+    "save": "Save PDF",
+    "send": "Send",
+    "exportSuccess": "Report saved",
+    "exportFailed": "Could not make the report"
   },
   "pdfArchive": {
     "linkLabel": "PDF Archive",
     "title": "PDF Archive",
-    "empty": "No archived reports yet. Reports you export are saved here automatically.",
+    "empty": "No reports here yet. The ones you save or send are kept here by themselves.",
     "usageHint": "{{count}} of {{max}} reports saved · {{size}} used on this device",
     "download": "Download",
     "share": "Share",

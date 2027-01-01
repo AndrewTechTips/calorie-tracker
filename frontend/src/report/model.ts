@@ -1,9 +1,9 @@
-// What the PDF report says, worked out before anything is drawn. Pure.
+// The report's figures: what belongs to the chosen days, totals, groups and how
+// each is written. Pure; contents.ts makes the report out of them.
 import type { components } from "../api/schema";
-import { type Lang, localeOf, translate } from "../i18n/runtime";
+import { type Lang, localeOf } from "../i18n/runtime";
 import { localDateStr, pad2 } from "../lib/dates";
-import { machineLabelKey, paramsSummary } from "../train/cardioModel";
-import type { Words } from "./words";
+import { keyOf } from "../train/exercises/find";
 
 type S = components["schemas"];
 export type FoodLog = S["DailyLogListItem"];
@@ -28,10 +28,35 @@ const MONTHS: Record<Lang, string[]> = {
   ro: ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sep.", "oct.", "noi.", "dec."],
 };
 
-/** "21 Jul 2026" in both languages: day first, never the locale's order. */
-export function dayLabel(date: string, lang: Lang): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return `${d} ${MONTHS[lang][(m ?? 1) - 1]} ${y}`;
+const WEEKDAYS: Record<Lang, string[]> = {
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  ro: ["Duminică", "Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă"],
+};
+const partsOf = (date: string) => {
+  const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
+  return { y, m, d };
+};
+
+/** "21 Jul" in both languages: day first, never the locale's order. */
+export function shortDay(date: string, lang: Lang): string {
+  const { m, d } = partsOf(date);
+  return `${d} ${MONTHS[lang][m - 1]}`;
+}
+/** "21 Jul 2026". */
+export const dayLabel = (date: string, lang: Lang): string => `${shortDay(date, lang)} ${partsOf(date).y}`;
+
+export function weekday(date: string, lang: Lang): string {
+  const { y, m, d } = partsOf(date);
+  return WEEKDAYS[lang][new Date(y, m - 1, d).getDay()] ?? "";
+}
+
+/** "25–31 Dec 2026", and as much more as the two ends do not share. */
+export function period(from: string, to: string, lang: Lang, year = true): string {
+  const [a, b] = [partsOf(from), partsOf(to)];
+  const end = year ? dayLabel(to, lang) : shortDay(to, lang);
+  if (from === to) return end;
+  if (a.y !== b.y && year) return `${dayLabel(from, lang)} – ${end}`;
+  return a.m === b.m && a.y === b.y ? `${a.d}–${end}` : `${shortDay(from, lang)} – ${end}`;
 }
 
 export const clock = (iso: string): string => {
@@ -49,15 +74,15 @@ export function num(value: number, lang: Lang, max = 0, min = 0): string {
   return new Intl.NumberFormat(localeOf(lang), { maximumFractionDigits: max, minimumFractionDigits: min }).format(value).replace(/^-(?=[0.,]+$)/, "");
 }
 
-/** With its sign, one decimal: "+2.5". */
+/** With its sign, one decimal: "+2.5", "−0.8". A change too small to print has
+ *  no direction either. */
 export function signed(value: number, lang: Lang): string {
-  const text = num(value, lang, 1, 1);
-  return rounded(value) > 0 ? `+${text}` : text;
+  const rounded = Number(value.toFixed(1));
+  const text = num(Math.abs(rounded), lang, 1, 1);
+  return rounded > 0 ? `+${text}` : rounded < 0 ? `−${text}` : text;
 }
-/** As printed: a change too small to print has no direction either. */
-export const rounded = (value: number): number => Number(value.toFixed(1));
 
-/** A name with only what the embedded font can draw (font.ts). Letters typed
+/** A name with only what the embedded font can draw (design/fonts/make_report_fonts.py). Letters typed
  *  with separate accents, as some keyboards do, are joined first: they used
  *  to lose the accent. Emoji go; a name in another alphabet becomes a dash,
  *  not an empty cell. */
@@ -81,17 +106,18 @@ export function firstDay(today: string, days: number): string {
 
 /** What belongs to the chosen days. The server cuts by the hour ("the last
  *  48 hours"), which is parts of three days: "Last 2 days" listed three.
- *  Measurements and workouts are always the whole history. */
+ *  Measurements stay whole: each is shown with where it started. */
 export function withinDays(data: ReportData, from: string): ReportData {
   return {
     ...data,
     logs: data.logs.filter((l) => l.log_date >= from),
     water: data.water.filter((w) => w.log_date >= from),
     weight: data.weight.filter((w) => dayOf(w.logged_at) >= from),
+    workouts: data.workouts.filter((s) => s.session_date >= from && trained(s)),
   };
 }
 
-// --- Per day, and the cards on top ------------------------------------------
+// --- Per day ------------------------------------------
 
 export interface DayTotals {
   date: string;
@@ -101,6 +127,8 @@ export interface DayTotals {
   carbs: number;
   fats: number;
   fiber: number;
+  sugar: number;
+  sodium: number;
   water: number;
 }
 
@@ -109,7 +137,7 @@ export function dailyTotals(logs: readonly FoodLog[], water: readonly Water[]): 
   const day = (date: string): DayTotals => {
     let d = days.get(date);
     if (!d) {
-      d = { date, meals: 0, calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0, water: 0 };
+      d = { date, meals: 0, calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0, sugar: 0, sodium: 0, water: 0 };
       days.set(date, d);
     }
     return d;
@@ -122,6 +150,8 @@ export function dailyTotals(logs: readonly FoodLog[], water: readonly Water[]): 
     d.carbs += l.carbs;
     d.fats += l.fats;
     d.fiber += l.fiber || 0;
+    d.sugar += l.sugar || 0;
+    d.sodium += l.sodium || 0;
   }
   for (const w of water) day(w.log_date).water += w.amount_ml;
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
@@ -133,27 +163,6 @@ export const oldestFirst = <T extends { logged_at: string }>(rows: readonly T[])
 /** Something was done in it: sets, cardio, or an activity logged as burn alone. */
 const trained = (s: Session): boolean => !!(s.sets?.length || s.cardio?.length || s.calories_burned);
 
-/** `data` already cut to the chosen days, `from` for the workouts. */
-export function reportStats(data: ReportData, days: readonly DayTotals[], from: string) {
-  // A day with only water has no meals to average in: it used to count as one
-  // of zero calories.
-  const fed = days.filter((d) => d.meals > 0);
-  const average = (key: "calories" | "protein") => (fed.length ? fed.reduce((sum, d) => sum + d[key], 0) / fed.length : null);
-  const weight = oldestFirst(data.weight);
-  const [first, last] = [weight[0], weight.at(-1)];
-  const workouts = data.workouts.filter((s) => s.session_date >= from && trained(s));
-  return {
-    activeDays: days.length,
-    calories: average("calories"),
-    protein: average("protein"),
-    water: data.water.reduce((sum, w) => sum + w.amount_ml, 0),
-    weightChange: first && last && weight.length > 1 ? last.weight_kg - first.weight_kg : null,
-    workouts: workouts.length,
-    sets: workouts.reduce((sum, s) => sum + (s.sets?.length ?? 0), 0),
-    cardioMinutes: workouts.flatMap((s) => s.cardio ?? []).reduce((sum, c) => sum + (c.duration_minutes || 0), 0),
-  };
-}
-
 // --- Body measurements, by name ---------------------------------------------
 
 export interface MeasurementGroup {
@@ -161,14 +170,10 @@ export interface MeasurementGroup {
   entries: Measurement[];
   first: Measurement;
   latest: Measurement;
-  sameUnit: boolean;
-  /** Null with one reading, or readings in different units. */
-  change: number | null;
 }
 
 /** Every reading of one thing together, oldest first. "Waist" and "waist" are
- *  the same; anything fuzzier could join two the user meant apart, and a wrong
- *  join prints a wrong change. The last spelling is the one shown. */
+ *  the same; anything fuzzier could join two the user meant apart. The last spelling is the one shown. */
 export function measurementGroups(measurements: readonly Measurement[]): MeasurementGroup[] {
   const groups = new Map<string, Measurement[]>();
   for (const m of oldestFirst(measurements)) {
@@ -179,10 +184,7 @@ export function measurementGroups(measurements: readonly Measurement[]): Measure
     .flatMap((entries): MeasurementGroup[] => {
       const [first, latest] = [entries[0], entries.at(-1)];
       if (!first || !latest) return [];
-      // Centimetres minus inches is not a number worth printing.
-      const sameUnit = entries.every((m) => m.unit === latest.unit);
-      const change = sameUnit && entries.length > 1 ? latest.value - first.value : null;
-      return [{ name: printable(latest.name), entries, first, latest, sameUnit, change }];
+      return [{ name: printable(latest.name), entries, first, latest }];
     })
     // What is measured now leads. By day, not by minute: things measured in
     // one sitting are ordered by how much history they have instead.
@@ -192,65 +194,36 @@ export function measurementGroups(measurements: readonly Measurement[]): Measure
     );
 }
 
-/** What a reading adds to its row: the step from the one before, and the way
- *  from the first. */
-export function readingChange(group: MeasurementGroup, i: number): { step: number | null; total: number | null } {
-  const [m, before] = [group.entries[i], group.entries[i - 1]];
-  if (!m || !before) return { step: null, total: null };
-  return {
-    step: before.unit === m.unit ? m.value - before.value : null,
-    total: group.first.unit === m.unit ? m.value - group.first.value : null,
-  };
-}
-
 // --- Workouts ---------------------------------------------------------------
 
-export type WorkoutRow =
-  | { kind: "set"; time: string; name: string; set: number; reps: number; weight: number; rpe: number | null }
-  | { kind: "cardio"; time: string; name: string; detail: string };
-
-export interface WorkoutBlock {
-  label: string;
-  rows: WorkoutRow[];
+/** Minutes, or null when it was never finished or was left open. */
+export function minutesOf(s: Session): number | null {
+  const minutes = s.ended_at ? Math.round((Date.parse(s.ended_at) - Date.parse(s.started_at)) / 60_000) : 0;
+  return minutes > 0 && minutes <= 360 ? minutes : null;
 }
 
-/** One block per session, oldest first, its sets and cardio in the order they
- *  happened. */
-export function workoutBlocks(sessions: readonly Session[], lang: Lang, w: Words): WorkoutBlock[] {
-  return sessions
-    .filter(trained)
-    .sort((a, b) => a.session_date.localeCompare(b.session_date) || Date.parse(a.started_at) - Date.parse(b.started_at))
-    .map((s) => {
-      const rows: (WorkoutRow & { at: string })[] = [
-        ...(s.sets ?? []).map((x) => ({
-          kind: "set" as const,
-          at: x.logged_at,
-          time: clock(x.logged_at),
-          name: printable(x.exercise_name),
-          set: x.set_number,
-          reps: x.reps,
-          weight: x.weight_kg,
-          rpe: x.rpe ?? null,
-        })),
-        ...(s.cardio ?? []).map((c) => {
-          const label = machineLabelKey(c.machine);
-          const parts = [
-            `${num(c.duration_minutes, lang)} min`,
-            printable(paramsSummary(c.params, (key) => translate(key, undefined, lang))),
-            c.calories_burned ? `${num(c.calories_burned, lang)} kcal${c.is_estimate ? ` (${w.estimate})` : ""}` : "",
-          ];
-          return {
-            kind: "cardio" as const,
-            at: c.logged_at,
-            time: clock(c.logged_at),
-            name: label ? translate(label, undefined, lang) : printable(c.machine),
-            detail: parts.filter((p) => p && p !== "—").join("  ·  "),
-          };
-        }),
-      ];
-      rows.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-      const name = s.name ? printable(s.name) : "—";
-      const parts = [name === "—" ? w.workout : name, dayLabel(s.session_date, lang), s.calories_burned ? `${num(s.calories_burned, lang)} kcal` : ""];
-      return { label: parts.filter(Boolean).join("  ·  "), rows };
-    });
+export interface ExerciseSets {
+  /** As it was stored. */
+  name: string;
+  sets: Session["sets"];
 }
+
+/** The sets of each exercise together, in the order they were done. */
+export function byExercise(sets: Session["sets"]): ExerciseSets[] {
+  const found = new Map<string, ExerciseSets>();
+  for (const set of oldestFirst(sets)) {
+    const key = keyOf(set.exercise_name);
+    const exercise = found.get(key) ?? { name: set.exercise_name, sets: [] };
+    exercise.sets.push(set);
+    found.set(key, exercise);
+  }
+  return [...found.values()];
+}
+
+/** The heaviest; of those as heavy, or without a weight, the one with the most
+ *  in it. */
+export const bestSet = (sets: Session["sets"]): Session["sets"][number] | null =>
+  sets.reduce<Session["sets"][number] | null>(
+    (best, set) => (!best || set.weight_kg > best.weight_kg || (set.weight_kg === best.weight_kg && set.reps > best.reps) ? set : best),
+    null,
+  );

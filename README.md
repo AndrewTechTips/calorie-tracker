@@ -375,8 +375,9 @@ No Firebase, no OneSignal, and it fires with the app fully closed:
 - The week as a picture to send: only what went well, never calories, weight or a name.
 
 ### Data, privacy & control
-- **📄 Bilingual PDF export with an on-device archive** — a multi-section report persisted locally
-  (OPFS, IndexedDB fallback) so a report you generated once stays available without regenerating.
+- **📄 A report for a coach or a doctor** — the last 7, 30 or 90 days, conclusion first, in English or
+  Romanian. It opens in the app, then goes out as a vector PDF sized to be read on a phone. What was
+  saved or sent stays on the device (OPFS, IndexedDB fallback).
 - **⚖️ In-app legal center** — Privacy Policy, Terms, Disclaimers, and Data Deletion Policy, from
   one bilingual source, also published as standalone pages. States plainly that scanned photos are
   memory-only and never stored, and names every third-party processor.

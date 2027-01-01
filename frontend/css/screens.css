@@ -1348,19 +1348,10 @@
 .settings-subsection { margin-bottom: 18px; }
 .settings-subsection:last-child { margin-bottom: 0; }
 .settings-subsection h3 { font-size: 13.5px; font-weight: 500; margin-bottom: 10px; }
-.export-row { display: flex; gap: 10px; }
-.export-select {
-  flex: 1;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: var(--surface-inset);
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  transition: border-color 0.2s;
-}
-.export-select:focus { border-color: var(--c-water); outline: none; }
+.export-card .pill-tabs { margin-bottom: 10px; }
+.export-card .settings-hint { margin: 0 0 12px; color: var(--text-muted); }
+#export-btn { width: 100%; }
+:is(#export-btn, #report-save, #report-share)[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .reminder-time-row { margin-top: 10px; }
 .settings-hint { font-size: 11.5px; color: var(--text-dim); margin-top: 8px; line-height: 1.4; }
 

@@ -10,7 +10,7 @@
 
 import { wake } from "./rest";
 
-export type ScrollHolder = "sheets" | "logger" | "diary" | "picker" | "photo";
+export type ScrollHolder = "sheets" | "logger" | "diary" | "picker" | "photo" | "report";
 
 const holders = new Set<ScrollHolder>();
 

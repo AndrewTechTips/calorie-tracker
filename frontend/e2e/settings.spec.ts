@@ -566,25 +566,40 @@ async function openYourData(page: Page) {
 }
 
 test.describe("your data", () => {
-  test("exports the chosen days in the chosen language, then keeps the report in the archive", async ({ page, api, consoleErrors }) => {
+  test("the report opens in the app, in the chosen language, and is kept once however often it is saved", async ({ page, api, consoleErrors }) => {
+    api.logs = [{ id: "l1", food_name: "Omletă", weight_g: 200, calories: 420, protein: 27, carbs: 8, fats: 30, source: "ai", log_date: api.day.date, logged_at: new Date().toISOString() }] as never;
     await openYourData(page);
     await expect(page.locator("#pdf-archive-count-badge")).toHaveCount(0);
     await expect(page.locator(".export-lang-tabs .pill-tab.active")).toHaveText("English");
     await page.locator('.export-lang-tabs [data-type="ro"]').click();
-    await page.locator("#export-range").selectOption("3");
-    const download = page.waitForEvent("download");
+    await page.locator('.export-range-tabs [data-type="30"]').click();
     let go = () => {};
     api.holding.set("GET /logs", new Promise<void>((resolve) => (go = resolve)));
     await page.locator("#export-btn").click();
     await expect(page.locator("#export-btn")).toBeDisabled();
     go();
+    const report = sheet(page, "Raport pe 30 de zile");
+    await expect(report).toBeVisible();
+    await expect(report).toContainText("Mese notate în 1 zi.");
+    // Meals are kept for a week, whatever was asked for.
+    for (const path of ["GET /logs?days=7", "GET /water/history?days=7", "GET /weight?days=91"]) expect(api.requests).toContain(path);
+    // Looking keeps nothing.
+    await expect(page.locator("#pdf-archive-count-badge")).toHaveCount(0);
+
+    let download = page.waitForEvent("download");
+    await report.getByRole("button", { name: "Save PDF" }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toMatch(/\.pdf$/);
-    await expect(page.getByText("Export downloaded")).toBeVisible();
+    expect(file.suggestedFilename()).toMatch(/^iron-log-\d{4}-\d\d-\d\d\.pdf$/);
+    await expect(page.getByText("Report saved")).toBeVisible();
+    download = page.waitForEvent("download");
+    await report.getByRole("button", { name: "Save PDF" }).click();
+    await download;
+    // Back closes the report, and only the report.
+    await page.goBack();
+    await expect(report).toBeHidden();
+    await expect(page.locator("#settings-sheet")).toBeVisible();
     await expect(page.locator("#export-btn")).toBeEnabled();
-    for (const path of ["GET /logs?days=3", "GET /water/history?days=3", "GET /weight?days=3"]) {
-      expect(api.requests).toContain(path);
-    }
+    await expect(page.locator("#export-btn")).toBeFocused();
     await expect(page.locator("#pdf-archive-count-badge")).toHaveText("1");
 
     await page.locator("#open-pdf-archive-btn").click();
@@ -594,7 +609,7 @@ test.describe("your data", () => {
     const row = archive.locator("#pdf-archive-list .log-item");
     await expect(row).toHaveCount(1);
     await expect(row.locator(".log-item-name")).toHaveText(file.suggestedFilename());
-    await expect(row.locator(".log-item-meta")).toContainText("Last 3 days");
+    await expect(row.locator(".log-item-meta")).toContainText("30 days");
 
     const again = page.waitForEvent("download");
     await row.getByRole("button", { name: "Download" }).click();
@@ -634,31 +649,62 @@ test.describe("your data", () => {
 
   // Once a library failed to load, export stayed broken until the app was
   // reopened, and the message was the library's address.
-  test("an export that could not load its parts works once back online", async ({ page, api: _api }) => {
+  test("a report whose parts could not load works once back online", async ({ page, api: _api }) => {
     await openYourData(page);
-    const parts = /\/assets\/build-.*\.js|cdn\.jsdelivr\.net\/npm\/jspdf/;
-    await page.route(parts, (route) => route.abort());
+    const screen = /\/assets\/mount-.*\.js/;
+    await page.route(screen, (route) => route.abort());
     await page.locator("#export-btn").click();
     await expect(page.locator("#toast")).toContainText("Could not reach the server. Check your connection and try again.");
-    await page.unroute(parts);
-    const download = page.waitForEvent("download");
+    await page.unroute(screen);
+    const pdf = /\/assets\/pdf-.*\.js/;
+    await page.route(pdf, (route) => route.abort());
     await page.locator("#export-btn").click();
+    await page.locator("#report-save").click();
+    await expect(page.locator("#toast")).toContainText("Could not make the report");
+    await page.unroute(pdf);
+    const download = page.waitForEvent("download");
+    await page.locator("#report-save").click();
     await download;
   });
 
-  test("a report is not saved for whoever signs in while it is made", async ({ page, api }) => {
+  test("the phone's share sheet gets the PDF itself", async ({ page, api: _api }) => {
+    await page.addInitScript(() => {
+      navigator.canShare = () => true;
+      navigator.share = async (data) => {
+        (window as unknown as { sent: string[] }).sent = (data?.files ?? []).map((f) => `${f.type} ${f.size > 5000}`);
+      };
+    });
     await openYourData(page);
+    await page.locator("#export-btn").click();
+    await page.locator("#report-share").click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { sent?: string[] }).sent)).toEqual(["application/pdf true"]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#report-view")).toBeHidden();
+    await expect(page.locator("#pdf-archive-count-badge")).toHaveText("1");
+  });
+
+  test("a report is never shown to whoever signs in next", async ({ page, api }) => {
+    await openYourData(page);
+    const signOut = () => page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
     let go = () => {};
     api.holding.set("GET /logs", new Promise<void>((resolve) => (go = resolve)));
-    let downloads = 0;
-    page.on("download", () => downloads++);
     await page.locator("#export-btn").click();
     await expect.poll(() => api.requests).toContain("GET /logs?days=7");
-    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
+    await signOut();
     await expect(page.locator("#auth-screen")).toBeVisible();
     go();
     await page.waitForTimeout(1000);
-    expect(downloads).toBe(0);
+    await expect(page.locator("#report-view:visible")).toHaveCount(0);
+  });
+
+  test("an open report closes with the account", async ({ page, api: _api }) => {
+    await openYourData(page);
+    await page.locator("#export-btn").click();
+    await expect(page.locator("#report-view")).toBeVisible();
+    await page.locator("#logout-btn").evaluate((button: HTMLElement) => button.click());
+    await expect(page.locator("#auth-screen")).toBeVisible();
+    await expect(page.locator("#report-view")).toBeHidden();
+    await expect(page.locator("#report-view .report")).toHaveCount(0);
   });
 
   test("each visit starts the report language from the app's", async ({ page, api: _api }) => {

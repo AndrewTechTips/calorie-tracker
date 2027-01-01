@@ -463,20 +463,21 @@ export const ro: Translation<typeof en> = {
     "atCapacity": "Scanarea AI este momentan la capacitate maximă. Încearcă puțin mai târziu, sau înregistrează manual."
   },
   "export": {
-    "sectionTitle": "Exportă-ți datele",
-    "hint": "Descarcă un raport PDF curat și ușor de citit cu mesele, apa și greutatea înregistrate.",
-    "rangeLabel": "Interval",
-    "range2days": "Ultimele 2 zile",
-    "range3days": "Ultimele 3 zile",
-    "rangeAll": "Toată săptămâna",
-    "exportBtn": "Exportă datele",
-    "exportSuccess": "Export descărcat",
-    "exportFailed": "Nu am putut exporta datele"
+    "sectionTitle": "Raportul tău",
+    "hint": "Mesele, greutatea și antrenamentele tale, pe câteva pagini clare. Îl citești aici, apoi îl salvezi ca PDF sau îl trimiți antrenorului ori medicului.",
+    "rangeLabel": "Perioada",
+    "day": "zi",
+    "days": "zile",
+    "exportBtn": "Vezi raportul",
+    "save": "Salvează PDF",
+    "send": "Trimite",
+    "exportSuccess": "Raport salvat",
+    "exportFailed": "Nu am putut face raportul"
   },
   "pdfArchive": {
     "linkLabel": "Arhivă PDF",
     "title": "Arhivă PDF",
-    "empty": "Niciun raport arhivat încă. Rapoartele exportate sunt salvate aici automat.",
+    "empty": "Încă nu e niciun raport aici. Cele salvate sau trimise ajung aici singure.",
     "usageHint": "{{count}} din {{max}} rapoarte salvate · {{size}} folosit pe acest dispozitiv",
     "download": "Descarcă",
     "share": "Distribuie",

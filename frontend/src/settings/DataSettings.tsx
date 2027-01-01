@@ -1,8 +1,9 @@
-// Settings → Your data: the PDF export and the on-device archive of every report
-// exported.
+// Settings → Your data: the report, and the archive on this device of every one
+// saved or sent.
 import { ForwardIcon, ReportIcon, TrashIcon } from "../components/icons";
 import { useEffect, useState } from "react";
-import { getLocale } from "../i18n/runtime";
+import { counted } from "../i18n/counted";
+import { getLanguage, getLocale } from "../i18n/runtime";
 import { putBack } from "../data/undo";
 import { animateItemRemoval } from "../components/motion";
 import { deleteWithUndo } from "../components/deleteWithUndo";
@@ -15,23 +16,18 @@ import { Sheet, SheetClose } from "../components/Sheet";
 import { type Lang, useLanguage, useT } from "../i18n";
 import { downloadReport, forgetPrefetch, prefetchForShare, shareReport } from "./archiveFiles";
 import { type ArchiveEntry, getArchiveState, loadArchive, refreshArchiveUsage, setArchiveEntries, useArchive } from "./archiveStore";
-import { exportReport } from "./exportReport";
+import { viewReport } from "./exportReport";
 import { useSettingsOpens } from "./settingsSession";
 
-export const EXPORT_RANGES = [
-  { days: 2, key: "export.range2days" },
-  { days: 3, key: "export.range3days" },
-  { days: 7, key: "export.rangeAll" },
-] as const;
+const RANGES = ["7", "30", "90"] as const;
+type Range = (typeof RANGES)[number];
 
-const rangeKey = (days: number) => EXPORT_RANGES.find((r) => r.days === days)?.key ?? "export.rangeAll";
-
-function ExportCard() {
+function ReportCard() {
   const t = useT();
   const appLang = useLanguage();
   const opens = useSettingsOpens();
   const [lang, setLang] = useState<Lang>(appLang);
-  const [days, setDays] = useState(7);
+  const [days, setDays] = useState<Range>("7");
   const [busy, setBusy] = useState(false);
 
   // Each visit starts from the app's language; a report can still be made
@@ -39,10 +35,11 @@ function ExportCard() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: opens is the trigger
   useEffect(() => setLang(appLang), [opens]);
 
-  const exportPdf = async () => {
+  const view = async () => {
+    if (busy) return;
     setBusy(true);
     try {
-      if (await exportReport(days, lang)) showToast(t("export.exportSuccess"), "success");
+      await viewReport(Number(days), lang);
     } catch (error) {
       showToast(error instanceof Error && error.message ? error.message : t("export.exportFailed"), "error");
     } finally {
@@ -54,6 +51,13 @@ function ExportCard() {
     <div className="settings-subsection export-card">
       <h3>{t("export.sectionTitle")}</h3>
       <p className="settings-hint">{t("export.hint")}</p>
+      <SegmentedControl
+        className="export-range-tabs"
+        label={t("export.rangeLabel")}
+        value={days}
+        onChange={setDays}
+        options={RANGES.map((value) => ({ value, label: counted(Number(value), t("export.day"), t("export.days"), appLang) }))}
+      />
       {/* The report's language, independent of the app's. */}
       <SegmentedControl
         className="export-lang-tabs"
@@ -65,24 +69,11 @@ function ExportCard() {
           { value: "ro", label: "Română" },
         ]}
       />
-      <div className="export-row">
-        <select
-          id="export-range"
-          className="export-select"
-          aria-label={t("export.rangeLabel")}
-          value={days}
-          onChange={(event) => setDays(Number(event.target.value))}
-        >
-          {EXPORT_RANGES.map((range) => (
-            <option key={range.days} value={range.days}>
-              {t(range.key)}
-            </option>
-          ))}
-        </select>
-        <button type="button" className="btn btn-primary" id="export-btn" disabled={busy} onClick={exportPdf}>
-          {t("export.exportBtn")}
-        </button>
-      </div>
+      {/* Not `disabled`: it would let go of the focus, which comes back here
+          when the report closes. */}
+      <button type="button" className="btn btn-primary" id="export-btn" aria-disabled={busy} onClick={view}>
+        {t("export.exportBtn")}
+      </button>
     </div>
   );
 }
@@ -90,7 +81,7 @@ function ExportCard() {
 function ArchiveRow({ entry, canShare }: { entry: ArchiveEntry; canShare: boolean }) {
   const t = useT();
   const date = new Date(entry.createdAt).toLocaleDateString(getLocale(), { year: "numeric", month: "short", day: "numeric" });
-  const meta = `${date} · ${t(rangeKey(entry.days))} · ${formatFileSize(entry.sizeBytes)}`;
+  const meta = `${date} · ${counted(entry.days, t("export.day"), t("export.days"), getLanguage())} · ${formatFileSize(entry.sizeBytes)}`;
   const failed = () => showToast(t("pdfArchive.openFailed"), "error");
 
   const remove = async () => {
@@ -193,7 +184,7 @@ export function DataSettings() {
 
   return (
     <>
-      <ExportCard />
+      <ReportCard />
       <button
         type="button"
         className="settings-link-row"
