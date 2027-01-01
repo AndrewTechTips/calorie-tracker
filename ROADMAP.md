@@ -27,8 +27,8 @@ Everything else that was planned is in the app. How it came to be is in the git 
 
 - **Name.** Play Store, App Store, EUIPO/TMview and the domain, checked together. The `ironlog_*`
   storage keys and the sign-in key stay as they are, or everyone loses what is on their device.
-- **Logo**, with everything drawn from it: adaptive and monochrome icons, splash, notification badge,
-  and the letters "IL" wherever they stand for one today.
+- **Logo.** Drawn and in the app (`frontend/design/logo/`). Check with the name that it is not too near
+  somebody's mark.
 - **Domain** for the app and the API: CORS, the CSP's `connect-src`, `API_BASE_URL` in
   `frontend/src/config.ts` and in `frontend/public/sw.js`, the addresses in Supabase Auth, the VAPID
   subject. The domain root needs a short page about the app; today it opens on a sign-in form.

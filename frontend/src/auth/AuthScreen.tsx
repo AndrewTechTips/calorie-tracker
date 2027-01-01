@@ -11,6 +11,7 @@ import { couldNotOpen } from "../components/couldNotOpen";
 import { changeLanguage, type CoreKey, getLanguage, t, useLanguage, useT } from "../i18n";
 import { resolvedTheme, setTheme, subscribeTheme } from "../settings/theme";
 import { useAuthView } from "./authStore";
+import { Logo } from "../components/Logo";
 import { AuthOllie, GoogleLogo, LampFixture, ProofChips } from "./authArt";
 import { keepSignupPhoto } from "./profileFill";
 import { hideEyes, pullLamp, react, say, setMood } from "./stage";
@@ -677,7 +678,7 @@ export function AuthScreen({ onReady }: { onReady: () => void }) {
         <AuthOllie />
         <div className="auth-card glass auth-card-enter">
           <div className="brand">
-            <span className="brand-mark">IL</span>
+            <Logo className="brand-mark" />
             <h1>Iron Log</h1>
           </div>
           <ProofChips />

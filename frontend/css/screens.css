@@ -59,18 +59,10 @@
 }
 .auth-card-enter { animation: auth-card-in 0.6s var(--ease); }
 
-.brand { text-align: center; margin-bottom: 24px; }
+.brand { display: flex; align-items: center; justify-content: center; gap: 11px; margin-bottom: 20px; }
 .brand-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 52px; height: 52px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--c-calories), var(--c-carbs));
-  color: #17100c;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 18px;
-  margin-bottom: 14px;
+  flex: none;
+  width: 42px; height: 42px;
   animation: brand-mark-pulse 0.7s var(--ease-bounce) 0.15s both;
 }
 @keyframes brand-mark-pulse {
@@ -78,7 +70,7 @@
   55% { transform: scale(1.08); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
-.brand h1 { font-size: 24px; margin-bottom: 6px; }
+.brand h1 { font-size: 26px; letter-spacing: -0.02em; }
 
 /* ---------------------------------------------------------------------------
    Pull-string pendant lamp — dark/light theme toggle (see src/auth for the
@@ -841,6 +833,7 @@
 }
 .auth-tab:active { transform: scale(var(--press-scale)); }
 .auth-tab.active { color: var(--text-primary); }
+@media (max-width: 340px) { .auth-tab { padding-inline: 2px; font-size: 12px; } }
 
 .auth-form { display: flex; flex-direction: column; gap: 16px; }
 
