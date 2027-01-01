@@ -31,10 +31,11 @@ export function spotAt({ x, y }: Point, { hat = 0, held = 0 } = {}): Spot {
 }
 
 /** What he does with the thing in his left wing, and how high it reaches. */
-const HELD: Partial<Record<ThingId, { clip: Clip; line: "teddy" | "dumbbell" | "balloon"; top: number }>> = {
+const HELD: Partial<Record<ThingId, { clip: Clip; line: "teddy" | "dumbbell" | "balloon" | "carrot"; top: number }>> = {
   teddy: { clip: "hug", line: "teddy", top: 0.72 },
   dumbbell: { clip: "lift", line: "dumbbell", top: 0.6 },
   balloon: { clip: "tug", line: "balloon", top: 1.4 },
+  carrot: { clip: "hug", line: "carrot", top: 0.66 },
 };
 const inHand = () => {
   const { hand } = lookOf(getWardrobe());
@@ -176,7 +177,7 @@ export function bringToLife(viewer: ModelViewerElement, stage: HTMLElement, back
   let down: number | null = null;
 
   /** One of the two or three things he says to it, in turn. */
-  const lineFor = (spot: "head" | "belly" | "wing" | "teddy" | "dumbbell" | "balloon") => say?.(`touch.${spot}${(turns++ % 2) + 1}` as "touch.head1") ?? null;
+  const lineFor = (spot: "head" | "belly" | "wing" | "teddy" | "dumbbell" | "balloon" | "carrot") => say?.(`touch.${spot}${(turns++ % 2) + 1}` as "touch.head1") ?? null;
 
   const heart = () => {
     if (!PetController.isHeld() || !finger) return stopHearts();

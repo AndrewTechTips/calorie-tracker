@@ -9,8 +9,8 @@ vi.mock("../../src/api/api", () => ({ api }));
 const store = new Map<string, string>();
 beforeEach(() => {
   vi.resetModules();
-  // Summer: nothing is given out for the season.
-  vi.useFakeTimers({ now: new Date(2027, 6, 10, 12) });
+  // Spring: nothing is given out for the season.
+  vi.useFakeTimers({ now: new Date(2027, 3, 10, 12) });
   store.clear();
   api.updateWardrobe.mockReset().mockResolvedValue({});
   vi.stubGlobal("localStorage", {
@@ -35,8 +35,8 @@ const sent = () => vi.advanceTimersByTimeAsync(1000);
 describe("the list", () => {
   it("each thing comes with a badge that exists, for the same amount, in three places", async () => {
     const { THINGS, earnedWith } = await visit();
-    const of = { taps: "ollieTapCount", savedMeals: "savedMealsCount", bestStreak: "bestStreak", workouts: "workoutsCount", meals: "logsCount", waterDays: "waterStreak", careDays: "petCareStreak" } as const;
-    const none = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, meals: 0, waterDays: 0, careDays: 0 };
+    const of = { taps: "ollieTapCount", savedMeals: "savedMealsCount", bestStreak: "bestStreak", workouts: "workoutsCount", meals: "logsCount", measurements: "measurementsCount", fiberDays: "fiberStreak", waterDays: "waterStreak", careDays: "petCareStreak" } as const;
+    const none = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, meals: 0, measurements: 0, fiberDays: 0, waterDays: 0, careDays: 0 };
     const empty = Object.fromEntries(Object.values(of).map((key) => [key, 0]));
     for (const thing of THINGS) {
       if (thing.season) continue;
@@ -44,7 +44,7 @@ describe("the list", () => {
       expect(badge?.target, thing.badge).toBe(thing.target);
       const stats = { ...empty, [of[thing.of]]: thing.target } as never;
       expect(badge?.value(stats), thing.badge).toBe(thing.target);
-      expect(earnedWith({ ...none, [thing.of]: thing.target }, "07-10")).toContain(thing.id);
+      expect(earnedWith({ ...none, [thing.of]: thing.target }, "04-10")).toContain(thing.id);
     }
     expect(new Set(THINGS.map(({ place }) => place))).toEqual(new Set(["head", "face", "body", "hand"]));
   });
@@ -103,9 +103,11 @@ describe("what is his", () => {
     vi.setSystemTime(new Date(2027, 11, 24, 23, 59));
     w.hearWardrobe(NONE);
     expect(w.now()).toMatchObject({ owned: ["santa"], fresh: ["santa"] });
-    vi.setSystemTime(new Date(2028, 1, 1));
+    vi.setSystemTime(new Date(2028, 3, 1));
     w.checkBadges({ taps: 1 });
     expect(w.now().owned).toEqual(["flower", "santa"]);
+    // One follows the other, with no day for both, and a leap year's last one in it.
+    expect(["01-07", "01-08", "02-29", "03-01", "05-31", "06-01", "08-31", "09-01"].map((day) => w.earnedWith(w.now().counts, day).filter((id) => id !== "flower").join())).toEqual(["santa", "beanie", "beanie", "", "", "duck", "duck", ""]);
   });
 
   it("glasses go with any hat, in the same tab", async () => {

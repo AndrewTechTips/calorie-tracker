@@ -81,7 +81,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function setup({ hand }: { hand?: "teddy" | "dumbbell" | "balloon" } = {}) {
+async function setup({ hand }: { hand?: "teddy" | "dumbbell" | "balloon" | "carrot" } = {}) {
   (await import("../../src/data/accountStorage")).setAccount("alice");
   if (hand) (await import("../../src/coach/wardrobe")).hearWardrobe({ owned: [hand], worn: { hand } });
   const { CLIPS, PetController } = await import("../../src/coach/ollie3d");
@@ -180,6 +180,7 @@ describe("touched", () => {
     ["teddy", "hug"],
     ["dumbbell", "lift"],
     ["balloon", "tug"],
+    ["carrot", "hug"],
   ] as const)("the %s in his wing: he shows you", async (hand, clip) => {
     const { down, later, model, bubble } = await setup({ hand });
     down(-0.5, 0.4);

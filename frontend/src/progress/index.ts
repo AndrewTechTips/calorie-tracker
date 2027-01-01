@@ -137,8 +137,8 @@ function renderFromCache() {
     ollieTapCount: ollieTaps(),
   });
   setMilestoneStats(stats, consistencyScore(days, streak));
-  // Ollie's clothes: only these days say how the water went.
-  checkBadges({ waterDays: stats.waterStreak, careDays: stats.petCareStreak });
+  // Ollie's clothes: only these days say how the water and the fibre went.
+  checkBadges({ measurements: stats.measurementsCount, fiberDays: stats.fiberStreak, waterDays: stats.waterStreak, careDays: stats.petCareStreak });
   // The hero, the Calories and Macros sections and the retention note read
   // these. The store copies the days (syncLiveTotals patches them in place)
   // and ignores a paint that changes nothing.

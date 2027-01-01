@@ -172,7 +172,9 @@ export const en = {
     "dumbbell1": "Three reps. Were you counting?",
     "dumbbell2": "Light warm-up. Very light.",
     "balloon1": "It keeps trying to leave.",
-    "balloon2": "See how it dances?"
+    "balloon2": "See how it dances?",
+    "carrot1": "It's mine. Okay, we can share.",
+    "carrot2": "It smells like a garden."
   },
   "sounds": {
     "title": "His sounds",
@@ -196,8 +198,12 @@ export const en = {
     "tabs": { "head": "Head", "body": "Body", "hand": "Hand" },
     "tabsLabel": "Where it goes",
     "newIn": "something new",
-    "present": "A present for the holidays.",
-    "season": { "santa": "Comes in December, for everyone who visits him." },
+    "present": "A present, because you came by.",
+    "season": {
+      "santa": "Comes in December, for everyone who visits him.",
+      "beanie": "Comes in January and February, for everyone who visits him.",
+      "duck": "Comes in summer, for everyone who visits him."
+    },
     "things": {
       "flower": "Flower",
       "chef": "Chef's hat",
@@ -211,7 +217,12 @@ export const en = {
       "santa": "Santa hat",
       "sunglasses": "Sunglasses",
       "bowtie": "Bow tie",
-      "teddy": "Teddy bear"
+      "teddy": "Teddy bear",
+      "beanie": "Bobble hat",
+      "glasses": "Round glasses",
+      "belt": "Champion's belt",
+      "duck": "Duck ring",
+      "carrot": "Carrot"
     },
     "say": {
       "flower": "For me? I'm never taking it off.",
@@ -226,7 +237,12 @@ export const en = {
       "santa": "Ho, ho, hoo! That's owl for Merry Christmas.",
       "sunglasses": "Cool, calm and hydrated.",
       "bowtie": "The name's Ollie. Just Ollie.",
-      "teddy": "He's called Bruno. He says you're the best."
+      "teddy": "He's called Bruno. He says you're the best.",
+      "beanie": "Now it can snow. I'm ready.",
+      "glasses": "I see it clearly now: you're doing great.",
+      "belt": "50 workouts. The title is yours, I just wear the belt.",
+      "duck": "I can't swim. She can.",
+      "carrot": "Fibre you can hear. Crunch!"
     }
   },
   "milestones": {
@@ -479,7 +495,9 @@ export const ro: Translation<typeof en> = {
     "dumbbell1": "Trei repetări. Ai numărat?",
     "dumbbell2": "O încălzire ușoară. Foarte ușoară.",
     "balloon1": "Tot vrea să plece.",
-    "balloon2": "Vezi cum dansează?"
+    "balloon2": "Vezi cum dansează?",
+    "carrot1": "E al meu. Bine, îl împărțim.",
+    "carrot2": "Miroase a grădină."
   },
   "sounds": {
     "title": "Sunetele lui",
@@ -503,8 +521,12 @@ export const ro: Translation<typeof en> = {
     "tabs": { "head": "Cap", "body": "Corp", "hand": "Mână" },
     "tabsLabel": "Unde se pune",
     "newIn": "ceva nou",
-    "present": "Un cadou de sărbători.",
-    "season": { "santa": "Vine în decembrie, pentru oricine trece pe la el." },
+    "present": "Un cadou, pentru că ai trecut pe la el.",
+    "season": {
+      "santa": "Vine în decembrie, pentru oricine trece pe la el.",
+      "beanie": "Vine în ianuarie și februarie, pentru oricine trece pe la el.",
+      "duck": "Vine vara, pentru oricine trece pe la el."
+    },
     "things": {
       "flower": "Floare",
       "chef": "Bonetă",
@@ -518,7 +540,12 @@ export const ro: Translation<typeof en> = {
       "santa": "Căciulă",
       "sunglasses": "Ochelari",
       "bowtie": "Papion",
-      "teddy": "Ursuleț"
+      "teddy": "Ursuleț",
+      "beanie": "Fes cu ciucure",
+      "glasses": "Ochelari rotunzi",
+      "belt": "Centură de campion",
+      "duck": "Colac-rățușcă",
+      "carrot": "Morcov"
     },
     "say": {
       "flower": "Pentru mine? N-o mai dau jos.",
@@ -533,7 +560,12 @@ export const ro: Translation<typeof en> = {
       "santa": "Ho, ho, huu! Adică Crăciun fericit, pe limba bufnițelor.",
       "sunglasses": "Relaxat, răcoros și hidratat.",
       "bowtie": "Numele meu e Ollie. Doar Ollie.",
-      "teddy": "Îl cheamă Bruno. Zice că ești cel mai bun om."
+      "teddy": "Îl cheamă Bruno. Zice că ești cel mai bun om.",
+      "beanie": "Acum poate să și ningă. Sunt pregătit.",
+      "glasses": "Acum văd clar: te descurci de minune.",
+      "belt": "50 de antrenamente. Titlul e al tău, eu port centura.",
+      "duck": "Nu știu să înot. Ea știe.",
+      "carrot": "Fibre care se aud. Cronț!"
     }
   },
   "milestones": {

@@ -498,7 +498,7 @@ wearing("medal", "medal", (moved(disc_of(0.084, 0.016), rx(76), disc), GOLD * 0.
 
 def star(U, V):
     a = 2 * pi * U
-    r = 0.046 * (1 - 0.52 * np.abs(((U * 5) % 1) * 2 - 1)) * V
+    r = 0.046 * (0.48 + 0.52 * np.abs(((U * 5) % 1) * 2 - 1)) * V
     return disc + tilted(np.stack([r * np.sin(a), r * np.cos(a), 0.018 + 0.012 * (1 - V)], -1))
 
 
@@ -536,6 +536,125 @@ wearing("cape", "cape", (surface(cloth, 40, 8, lambda p, v: p * [0, 1, 0]), lamb
 wearing("cape", "body", (tube(lambda T: round_him(2 * pi * T, 0.67 - 0.035 * np.clip(np.cos(2 * pi * T), 0, 1) ** 3, 0.018), lambda T: np.full_like(T, 0.032), 7, 32, 0.8, UP, True), RED, "matt"),
         (ball(round_him(np.array(0.0), np.array(0.622), 0.055), [0.040, 0.040, 0.020], 16, 8), GOLD, "metal"))
 
+
+def beanie():
+    """Pulled over his band; the tips of his ears come out through the wool."""
+    on_band = lambda v: HEAD + turned(TILT, v)
+    lie = lambda T, r, y: np.stack([r * np.sin(2 * pi * T), np.full_like(T, y), r * np.cos(2 * pi * T)], -1)
+    ribs = lambda p: np.cos(12 * np.arctan2(*(p - HEAD)[:, [0, 2]].T))[:, None]
+
+    # Its rings lie where the stripe begins and ends, so that its edges are sharp.
+    rings = np.radians([0, 10, 18.4, 19.6, 28.4, 29.6, 39, 49, 59, 69, 79, 86, 90])
+
+    def dome(U, V):
+        b = np.interp(V, np.linspace(0, 1, 13), rings)
+        knit = 1 + 0.012 * np.cos(2 * pi * 9 * U) * np.cos(b)
+        return on_band(np.stack([0.292 * knit * np.cos(b) * np.sin(2 * pi * U), 0.185 + 0.275 * np.sin(b), 0.292 * knit * np.cos(b) * np.cos(2 * pi * U)], -1))
+
+    def wool(p):
+        up = turned(TILT * [-1, -1, -1, 1], p - HEAD)
+        blue = WOOL * (1 - 0.16 * smooth(0.5 - 0.9 * np.cos(9 * np.arctan2(up[:, 0], up[:, 2]))))[:, None]
+        return np.where((np.abs(up[:, 1] - 0.297) < 0.022)[:, None], CREAM, blue)
+
+    top = on_band(np.array([0, 0.505, 0.0]))
+    fluffy = lambda d: d * (1 + 0.07 * np.sin(d[..., :1] * 75) * np.sin(d[..., 1:2] * 75 + 1) * np.sin(d[..., 2:] * 75 + 2))
+    return [
+        (surface(dome, 36, 12, lambda p, v: HEAD + [0, 0.1, 0]), wool, "matt"),
+        (tube(lambda T: on_band(lie(T, 0.284, 0.197)), lambda T: 0.060 + 0.0045 * np.cos(2 * pi * 12 * T), 7, 48, 0.72, turned(TILT, UP), True), lambda p: CREAM * (0.94 + 0.06 * ribs(p)), "matt"),
+        (ball(top, 0.094, 18, 11, 1, 0, fluffy), EMBER, "matt"),
+    ]
+
+
+WOOL = paint("#3f7be0", 0.85)
+wearing("beanie", "head", *beanie())
+
+
+def glasses():
+    """Round, and only the frames: glass would be one more thing to blend."""
+    things, r, far, inner = [], 0.157, 0.206, []
+    for side, k in (("L", -1), ("R", 1)):
+        eye, u, across, over = eyes[side]
+        at = lambda a, eye=eye, u=u, across=across, over=over: eye + r * np.cos(a)[..., None] * across + r * np.sin(a)[..., None] * over + np.sqrt(far**2 - r**2) * u
+        things.append((tube(lambda T, at=at: at(2 * pi * T), lambda T: np.full_like(T, 0.0165), 6, 32, 1, u, True), AMBER, "glossy"))
+        inner.append(at(np.array(pi * 0.80 if k > 0 else pi * 0.20)))
+        out = at(np.array(pi * 0.06 if k > 0 else pi * 0.94))
+        things.append((tube(curve(out, HEAD + [k * 0.360, 0.040, 0.12], HEAD + [k * 0.318, 0.03, -0.09]), lambda T: np.full_like(T, 0.013), 6, 10), AMBER, "glossy"))
+    a, b = inner
+    things.append((tube(curve(a, (a + b) / 2 + [0, 0.020, 0.014], b), lambda T: np.full_like(T, 0.015), 6, 8), AMBER, "glossy"))
+    return things
+
+
+AMBER = paint("#b5651d", 0.85)
+wearing("glasses", "head", *glasses())
+
+
+def plate(a0, y0, outline, off, thick, nu=40):
+    """A flat piece that lies on him, its middle at a0 round and y0 up."""
+
+    def f(U, V):
+        q, edge = np.minimum(V / 0.7, 1), np.clip((V - 0.7) / 0.3, 0, 1)
+        r = outline(U) * (q * 0.94 + 0.06 * np.sin(pi / 2 * edge))
+        return round_him(a0 + r * np.sin(2 * pi * U) / 0.34, y0 + r * np.cos(2 * pi * U), off + thick * np.cos(pi / 2 * edge))
+
+    return surface(f, nu, 4, lambda p, v: round_him(np.array(a0), np.array(y0), -0.12))
+
+
+def shield(U, k=1.0):
+    """The drawing's outline, as how far it is at each angle."""
+    right = np.array([[0, 17], [6, 13.4], [14.5, 13.8], [17.3, 5], [16.5, -4.5], [10, -12.5], [0, -16.5]]) * S
+    fine = np.concatenate([np.linspace(a, b, 12) for a, b in zip(right, right[1:])])
+    a = np.abs(((U + 0.5) % 1) - 0.5) * 2 * pi
+    return k * np.interp(a, np.arctan2(fine[:, 0], fine[:, 1]), np.hypot(fine[:, 0], fine[:, 1]))
+
+
+def belt():
+    y, star_ = 0.272, lambda U: 0.080 * (0.46 + 0.54 * np.abs(((U * 5) % 1) * 2 - 1))
+    low = lambda T: y + 0.022 - 0.022 * np.cos(2 * pi * T)
+    things = [(tube(lambda T: round_him(2 * pi * T, low(T), 0.010), lambda T: np.full_like(T, 0.074), 6, 36, 0.24, UP, True), INK_SOFT, "glossy"),
+              (plate(0.0, y, shield, 0.022, 0.022, 36), GOLD * 0.9, "metal"),
+              (plate(0.0, y, lambda U: shield(U, 0.78), 0.040, 0.014, 36), GOLD * 0.82, "glossy"),
+              (plate(0.0, y + 0.004, star_, 0.050, 0.014, 20), WHITE, "matt")]
+    for k in (-1, 1):
+        things += [(plate(k * 0.78, y + 0.008, lambda U: np.full_like(U, 0.064), 0.020, 0.018, 18), GOLD * 0.9, "metal"),
+                   (plate(k * 0.78, y + 0.008, lambda U: np.full_like(U, 0.042), 0.034, 0.010, 14), GOLD * 0.82, "glossy"),
+                   (ball(round_him(np.array(k * 0.335), np.array(y + 0.050), 0.050), 0.014, 8, 6), RED, "glossy")]
+    return things
+
+
+wearing("belt", "body", *belt())
+
+
+def duck():
+    """A swimming ring: his wings hang inside it. Its head is on the side of
+    the wing that holds nothing."""
+    y, r = 0.215, 0.086
+    ring = lambda a: np.stack([0.515 * np.sin(a), y + 0.012 * np.cos(a), 0.420 * np.cos(a) - 0.01], -1)
+    a = 0.66
+    at, out = ring(np.array(a)), unit(np.array([sin(a), 0, cos(a)]))
+    side = np.cross(UP, out)
+    put = lambda f, u, o: f * out + u * UP + o * side
+    lie = lambda d: d[..., :1] * side + d[..., 1:2] * UP + d[..., 2:] * out
+    head = at + put(0.012, 0.222, 0)
+    back = ring(np.array(a + pi))
+    things = [
+        (tube(lambda T: ring(2 * pi * T), lambda T: np.full_like(T, r), 10, 44, 1, UP, True), lambda p: DUCK_DARK + (DUCK - DUCK_DARK) * smooth((p[:, 1] - y + 0.07) / 0.06)[:, None], "glossy"),
+        (ball(at + put(0, 0.10, 0), [0.088, 0.110, 0.088], 12, 6), DUCK, "glossy"),
+        (ball(head, 0.118, 16, 11), DUCK, "glossy"),
+        (ball(head + put(0.125, -0.028, 0), [0.066, 0.024, 0.062], 12, 7, 1, 0, lie), EMBER, "glossy"),
+        (tube(curve(head + put(-0.02, 0.10, 0), head + put(-0.01, 0.16, 0), head + put(-0.06, 0.168, 0)), lambda T: 0.018 - 0.008 * T, 6, 6), DUCK, "glossy"),
+        (tube(curve(back + [0, 0.05, 0], back - 0.05 * out + [0, 0.10, 0], back - 0.12 * out + [0, 0.17, 0]), lambda T: 0.058 * (1 - T) ** 0.7 + 0.014, 9, 8), DUCK, "glossy"),
+    ]
+    for k in (-1, 1):
+        look = unit(put(0.80, 0.24, k * 0.60))
+        things += [(ball(head + 0.109 * look, 0.021, 10, 7), INK, "glossy"), (ball(head + 0.127 * unit(look + 0.06 * UP), 0.0065, 6, 4), WHITE, "glossy"),
+                   (ball(head + 0.110 * unit(put(0.72, -0.20, k * 0.75)), [0.018, 0.012, 0.018], 8, 5), EMBER * 0.9 + 0.1, "matt")]
+    return things
+
+
+DUCK, DUCK_DARK = paint("#ffcf33", 0.95), paint("#f0ae12", 0.85)
+wearing("duck", "body", *duck())
+
+
 # In his left hand: the right one feeds him and waves.
 held = joints["handL"][1] + np.array([-0.020, -0.070, 0.070])
 
@@ -550,7 +669,6 @@ def dumbbell():
 
 
 wearing("dumbbell", "handL", *dumbbell())
-
 
 
 def teddy():
@@ -579,6 +697,24 @@ BEAR = 1.18  # his size
 HONEY, HONEY_LIGHT = paint("#b9763f", 0.85), paint("#f0cf9f", 0.88)
 joint("balloon", "handL", held)
 wearing("teddy", "balloon", *teddy())
+
+
+def carrot():
+    """Its leaves up, its tip down, whatever his wing does: the balloon's joint."""
+    turn, at = mul(rz(10), ry(-20), rx(8)), held + [0.008, 0.078, 0.030]
+    bite = lambda T: 0.006 * np.exp(-(((T[..., None] - np.array([0.22, 0.40, 0.56, 0.72])) / 0.03) ** 2)).sum(-1)
+    body = tube(lambda T: np.stack([0.012 * np.sin(3 * T), 0.155 - 0.34 * T, 0 * T], -1), lambda T: 0.074 * (1 - T) ** 0.72 + 0.012 - bite(T) * (1 - 0.5 * T), 12, 26)
+    lines = lambda p: CARROT * (1 - 0.30 * np.exp(-((((0.155 - turned(turn * [-1, -1, -1, 1], p - at)[:, 1:2]) / 0.34 - np.array([0.22, 0.40, 0.56, 0.72])) / 0.022) ** 2)).sum(1))[:, None]
+    things = [(moved(body, turn, at), lines, "matt")]
+    for x, z, y in ((-0.085, 0.02, 0.15), (0.0, -0.015, 0.20), (0.085, 0.015, 0.14)):
+        leaf = tube(curve([x * 0.15, 0.17, 0], [x * 0.5, 0.17 + y * 0.6, z], [x, 0.17 + y, z]), lambda T: 0.013 + 0.018 * np.sin(pi * np.clip(T, 0, 1)) ** 0.8, 7, 8, 0.8)
+        things.append((moved(leaf, turn, at), LEAF, "matt"))
+    return things
+
+
+CARROT = paint("#ff8a2b", 0.9)
+wearing("carrot", "balloon", *carrot())
+
 
 STRING, AWAY = 0.60, rz(9)  # how long, and leaning away from his head
 

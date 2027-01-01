@@ -7,10 +7,10 @@ is owned. It is only clothes: nothing here is worth protecting from its owner.
 """
 
 THINGS: dict[str, tuple[str, ...]] = {
-    "head": ("flower", "chef", "headphones", "crown", "santa"),
-    "face": ("sunglasses",),
-    "body": ("bowtie", "scarf", "medal", "cape"),
-    "hand": ("dumbbell", "teddy", "balloon"),
+    "head": ("flower", "chef", "headphones", "crown", "santa", "beanie"),
+    "face": ("sunglasses", "glasses"),
+    "body": ("bowtie", "scarf", "medal", "cape", "belt", "duck"),
+    "hand": ("dumbbell", "carrot", "teddy", "balloon"),
 }
 KNOWN = tuple(thing for things in THINGS.values() for thing in things)
 

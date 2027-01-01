@@ -26,7 +26,7 @@ One skinned mesh, two materials, colours in the vertices, no textures.
 | `cuddle` (loop) | while his head is stroked |
 | `tickle` | his belly is touched |
 | `fiveL`, `fiveR` | a wing is touched: that one goes up |
-| `hug`, `lift`, `tug` | the teddy, the dumbbell, the balloon is touched, or by himself |
+| `hug`, `lift`, `tug` | the teddy or the carrot, the dumbbell, the balloon is touched, or by himself |
 | `yawn`, `fluff`, `peer`, `spin` | by himself, when nobody touches him (`src/coach/life.ts`) |
 
 - A loop ends where it begins; a one-shot begins and ends as `idle` does.

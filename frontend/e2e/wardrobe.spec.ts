@@ -15,10 +15,10 @@ const hanger = (page: Page) => page.locator("#ollie-wardrobe-btn");
 const wearing = (page: Page) =>
   page.locator("#ollie-home use[href^='#wear-']").evaluateAll((uses) => uses.map((use) => use.getAttribute("href")?.slice(6)));
 const sent = (api: MockApi) => api.writes.filter((w) => w.key === "PUT /pet/wardrobe").map((w) => w.body);
-/** And the present of the season, or these tests would go another way at the
- *  end of the year: every list sent has it too. */
+/** And the presents of the seasons, or these tests would go another way in
+ *  winter and in summer: every list sent has them too. */
 const has = (api: MockApi, owned: string[], worn = {}) => {
-  api.pet = { ...api.pet, owned: [...owned, "santa"], worn };
+  api.pet = { ...api.pet, owned: [...owned, "santa", "beanie", "duck"], worn };
 };
 const meals = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ id: `m${i}`, name: `Meal ${i}`, type: "meal", servings: 1, calories: 300, protein: 10, carbs: 30, fats: 5, weight_g: 100, created_at: new Date().toISOString() })) as unknown as MockApi["savedMeals"];
@@ -39,7 +39,7 @@ test("a thing goes on with a tap and off with another, one in each place, and is
   has(api, ["flower", "chef", "cape"]);
   await openApp(page);
   await openWardrobe(page);
-  await expect(about(page)).toContainText("He has 4 of 13.");
+  await expect(about(page)).toContainText("He has 6 of 18.");
   await expect(page.locator(".ollie-bottom-dock")).toBeHidden();
   await thing(page, "flower").click();
   await expect(thing(page, "flower")).toHaveAttribute("aria-pressed", "true");
@@ -50,9 +50,9 @@ test("a thing goes on with a tap and off with another, one in each place, and is
   await turnTo(page, "head");
   await thing(page, "chef").click();
   await expect(thing(page, "flower")).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "santa", "cape"], worn: { head: "chef", body: "cape" } });
+  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "santa", "beanie", "cape", "duck"], worn: { head: "chef", body: "cape" } });
   await thing(page, "chef").click();
-  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "santa", "cape"], worn: { head: null, body: "cape" } });
+  await expect.poll(() => sent(api).at(-1)).toEqual({ owned: ["flower", "chef", "santa", "beanie", "cape", "duck"], worn: { head: null, body: "cape" } });
   await page.locator("#ollie-wardrobe-done").click();
   await expect(panel(page)).toBeHidden();
   await expect(page.locator("#ai-coach-suggestions")).toBeVisible();
@@ -86,7 +86,7 @@ test("a badge brings him something: he says so on the home screen, and a tap ope
   await openApp(page);
   await expect(page.locator(".oh-gift")).toBeVisible();
   await expect(page.locator("#ollie-aside")).toHaveText("I got 2 presents! Tap me to open them.", { timeout: 10_000 });
-  await expect.poll(() => sent(api).at(-1)).toMatchObject({ owned: ["flower", "chef", "santa", "dumbbell"] });
+  await expect.poll(() => sent(api).at(-1)).toMatchObject({ owned: ["flower", "chef", "santa", "beanie", "duck", "dumbbell"] });
   await page.locator("#status-banner").click();
   await expect(panel(page)).toBeVisible({ timeout: 10_000 });
   await expect(page.locator(".is-wrapped")).toHaveCount(1);
@@ -156,7 +156,7 @@ test("a badge says what he gets, and once earned dresses him from there", async 
   await expect(panel(page)).toBeVisible({ timeout: 10_000 });
 });
 
-test("the first meal, and days of water, bring him something too", async ({ page, api }) => {
+test("days of water, and five measurements, bring him something too", async ({ page, api }) => {
   has(api, []);
   const today = new Date();
   api.trends = {
@@ -167,9 +167,10 @@ test("the first meal, and days of water, bring him something too", async ({ page
       return { date, calories: 0, protein: 0, carbs: 0, fats: 0, water_ml: i > 2 ? 2600 : 0, weight_kg: null, adherent: false };
     }),
   } as unknown as MockApi["trends"];
+  api.measurements = Array.from({ length: 5 }, (_, i) => ({ id: `w${i}`, name: "Waist", value_cm: 80, logged_at: `2026-12-0${i + 1}`, created_at: "2026-12-05T08:00:00Z" })) as unknown as MockApi["measurements"];
   await openApp(page);
   // Worked out from the Progress tab's data, with nobody opening it.
-  await expect.poll(() => sent(api).at(-1), { timeout: 15_000 }).toMatchObject({ owned: ["santa", "sunglasses"] });
+  await expect.poll(() => sent(api).at(-1), { timeout: 15_000 }).toMatchObject({ owned: ["santa", "beanie", "sunglasses", "glasses", "duck"] });
 });
 
 test("a change the server refused is kept, and sent the next time", async ({ page, api }) => {
@@ -182,7 +183,7 @@ test("a change the server refused is kept, and sent the next time", async ({ pag
   await refused;
   api.failWith.delete("PUT /pet/wardrobe");
   await page.reload();
-  await expect.poll(() => sent(api)).toEqual([{ owned: ["flower", "santa"], worn: { head: "flower" } }]);
+  await expect.poll(() => sent(api)).toEqual([{ owned: ["flower", "santa", "beanie", "duck"], worn: { head: "flower" } }]);
   expect(await wearing(page)).toEqual(["flower"]);
 });
 
@@ -218,9 +219,10 @@ for (const [lang, width, height] of [["ro", 412, 915], ["en", 360, 640], ["ro", 
       const things: { wide: number; w: number; h: number }[] = [];
       const opening = await about(page).evaluate((e) => e.scrollHeight - e.clientHeight);
       expect(opening).toBeLessThanOrEqual(1);
-      for (const [tab, count] of [["head", 6], ["body", 4], ["hand", 3]] as const) {
+      for (const [tab, count] of [["head", 8], ["body", 6], ["hand", 4]] as const) {
       await turnTo(page, tab);
       await expect(names).toHaveCount(count);
+      await expect(page.locator("#ollie-wardrobe-done")).toBeInViewport({ ratio: 1 });
       for (let i = 0; i < count; i++) {
         await names.nth(i).click();
         const fits = await about(page).evaluate((e) => [e.scrollHeight - e.clientHeight, e.getBoundingClientRect().bottom - innerHeight] as const);

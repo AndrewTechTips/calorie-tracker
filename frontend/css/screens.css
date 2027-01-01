@@ -3955,6 +3955,7 @@
 .milestone-detail-sheet { text-align: center; align-items: center; display: flex; flex-direction: column; gap: 10px; }
 .milestone-detail-icon {
   position: relative;
+  flex: none; /* round on a short screen too */
   width: 76px;
   height: 76px;
   display: flex;
@@ -9175,12 +9176,13 @@
 .wardrobe-row::-webkit-scrollbar { display: none; }
 .wardrobe-thing {
   position: relative;
-  flex: 0 0 82px;
+  flex: none;
+  min-width: 82px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 10px 4px 8px;
+  padding: 10px 8px 8px;
   border: 1.5px solid transparent;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.11);
@@ -9270,7 +9272,7 @@
   background: #ffd34d;
 }
 /* The tabs say enough: the title is for a screen with room for both. */
-@media (max-width: 379px) { .wardrobe-head h3 { position: absolute; clip-path: inset(50%); } }
+@media (max-width: 379px), (max-height: 560px) and (min-width: 560px) and (max-width: 800px) { .wardrobe-head h3 { position: absolute; clip-path: inset(50%); } }
 @media (max-width: 300px) { .wardrobe-tabs button { padding: 0 9px; } .wardrobe-done { padding: 0 13px; } }
 @media (min-width: 760px) { .wardrobe-row { justify-content: safe center; } }
 /* A short screen: less air, and no bar under the numbers, or there would be no
@@ -9280,7 +9282,7 @@
   .wardrobe-head { padding: 6px 16px 4px; }
   .wardrobe-done { min-height: 36px; }
   .wardrobe-row { padding-bottom: 5px; }
-  .wardrobe-thing { flex-basis: 76px; gap: 3px; padding: 6px 4px 5px; }
+  .wardrobe-thing { min-width: 76px; gap: 3px; padding: 6px 7px 5px; }
   .wardrobe-art { width: 47px; height: 42px; }
   .wardrobe-about { height: 60px; padding-top: 3px; line-height: 1.35; }
   .wardrobe-track { display: none; }
@@ -9291,12 +9293,12 @@
   .ollie-wardrobe { left: 50%; background: rgba(6, 7, 12, 0.6); border-radius: 22px 0 0 0; }
   .ollie-wardrobe .wardrobe-camera { right: auto; left: -58px; top: auto; bottom: 16px; }
   .wardrobe-row {
-    justify-content: flex-start;
-    flex-wrap: wrap;
+    display: grid;
+    grid: repeat(2, 76px) / auto-flow max-content;
+    justify-content: start;
     row-gap: 22px;
     background: linear-gradient(#e2b27c, #a9713c 3px, #7d4f27 5px, transparent 5px) 0 4px / 100% 98px repeat-y;
   }
-  .wardrobe-thing { flex: 0 0 calc(25% - 6px); height: 76px; }
   .wardrobe-thing.is-next-place { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .wardrobe-in, .wardrobe-art { animation: none !important; } }

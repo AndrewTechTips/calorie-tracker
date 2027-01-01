@@ -23,12 +23,17 @@ export type ThingId =
   | "headphones"
   | "crown"
   | "santa"
+  | "beanie"
   | "sunglasses"
+  | "glasses"
   | "bowtie"
   | "scarf"
   | "medal"
   | "cape"
+  | "belt"
+  | "duck"
   | "dumbbell"
+  | "carrot"
   | "teddy"
   | "balloon";
 export type Look = Partial<Record<Place, ThingId | null>>;
@@ -44,9 +49,12 @@ export interface Counts {
   bestStreak: number;
   workouts: number;
   meals: number;
-  /** Days in a row with the water target met, and with Ollie looked after.
-   *  From the Progress tab's data, which come a little after the rest. */
+  /** From here on, from the Progress tab's data, which come a little after the
+   *  rest. Days in a row with the water target met, with enough fibre, and with
+   *  Ollie looked after. */
+  measurements: number;
   waterDays: number;
+  fiberDays: number;
   careDays: number;
 }
 /** The badge that brings it, how much of what: the same as in
@@ -77,12 +85,17 @@ export const THINGS: readonly Thing[] = [
   { id: "headphones", place: "head", badge: "consistentLifter", of: "workouts", target: 10 },
   { id: "crown", place: "head", badge: "streak30", of: "bestStreak", target: 30, height: 0.08 },
   { id: "santa", place: "head", season: ["12-01", "01-07"], height: 0.2 },
+  { id: "beanie", place: "head", season: ["01-08", "02-29"], height: 0.14 },
   { id: "sunglasses", place: "face", badge: "ollieHydration", of: "waterDays", target: 3 },
+  { id: "glasses", place: "face", badge: "bodyTracker", of: "measurements", target: 5 },
   { id: "bowtie", place: "body", badge: "firstLog", of: "meals", target: 1 },
   { id: "scarf", place: "body", badge: "streak3", of: "bestStreak", target: 3 },
   { id: "medal", place: "body", badge: "streak7", of: "bestStreak", target: 7 },
   { id: "cape", place: "body", badge: "streak14", of: "bestStreak", target: 14 },
+  { id: "belt", place: "body", badge: "ironVeteran", of: "workouts", target: 50 },
+  { id: "duck", place: "body", season: ["06-01", "08-31"] },
   { id: "dumbbell", place: "hand", badge: "firstWorkout", of: "workouts", target: 1 },
+  { id: "carrot", place: "hand", badge: "fiberStreak", of: "fiberDays", target: 3 },
   { id: "teddy", place: "hand", badge: "olliePerfectCaretaker", of: "careDays", target: 5 },
   { id: "balloon", place: "hand", badge: "ollieDevotedFriend", of: "taps", target: 25 },
 ];
@@ -131,7 +144,7 @@ export function lookOf({ worn, trying }: Pick<Wardrobe, "worn" | "trying">): Loo
 // ------------------------------------------------------------- the store
 const KEY = "ironlog_wardrobe";
 const SEND_AFTER_MS = 700;
-const NOTHING: Counts = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, meals: 0, waterDays: 0, careDays: 0 };
+const NOTHING: Counts = { taps: 0, savedMeals: 0, bestStreak: 0, workouts: 0, meals: 0, measurements: 0, waterDays: 0, fiberDays: 0, careDays: 0 };
 const empty = (): Wardrobe => ({ owned: [], worn: {}, fresh: [], wrapped: [], trying: null, open: false, counts: NOTHING });
 
 const his = (ids: readonly ThingId[], owned: readonly ThingId[]) => ids.filter((id) => owned.includes(id));

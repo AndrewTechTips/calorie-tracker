@@ -22,12 +22,17 @@ const CROP: Record<ThingId, string> = {
   headphones: "13 8 94 64",
   crown: "31 -10 58 38",
   santa: "32 -21 70 52",
+  beanie: "22 -27 76 74",
   sunglasses: "25 31 70 48",
+  glasses: "24 33 72 44",
   bowtie: "33 74 54 34",
   scarf: "24 70 72 58",
   medal: "30 72 60 58",
   cape: "2 74 116 74",
+  belt: "22 102 76 48",
+  duck: "0 82 124 60",
   dumbbell: "-6 115 54 36",
+  carrot: "-8 84 54 70",
   teddy: "-6 99 46 52",
   balloon: "-17 33 52 60",
 };
@@ -36,6 +41,8 @@ const badgeText = (key: string) => translate(`milestones.${key}`);
 export function ThingArt({ id }: { id: ThingId }) {
   return (
     <svg className="wardrobe-art" viewBox={CROP[id]} aria-hidden="true" focusable="false">
+      {/* The far side of the ring, which he stands in front of. */}
+      {id === "duck" && <ellipse cx="60" cy="114" rx="38" ry="11" fill="none" stroke="#e5a310" strokeWidth="11" />}
       <use href={`#wear-${id}`} width="120" height="152" />
       {id === "cape" && <use href="#wear-cape-collar" width="120" height="152" />}
     </svg>

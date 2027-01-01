@@ -429,7 +429,7 @@ test.describe("Ollie's pet HUD", () => {
   test("his picture is taken in his clothes and handed to the phone to send", async ({ page, api, consoleErrors }) => {
     test.slow();
     await page.unroute("**/ollie-*.glb");
-    api.pet = { ...api.pet, owned: ["crown", "santa"], worn: { head: "crown" } };
+    api.pet = { ...api.pet, owned: ["crown", "santa", "beanie", "duck"], worn: { head: "crown" } };
     await page.addInitScript(() => {
       const w = window as unknown as { __sent: unknown[] };
       w.__sent = [];
@@ -458,7 +458,7 @@ test.describe("Ollie's pet HUD", () => {
   test("his sounds are off until asked for, and then only his", async ({ page, api, consoleErrors }) => {
     test.slow();
     await page.unroute("**/ollie-*.glb");
-    api.pet = { ...api.pet, owned: ["santa"] };
+    api.pet = { ...api.pet, owned: ["santa", "beanie", "duck"] };
     await page.addInitScript(() => {
       const w = window as unknown as { __notes: number };
       w.__notes = 0;
