@@ -298,10 +298,13 @@ test.describe("workout diary", () => {
     await expect(page.locator("#wd-cal-title")).toHaveText(monthTitle(prev));
     await page.locator("#wd-cal-next").click();
     await page.locator("#wd-cal-next").click();
-    await expect(page.locator("#wd-cal-title")).toHaveText(monthTitle(new Date(now.getFullYear(), now.getMonth() + 1, 1)));
-    // A greyed-out day from the month before is a way back to it.
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    await expect(page.locator("#wd-cal-title")).toHaveText(monthTitle(next));
+    // A greyed-out day is a way to its own month: the one before, or, when this
+    // one starts on a Monday and shows none of those, the one after.
     await page.locator(".wd-calendar-day.wd-other-month").first().click();
-    await expect(page.locator("#wd-cal-title")).toHaveText(monthTitle(now));
+    const there = next.getDay() === 1 ? new Date(now.getFullYear(), now.getMonth() + 2, 1) : now;
+    await expect(page.locator("#wd-cal-title")).toHaveText(monthTitle(there));
     await expect(page.locator(".wd-calendar-day.wd-selected")).not.toHaveClass(/wd-other-month/);
   });
 
