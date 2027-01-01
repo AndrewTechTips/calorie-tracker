@@ -24,16 +24,23 @@ export function bubbleLifetimeFor(text: string): number {
 
 export type BubblePhase = "hidden" | "shown" | "out";
 
+export interface BubbleGo {
+  label: string;
+  act: () => void;
+}
+
 export interface BubbleState {
   phase: BubblePhase;
   text: string;
   typing: boolean;
   error: boolean;
+  /** A button under the line. */
+  go: BubbleGo | null;
   /** Bumped by every new line: the bubble remounts, so its pop replays. */
   key: number;
 }
 
-const initial: BubbleState = { phase: "hidden", text: "", typing: false, error: false, key: 0 };
+const initial: BubbleState = { phase: "hidden", text: "", typing: false, error: false, go: null, key: 0 };
 let state = initial;
 const listeners = new Set<() => void>();
 function set(next: BubbleState) {
@@ -60,9 +67,9 @@ function clearTimers() {
 /** A line, or the typing dots. `lifetimeMs` schedules its own fade-out;
  *  null keeps it up until something replaces it (the typing dots always
  *  are). Typing keeps the last line's text, hidden, as the old DOM did. */
-export function showBubble(text: string, { typing = false, error = false, lifetimeMs = null as number | null } = {}): void {
+export function showBubble(text: string, { typing = false, error = false, lifetimeMs = null as number | null, go = null as BubbleGo | null } = {}): void {
   clearTimers();
-  set({ phase: "shown", text: typing ? state.text : text, typing, error, key: state.key + 1 });
+  set({ phase: "shown", text: typing ? state.text : text, typing, error, go, key: state.key + 1 });
   if (lifetimeMs !== null) hideTimer = setTimeout(dismissBubble, lifetimeMs);
 }
 
@@ -92,5 +99,5 @@ export function bubbleFadedOut(key: number): void {
  *  last line's text (sign-out: it was the last account's). */
 export function resetBubble({ forget = false } = {}): void {
   clearTimers();
-  set({ ...state, phase: "hidden", typing: false, error: false, text: forget ? "" : state.text });
+  set({ ...state, phase: "hidden", typing: false, error: false, go: null, text: forget ? "" : state.text });
 }

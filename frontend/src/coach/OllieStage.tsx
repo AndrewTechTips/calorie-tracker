@@ -77,6 +77,11 @@ function SpeechBubble() {
       <p className="ollie-speech-bubble-text" id="ollie-speech-bubble-text" hidden={bubble.typing}>
         {bubble.text}
       </p>
+      {bubble.go && !bubble.typing && (
+        <button type="button" className="ollie-speech-go" onClick={bubble.go.act}>
+          {bubble.go.label}
+        </button>
+      )}
     </div>
   );
 }

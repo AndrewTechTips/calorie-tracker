@@ -266,7 +266,10 @@ describe("chatStore", () => {
       { role: "coach", content: "R1" },
     ]);
     expect(getChat()).toMatchObject({ remaining: 0, capped: true, busy: false });
-    expect(await submit("Q3", "err")).toBe(false);
+    // Still asked: only the server knows when a new day starts.
+    sendCoachChat.mockResolvedValueOnce({ reply: "R3", messages_remaining_today: 9 });
+    expect(await submit("Q3", "err")).toBe(true);
+    expect(getChat()).toMatchObject({ remaining: 9, capped: false });
     expect(await submit("   ", "err")).toBe(false);
   });
 
@@ -281,6 +284,45 @@ describe("chatStore", () => {
     await submit("Q2", "x");
     expect(controller.speak).toHaveBeenLastCalledWith("Daily limit", { isError: true });
     expect(getChat().capped).toBe(true);
+  });
+
+  it("answers a question he knows by himself, with its button, and remembers it", async () => {
+    const { submit, getChat } = await load();
+    expect(await submit("How do I delete a meal?", "err")).toBe(true);
+    expect(sendCoachChat).not.toHaveBeenCalled();
+    expect(controller.speak).toHaveBeenLastCalledWith("coach.kDeleteMeal", { go: { label: "coach.goJournal", act: expect.any(Function) } });
+    expect(getChat().history).toEqual([
+      { role: "user", content: "How do I delete a meal?" },
+      { role: "coach", content: "coach.kDeleteMeal" },
+    ]);
+    // What follows from it is the AI's, which is told what was said.
+    sendCoachChat.mockResolvedValueOnce({ reply: "R1", messages_remaining_today: 4 });
+    await submit("And then?", "err");
+    expect(sendCoachChat.mock.lastCall?.[1]).toHaveLength(2);
+  });
+
+  it("sends no more of a long conversation than the server takes", async () => {
+    const { submit } = await load();
+    for (let i = 1; i <= 9; i++) {
+      sendCoachChat.mockResolvedValueOnce({ reply: `R${i} ${"x".repeat(900)}`, messages_remaining_today: 9 });
+      await submit(`Q${i}`, "err");
+    }
+    const sent = sendCoachChat.mock.lastCall?.[1] as { role: string; content: string }[];
+    expect(sent).toHaveLength(12);
+    expect(sent[0]).toEqual({ role: "user", content: "Q3" });
+    expect(sent.every((turn) => turn.content.length <= 800)).toBe(true);
+  });
+
+  it("tells somebody in danger where help is when the AI cannot answer", async () => {
+    const { submit } = await load();
+    for (const refusal of [{ status: 503 }, { status: 429, quotaExceeded: true, message: "Daily limit" }, { message: "Offline" }]) {
+      sendCoachChat.mockRejectedValueOnce(refusal);
+      await submit("I want to die", "err");
+      expect(controller.speak).toHaveBeenLastCalledWith("coach.help", { stays: true });
+    }
+    sendCoachChat.mockResolvedValueOnce({ reply: "I'm here.", messages_remaining_today: 3 });
+    await submit("I want to die", "err");
+    expect(controller.speak).toHaveBeenLastCalledWith("I'm here.", { isError: false });
   });
 
   it("a reply landing after a reset goes nowhere", async () => {

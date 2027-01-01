@@ -27,7 +27,9 @@ function set(patch: Partial<SettingsSessionState>): void {
 
 /** With every section folded, or all but `section`. */
 export function openSettings(section?: string): void {
-  set({ open: true, opens: state.opens + 1, expanded: section ? [section] : [], aiUsageLoaded: false });
+  const limits = section === "ai-limits";
+  set({ open: true, opens: state.opens + 1, expanded: section ? [section] : [], aiUsageLoaded: limits });
+  if (limits) void refreshAiUsage();
 }
 
 export function closeSettings(): void {

@@ -158,10 +158,11 @@ def test_the_buttons_he_names_are_on_the_screen(language):
     from services.gemini_service import _THE_APP
 
     words = (Path(__file__).resolve().parents[2] / "frontend/src/i18n/core" / f"{language}.ts").read_text()
+    words += (Path(__file__).resolve().parents[2] / "frontend/src/i18n/chunks/train.ts").read_text()
     told = _THE_APP[language]
     names = {
-        "en": ["Home", "Progress", "Recipes", "Train", "Snap a Meal", "Log Manually", "Suggest a meal", "Your Pantry", "+ Recipe", "Intermittent Fasting", "Settings"],
-        "ro": ["Acasă", "Progres", "Rețete", "Sală", "Adaugă o masă", "Adaugă Manual", "Sugerează o masă", "Cămara ta", "+ Rețetă", "Post Intermitent", "Setări"],
+        "en": ["Home", "Progress", "Recipes", "Train", "Snap a Meal", "Log Manually", "Suggest a meal", "Your Pantry", "+ Recipe", "Intermittent Fasting", "Settings", "See exercises", "Routines", "Cardio", "Calendar"],
+        "ro": ["Acasă", "Progres", "Rețete", "Sală", "Adaugă o masă", "Adaugă Manual", "Sugerează o masă", "Cămara ta", "+ Rețetă", "Post Intermitent", "Setări", "Vezi exercițiile", "Rutine", "Cardio", "Calendar"],
     }[language]
     for name in names:
         assert name in told, name

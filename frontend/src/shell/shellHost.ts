@@ -5,10 +5,12 @@ export interface ShellHost {
   openCoach(at?: "wardrobe"): void;
   openFasting(): void;
   /** With one of its sections open, when it is that one they are after. */
-  openSettings(section?: "targets"): void;
+  openSettings(section?: SettingsSection): void;
   /** The + menu's choices. */
   add(choice: AddChoice): void;
 }
+/** The Settings sheet's sections that something outside it opens (SettingsSheet.tsx). */
+export type SettingsSection = "targets" | "preferences" | "app" | "ai-limits" | "data" | "danger";
 export type AddChoice = "scan" | "suggest" | "saved" | "manual";
 export let shellHost: ShellHost;
 

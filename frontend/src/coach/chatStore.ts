@@ -1,12 +1,16 @@
 // The AI Coach conversation. Quick questions are answered on the device after a short
-// "typing" beat; typed ones go to the free AI tier (POST /coach/chat) with the
-// conversation so far. Ollie's replies are shown by the 3D model's speech bubble
+// "typing" beat, and so are the typed ones he knows (understand.ts); the others
+// go to the free AI tier (POST /coach/chat) with the conversation so far. Ollie's replies are shown by the 3D model's speech bubble
 // (PetController, ollie3d.ts, and speechBubble.ts); the user's own line is a small
 // echo bubble near the composer.
 import { useSyncExternalStore } from "react";
 import { api } from "../api/api";
+import { getLanguage, translate } from "../i18n/runtime";
+import { goThere } from "./goThere";
+import { answerKnown, type KnownAnswer } from "./knownAnswers";
 import { PetController } from "./ollie3d";
 import { resetBubble } from "./speechBubble";
+import { inDanger, understand } from "./understand";
 import { getWardrobe } from "./wardrobe";
 
 /** Ollie's "typing" beat for an on-device answer: a random 0.5-1.5 s, so
@@ -14,6 +18,11 @@ import { getWardrobe } from "./wardrobe";
  *  real). */
 export const LOCAL_TYPING_MIN_MS = 500;
 export const LOCAL_TYPING_MAX_MS = 1500;
+
+/** What the server takes of a conversation (backend/models.py, CoachChatRequest
+ *  and ChatTurn): a longer one would be refused whole. */
+const MAX_TURNS = 12;
+const MAX_TURN_CHARS = 800;
 
 export interface Turn {
   role: "user" | "coach";
@@ -102,14 +111,37 @@ export async function seedInsight(insight: () => string): Promise<void> {
   set({ busy: false });
 }
 
-/** A typed question. Returns whether it was sent (the field clears then). */
+/** One he answers by himself. It joins the conversation, so that "and how do I
+ *  do that?" after it means something to the AI. */
+async function answerHere(message: string, { text, go }: KnownAnswer): Promise<void> {
+  const at = epoch;
+  userSays(message);
+  set({ busy: true });
+  PetController.showTyping();
+  await typingBeat();
+  if (at !== epoch) return;
+  PetController.hideTyping();
+  set({ history: [...state.history, { role: "user", content: message }, { role: "coach", content: text }], busy: false });
+  PetController.speak(text, { go: go ? { label: go.label, act: () => goThere(go.place) } : null });
+}
+
+/** A typed question. Returns whether it was taken (the field clears then). Past
+ *  the day's last message it is the server that says so: it knows when a new
+ *  day starts. */
 export async function submit(text: string, errorText: string): Promise<boolean> {
   const message = text.trim();
-  if (!message || state.busy || state.capped) return false;
+  if (!message || state.busy) return false;
+  const danger = inDanger(message);
+  const known = danger ? null : understand(message, getLanguage());
+  const answer = known && answerKnown(known);
+  if (answer) {
+    await answerHere(message, answer);
+    return true;
+  }
   const at = epoch;
   // Everything before this turn.
-  const history = state.history;
-  set({ history: [...history, { role: "user", content: message }], busy: true });
+  const history = state.history.slice(-MAX_TURNS).map((turn) => ({ ...turn, content: turn.content.slice(0, MAX_TURN_CHARS) }));
+  set({ history: [...state.history, { role: "user", content: message }], busy: true });
   userSays(message);
   PetController.showTyping();
   try {
@@ -127,8 +159,9 @@ export async function submit(text: string, errorText: string): Promise<boolean> 
     PetController.hideTyping();
     const e = err as { message?: string; status?: number; quotaExceeded?: boolean };
     // The AI did not answer: he says so himself. No connection, or the day's
-    // last message, has words of its own.
-    ollieSays((e?.status ?? 0) >= 500 ? errorText : e?.message || errorText, true);
+    // last message, has words of its own; somebody in danger gets help first.
+    if (danger) PetController.speak(translate("coach.help"), { stays: true });
+    else ollieSays((e?.status ?? 0) >= 500 ? errorText : e?.message || errorText, true);
     if (e?.status === 429 && e?.quotaExceeded) set({ capped: true });
   } finally {
     if (at === epoch) set({ busy: false });

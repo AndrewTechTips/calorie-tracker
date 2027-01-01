@@ -1,19 +1,8 @@
 // Finding an exercise: by what somebody types, and by the name a set was
 // stored under. No DOM and no request: the whole list is here.
+import { distance, stem, words } from "../../lib/words";
 import { EXERCISES, type Exercise, type Group } from "./catalogue";
 
-/** Lower case, no accents, words only: "Împins la piept" → impins, la, piept. */
-export function words(text: string): string[] {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .split(" ")
-    .filter(Boolean);
-}
 const flat = (text: string) => words(text).join(" ");
 
 // ---------------------------------------------------------------------------
@@ -76,8 +65,6 @@ export function nameOf(stored: string, lang: string): string {
 // By typing
 // ---------------------------------------------------------------------------
 const SMALL = new Set(["cu", "la", "de", "pe", "in", "din", "a", "al", "the", "with", "si", "and", "pentru", "for", "un", "o"]);
-/** Romanian and English endings: "genuflexiuni" and "genuflexiune" meet. */
-const stem = (word: string) => (word.length > 4 ? word.replace(/(ilor|elor|ile|ele|uri|ii|ei|ea|le|ul|i|e|a|s)$/, "") : word);
 const stems = (list: string[]) => list.filter((w) => !SMALL.has(w)).map(stem);
 
 const GROUP_WORDS: Record<Group, string> = {
@@ -107,18 +94,6 @@ const LOOKED: Looked[] = EXERCISES.map((exercise) => {
   };
 });
 const VOCABULARY = [...new Set(LOOKED.flatMap((l) => l.names.flatMap((n) => n.text.split(" "))).filter((w) => w.length > 3))];
-
-function distance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) {
-      next.push(Math.min((row[j] as number) + 1, (next[j - 1] as number) + 1, (row[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1)));
-    }
-    row = next;
-  }
-  return row[b.length] as number;
-}
 
 /** A slip of the finger: "genuflexuni", "pept". Only for a word that begins
  *  nothing in the list, so a word half typed is left alone. */

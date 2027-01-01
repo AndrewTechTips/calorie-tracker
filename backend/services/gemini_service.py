@@ -4410,11 +4410,13 @@ _THE_APP = {
     "en": """The bar at the bottom: Home, Progress, + in the middle, Recipes, Train.
 + opens: Snap a Meal (a photo, a description or a barcode), Log Manually, Suggest a meal, Your Pantry (saved meals, and "+ Recipe" for one's own), Intermittent Fasting.
 Home: water, and today's journal; tapping a meal there changes it. The gear at the top of Home: Settings, with targets, reminders and language.
-Progress: weight and charts.""",
+Progress: weight and charts.
+Train: pick what you are training today, then "See exercises"; tick the sets off as you go. Also there: Routines (one can have its own day), Cardio, Calendar.""",
     "ro": """Bara de jos: Acasă, Progres, + la mijloc, Rețete, Sală.
 + deschide: Adaugă o masă (cu poză, descriere sau cod de bare), Adaugă Manual, Sugerează o masă, Cămara ta (mese salvate, și „+ Rețetă” pentru una proprie), Post Intermitent.
 Acasă: apa și jurnalul de azi; o masă de acolo se schimbă dacă o atingi. Rotița de sus, din Acasă: Setări, cu ținte, mementouri și limbă.
-Progres: greutatea și graficele.""",
+Progres: greutatea și graficele.
+Sală: alegi ce lucrezi azi, apoi „Vezi exercițiile”; bifezi seturile pe măsură ce le faci. Tot acolo: Rutine (una poate avea ziua ei), Cardio, Calendar.""",
 }
 
 # How many past turns of a conversation actually reach the model.

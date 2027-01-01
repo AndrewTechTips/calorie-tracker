@@ -162,7 +162,7 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
     const input = inputRef.current;
     if (!input) return;
     const text = input.value;
-    if (!text.trim() || chat.busy || chat.capped) return;
+    if (!text.trim() || chat.busy) return;
     // Remove, reflow, re-add: a class still present would not replay.
     const btn = sendRef.current;
     if (btn) {
@@ -191,7 +191,6 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
     : chat.history.length > 0 && chat.remaining !== null
       ? ct("coach.remaining", { count: chat.remaining })
       : ct("coach.hint");
-  const locked = chat.busy || chat.capped;
   const reduced = prefersReducedMotion();
 
   return (
@@ -244,7 +243,7 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
             rows={1}
             placeholder={ct("coach.placeholder")}
             aria-label={ct("coach.placeholder")}
-            disabled={locked}
+            disabled={chat.busy}
             onInput={resizeComposer}
             onKeyDown={onKeyDown}
           />
@@ -258,7 +257,7 @@ function Dock({ hidden, onRecap }: { hidden: boolean; onRecap: () => void }) {
           >
             <MicIcon />
           </button>
-          <button ref={sendRef} type="submit" className="icon-btn ai-coach-chat-send" id="ai-coach-chat-send-btn" aria-label={ct("coach.sendAriaLabel")} disabled={locked}>
+          <button ref={sendRef} type="submit" className="icon-btn ai-coach-chat-send" id="ai-coach-chat-send-btn" aria-label={ct("coach.sendAriaLabel")} disabled={chat.busy}>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

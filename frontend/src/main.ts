@@ -54,7 +54,7 @@ import { initBackButton } from "./shell/backButton";
 import { initPullToRefresh } from "./shell/pullRefresh";
 import { initRest } from "./shell/rest";
 import { initScrollThumb } from "./shell/scrollThumb";
-import { type AddChoice, initShell, shellHost } from "./shell/shellHost";
+import { type AddChoice, initShell, shellHost, type SettingsSection } from "./shell/shellHost";
 import { initTabSwipe } from "./shell/tabSwipe";
 import { initViews, subscribeView, switchView, viewEl } from "./shell/views";
 import { showHeader } from "./shell/whoIsIn";
@@ -218,7 +218,7 @@ async function addFood(choice: AddChoice): Promise<void> {
 
 /** With no targets yet (still loading, or that failed) it gets them itself:
  *  the button must not do nothing. */
-async function openSettings(section?: "targets"): Promise<void> {
+async function openSettings(section?: SettingsSection): Promise<void> {
   const here = thisVisit();
   const mod = await loadSettings();
   if (here() && !state.targets) {

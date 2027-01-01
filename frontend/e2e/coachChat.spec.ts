@@ -181,7 +181,7 @@ test.describe("the AI Coach", () => {
     expect(chats(api)).toHaveLength(0);
   });
 
-  test("the last free question of the day closes the field until midnight", async ({ page, api }) => {
+  test("after the day's last message he still answers what he knows", async ({ page, api }) => {
     api.chatRemaining = 0;
     await openApp(page);
     await openCoach(page);
@@ -190,11 +190,13 @@ test.describe("the AI Coach", () => {
     await send(page).click();
     await expect(ollieSays(page)).toHaveText("Reply 1");
     await expect(page.locator("#ai-coach-chat-remaining")).toHaveText(
-      "That's all my talking for today. The questions above always work.",
+      "Today's messages are used up. I can still answer questions about the app.",
     );
-    await expect(input(page)).toBeDisabled();
-    await expect(send(page)).toBeDisabled();
-    await expect(chips(page).first()).toBeEnabled();
+    await expect(input(page)).toBeEnabled();
+    await input(page).fill("how do i save a meal");
+    await send(page).click();
+    await expect(ollieSays(page)).toContainText("Your Pantry");
+    expect(chats(api)).toHaveLength(1);
   });
 
   test("a failed question says why, and the field works again", async ({ page, api }) => {
@@ -206,6 +208,57 @@ test.describe("the AI Coach", () => {
     await send(page).click();
     await expect(ollieSays(page)).toHaveText("I didn't catch that, it got lost on the way. Say it again?");
     await expect(input(page)).toBeEnabled();
+  });
+
+  // What a typed question he knows is answered with, and where its button leads.
+  for (const [asked, says, button, there] of [
+    ["How do I add a meal?", "Snap a Meal", "Snap a meal", "#scan-sheet"],
+    ["how do i delete a meal", "Swipe the meal left", "Today's journal", "#journal-root"],
+    ["where do i add my weight", "under weight", "My weight", "#progress-weight-root"],
+    ["how do i delete water", "the water window", "Water", "#water-sheet"],
+    ["how do i turn off notifications", "under notifications", "Settings", "#push-master-toggle"],
+    ["how many photos do i have left", "AI Limits", "Settings", "#settings-sheet"],
+    ["how do i start fasting", "I'll keep count", "Intermittent fasting", "#fasting-sheet"],
+    ["how do i make a routine", "give it a day", "Routines", "#routines-sheet"],
+    ["how do i add running", "what you did", "Cardio", "#cardio-sheet"],
+  ] as const) test(`"${asked}" is answered without the AI, and its button goes there`, async ({ page, api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill(asked);
+    await send(page).click();
+    await expect(ollieSays(page)).toContainText(says, { timeout: 10_000 });
+    const go = page.locator(".ollie-speech-go");
+    await expect(go).toHaveText(button);
+    await go.dispatchEvent("click");
+    await expect(sheet(page)).toBeHidden();
+    await expect(page.locator(there)).toBeInViewport({ timeout: 10_000 });
+    expect(chats(api)).toHaveLength(0);
+  });
+
+  test("asked about his clothes, his button opens the wardrobe beside him", async ({ page, api }) => {
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("where do you get clothes");
+    await send(page).click();
+    await page.locator(".ollie-speech-go").dispatchEvent("click");
+    await expect(page.locator("#ollie-wardrobe")).toBeVisible();
+    await expect(sheet(page)).toBeVisible();
+    expect(chats(api)).toHaveLength(0);
+  });
+
+  test("somebody in danger is told where help is when the AI is down", async ({ page, api }) => {
+    api.failing.add("POST /coach/chat");
+    await openApp(page);
+    await openCoach(page);
+    await settled(page);
+    await input(page).fill("i want to kill myself");
+    await send(page).click();
+    await expect(ollieSays(page)).toContainText("112");
+    // It does not fade away like the rest.
+    await page.waitForTimeout(10_000);
+    await expect(page.locator("#ollie-speech-bubble")).toBeVisible();
   });
 
   test("reset starts the conversation over, with a fresh insight", async ({ page, api }) => {
@@ -455,6 +508,26 @@ test.describe("Ollie's pet HUD", () => {
         return box("#ollie-speech-bubble").left - box(".ollie-pet-hud").right;
       });
     await expect.poll(gap).toBeGreaterThan(0);
+  });
+
+  test("on a phone on its side an answer with a button is whole, clear of the hearts", async ({ page, api: _api }) => {
+    test.slow();
+    await page.unroute("**/ollie-*.glb");
+    await page.setViewportSize({ width: 667, height: 375 });
+    await openApp(page);
+    await openCoach(page);
+    await isThere(page);
+    await settled(page);
+    await input(page).fill("where do these calories come from");
+    await send(page).click();
+    await expect(page.locator(".ollie-speech-go")).toBeVisible({ timeout: 15_000 });
+    const room = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => (document.querySelector(selector) as Element).getBoundingClientRect();
+        const line = box("#ollie-speech-bubble");
+        return Math.min(line.top, line.left - box(".ollie-pet-hud").right);
+      });
+    await expect.poll(room, { timeout: 15_000 }).toBeGreaterThanOrEqual(0);
   });
 
   test("on a bad day he rests sleepy", async ({ page, api }) => {

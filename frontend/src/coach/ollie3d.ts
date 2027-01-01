@@ -9,7 +9,7 @@
 // What Ollie SAYS when poked is petModel.ts's (setPokeResponder): this file
 // knows the mechanics, not the meaning.
 import { frameOllie, HEAD_TOP, roomOn } from "./framing";
-import { bubbleLifetimeFor, dismissBubble, getBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble, subscribeBubble } from "./speechBubble";
+import { type BubbleGo, bubbleLifetimeFor, dismissBubble, getBubble, hideTyping, REACTION_BUBBLE_MIN_MS, resetBubble, showBubble, subscribeBubble } from "./speechBubble";
 import { getWardrobe, type Look, lookOf, PLACES, subscribeWardrobe, THINGS, thing } from "./wardrobe";
 
 /** The model-viewer API this file uses (the element is a CDN web component,
@@ -562,8 +562,10 @@ export const PetController = {
   },
 
   /** Ollie says a line: the bubble, a talking beat, its own fade-out. */
-  speak(text: string, { isError = false }: { isError?: boolean } = {}): void {
-    showBubble(text, { error: isError, lifetimeMs: bubbleLifetimeFor(text) });
+  /** `stays`: until something else is said, or a tap. So does a line with a
+   *  button, which nobody should have to race for. */
+  speak(text: string, { isError = false, stays = false, go = null }: { isError?: boolean; stays?: boolean; go?: BubbleGo | null } = {}): void {
+    showBubble(text, { error: isError, go, lifetimeMs: stays || go ? null : bubbleLifetimeFor(text) });
     PetController.setState("talking");
     clearTimeout(talkTimer);
     talkTimer = setTimeout(() => {
