@@ -112,6 +112,9 @@ flowchart LR
   api --> free["Groq, then Mistral<br/>chat, meal ideas, recap"]
   api --> off["Open Food Facts<br/>barcodes"]
   api -. reminders .-> app
+  api ~~~ room[" "]
+  style room fill:none,stroke:none
+  %% The empty box keeps GitHub's zoom buttons off the last one.
 ```
 
 | Part | Made with |
