@@ -262,6 +262,20 @@ test.describe("a description", () => {
 });
 
 test.describe("the review", () => {
+  test("opening an ingredient to look at it is not an edit", async ({ page, api }) => {
+    await open(page);
+    api.describeResult = { ...api.scanResult };
+    await describe(page, "eggs");
+    const label = page.locator("#scan-confidence-label");
+    const row = rows(page).nth(1);
+    await row.locator(".trust-row-summary").click();
+    await expect(row).toHaveClass(/expanded/);
+    await expect(label).toHaveText("Mixed Sources");
+    await expect(page.locator("#scan-confidence-note")).not.toContainText("You edited this");
+    await row.locator('.ingredient-input[data-field="weight_g"]').fill("150");
+    await expect(label).toHaveText("Manually Verified");
+  });
+
   test("an edit makes it the user's own number; no weight is refused", async ({ page, api }) => {
     await open(page);
     api.describeResult = { ...api.scanResult };

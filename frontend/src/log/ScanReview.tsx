@@ -12,7 +12,6 @@ import { fromDateStr } from "./logDay";
 import { CONFIDENCE_ICONS, CONFIDENCE_LABEL_KEYS, verifiedCount } from "./scanConfidence";
 import {
   getReview,
-  markCorrected,
   reviewHooks,
   reviewIngredients,
   setReviewFavoriteType,
@@ -89,19 +88,10 @@ export function ScanReview() {
 
   return (
     <>
-    {/* biome-ignore lint/a11y/useKeyWithClickEvents: observes the rows' own buttons (add, remove, duplicate) as they bubble; the form itself is not clickable */}
     <form
       id="scan-result-form"
       className="add-form"
       onSubmit={onSubmit}
-      // Any real edit to the name or the rows (typing, adding, removing,
-      // duplicating) makes these the user's own numbers.
-      onInput={(e) => {
-        if ((e.target as Element).closest("#scan-result-name, #scan-ingredients-list")) markCorrected();
-      }}
-      onClick={(e) => {
-        if ((e.target as Element).closest("#scan-ingredients-list, #scan-ingredients-add-btn")) markCorrected();
-      }}
     >
       {/* A barcode or catalog product's own photo and brand, when it has them. */}
       <div className="scan-product-header" id="scan-product-header" hidden={!(review.imageUrl || review.brand)}>

@@ -7,13 +7,13 @@ vi.mock("../../src/i18n/runtime", () => ({ t: (k: string) => (k === "ingredients
 
 import {
   getReview,
-  markCorrected,
   populateReview,
   resetReview,
   reviewIngredients,
   setReviewCached,
   setReviewContext,
   setReviewFavoriteType,
+  setReviewName,
   setReviewSaveFavorite,
   setReviewWorkoutTag,
   subscribeReview,
@@ -60,7 +60,7 @@ describe("a result", () => {
   test("a new result clears the last one's cache mark and correction, and keeps the user's choices and the sheet's context", () => {
     populateReview(result());
     setReviewCached(true);
-    markCorrected();
+    setReviewName("Dinner, small");
     setReviewWorkoutTag("post_workout");
     setReviewSaveFavorite(true);
     setReviewFavoriteType("product");
@@ -82,20 +82,42 @@ describe("a result", () => {
 });
 
 describe("an edit", () => {
-  test("makes an AI result the user's own, once", () => {
+  test.each([
+    ["a new name", () => setReviewName("Supper")],
+    ["a new weight", () => reviewIngredients.setWeight(0, 150)],
+    ["a new figure", () => reviewIngredients.setMacro(1, "protein", 12)],
+    ["a row taken out", () => reviewIngredients.remove(1)],
+    ["a row copied", () => reviewIngredients.duplicate(0)],
+    ["a row added", () => reviewIngredients.add()],
+  ])("%s makes an AI result the user's own", (_what, edit) => {
     populateReview(result());
+    expect(getReview().corrected).toBe(false);
+    edit();
+    expect(getReview().corrected).toBe(true);
+  });
+
+  test("is said once", () => {
+    populateReview(result());
+    reviewIngredients.setWeight(0, 150);
     const fn = vi.fn();
     const off = subscribeReview(fn);
-    markCorrected();
-    markCorrected();
+    reviewIngredients.setWeight(0, 160);
     off();
-    expect(getReview().corrected).toBe(true);
-    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  test("is not opening a row, nor its label tool", () => {
+    populateReview(result());
+    reviewIngredients.toggleExpanded(0);
+    reviewIngredients.toggleScale(0);
+    reviewIngredients.toggleScale(0);
+    reviewIngredients.toggleExpanded(0);
+    expect(getReview().corrected).toBe(false);
   });
 
   test("leaves a product's verified match alone", () => {
     populateReview(result(), { isProduct: true });
-    markCorrected();
+    reviewIngredients.setWeight(0, 150);
     expect(getReview().corrected).toBe(false);
   });
 });

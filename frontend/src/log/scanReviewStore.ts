@@ -71,9 +71,17 @@ export const subscribeReview = (fn: () => void): (() => void) => {
 };
 export const getReview = (): ReviewState => state;
 
+/** The rows as they were put in the form; null while they are being put there. */
+let given: readonly unknown[] | null = null;
+function putRows(ingredients: readonly unknown[]): void {
+  given = null;
+  reviewIngredients.setIngredients(ingredients);
+  given = reviewIngredients.getSnapshot().rows.map((r) => r.ing);
+}
+
 /** A fresh sheet: everything back to its defaults, rows included. */
 export function resetReview(): void {
-  reviewIngredients.setIngredients([]);
+  putRows([]);
   set({ ...initial(), session: state.session + 1 });
 }
 
@@ -86,7 +94,7 @@ export function resetReview(): void {
  * (timing, favorite) and the sheet's context (appending, day) are kept.
  */
 export function populateReview(result: ScanResultLike, { isProduct = false, genericNote = "" } = {}): void {
-  reviewIngredients.setIngredients(result.ingredients?.length ? result.ingredients : [asImplicitIngredient(result)]);
+  putRows(result.ingredients?.length ? result.ingredients : [asImplicitIngredient(result)]);
   const note = result.confidence_note || "";
   const tier: ConfidenceTier = isProduct ? "verified" : classifyConfidence(note, result.ingredients);
   const shown = isProduct ? note : note || (tier !== "db-verified" ? genericNote : "");
@@ -104,22 +112,33 @@ export function populateReview(result: ScanResultLike, { isProduct = false, gene
 }
 
 export const setReviewCached = (cached: boolean) => set({ cached });
-export const setReviewName = (name: string) => set({ name });
+/** Typed by the person: an edit, like a changed row. */
+export function setReviewName(name: string): void {
+  set({ name });
+  markCorrected();
+}
 export const setReviewWorkoutTag = (workoutTag: WorkoutTag) => set({ workoutTag });
 export const setReviewSaveFavorite = (saveFavorite: boolean) => set({ saveFavorite });
 export const setReviewFavoriteType = (favoriteType: FavoriteType) => set({ favoriteType });
 export const setReviewContext = (ctx: { appending?: boolean; targetDate?: string | null }) => set(ctx);
 
 /**
- * Any real edit to the name or the rows: the numbers are no longer the AI's
+ * A real edit to the name or the rows: the numbers are no longer the AI's
  * guess but the user's own, as trustworthy as a database match. A barcode
  * match stays "Verified Match": editing it does not make it more verified.
  * Idempotent past the first edit.
  */
-export function markCorrected(): void {
+function markCorrected(): void {
   if (state.corrected || state.isProduct) return;
   set({ corrected: true });
 }
+
+// A row that only opened or closed still holds the ingredient it was given:
+// looking at a number is not correcting it.
+reviewIngredients.subscribe(() => {
+  const { rows } = reviewIngredients.getSnapshot();
+  if (given && (rows.length !== given.length || rows.some((r, idx) => r.ing !== given?.[idx]))) markCorrected();
+});
 
 // What the confirm button does, registered by scan.ts (kept here, not in
 // the component, so scan.ts can register it without pulling React into the
